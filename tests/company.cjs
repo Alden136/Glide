@@ -28,12 +28,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.ok(await ev('!airportOpen()&&state.zones.length===6&&state.reports[1].dividends>0&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
  await ev("act('depots');act('newdepot');act('construct');act('bulk');batch.qty=5;act('applybatch')");await tap('company');await shot('managed');await switchCity();
  assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.remote.zones.length,level(23)]'),[prev[1],10,6,1]);
- await ev("for(let i=3;i<34;i++){show('zone',i);act('unlock')}advance(361,false);hud()");
- assert.ok(await ev('state.zones.length===34&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
- assert.ok(await ev(`[30,31,32,33].every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===30`));
- await ev(`for(let i=30;i<34;i++){act('port-'+i);act('close')}save()`);
+ await ev("for(let i=3;i<38;i++){show('zone',i);if(!$('district-preview')||!$('panel').querySelector('[data-action=unlock]'))throw Error('Preview '+i);act('unlock')}advance(361,false);hud()");
+ assert.ok(await ev('state.zones.length===38&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
+ assert.ok(await ev(`[30,31,32,33,34,35,36,37].every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===30`));
+ await ev(`for(let i=30;i<38;i++){act('port-'+i);act('close')}save()`);
  await p.reload();await wait();
- assert.ok(await ev('[30,31,32,33].every(z=>state.ports[z]===2&&nearest[chargers[z]].meters===0)'));
+ assert.ok(await ev('[30,31,32,33,34,35,36,37].every(z=>state.ports[z]===2&&nearest[chargers[z]].meters===0)'));
  await ev(`state.levels=upgrades.map(u=>u[2]);state.rides=1e5;state.balance=1e10;
  act('depots');act('improve-1');depotDraft.tier=3;act('construct');
  act('bulk');batch.qty=150;act('applybatch');
@@ -46,6 +46,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await ev("act('bulk');batch.qty=10;act('applybatch');hud();save()");
  assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===70'));
  await tap('company');await shot('metro');
- assert.deepEqual(errors,[]);console.log('Two cities, expenses, purchases, conversions and 40 districts passed');
+ assert.deepEqual(errors,[]);console.log('Two cities, expenses, purchases, conversions and 44 districts passed');
  }finally{await b.close()}
 })()

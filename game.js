@@ -1,8 +1,8 @@
 const saveKey='glide-denver-v1';
-const initial=()=>({balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
+const initial=()=>({roadVersion:1,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
 let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
 const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000]];
-const roadsByCity=[[[1,2,3,4,5],[0,2,5,9,12,13,14],[0,1,3,6,16],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],[2,3,8,15,17,18,19],[4,10,11,23,25],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28],[1,9,13],[1,12,14,30],[1,13,31],[6,18,19],[2,17],[6,16,18],[6,15,17,32],[6,8,15,20],[8,19,26],[10,22,23,24],[10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29],[8,11,20,27],[26],[11],[25,33],[13,31],[14,30],[18],[24,29]],[[1,2,3],[0,3,4,5],[0,3],[0,1,2,4],[1,3,5],[1,4]]];
+const roadsByCity=[[[1,2,3,4,5],[0,2,5,9,12,13,14],[0,1,3,6,16],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],[2,3,8,15,17,18,19],[4,10,11,23,25,36],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28],[1,9,13],[1,12,14,30],[1,13,31],[6,18,19],[2,17],[6,16,18],[6,15,17,32],[6,8,15,20],[8,19,26],[10,22,23,24],[10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29,36],[8,11,20,27],[26],[11,36,37],[25,33,35,36],[13,31],[14,30],[18],[24,29,34],[33,35],[29,34,36],[7,25,28,29,35],[28]],[[1,2,3],[0,3,4,5],[0,3],[0,1,2,4],[1,3,5],[1,4]]];
 let adjacent=roadsByCity[0];
 const nextZones=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&adjacent[i].some(j=>state.zones.includes(j)));
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -53,7 +53,11 @@ const districtPeaks={
  30:[8,11,1.7,'Campus arrivals · 8–11 AM'],
  31:[6,9,1.6,'Morning commute · 6–9 AM'],
  32:[14,17,1.65,'Shift change · 2–5 PM'],
- 33:[17,21,1.55,'Evening outings · 5–9 PM']
+ 33:[17,21,1.55,'Evening outings · 5–9 PM'],
+ 34:[16,20,1.6,'Homeward commute · 4–8 PM'],
+ 35:[7,10,1.55,'Morning commute · 7–10 AM'],
+ 36:[17,22,1.65,'Evening outings · 5–10 PM'],
+ 37:[8,12,1.8,'Campus arrivals · 8 AM–noon']
 };
 function localDemand(id,h=hour()){
  if(!denver()&&id===2&&[6,7,14,15,22,23].includes(h))return 2.4;
@@ -182,7 +186,7 @@ function pickupMiles(c){
  if(c.from===c.pickup)return 0;
  return stops[c.from].links.find(l=>l[0]===c.pickup)[1]/1609.344;
 }
-let baseDemand=[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16];
+let baseDemand=[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21];
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 const demand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>Math.round(baseDemand[id]*localDemand(id,h)*(1+.15*level(24)*(id===state.promoZone)+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]);
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
