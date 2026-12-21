@@ -1,0 +1,137 @@
+# Glide
+
+Glide is a single-player, mobile-first incremental game about operating a robotaxi service in Denver and Aurora, Colorado. It runs in a modern web browser.
+
+## Publish on GitHub Pages
+
+Keep `index.html` in the repository root with the scripts, stylesheet and `assets/` folder. Under **Settings > Pages**, select **Deploy from a branch**, choose your branch and **/(root)**, then save. The game runs without a build step. Progress is stored in the browser and does not automatically transfer between domains.
+
+## Play
+
+Start with one car and $1,250. Each car follows a blue route to a simulated passenger, pauses for boarding, then follows a green route to the drop-off flag. Fares post after drop-off. Tap the status above the map to see live dispatch and locate a car. Open the Denver overview to see your next ride milestone. Tap a neighborhood lock to expand service or use the Expand menu. Select a locked district to preview its street boundary in gold. Green marks existing coverage. Each district opens new pickups and destinations across the connected service area. Your starter garage holds five cars. In Garage → Depots, build or upgrade a site to house more cars. Reach Metro Network with 36 districts and 200 vehicles across both cities, then complete all 40 districts. You can keep expanding your fleet after reaching that milestone.
+
+Drag the map to pan. Use pinch, scroll or the zoom buttons to change scale. The crosshair fits your entire service area. The speed control cycles between 1×, 2× and 4×. Estimated net income at 1× uses active fares, trip durations, neighborhood demand, operating expenses and any managed city income. The top bar also lets you pause.
+
+The game saves in local storage for this browser and origin. Keep one game tab open at a time. Up to eight hours of rides and expenses run at normal speed while away. Pausing stops both earnings and expenses. Reset in Settings clears progress after confirmation.
+
+## Company and cities
+
+Tap the city name or Expand → Company & cities. Denver starts with 34 available districts. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its six districts include Fitzsimons, with medical shift peaks. Denver alone offers airport express routes.
+
+Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, local marketing and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. The managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
+
+## Fleet size and depots
+
+Garage → Depots shows the local fleet limit, free spaces and maintenance bays. Build at an open district’s charging hub. A depot adds citywide vehicle capacity and charging ports at that hub. Tap the green garage marker on the map to inspect local sites. Use Locate to see the hub on the map.
+
+| Facility | Base spaces | Build price | Included charging ports |
+| --- | ---: | ---: | ---: |
+| Starter garage | 5 | Included | 0 extra |
+| Small depot | 25 | $5,000 | 2 |
+| Medium depot | 75 | $35,000 | 4 |
+| Large depot | 200 | $150,000 | 8 |
+| Regional headquarters | 500 | $750,000 | 16 |
+| Autonomous fleet center | 1,000 | $3,000,000 | 32 |
+
+Upgrade directly to any higher tier for the difference in price. An upgrade replaces the previous tier’s spaces and included ports. For example, upgrading a small depot to medium costs $30,000 and adds 50 spaces and two ports. Each district develops one depot at a time. Reaching the largest tier opens a new lot at that hub. The original garage has its own separate site. Opening a district makes land available without adding vehicle spaces automatically.
+
+Depot Expansion adds 10% of each site’s base spaces per level, rounded down with a minimum of one extra space per level. The Regional Fleet Headquarters company project adds 25 spaces to the original site in each city and reduces construction and upgrade prices by 25%. Saves from before depots keep existing cars, research and at least their previous capacity through a permanent garage extension. The first return from an older save incurs no retroactive vehicle ownership costs.
+
+Garage → Buy or upgrade in batches shows the total including successive price changes and trade credits. Duplicate model prices grow by 14% for ten steps, then 6% for ten, then by a fixed amount through step 100. Later copies of that model cost the same. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
+
+Every vehicle costs $2 per minute at 1×, including idle vehicles. Each company car above eight adds one percentage point to fare expenses, up to 25% before insurance savings. Reports list power, maintenance, insurance, station upkeep, licensing and vehicle ownership. Expenses can push the balance below zero. Bookings continue. Sell idle cars in Garage to recover half the model’s base price and reduce ongoing costs. A sale keeps at least one car per city, checks availability again and renumbers remaining cars. Pause before selling to hold the selection.
+
+## Fleet analytics and dispatch
+
+Opening your second Denver district pays a one-time $250 grant after the purchase. Denver starts at $1,000 and Aurora uses a $6,000 expansion base. Base price growth slows from 45% through district 5 to 30% through district 10, 18% through 20 and 10% through 40. Local prices reflect area, stop count, demand and distance to service. City Partnerships discounts apply before rounding to the nearest $25. The city fare multiplier gains 0.20× for each of the first three expansions, then 0.04× for the next ten, up to 2×. Passenger fares earn 10% extra when pickup and drop-off are in different districts. Opening more districts also makes longer rides possible.
+
+The live fleet report counts cars going to pickups, carrying passengers, working through the charging or maintenance process, repositioning and parked. Utilization is the share of all cars on pickup or passenger trips. Garage and Reports estimate the fleet needed at 80% utilization using local demand, traffic, recent trip lengths, model speeds and shared rides. The estimate can change during a day. Check rush hours, service queues and income before placing a large order.
+
+Ordinary requests accumulate in each district up to approximately 30 seconds of demand. Requests over that limit count as missed. The missed percentage uses matched and missed requests, excluding requests still waiting. Shared passengers count separately. Each day's totals start at 9 AM.
+
+Automatic repositioning checks for an available pickup first. With Predictive Dispatch, use the Auto repositioning switch in Strategy to disable empty moves without disabling scheduled staging. AI Fleet Manager weighs future pickup demand and waiting riders against cars already parked or headed to each district, updating its counts as it dispatches vehicles.
+
+Completed trips in Reports shows average distance, trip types and the five most popular drop-off districts. One car journey counts once in these figures, even when it carries multiple paying riders.
+
+Tap Reports or the income estimate to review the current service day and up to seven previous days. Days start at 9 AM. A new or migrated save records only the time simulated since analytics became available. Time adds up across the whole fleet, including hidden cars. Fares count at drop-off, pickups at boarding. The car-hour rate uses the game's 15-second hours. A return after 30 seconds or more also shows an offline recap.
+
+Open Strategy from Reports, Live dispatch or a district in Neighborhood demand. Choose one owned district and a car limit, then start now or at the next occurrence of a chosen hour. The preference runs for one, two or four game hours. It favors reachable pickups up to 500 meters farther than the nearest candidate. The limit applies to priority assignments only. Auto dispatch can still serve the same area.
+
+Predictive Dispatch can stage idle cars up to an hour early along unlocked streets. AI Fleet Manager allows a daily repeat and releases capacity when demand fades. Cars keep accepted bookings and charging reserves. Tap the priority badge to inspect or cancel. A completed shift compares fleet results with the prior day's corresponding whole hours when available. Immediate starts are rounded down for the comparison window only.
+
+## Map and performance
+
+Settings controls how many fleet vehicles appear on screen. Auto caps the city, neighborhood and street views at 10, 20 and 40 respectively. Manual limits are 5, 10, 20, 40 or All. All vehicles still operate and earn fares. Background traffic density only affects the illustration. Route lines can be hidden, shown for the selected vehicle, or shown for every visible vehicle. Passenger markers are independent.
+
+Rosters in Garage, Battery & charging and Live dispatch show 24 cars per page. Above 96 cars, parked vehicles wait in district queues. The game keeps individual street paths, batteries and fares for active cars and builds the map geometry as needed. Auto visibility prioritizes active vehicles. Large fleets use one-second steps during long offline catch-up, so timing and earnings can vary slightly from live play.
+
+Tap a ride in Live dispatch to select a car. Its gold ring and route have priority within the limit. Pan or recenter to stop following it. Performance mode lowers the map pixel density on high-resolution screens and limits animation to 20 fps without changing simulation speed. Settings save with the game.
+
+## Citywide rides
+
+Open Live dispatch by tapping the ride status on the map. Select a car to see the rider, origin, destination, distance, fare, battery and estimated remaining time at 1×. Follow car tracks it on the map. Named landmarks use nearby street stops. The displayed street is the actual stop in the game.
+
+A local pickup can lead to any reachable district. A fully connected service aims for this mix of new requests before matching, route and charge checks.
+
+| Type | Districts from the pickup | Target |
+| --- | --- | --- |
+| Local | Same district | 40% |
+| Neighboring | One border away | 30% |
+| Cross-city | Two or three borders away | 20% |
+| Long distance | Four or more borders away | 10% |
+
+The categories use the fewest district borders between the endpoints within owned coverage. The car follows a street route that may cross more borders. Mileage uses the length of that route. Unavailable categories redistribute their weight among the remaining ones. Early fleets therefore start with local trips. Actual trips vary with charge, corporate requests, return matches and express service.
+
+Riders favor workplaces and campuses from 6–9 AM, shopping and restaurants from 11 AM–2 PM, residential districts from 4–7 PM, evening venues from 7–11 PM and homes and hotels from 11 PM–3 AM. These are simulated travel patterns. The game uses a separate pickup forecast for each neighborhood.
+
+## Fares and neighborhood demand
+
+A ride pays $5 plus $10 per mile along the passenger route. The drive to the pickup is unpaid. Earlier saves retain the old $4 fare bonus for each previously purchased Efficient Batteries level. Busy zones add another 20%. The game locks the fare at booking, rounds it to whole dollars, and pays at drop-off. Passengers joining a shared ride pay from their own pickup to the common destination. Bonuses use their own pickup district. Existing bookings keep their original fare when upgrades or districts are purchased.
+
+Tap the Denver label or open Neighborhood demand in Live dispatch to compare requests per minute. The simulated rates vary by neighborhood and time of day. Blue means quiet, mint means steady, and gold means busy (20 or more requests per minute). Dispatch favors nearby pickups with high demand. Cars wait at the curb when nearby requests run out. The oldest waiting cars get first choice. The game simulates the same requests and fares while away.
+
+## Battery and charging
+
+The battery button shows average fleet charge. Tap it or a gold lightning bolt for individual battery levels, manual charging and station management. Power is included in operating costs. Downtown starts with two ports. Build one station per owned neighborhood for $1,200 or add ports in pairs up to 12 before hub upgrades. Depot ports increase these limits. Smart Charging schedules top-ups below 55% during quiet periods and keeps one port free for low batteries, including cars en route. Cars queue in order of arrival. A full charge from empty takes 32 simulation seconds.
+
+Compacts start with 22 simulated miles of range. Battery Density adds 15% of base range per level. Pickup, passenger and charging drives all consume energy. The automatic return threshold defaults to 30% and cycles through 45%, 15% and 30%. Cars finish accepted trips and reserve enough energy to reach the nearest station on the unlocked road network. Gold routes lead to chargers. Older saves receive fully charged cars and the starter station.
+
+## Time and traffic
+
+Tap the clock to see district traffic. A day takes six minutes at 1×. The game starts at 9 AM. Traffic changes each simulated hour. Morning (7–9 AM) and evening (4–7 PM) peaks increase demand and slow trips. Late-night demand falls except in nightlife districts. A Compact starts at 13.5 simulation seconds per street mile in normal traffic. For citywide trips, travel time combines traffic across the districts on the route, the unpaid pickup drive, boarding and drop-off. Traffic updates can change the ETA during the ride. Drives to chargers use the charging district. The scripted introduction and previously saved single-link rides retain their original timing. Light, moderate and heavy traffic apply time factors of 0.88, 1 and 1.45. Small vehicles illustrate traffic density. They do not cause collisions.
+
+## Research and vehicles
+
+The six Upgrades tabs contain 35 technologies. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Local Marketing and Regional Dispatch Centers allow one active district each. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. Shared riders board at an intermediate point on the original route and share a destination. Purple routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+
+### Trips research
+
+| Upgrade | Effect |
+| --- | --- |
+| Return Trip Matching | Gives a 20% chance per level to collect a waiting passenger at the drop-off curb in a multi-district network. Busy districts get preference. Priority dispatch takes precedence. |
+| Long-Distance Optimization | Saves 6% battery per level on passenger miles for rides at least three miles long, excluding DEN express. This threshold uses miles regardless of district count. |
+| Destination Prediction | Compares two destination candidates within a distance category using pickup demand forecast near arrival. |
+| Highway Navigation | Enables mapped motorway and ramp segments within open coverage and shortens the DEN express journey by one sixth. |
+| Intercity Service | Opens a dedicated Colfax route between Montclair and Northwest Aurora once both districts are covered. |
+
+The Colfax express takes one car at a time from the active city to a stop in the managed city. A second passenger boards for the return. Dispatch reserves enough charge for both rides and the drive to a local station. The two branches keep separate fleets. Express corridors do not add square mileage to ordinary service coverage.
+
+Open Garage → My cars and select an existing car to upgrade it to any unlocked higher tier, even at full capacity. The price is the target model’s current showroom price minus the old model’s base price. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy car adds another vehicle.
+
+The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Prices increase separately by model. Research applies to future purchases.
+
+Airport Permit adds one express car at a time. Eligible cars need 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Open Live dispatch to view the corridor. Only the express roads are shown outside the Denver base map. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
+
+## Run from source
+
+Serve this directory over HTTP, for example with `python3 -m http.server 3000`, and visit http://localhost:3000 in your browser. No third-party network requests or API keys are required. A standalone HTML edition is also available. Browser storage for local files varies by browser.
+
+The browser tests use Node, Playwright and Chromium. With the game served on port 3000, run the scripts in tests/ using Node. Set CHROMIUM_PATH for a system Chromium or GLIDE_HTML to exercise the standalone build. The streets and borders tests run without a browser.
+
+The runtime uses the included road graphs. To regenerate them, run `python tools/buildroads.py path/to/denver.osm.pbf` with the matching original BBBike extract, Python 3.12, osmium and Shapely 2. Passenger stop order and the generated edge order are part of the saved route format. Migrate active paths before distributing a rebuilt graph with different IDs.
+
+## Map and assets
+
+The map and routes in assets/denver.json, assets/zones.json, assets/denverroads.json, assets/aurora.json, assets/aurorazones.json and assets/auroraroads.json are derived from © OpenStreetMap contributors via [BBBike Denver](https://download.bbbike.org/osm/bbbike/Denver/). These data files are provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [OpenStreetMap copyright](https://www.openstreetmap.org/copyright). Coordinates are approximate local meters east and south of 39.746, -104.994 in Denver and 39.740, -104.865 in Aurora. The simulation uses 1,711 passenger stops. Nearby pickups and charger drives use precomputed street paths. City rides and repositioning use 9,733 junctions with 28,540 directed connections across the two maps. Routing respects mapped one-way streets and checks each connection against owned districts, with four meters of tolerance for simplified street centerlines. It does not model all real-world turn restrictions. Each pickup drive starts at the previous drop-off, a staging location or a charging station. When opening a save from before continuous driving, a vehicle starts on a new dispatch near its previous destination and retains its ride progress. Service zones follow mapped road centerlines. The zone choices, trip times, earnings and vehicle behavior are simulated for play. Do not use this map for navigation.
+
+The DM Sans and Outfit typefaces and Lucide icons have their respective license notices under assets/.

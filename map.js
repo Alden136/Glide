@@ -1,0 +1,531 @@
+const $ = id=>document.getElementById(id);
+const icon = name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[name]+'</svg>';
+const vehicle=new Image();
+let trafficDirty=true,selectedCar=null,following=false;
+const lastVisible=new Set();
+function fleetLimit(k){
+ const limit=state.display.limit;
+ if(limit==='All')return Infinity;
+ if(limit==='Auto')return k<.085?10:k<.20?20:40;
+ return Number(limit);
+}
+vehicle.onload=()=>{trafficDirty=true};
+vehicle.src='assets/taxi.svg';
+const view={x:0,y:0,k:.18,auto:true};
+let overviewScale=.029,width,height,pixel,midY,fit,available,road,traffic,layers,districts;
+const streetLabels=[
+ [-3000,-1785,'W 32nd Ave'],[-3300,638,'W Colfax Ave'],[-2900,2230,'W 6th Ave'],
+ [-2670,-1275,'Federal Blvd',-90],[-2690,1370,'Federal Blvd',-90],
+ [2450,650,'E Colfax Ave'],[2380,-1770,'E MLK Jr Blvd'],[2750,1885,'E 8th Ave'],
+ [1780,-240,'Downing St',-90],[2900,75,'York St',-90],[2940,1340,'York St',-90],
+ [560,1580,'Broadway',-90],[560,2940,'Broadway',-90],[3550,650,'E Colfax Ave'],
+ [4560,1200,'Colorado Blvd',-90],[4560,-1930,'Colorado Blvd',-90],
+ [1260,-2390,'Walnut St',-45],[-3760,-980,'W 26th Ave'],[-3500,-2570,'W 38th Ave'],
+ [-3690,1860,'W 8th Ave'],[-1060,1840,'W 8th Ave'],[2700,4450,'E Alameda Ave'],
+ [2650,-2590,'E 38th Ave'],[-4850,650,'W Colfax Ave'],[4030,1890,'E 8th Ave']
+];
+let coverageKey='',coveragePath;
+function serviceArea(){
+ const key=state.zones.join(',');
+ if(key===coverageKey)return coveragePath;
+
+ // District rings have matching vertices and winding. Shared roads occur
+ // twice in opposite directions, so cancel them before drawing the outline.
+ const edges=new Map();
+ for(const id of state.zones){
+   const ring=districts[id].shape;
+   let a=ring.at(-1);
+   for(const b of ring){
+     if(!edges.delete(b+'|'+a))edges.set(a+'|'+b,[a,b]);
+     a=b;
+   }
+ }
+ // Trace the remaining loops, including any enclosed unowned districts.
+ const next=new Map();
+ for(const [a,b] of edges.values()){
+   if(!next.has(String(a)))next.set(String(a),[]);
+   next.get(String(a)).push(b);
+ }
+ const path=new Path2D();
+ while(next.size){
+   const start=next.keys().next().value;
+   let vertex=start;
+   path.moveTo(...start.split(',').map(Number));
+   do{
+     const exits=next.get(vertex);
+     const point=exits.pop();
+     if(!exits.length)next.delete(vertex);
+     path.lineTo(...point);
+     vertex=String(point);
+   }while(vertex!==start);
+   path.closePath();
+ }
+ coverageKey=key;
+ coveragePath=path;
+ return path;
+}
+// Denver map coordinates are local meters. The shoelace formula gives
+// each street-bounded polygon's area independently of screen zoom.
+function squareMiles(ring){
+ let twiceArea=0,prev=ring.at(-1);
+ for(const point of ring){
+   twiceArea+=prev[0]*point[1]-prev[1]*point[0];
+   prev=point;
+ }
+ return Math.abs(twiceArea)/(2*1609.344**2);
+}
+function prepareMap(data,zones){
+ layers=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
+ districts=zones;
+ for(const [id,z] of zones.entries()){
+   z.area=squareMiles(z.shape);
+   z.outline=new Path2D();
+   z.shape.forEach(pt=>z.outline.lineTo(...pt));z.outline.closePath();
+   z.hub=document.createElement('button');
+   z.hub.className='hub';z.hub.dataset.action='power';
+   z.hub.setAttribute('aria-label',z.name+' charging station');
+   z.hub.innerHTML=icon('zap');z.hub.hidden=true;
+   z.depot=document.createElement('button');
+   z.depot.className='hub depot-pin';z.depot.dataset.action='depotmap-'+id;
+   z.depot.innerHTML=depotIcon;z.depot.hidden=true;
+   $('districts').append(z.hub,z.depot);
+   let el=document.createElement('button');
+   el.className='marker'; el.dataset.zone=id;
+   $('districts').append(el); z.el=el;
+ }
+ bindMap();
+ document.fonts.ready.then(()=>{painted=null;drawMap()});
+}
+const screen=(x,y)=>[width/2+(x-view.x)*view.k,midY+(y-view.y)*view.k];
+let painted=null,settleMap;
+function resize(){
+ painted=null;
+ width=$('map').clientWidth;height=$('map').clientHeight;
+ pixel=Math.min(devicePixelRatio,state.display.performance?1.25:2.5);
+ for(let c of [$('streets'),$('traffic')]){c.width=width*pixel;c.height=height*pixel}
+ road=$('streets').getContext('2d');traffic=$('traffic').getContext('2d');
+ const top=$('dispatch').getBoundingClientRect().bottom-$('world').getBoundingClientRect().top+4;
+ available=height-top-(height>410?72:32);
+ midY=top+available*.5;
+ fit=Math.min(width/3670,available/3700,.26);
+ if(view.auto)recenter();else drawMap();
+}
+function recenter(){
+ following=false;
+ let points=state.zones.flatMap(i=>districts[i].shape);
+ let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+ view.x=(l+r)/2;view.y=(t+b)/2;
+ view.k=overviewScale=Math.min(fit,width*.83/(r-l),available*.81/(b-t));view.auto=true;
+ drawMap();
+}
+function drawStreetLayers(k,line,fill){
+   const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
+   fill(layers.block,night()?'#10182a':twilight()?'#302842':'#223337');fill(layers.green,night()?'#0c2826':'#16483d');fill(layers.water,night()?'#12345e':'#176275');
+   line(layers.rail,'#263144',.86*a);
+   line(layers.creek,'#176275',3.7*a);line(layers.river,'#176275',9*a);
+   const palette=night()?['#222f49','#344668','#425576','#615779','#465579','#646486','#686a95']:twilight()?['#453c55','#594d63','#77647c','#93777d','#856f88','#a78b90','#a78b90']:['#35494d','#445759','#53666a','#597077','#506e88','#627c97','#657f9a'];
+   ['0','1','2','3','4','5','6'].forEach((id,i)=>{
+     if(i>3)line(layers[id],'#131d2a',[0,0,0,0,3,4.4,4.8][i]*a);
+     line(layers[id],palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
+   });
+   return a;
+}
+// Fit the purchase preview independently of the live map and camera.
+function drawDistrictPreview(canvas,z){
+ const w=360,h=210,c=canvas.getContext('2d');
+ const xs=z.shape.map(p=>p[0]),ys=z.shape.map(p=>p[1]);
+ const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+ const k=Math.min((w-48)/(r-l),(h-40)/(b-t));
+ c.scale(canvas.width/w,canvas.height/h);
+ c.fillStyle='#172629';c.fillRect(0,0,w,h);
+ c.translate(w/2,h/2);c.scale(k,k);c.translate(-(l+r)/2,-(t+b)/2);
+ c.lineJoin=c.lineCap='round';
+ function line(path,color,size){c.strokeStyle=color;c.lineWidth=size/k;c.stroke(path)}
+ function fill(path,color){c.fillStyle=color;c.fill(path,'evenodd')}
+ drawStreetLayers(k,line,fill);
+ const owned=serviceArea();
+ fill(owned,'#00e99630');
+ c.setLineDash([6/k,5/k]);line(owned,'#68f8ad',1.8);c.setLineDash([]);
+ fill(z.outline,'#ffbe2145');
+ line(z.outline,'#18190dc9',5);
+ line(z.outline,'#ffcf3e',2.6);
+}
+function drawMap(preview=false){
+ trafficDirty=true;
+ const portrait=height/width>1.25;
+ const corridor=airportOpen(),colfax=intercityOpen();
+ const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
+ const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(2*extentX),height/(2*extentY))));
+ const detail=Math.min(1,Math.max(.42,k/.105));
+ const cy=height/2-midY;
+ const maxX=Math.max(0,extentX-width/(2*k)),maxY=Math.max(0,extentY-height/(2*k));
+ if(!view.auto){
+ view.x=Math.max(-maxX,Math.min(maxX,view.x));
+ view.y=Math.max(-maxY,Math.min(maxY,view.y+cy/k))-cy/k;
+ }
+ const [tx,ty]=screen(0,0);
+ // Keep labels and moving vehicles in world coordinates during gestures.
+ // Transform the last street raster until the camera settles.
+ clearTimeout(settleMap);
+ const key=[tx,ty,k,view.auto,corridor,colfax,night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
+ const canvas=c.canvas;
+ let redraw=painted?.key!==key;
+ if(preview&&painted&&redraw){
+   const ratio=k/painted.k,dx=tx-painted.tx*ratio,dy=ty-painted.ty*ratio;
+   canvas.style.transformOrigin='0 0';
+   canvas.style.transform='translate('+dx+'px,'+dy+'px) scale('+ratio+')';
+   settleMap=setTimeout(()=>drawMap(),90);
+   redraw=false;
+ }else canvas.style.transform='';
+ if(redraw){
+   painted={key,tx,ty,k};
+   $('receipts').replaceChildren();
+   c.setTransform(pixel,0,0,pixel,0,0);c.fillStyle=night()?'#090f20':twilight()?'#261f34':'#1b292c';c.fillRect(0,0,width,height);
+   c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
+   function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
+   function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
+   const a=drawStreetLayers(k,line,fill);
+   {
+     const poly=serviceArea();
+     fill(poly,'rgba(0,239,158,0.125)');
+     c.save(); c.clip(poly,'evenodd');
+     for(const j of [0,1,2,3])line(layers[j],'rgba(65,242,176,.14)',[1.4,2,2.3,2.6][j]*a);
+     c.restore();
+     c.save();
+     // Clip traffic highlights to the service districts using those speeds.
+     for(const level of [1,2]){
+       const areas=new Path2D();
+       let any=false;
+       for(const id of state.zones)if(trafficLevel(id)===level){
+         areas.addPath(districts[id].outline);any=true;
+       }
+       if(!any)continue;
+       c.save();c.clip(areas);
+       line(layers['3'],level===2?'#ff7058ce':'#ffb05f97',2.5*a);
+       if(level===2)line(layers['2'],'#ff9949a6',1.9*a);
+       c.restore();
+     }
+     c.shadowColor='#00ff9d';c.shadowBlur=10*pixel*detail;
+     line(poly,'rgba(34,255,169,.28)',3.5*detail);c.shadowBlur=4*pixel*detail;
+     c.setLineDash([8*detail/k,6*detail/k]);line(poly,'#68f8ad',2*detail);
+     c.restore();
+   }
+   c.setTransform(pixel,0,0,pixel,0,0);
+   if(colfax){
+     for(const {points} of connector){
+       c.beginPath();
+       for(const pt of points)c.lineTo(...screen(...pt));
+       c.strokeStyle='#182326';c.lineWidth=5;c.stroke();
+       c.strokeStyle='#cbabff';c.lineWidth=2;c.stroke();
+     }
+     const [x,y]=screen(...stops[exchange].point);
+     c.fillStyle='#dabdff';c.beginPath();c.arc(x,y,5,0,7);c.fill();
+     c.font='800 13px DM';c.textAlign=denver()?'right':'left';
+     c.fillText(remoteName()+' · Colfax express',x,y-12);
+   }
+   if(corridor){
+     for(const [,points] of airportRoads){
+       c.beginPath();
+       for(const pt of points)c.lineTo(...screen(...pt));
+       c.strokeStyle='#466487';c.lineWidth=4;c.stroke();
+       c.strokeStyle='#f8c648';c.lineWidth=1.4;c.stroke();
+     }
+     const [x,y]=screen(...airportRoads[0][1].at(-1));
+     c.fillStyle='#ffcc39';c.beginPath();c.arc(x,y,6,0,7);c.fill();
+     c.font='800 14px DM';c.textAlign='right';c.fillText('DEN · Terminal East',x-9,y-10);
+   }
+ }else if(preview)$('receipts').replaceChildren();
+ const boxes=[];
+ for(const [i,z] of districts.entries()){
+   // Keep the four nearest labels within their districts on narrow phones.
+   const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
+   const anchors={1:[-1340,-1950],2:[1100,-1850],3:[780,1430],4:[-1160,1470]};
+   let [x,y]=screen(...(denver() && phone && anchors[i] ? anchors[i] : [z.x,z.y]));
+   z.hub.hidden=!state.ports[i]||!stops.length;
+   const hasDepot=state.depots.some(s=>s.zone===i);
+   z.depot.hidden=!hasDepot||z.hub.hidden;
+   if(!z.hub.hidden){
+     const [hx,hy]=screen(...stops[chargers[i]].point);
+     const apart=hasDepot?(width<=700?12:15):0;
+     z.hub.style.left=(hx-apart)+'px';z.hub.style.top=hy+'px';
+     if(hasDepot){
+       z.depot.style.left=(hx+apart)+'px';z.depot.style.top=hy+'px';
+       z.depot.setAttribute('aria-label','Manage depots in '+z.name);
+     }
+   }
+   const open=state.zones.includes(i);
+   const text=i===0?cityName():z.name;
+   const w=i===0?Math.max(33,Math.min(54,width*.032)):(width<=700?7.4:9.5)*text.length/2;
+   const compact=k<.082;
+   if(phone && i>0 && i<=4 && view.auto){
+     y=Math.min(midY+available*.5-37,Math.max(y,midY-available*.5+31));
+   }
+   if(i>0 && view.auto && x-w<(width<700?190:310) && y<height-42) y=Math.min(y,height-(width<700?80:132));
+   if(width<701 && !open && x<width-w+4 && x>width-56-w && y>midY+available*.5-150 && y<midY+available*.5){
+     x=width-64-w;
+   }
+   z.el.style.fontSize=i===0&&compact?'17px':'';
+   if(i>0 && open && k<.066){z.el.hidden=true;continue}
+   let hidden=(x<w+4||x>width-w-4||y<0||y>height-12||
+      (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<60);
+   z.el.hidden=hidden||(corridor&&k<.025&&i!==0);
+   if(hidden)continue;
+   boxes.push([x,y,w]);
+   z.el.style.left=x+'px';z.el.style.top=y+'px';
+   const name='marker'+(open?' open':'')+(i===0?' home':'');
+   if(name!==z.el.className||z.el.dataset.rate!==String(demand(i))){
+     z.el.dataset.rate=demand(i);
+     z.el.className=name;
+     z.el.innerHTML=(open?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+text+meter(i)+'</span>';
+     z.el.setAttribute('aria-label',(open?'Demand in '+text:'Expand into '+text)+', '+demand(i)+' requests per minute');
+     z.el.disabled=false;
+   }
+ }
+ if(!redraw)return;
+ function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
+ c.textAlign='center';c.textBaseline='middle';
+ for(const [sx,sy,n] of denver()? [[-2000,-170,25],[-450,-1930,25],[-2800,2240,6],[-2000,1650,25],[-3630,645,40],[3070,650,40],[2500,-4160,70],[-1480,3980,25]]:[]){
+    const [x,y]=screen(sx,sy);
+    if(blocked(x,y,12)||k<.065)continue;
+    c.save();c.translate(x,y);c.scale(width<=700?.82:1,width<=700?.82:1);
+    c.beginPath();c.moveTo(-11,-8);c.lineTo(0,-7);c.lineTo(11,-8);c.quadraticCurveTo(14,7,0,11);c.quadraticCurveTo(-14,7,-11,-8);
+    c.fillStyle=n>=25&&n!==40?'#254b83':'#354862';c.fill();
+    c.strokeStyle='#92a5c5';c.lineWidth=1;c.stroke();c.clip();c.fillStyle=n===25||n===70?'#ac4d5a':'#637b99';c.fillRect(-11,-8,22,4);
+    c.font='bold 10px DM';c.fillStyle='#ebf3ff';c.fillText(n,0,2);c.restore();
+    boxes.push([x,y,10]);
+ }
+ if(k>.105)for(let [sx,sy,name,angle=0] of streetLabels){
+    const [x,y]=screen(sx,sy);
+    if(blocked(x,y,angle?12:37)||x<-50||x>width+50||y<-50||y>height+50)continue;
+    boxes.push([x,y,angle?12:38]);
+    c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);
+    c.font='600 '+(k>.19?12:10.5)+'px DM';
+    c.strokeStyle='#111c2b';c.lineWidth=3;c.strokeText(name,0,0);
+    c.fillStyle='#879ab4';c.fillText(name,0,0);c.restore();
+ }
+}
+function position(route,p){
+ if(route.points.length===1)return [...route.points[0],0];
+ const s=route.len*p;
+ let lo=0,hi=route.steps.length-1;
+ while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(route.steps[mid].end<s)lo=mid+1;else hi=mid;
+ }
+ const step=route.steps[lo];
+ const ratio=1-(step.end-s)/step.d;
+ return [step.a[0]+step.dx*ratio,step.a[1]+step.dy*ratio,step.angle];
+}
+function drawStop(c,point,pickup,size,detail){
+ const [x,y]=screen(...point);
+ if(x<-25||y<-25||x>width+25||y>height+40)return;
+ c.save();c.translate(x,y);
+ if(fleet.length>12 && view.k<.14){
+   c.fillStyle=pickup?'#67c5ff':'#56ffb7';
+   c.beginPath();c.arc(0,0,3*detail,0,2*Math.PI);c.fill();
+   c.restore();return;
+ }
+ const r=Math.min(14,Math.max(9,size*.39));
+ c.scale(r/13,r/13);
+ const color=pickup?'#6cc7ff':'#57ffb8';
+ c.fillStyle=color;c.shadowBlur=6*pixel;c.shadowColor='#06101c';
+ c.beginPath();c.moveTo(0,1);c.lineTo(-7,-10);c.lineTo(7,-10);c.closePath();c.fill();
+ c.translate(0,-18);
+ c.beginPath();c.arc(0,0,13,0,2*Math.PI);c.fill();
+ c.shadowBlur=0;
+ c.fillStyle=c.strokeStyle='#0a2131';c.lineWidth=2;
+ if(pickup){
+   c.beginPath();c.arc(0,-3,3.4,0,Math.PI*2);c.fill();
+   c.beginPath();c.arc(0,6,6,Math.PI,Math.PI*2);c.fill();
+ }else{
+   c.beginPath();c.moveTo(-5,6);c.lineTo(-5,-6);c.stroke();
+   c.beginPath();c.moveTo(-5,-6);c.lineTo(7,-3);c.lineTo(-5,1);c.fill();
+ }
+ c.restore();
+}
+// Small commuter vehicles share the same street geometry and traffic clock.
+const commuters=[];
+function seedCommuters(){
+ for(const [id,d] of districts.entries()){
+   for(let j=0;j<22;j++){
+     const start=d.stationIds[(j*17+id)%d.stationIds.length];
+     const paths=stops[start].links.filter(l=>stops[l[0]].zone===id);
+     const dest=paths[(7*j+id)%paths.length][0];
+     commuters.push({id,j,path:routeBetween(start,dest)});
+   }
+ }
+}
+function drawCommuters(c,k){
+ const density=state.display.traffic;
+ if(density==='Off'||k<.058)return;
+ const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
+ const dark=night(),scale=Math.min(1.5,k/.15+.14);
+ for(const {id,j,path} of commuters){
+   const level=trafficLevel(id);
+   if(j>=counts[level])continue;
+   const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
+   const [mx,my,angle]=position(path,p);
+   const [x,y]=screen(mx,my);
+   if(x<0||y<0||x>width||y>height)continue;
+   c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+   c.globalAlpha=Math.min(.85,10*p,10*(1-p));
+   c.fillStyle='#091422';c.fillRect(-5,-1.5,10,5);
+   c.fillStyle=['#94a9bc','#54687d','#bd9595','#8199b3'][j%4];
+   c.fillRect(-4,-1,8,4);c.fillStyle='#243345';c.fillRect(-2,-.6,4,3.2);
+   c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
+   if(dark){
+     c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
+     c.fillStyle='#fffcdb32';c.beginPath();c.moveTo(4,0);c.lineTo(13,-2);c.lineTo(13,4);c.lineTo(4,2);c.fill();
+   }
+   c.restore();
+ }
+}
+// Cache a single set at the current zoom. Canvas filters on the full traffic
+// layer otherwise run once per vehicle, even when the model hasn't changed.
+let spriteKey='',sprites=[];
+function carSprite(type,size){
+ if(sprites[type])return sprites[type];
+ const img=document.createElement('canvas');
+ img.width=img.height=Math.ceil(2*size*pixel);
+ const c=img.getContext('2d'),scale=img.width/(2*size);
+ c.setTransform(scale,0,0,scale,img.width/2,img.height/2);
+   let light=c.createLinearGradient(size*.4,0,size,0);
+   light.addColorStop(0,night()?'#fffbccee':'#cffff747');light.addColorStop(1,'#acfff900');
+   c.fillStyle=light;c.beginPath();c.moveTo(size*.4,-size*.16);c.lineTo(size,-size*.37);c.lineTo(size,size*.37);c.lineTo(size*.4,size*.16);c.fill();
+   c.shadowColor='#030d17';c.shadowBlur=4*pixel;c.shadowOffsetY=2*pixel;
+   if(type===4)c.scale(1.25,1.1);
+   if(type)c.filter='hue-rotate('+[0,120,165,235,315,65][type]+'deg)';
+   if(vehicle.naturalWidth)c.drawImage(vehicle,-size/2,-size*.3,size,size*.6);
+ if(vehicle.naturalWidth)sprites[type]=img;
+ return img;
+}
+// Select only on-screen vehicles. Keep the previous frame's choices to avoid
+// flicker when an earlier car in the roster moves back into the viewport.
+function visibleCars(k){
+ const limit=fleetLimit(k),chosen=[];
+ function add(car){
+   if(!car||chosen.length>=limit)return;
+   if(car!==selectedCar&&largeFleet()&&car.waiting&&state.display.limit!=='All')return;
+   if(car!==selectedCar&&car.power&&car.power!=='heading'&&car.power!=='moving')return;
+   ensureRoute(car);
+   const [mx,my,angle]=position(car.route,car.progress),[x,y]=screen(mx,my);
+   if(x<0||x>width||y<0||y>height)return;
+   chosen.push({car,x,y,angle:car.waiting?car.heading??0:angle});
+ }
+ add(selectedCar);
+ for(const car of lastVisible)if(car!==selectedCar)add(car);
+ const candidates=limit===Infinity?fleet:indexFleet()?.active||fleet;
+ for(const car of candidates){
+   if(chosen.length>=limit)break;
+   if(car!==selectedCar&&!lastVisible.has(car))add(car);
+ }
+ lastVisible.clear();
+ for(const {car} of chosen)lastVisible.add(car);
+ // Draw the selected car last, above other cars at the same intersection.
+ return chosen.reverse();
+}
+function renderTraffic(){
+ if(following&&selectedCar){
+   const [mx,my]=position(selectedCar.route,selectedCar.progress);
+   const [x,y]=screen(mx,my);
+   if(x<35||x>width-35||Math.abs(y-midY)>available*.43){
+     view.x=mx;view.y=my;view.auto=false;drawMap();
+   }
+ }
+ if(state.paused)$('paused').classList.toggle('tracking',!!selectedCar);
+ trafficDirty=false;
+ const c=traffic,k=view.k,opts=state.display;
+ c.setTransform(pixel,0,0,pixel,0,0);
+ c.clearRect(0,0,width,height);
+ const icons=visibleCars(k),markers=[];
+ const detail=Math.min(1,Math.max(.43,k/.107));
+ const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
+ const key=size+':'+pixel+':'+night();
+ if(key!==spriteKey){spriteKey=key;sprites=[]}
+ const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
+ c.lineCap=c.lineJoin='round';
+ drawCommuters(c,k);
+ for(const {car,x,y} of icons){
+   const {route,progress,phase}=car;
+   if(car.waiting||!route.steps?.length)continue;
+   const pickup=phase<2;
+   if(opts.markers&&!car.power){
+     if(car.pool&&(pickup||progress<car.pool.fraction))markers.push([car.pool.point,true]);
+     markers.push([route.points.at(-1),pickup]);
+   }
+   if(opts.routes==='Off'||(opts.routes==='Selected car'&&car!==selectedCar))continue;
+   c.globalAlpha=car===selectedCar?1:fade;
+   if(pickup&&(icons.length<=5||car===selectedCar)){
+     const preview=new Path2D();
+     car.ride.points.forEach(pt=>preview.lineTo(...screen(...pt)));
+     c.strokeStyle='#65fabc96';c.lineWidth=2*detail;c.setLineDash([4,5]);c.stroke(preview);c.setLineDash([]);
+   }
+   const path=new Path2D();
+   path.moveTo(x,y);
+   for(let i=0;i<route.steps.length;i++){
+     if(route.steps[i].end>route.len*progress)path.lineTo(...screen(...route.points[i+1]));
+   }
+   c.strokeStyle='#07232a';c.lineWidth=5*detail;c.stroke(path);
+   c.strokeStyle=car.power==='moving'?'#cba5ff':car.power?'#ffd069':pickup?'#65c2ff':'#57ffbc';c.lineWidth=2.7*detail;
+   c.shadowColor=pickup?'#27a9ff':'#00ff98';c.shadowBlur=icons.length>16||opts.performance?0:6*pixel*detail;c.stroke(path);c.shadowBlur=0;
+ }
+ c.globalAlpha=1;
+ for(const [pt,pickup] of markers)drawStop(c,pt,pickup,size,detail);
+ for(const {x,y,angle,car} of icons){
+   c.save();c.translate(x,y);c.rotate(angle);
+   if(car===selectedCar){
+     c.beginPath();c.arc(0,0,size*.61,0,2*Math.PI);
+     c.lineWidth=4;c.strokeStyle='#121d21';c.stroke();
+     c.lineWidth=2;c.strokeStyle='#ffdb55';c.stroke();
+   }
+   const sprite=carSprite(car.model||0,size);
+   c.drawImage(sprite,-size,-size,size*2,size*2);
+   c.restore();
+ }
+}
+function zoom(r,x=width/2,y=midY,preview=false){
+ let k=view.k;
+ view.auto=false;view.k=Math.max(Math.min(overviewScale,airportOpen()?.005:.029),Math.min(.54,k*r));
+ view.x+=(x-width/2)*(1/k-1/view.k);
+ view.y+=(y-midY)*(1/k-1/view.k);
+ drawMap(preview);
+}
+function bindMap(){
+ const pts=new Map(),el=$('map');
+ let moved=false,start,queued=false;
+ function gesture(){
+  const [[x,y],[x2,y2]=[x,y]]=[...pts.values()];
+  return [(x+x2)/2,(y+y2)/2,Math.hypot(x-x2,y-y2)];
+ }
+ el.onpointerdown=e=>{
+   if(!pts.size){moved=false;start=[e.clientX,e.clientY]}
+   pts.set(e.pointerId,[e.clientX,e.clientY]);
+   // Preserve taps on a marker even if the pointer ends outside the map.
+   const target=e.target.closest('[data-zone],.hub')||el;
+   target.setPointerCapture(e.pointerId);
+ };
+ el.onpointermove=e=>{
+   if(!pts.has(e.pointerId))return;
+   const [a,b,d]=gesture();
+   pts.set(e.pointerId,[e.clientX,e.clientY]);
+   const [x,y,dist]=gesture();
+   if(!moved&&pts.size===1&&Math.hypot(start[0]-x,start[1]-y)<4)return;
+   if(!el.hasPointerCapture(e.pointerId))el.setPointerCapture(e.pointerId);
+   moved=true;following=false;view.auto=false;
+   view.x-=(x-a)/view.k;view.y-=(y-b)/view.k;
+   if(d&&dist){zoom(dist/d,x-el.getBoundingClientRect().left,y-el.getBoundingClientRect().top,true);return}
+   if(!queued){queued=true;requestAnimationFrame(()=>{drawMap(true);queued=false})}
+ };
+ const release=e=>pts.delete(e.pointerId);
+ window.addEventListener('pointerup',release);
+ window.addEventListener('pointercancel',release);
+ window.addEventListener('blur',()=>pts.clear());
+ el.onclick=e=>{
+   if(moved&&e.detail!==0){e.stopPropagation();return}
+   const marker=e.target.closest('[data-zone]');
+   if(marker&&!marker.disabled)show(marker.classList.contains('open')?'demand':'zone',Number(marker.dataset.zone));
+ };
+ el.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.17),e.clientX-el.getBoundingClientRect().left,e.clientY-el.getBoundingClientRect().top,true)};
+ window.addEventListener('resize',resize);
+}

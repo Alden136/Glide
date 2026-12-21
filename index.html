@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#202b2e">
+<title>Glide — Denver Robotaxi</title>
+<link rel="icon" type="image/svg+xml" href="assets/glide.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="assets/icons.js"></script>
+<script defer src="map.js"></script>
+<script defer src="airport.js"></script>
+<script defer src="research.js"></script>
+<script defer src="operations.js"></script>
+<script defer src="company.js"></script>
+<script defer src="journeys.js"></script>
+<script defer src="depots.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main id="board">
+ <aside>
+  <header>
+   <div class="identity">
+     <div class="brand">Glide</div>
+     <button class="reports-button" data-action="report" aria-label="Fleet analytics"><i data-i="chart-no-axes-combined"></i><span>Reports</span></button>
+   </div>
+   <div class="location">
+    <button class="city" aria-label="Company and cities" data-action="company"><i data-i="map-pin"></i>Denver, CO<i data-i="chevron-down"></i></button>
+    <button id="time" data-action="conditions" aria-label="Time and traffic"></button>
+   </div>
+   <button id="stats" data-action="stats" aria-label="Service overview">
+    <span class="money"><span><small>Balance</small><b id="balance">$1,250</b></span><em data-action="report" title="Fleet analytics"><i data-i="trending-up"></i><span id="income"></span></em></span>
+    <span class="metrics">
+     <span><small><i data-i="car-front"></i>Fleet</small><b id="cars"></b></span>
+     <span><small><i data-i="map"></i>Zones</small><b id="zones"></b></span>
+     <span><small><i data-i="maximize-2"></i>Area</small><b id="coverage"></b></span>
+    </span>
+   </button>
+   <button class="battery" data-action="power" aria-label="Battery and charging stations"><i data-i="zap"></i><span class="battery-label">Battery</span><span class="charge"></span><b id="energy"></b><i data-i="chevron-right"></i></button>
+   <div class="controls">
+     <div class="playback">
+       <button data-action="pause" id="pause" aria-label="Pause"><i data-i="pause"></i></button>
+       <button data-action="speed" id="speed" aria-label="Change game speed"><i data-i="fast-forward"></i><span>1×</span></button>
+     </div>
+     <button data-action="settings" aria-label="Settings"><i data-i="settings"></i></button>
+   </div>
+  </header>
+  <div class="dock">
+   <button data-action="garage" class="action car"><span class="art"></span><span class="caption"><strong>Garage</strong><small id="car-price">Buy / Upgrade</small></span><i data-i="plus"></i></button>
+   <button data-action="expand" class="action expand"><span class="art"></span><span class="caption"><strong>Expand</strong><small id="zone-price">$1,000</small></span><i data-i="plus"></i></button>
+   <button data-action="upgrades" class="action upgrades"><span class="art"></span><span class="caption"><strong>Upgrades</strong><small id="available"></small></span><i data-i="chevron-right"></i></button>
+  </div>
+ </aside>
+ <section id="world">
+  <div id="map" aria-label="Denver service map. Drag to move, pinch or scroll to zoom.">
+   <canvas id="streets"></canvas><canvas id="traffic"></canvas>
+   <div id="districts"></div><div id="receipts" aria-hidden="true"></div>
+  </div>
+  <button id="dispatch" aria-label="Live dispatch" data-action="dispatch">
+   <span id="passenger"></span><span class="trip"><strong id="status"></strong><span id="address"></span></span>
+   <span class="fare"><small id="ticket-label"></small><b id="quote"></b></span>
+   <span id="progress"></span>
+  </button>
+  <button id="flow" data-action="conditions"></button>
+  <button hidden id="priority-chip" data-action="strategy"></button>
+  <button id="mission" data-action="stats">
+   <i data-i="trophy"></i>
+   <span><strong id="goal"></strong><span class="track"><span id="completed"></span></span></span>
+   <b id="bonus"></b>
+  </button>
+  <div class="nav">
+    <div><button aria-label="Zoom in" data-action="in"><i data-i="plus"></i></button><button aria-label="Zoom out" data-action="out"><i data-i="minus"></i></button></div>
+    <button aria-label="Recenter map" data-action="center"><i data-i="locate-fixed"></i></button>
+  </div>
+  <div id="notice" role="status"></div>
+  <a class="credit" href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>
+  <button data-action="pause" id="paused" hidden><i data-i="play"></i>Resume service</button>
+ </section>
+ <div id="loading">Starting service…</div>
+</main>
+<dialog id="panel" aria-labelledby="title"></dialog>
+</body>
+</html>

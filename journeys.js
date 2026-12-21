@@ -1,0 +1,369 @@
+// Each city's first N junctions match its stable passenger stop IDs. The
+// remaining nodes are actual OSM intersections, including motorway ramps.
+// Rows are [x,y,[destination,road class,coverage rule,...via coordinates],...].
+const mile=1609.344, cruiseSeconds=13.5;
+let junctions,streets,links,streetKey,trees,hops,markets,exchange,gateway,connector;
+const cityGates=()=>denver()?[19,0]:[0,19];
+function linkedCities(){
+ const [local,remote]=cityGates();
+ return state.zones.includes(local)&&!!state.remote?.zones.includes(remote);
+}
+const intercityOpen=()=>level(34)&&linkedCities();
+const remoteDistrict=()=>denver()?'Northwest Aurora':'Montclair';
+const remoteName=()=>denver()?'Aurora':'Denver';
+function loadStreets([rows,corridor]){
+ junctions=rows.map(r=>r.slice(0,2));
+ streets=[null]; // zero means unreachable in a shortest-path tree
+ rows.forEach((row,a)=>{
+   for(let i=2;i<row.length;i++){
+     const edge=row[i], [b,kind,rule]=edge;
+     let last=junctions[a],meters=0;
+     for(let j=3;j<=edge.length;j+=2){
+       const next=j===edge.length?junctions[b]:[edge[j],edge[j+1]];
+       meters+=Math.hypot(next[0]-last[0],next[1]-last[1]);last=next;
+     }
+     streets.push({a,b,kind,rule,edge,meters,cost:meters*(kind===2?.53:kind===1?.84:1),zone:0});
+   }
+ });
+ gateway=denver()?977:9;
+ connector=corridor.map(makeRoute);
+ exchange=stops.length;
+ stops.push({id:exchange,zone:stops[gateway].zone,street:denver()?'East Colfax Avenue':'East 14th Avenue',point:connector[0].points.at(-1),links:[]});
+ streetKey=null;
+}
+function planStreets(){
+ const key=state.zones.join(',')+'|'+level(33);
+ if(key===streetKey)return;
+ streetKey=key;
+ const open=new Set(state.zones);
+ links=junctions.map(()=>[]);trees=[];markets=new Map();
+ for(let i=1;i<streets.length;i++){
+   const s=streets[i], rule=s.rule;
+   if(s.kind&&!level(33))continue;
+   // Border streets can be served from either side. A segment spanning
+   // multiple districts requires an open district for every section.
+   if(typeof rule==='number'){
+     if(!open.has(rule))continue;
+     s.zone=rule;
+   }else{
+     if(!rule.every(part=>part.some(z=>open.has(z))))continue;
+     s.zone=rule[0].find(z=>open.has(z));
+   }
+   links[s.a].push(i);
+ }
+ hops=districts.map((_,z)=>{
+   const list=[z],depth=[];
+   depth[z]=0;
+   for(const from of list)for(const to of adjacent[from]){
+     if(!open.has(to)||depth[to]!=null)continue;
+     depth[to]=depth[from]+1;list.push(to);
+   }
+   return depth;
+ });
+}
+// Cache one compact predecessor edge per reachable junction and origin.
+// Only new coverage or highway permission invalidates these trees. Traffic
+// changes journey time during a ride without rewriting its booked path.
+function pathsFrom(start){
+ if(trees[start])return trees[start];
+ const n=links.length,prev=new Uint16Array(n),distance=new Float64Array(n);
+ const heap=new Uint16Array(n+1),at=new Int32Array(n);
+ let size=1;
+ heap[1]=start;at[start]=1;distance.fill(Infinity);distance[start]=0;
+ while(size){
+   const a=heap[1],tail=heap[size--];
+   at[a]=-1;
+   if(size){
+     let i=1;
+     while(i*2<=size){
+       let j=i*2;
+       if(j<size&&distance[heap[j+1]]<distance[heap[j]])j++;
+       if(distance[heap[j]]>=distance[tail])break;
+       at[heap[i]=heap[j]]=i;i=j;
+     }
+     at[heap[i]=tail]=i;
+   }
+   const outgoing=links[a];
+   for(let k=0;k<outgoing.length;k++){
+     const index=outgoing[k],s=streets[index],b=s.b;
+     const value=distance[a]+s.cost;
+     if(value>=distance[b])continue;
+     distance[b]=value;prev[b]=index;
+     let i=at[b]||++size;
+     while(i>1&&distance[heap[i>>1]]>value){
+       at[heap[i]=heap[i>>1]]=i;i>>=1;
+     }
+     at[heap[i]=b]=i;
+   }
+ }
+ return trees[start]=prev;
+}
+function roadPath(start,end){
+ const prev=pathsFrom(start),ids=[];
+ for(let node=end;node!==start;){
+   const id=prev[node];
+   if(!id)return null;
+   ids.push(id);node=streets[id].a;
+ }
+ return ids.reverse();
+}
+function rideShape(c){
+ if(c.intercity===2)return connector[1];
+ const points=[stops[c.pickup].point];
+ function add(p){
+   const prev=points.at(-1);
+   if(prev[0]!==p[0]||prev[1]!==p[1])points.push(p);
+ }
+ for(const id of c.roadIds){
+   const {edge,b}=streets[id];
+   for(let i=3;i<edge.length;i+=2)add([edge[i],edge[i+1]]);
+   add(junctions[b]);
+ }
+ if(c.intercity)for(const p of connector[0].points)add(p);
+ return makeRoute(points);
+}
+function clearJourney(c){
+ c.roadIds=null;c.parts=null;c.intercity=0;c.returning=false;c.corporate=false;
+ c.highway=false;c.place='';c.pool=null;c.kind=null;c.airport=false;
+ c.boardLevel=level(20);
+}
+// Distances for fares and battery use include every curve. Only the clock
+// uses speed-adjusted distances. Keep the zone weights fixed across saves.
+function measureJourney(c,ids,intercity=0){
+ c.roadIds=ids;c.intercity=intercity;c.highway=false;
+ let meters=0,weighted=0;
+ const parts=[];
+ function add(zone,length,cost){
+   meters+=length;weighted+=cost;
+   if(parts.at(-2)===zone)parts[parts.length-1]+=cost/mile;
+   else parts.push(zone,cost/mile);
+ }
+ for(const id of ids){
+   const e=streets[id];
+   add(e.zone,e.meters,e.cost);
+   if(e.kind===2)c.highway=true;
+ }
+ if(intercity){
+   const len=connector[intercity-1].len;
+   add(stops[gateway].zone,len,len);
+ }
+ c.miles=meters/mile;c.driveMiles=weighted/mile;c.parts=parts;
+}
+const longSavings=miles=>miles>=3?1-.06*level(31):1;
+function energyMiles(c,before,after){
+ if(c.airport)return after-before;
+ const paid=c.power?0:Math.max(0,after-c.emptyMiles)-Math.max(0,before-c.emptyMiles);
+ return ((after-before)-paid*(1-longSavings(c.miles)))*(1-.08*level(8));
+}
+function safeJourney(c){
+ const home=c.intercity?gateway:c.drop;
+ const remaining=nearest[home].meters/mile+(c.intercity?connector[1].len/mile:0);
+ const drive=energyMiles(c,0,c.emptyMiles+c.miles);
+ return c.battery*batteryRange(c)>=drive+remaining+.15;
+}
+function trafficMiles(c){
+ let distance=0;
+ for(let i=0;i<c.parts.length;i+=2)distance+=c.parts[i+1]*speedFactor(c.parts[i]);
+ return distance;
+}
+function journeyPeriod(c,boarding=c.boardLevel||0){
+ const seconds=(1+(c.pool?1:0))*(1-.25*boarding)+1;
+ const distance=c.emptyMiles*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
+ return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5];
+}
+const routeFactor=()=>.9**level(0);
+function typicalMiles(){
+ const history=(state.reports||[]).slice(0,3);
+ const trips=history.reduce((n,d)=>n+sumValues(d.journeys||{}),0);
+ return trips?Math.min(4,history.reduce((n,d)=>n+(d.tripMiles||0),0)/trips):.9;
+}
+const typicalPeriod=miles=>2-.25*level(20)+cruiseSeconds*(.45+miles)*routeFactor();
+function movePeriod(c){
+ return Math.max(1,cruiseSeconds*trafficMiles(c)*routeFactor()/model(c)[5]);
+}
+// Both automatic repositioning and scheduled staging can cross district
+// boundaries. Compare road times to the nearest candidate curbs.
+function moveInto(c,from,z,limit){
+ const [x,y]=stops[from].point;
+ const distance=i=>(stops[i].point[0]-x)**2+(stops[i].point[1]-y)**2;
+ const ids=[...districts[z].stationIds].sort((a,b)=>distance(a)-distance(b)).slice(0,6);
+ let best;
+ for(const stop of ids){
+   const path=roadPath(from,stop);
+   if(!path)continue;
+   const trip={model:c.model,drop:stop};
+   measureJourney(trip,path);
+   const time=movePeriod(trip);
+   if(time>=limit||c.battery*batteryRange(c)<trip.miles+nearest[stop].meters/mile+3.1)continue;
+   best=trip;limit=time;
+ }
+ if(!best)return false;
+ Object.assign(c,{from,drop:best.drop,roadIds:best.roadIds,parts:best.parts,station:z,
+   power:'moving',toStation:best.miles,p:0,waiting:false,needsRoute:true,fare:0,justMoved:true});
+ return true;
+}
+const tripNames=['Local','Neighboring','Cross-city','Long distance','DEN express','Intercity'];
+function tripType(z,to){
+ const steps=hops[z][to];
+ return steps<2?steps:steps<=3?2:3;
+}
+// Landmark stop IDs are the nearest mapped curb to each point of interest.
+// Tags correspond to work, lunch, home, evening and late-night travel.
+const landmarks=[
+ [[49,'Union Station','wlne'],[14,'Coors Field','e'],[10,'Ball Arena','e'],[26,'Convention Center','w'],
+  [50,'16th Street','lw'],[243,'Denver Art Museum','le'],[234,'State Capitol','w'],
+  [505,'Cherry Creek Shopping Center','le'],[226,'Botanic Gardens','le'],[271,'Denver Health','w'],
+  [1327,'Regis University','w'],[760,'Tennyson Street','le'],[94,'Highland Square','le'],
+  [178,'Denver Central Market','le'],[7,'Larimer Square','le'],[693,'Washington Park','h'],
+  [577,'Sloan’s Lake','h'],[166,'The Source','le'],[656,'South Broadway','e'],[397,'East High School','w'],
+  [72,'Lower Highland','le'],[1270,'Old South Pearl','le'],[11,'Brown Palace Hotel','n'],[339,'Empower Field','e']],
+ [[114,'Anschutz Medical Campus','w'],[118,'Children’s Hospital','w'],[31,'Fletcher Plaza','le'],
+  [86,'Aurora Central High','w'],[170,'Del Mar Park','h'],[72,'Lowry Park','h'],[119,'University Hospital','w']]
+];
+function marketTime(h=hour()){
+ if(h>=6&&h<9)return 'w';
+ if(h>=11&&h<14)return 'l';
+ if(h>=16&&h<19)return 'h';
+ if(h>=19&&h<23)return 'e';
+ if(h>=23||h<3)return 'n';
+ return 'a';
+}
+const marketLabel={w:'Morning commute',l:'Lunch & shopping',h:'Heading home',e:'Evening outings',n:'Late returns',a:'Everyday travel'};
+function destinationMarket(origin,work=false){
+ const event=eventActive(0),time=work?'w':marketTime();
+ const key=origin+time+Number(event);
+ if(markets.has(key))return markets.get(key);
+ const groups=[[],[],[],[]],venues=districts.map(()=>[]);
+ for(const spot of landmarks[state.city||0])venues[stops[spot[0]].zone].push(spot);
+ for(const z of state.zones){
+   if(hops[origin][z]==null)continue;
+   const special=event&&z===0&&!work;
+   const all=venues[z],targets=special?all.filter(v=>[10,14].includes(v[0])):all.filter(v=>v[2].includes(time));
+   const residential=!all.some(v=>v[2].includes('w'))&&z!==0;
+   const attraction=special?6:time==='h'||time==='n'?(residential?2.6:1):targets.length?3.5:1;
+   const weight=(.6+baseDemand[z]/32)*attraction;
+   groups[tripType(origin,z)].push({z,weight,targets,all,special});
+ }
+ const available=[];
+ // Redistribute missing distance bands proportionally in small networks.
+ groups.forEach((g,i)=>{if(g.length)for(let j=0;j<4-i;j++)available.push(i)});
+ const market={groups,available,time};
+ markets.set(key,market);
+ return market;
+}
+function chooseArea(group){
+ let sum=0;
+ for(const {weight} of group)sum+=weight;
+ let r=Math.random()*sum;
+ for(const item of group)if((r-=item.weight)<0)return item;
+ return group.at(-1);
+}
+function futureDemand(origin,z){
+ const a=districts[origin],b=districts[z];
+ const seconds=cruiseSeconds*(.65+1.25*Math.hypot(a.x-b.x,a.y-b.y)/mile)*routeFactor();
+ return demand(z,state.clock+seconds);
+}
+function destination(c,attempt){
+ const origin=stops[c.pickup].zone,market=destinationMarket(origin,c.corporate);
+ let kind=attempt>=4?0:pick(market.available);
+ if(!kind&&c.returning&&attempt<3)kind=pick(market.available);
+ let options=market.groups[kind];
+ if(c.corporate&&attempt<3){
+   const offices=options.filter(o=>o.targets.length);
+   if(offices.length)options=offices;
+ }else if(c.returning&&attempt<3){
+   const busy=options.filter(o=>o.z!==origin&&tier(o.z)===2);
+   if(busy.length)options=busy;
+ }
+ let target=chooseArea(options);
+ if(level(32)&&options.length>1){
+   const other=chooseArea(options);
+   if(futureDemand(origin,other.z)>futureDemand(origin,target.z))target=other;
+ }
+ const {z,targets,all,special}=target;
+ const prefer=(c.corporate||special) ? .9 : market.time==='h' ? .16 : .7;
+ const place=targets.length&&Math.random()<prefer?pick(targets):
+   all.length&&Math.random()<.18?pick(all):null;
+ let drop=place?.[0]??pick(districts[z].stationIds);
+ // Avoid zero-length fares and immediate backtracking. Last tries use
+ // nearby, in-district stops when the battery cannot support a long ride.
+ if(attempt>=4){
+   const local=stops[c.pickup].links.filter(([id])=>stops[id].zone===origin&&id!==c.from);
+   if(local.length)drop=pick(local)[0];
+ }
+ if(drop===c.pickup||drop===c.from)return false;
+ const ids=roadPath(c.pickup,drop);
+ if(!ids)return false;
+ measureJourney(c,ids);
+ if(c.miles<.19&&attempt<4)return false;
+ c.drop=drop;c.place=place?.[0]===drop?place[1]:'';
+ c.kind=tripType(origin,stops[drop].zone);
+ return safeJourney(c);
+}
+function planJourney(c){
+ const origin=stops[c.pickup].zone;
+ if(intercityOpen()&&origin===stops[gateway].zone&&Math.random()<.2&&!hasExpress('intercity')){
+   const ids=roadPath(c.pickup,gateway);
+   if(ids){
+     measureJourney(c,ids,1);c.drop=exchange;c.kind=5;
+     if(safeJourney(c))return true;
+   }
+ }
+ for(let attempt=0;attempt<8;attempt++)if(destination(c,attempt))return true;
+ clearJourney(c);
+ return false;
+}
+// The remote branch remains managed. The gateway reservation includes a
+// second rider back, with enough charge for both legs and a local charger.
+function returnShuttle(c){
+ clearJourney(c);
+ Object.assign(c,{from:exchange,pickup:exchange,drop:gateway,p:0,emptyMiles:0,
+   power:null,station:null,kind:5,rider:pick(riders),needsRoute:true,period:0});
+ measureJourney(c,[],2);quote(c);schedule(c);
+}
+function stopZone(id){
+ return id===terminal?-1:id===exchange?-2:stops[id].zone;
+}
+function labelTrip(c){
+ return tripNames[c.airport?4:c.kind??(stops[c.pickup].zone===stops[c.drop].zone?0:1)];
+}
+function recordJourney(c,d){
+ const i=c.airport?4:c.kind??(stops[c.pickup].zone===stops[c.drop].zone?0:1);
+ increase(d.journeys??={},i,1);
+ increase(d.destinations??={},stopZone(c.drop),1);
+ d.tripMiles=(d.tripMiles||0)+c.miles;
+ if(c.returning)d.matched=(d.matched||0)+1;
+}
+
+// Dispatch keeps the inspected vehicle selected as its bookings change.
+function dispatchTicket(){
+ const active=fleet.findIndex(c=>!c.power&&!c.waiting&&c.kind>0);
+ const preferred=fleet.includes(selectedCar)?fleet.indexOf(selectedCar):Math.max(0,active);
+ const index=Math.floor(preferred/pageSize)===rosterPage?preferred:rosterPage*pageSize;
+ const options=pageCars((c,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>#'+(i+1)+' · '+model(c)[0]+'</option>').join('');
+ return '<section class="ticket"><div class="ticket-top"><select id="inspect" aria-label="Inspect car">'+options+'</select>'+
+ '<b id="ticket-kind"></b></div><div id="ticket-trip">'+
+ '<div id="ticket-rider"></div><div class="timeline"><div><b id="origin"></b><small id="curb-start"></small></div>'+
+ '<div><b id="destination"></b><small id="curb-end"></small></div></div>'+
+ '<div class="ticket-stats"><span>Distance<b id="ticket-miles"></b></span><span>Fare<b id="ticket-fare"></b></span>'+
+ '<span>Battery<b id="ticket-charge"></b></span><span>ETA at 1×<b id="ticket-time"></b></span></div></div>'+
+ '<p id="ticket-idle" hidden></p>'+button('track',icon('locate-fixed')+'Follow car','follow-ride')+'</section>'+
+ '<div class="trip-note">'+icon('clock-3')+'<span id="travel-window"></span></div>';
+}
+function refreshTicket(){
+ const i=Number($('inspect').value),c=fleet[i],active=!c.waiting&&!c.power;
+ const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
+ $('ticket-trip').hidden=!active;$('ticket-idle').hidden=active;
+ set('travel-window',timeText()+' · '+marketLabel[marketTime()]+(eventActive(0)?' · Game night':''));
+ set('ticket-kind',active?labelTrip(c):phases[c.phase]);
+ if(!active){set('ticket-idle',rideSummary(c));return}
+ set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',c.busy?'Busy':''].filter(Boolean).join(' · '));
+ set('origin',byName(stopZone(c.pickup)));
+ set('curb-start',stops[c.pickup].street);
+ set('destination',byName(stopZone(c.drop)));
+ set('curb-end',(c.place?'Near '+c.place+' · ':'')+stops[c.drop].street);
+ set('ticket-miles',c.miles.toFixed(2)+' mi');
+ set('ticket-fare',money(c.fare));
+ set('ticket-charge',percent(c));
+ set('ticket-time',spanText(Math.ceil(tripPeriod(c)*(1-c.p))));
+}
