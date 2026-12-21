@@ -245,17 +245,22 @@ function initDemand(){
 const sheet=$('panel');
 // An unreadable save is copied aside before anything can replace it.
 const damagedKey=saveKey+'-damaged-';
+// Loading a file keeps the replaced game here until the new one has started.
+const previousKey=saveKey+'-previous',restoredKey=saveKey+'-restored';
 let damagedSave=null;
+function snapshot(){
+ // Record settled time. A timer can run before the first frame after sleep.
+ state.saved=prev;
+ state.trips=fleet.map(saveVehicle);
+ state.version=3;return state;
+}
 function save(){
  if(!ready)return;
  try{
    if(damagedSave!=null){
      localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
    }
-   // Record settled time. A timer can run before the first frame after sleep.
-   state.saved=prev;
-   state.trips=fleet.map(saveVehicle);
-   state.version=3;localStorage.setItem(saveKey,JSON.stringify(state));storeOK=true;return true;
+   localStorage.setItem(saveKey,JSON.stringify(snapshot()));storeOK=true;return true;
  }catch{storeOK=false}
 }
 function funds(value){state.balance+=value;state.earned+=value}
@@ -989,8 +994,11 @@ function show(type,id=0){
    html+=entry('Game speed','Estimated income at 1×.',button('speed',state.speed+'×','cost'),'gauge');
    html+=entry('Service',state.paused?'Paused':'Online',button('pause',state.paused?'Resume':'Pause','cost'),'radio');
    html+=entry(storeOK?'Autosave enabled':'Storage unavailable',storeOK?'Progress saves in this browser. Earn at 1× for up to 8 hours away while service is online.':'Progress will end when this page closes.','','shield-check');
+   html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>','entry');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>','entry danger');
    html+='<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike. Service zones and fares are fictional.</p>';
+ }else if(type==='transfer'){
+   title='Back up or move game';html=transferPanel();
  }else if(type==='reset'){
    title='Reset game?';
    html='<p>This removes all progress for this game in this browser, including your cars, upgrades and zones.</p>'+button('erase','Reset progress','primary danger')+button('settings','Cancel','entry');
@@ -1152,6 +1160,12 @@ function act(a){
     if(id===19){if(state.remote)for(const z of state.remote.zones)if(state.remote.ports[z])state.remote.ports[z]+=2;for(const z of state.zones)if(state.ports[z])state.ports[z]+=2;fillPorts()}
     drawMap();
     show('upgrades');
+ }else if(a==='transfer'){
+    chosenSave=null;fileProblem='';show('transfer');
+ }else if(a==='download'){
+    downloadGame();
+ }else if(a==='loadsave'){
+    loadChosenSave();return;
  }else if(a==='erase'){
     try{
       for(const key of Object.keys(localStorage))if(key===saveKey||key.startsWith(damagedKey))localStorage.removeItem(key);
@@ -1159,6 +1173,7 @@ function act(a){
  }else show(a);
  hud();save();
 }
+let mapMissing=false;
 async function boot(){
  document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
  let stored=null;
@@ -1175,7 +1190,7 @@ async function boot(){
    streetLabels.length=0;
  }
  const names=denver()?['denver','zones','denverroads']:['aurora','aurorazones','auroraroads'];
- const [base,zones,roadData]=await Promise.all(names.map(n=>fetch('assets/'+n+'.json').then(r=>r.json())));
+ const [base,zones,roadData]=await Promise.all(names.map(n=>fetch('assets/'+n+'.json').then(r=>r.json()))).catch(e=>{mapMissing=true;throw e});
  const city=document.querySelector('.city');
  city.dataset.city=cityName();city.innerHTML=icon('map-pin')+cityName()+', CO'+icon('chevron-down');
  document.title='Glide · '+cityName();
@@ -1191,6 +1206,7 @@ async function boot(){
  if(damaged)toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off');
  sheet.oninput=e=>{if(isQuantity(e.target))typeQuantity(e.target)};
  sheet.onchange=e=>{
+   if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
    if(isQuantity(e.target)&&(e.target.id!=='sale-qty'||saleLimit())){
      e.target.value=typeQuantity(e.target);return;
    }
@@ -1252,6 +1268,11 @@ async function boot(){
  });
  window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());save()}});
  setInterval(()=>{if(!document.hidden)save()},4000);
- animate();
+ animate();settleLoad();
 }
-boot().catch(e=>{console.error(e);$('loading').textContent='Map unavailable. Reload to retry.'});
+boot().catch(e=>{
+ console.error(e);
+ // A failed download says nothing about the loaded save, so keep it.
+ if(!mapMissing&&restorePrevious())return;
+ $('loading').textContent='Map unavailable. Reload to retry.';
+});

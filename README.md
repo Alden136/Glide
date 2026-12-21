@@ -4,7 +4,7 @@ Glide is a single-player, mobile-first incremental game about operating a robota
 
 ## Publish on GitHub Pages
 
-Keep `index.html` in the repository root with the scripts, stylesheet and `assets/` folder. Under **Settings > Pages**, select **Deploy from a branch**, choose your branch and **/(root)**, then save. The game runs without a build step. Progress is stored in the browser and does not automatically transfer between domains.
+Keep `index.html` in the repository root with the scripts, stylesheet and `assets/` folder. Under **Settings > Pages**, select **Deploy from a branch**, choose your branch and **/(root)**, then save. The game runs without a build step. Progress is stored in the browser and does not automatically transfer between browsers or domains. Players can move it as a file.
 
 ## Play
 
@@ -12,7 +12,7 @@ Start with one car and $1,250. Each car follows a blue route to a simulated pass
 
 Drag the map to pan. Use pinch, scroll or the zoom buttons to change scale. The crosshair fits your entire service area. The speed control cycles between 1×, 2× and 4×. Estimated net income at 1× uses active fares, trip durations, neighborhood demand, operating expenses and any managed city income. The top bar also lets you pause.
 
-The game saves in local storage for this browser and origin. Keep one game tab open at a time. Up to eight hours of rides and expenses run at normal speed while away. The same limit applies when the computer sleeps with the game on screen. Pausing stops both earnings and expenses. If a save cannot be read, the game starts over and keeps a copy of the damaged save in browser storage. Reset in Settings clears progress and any such copies after confirmation.
+The game saves in local storage for this browser and origin. Keep one game tab open at a time. Up to eight hours of rides and expenses run at normal speed while away. The same limit applies when the computer sleeps with the game on screen. Pausing stops both earnings and expenses. If a save cannot be read, the game starts over and keeps a copy of the damaged save in browser storage. Settings → Back up or move game downloads the whole company as a file and loads one in any browser. Loading shows the city, balance and fleet before replacing the current game. Time since the download counts as time away, up to the same eight hours. If a loaded save cannot start, the previous game returns. Reset in Settings clears progress and any such copies after confirmation.
 
 ## Company and cities
 

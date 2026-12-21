@@ -1,0 +1,85 @@
+// Move a game between browsers as a file.
+const saveFormat=1,largestSave=20e6;
+let chosenSave=null,fileProblem='';
+function downloadGame(){
+ const now=new Date(),two=n=>String(n).padStart(2,'0');
+ const text=JSON.stringify({game:'glide',format:saveFormat,save:snapshot()});
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+ link.download='glide-'+cityName().toLowerCase()+'-'+[now.getFullYear(),two(now.getMonth()+1),two(now.getDate())].join('-')+'.json';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+// Files can come from anyone, and saved names are drawn as page markup.
+function plainData(value){
+ if(typeof value==='string')return !/[<>&"]/.test(value);
+ if(value===null||typeof value!=='object')return true;
+ return Object.entries(value).every(([key,v])=>/^\w+$/.test(key)&&key!=='__proto__'&&plainData(v));
+}
+const whole=n=>Number.isInteger(n)&&n>=0;
+function soundBranch(b,city){
+ const map=roadsByCity[city];
+ return Boolean(map&&b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
+  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length));
+}
+function readSave(text){
+ let file;
+ try{file=JSON.parse(text)}catch{}
+ const s=file?.save;
+ if(file?.game!=='glide'||!s||typeof s!=='object')throw Error('This is not a Glide save file.');
+ if(file.format>saveFormat||s.version>3||s.roadVersion>1)throw Error('This save comes from a newer version of Glide. Reload the page to update, then try again.');
+ const city=s.city??0;
+ const sound=plainData(s)&&soundBranch(s,city)&&(s.remote==null||soundBranch(s.remote,1-city))&&
+  [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&Array.isArray(s.levels)&&s.levels.every(whole);
+ if(!sound)throw Error('This save file is damaged and cannot be loaded.');
+ return s;
+}
+async function chooseSave(file){
+ if(!file)return;
+ chosenSave=null;fileProblem='';
+ try{chosenSave=readSave(file.size>largestSave?'':await file.text())}
+ catch(error){fileProblem=error.message}
+ if(sheet.open&&menu==='transfer')show('transfer');
+}
+function transferPanel(){
+ if(chosenSave){
+   const s=chosenSave,saved=new Date(s.saved);
+   return '<p>Load this game? It replaces the one you are playing now.</p>'+
+    entry(['Denver','Aurora'][s.city??0]+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),'map-pin')+
+    entry(branchSummary(s),s.remote?'Second city: '+branchSummary(s.remote):fmt(s.rides)+' rides completed','','car-front','blue')+
+    button('loadsave','Replace my game','primary danger')+button('transfer','Cancel','entry');
+ }
+ return '<p>Your progress is stored only in this browser. Download a copy to keep it safe or to continue on another device.</p>'+
+  button('download','Download my game')+
+  '<label class="primary file-pick">Load a saved game<input type="file" id="save-file" accept=".json,application/json"></label>'+
+  (fileProblem?'<p class="file-problem" role="alert">'+fileProblem+'</p>':'')+
+  '<p>You will see what is in the file before anything is replaced.</p>';
+}
+function loadChosenSave(){
+ if(!chosenSave)return;
+ try{
+   if(!save())throw Error('Storage unavailable');
+   localStorage.setItem(previousKey,localStorage.getItem(saveKey));
+   localStorage.setItem(saveKey,JSON.stringify(chosenSave));
+ }catch{
+   try{localStorage.removeItem(previousKey)}catch{}
+   toast('Not enough browser storage · Game unchanged');return;
+ }
+ ready=false;location.reload();
+}
+function settleLoad(){
+ try{
+   if(localStorage.getItem(previousKey)!=null){localStorage.removeItem(previousKey);toast('Saved game loaded')}
+   if(sessionStorage.getItem(restoredKey)){sessionStorage.removeItem(restoredKey);toast('That save could not start · Previous game restored')}
+ }catch{}
+}
+function restorePrevious(){
+ try{
+   const previous=localStorage.getItem(previousKey);
+   if(previous==null)return false;
+   ready=false;
+   localStorage.setItem(saveKey,previous);localStorage.removeItem(previousKey);
+   sessionStorage.setItem(restoredKey,'1');
+ }catch{return false}
+ location.reload();return true;
+}
