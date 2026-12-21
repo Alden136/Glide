@@ -243,12 +243,19 @@ function initDemand(){
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
 }
 const sheet=$('panel');
+// An unreadable save is copied aside before anything can replace it.
+const damagedKey=saveKey+'-damaged-';
+let damagedSave=null;
 function save(){
  if(!ready)return;
  try{
-   state.saved=Date.now();
+   if(damagedSave!=null){
+     localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
+   }
+   // Record settled time. A timer can run before the first frame after sleep.
+   state.saved=prev;
    state.trips=fleet.map(saveVehicle);
-   state.version=3;localStorage.setItem(saveKey,JSON.stringify(state));return true;
+   state.version=3;localStorage.setItem(saveKey,JSON.stringify(state));storeOK=true;return true;
  }catch{storeOK=false}
 }
 function funds(value){state.balance+=value;state.earned+=value}
@@ -733,7 +740,14 @@ function advance(seconds,live,intermediate=false){
  }
  hud();
 }
+// Computers can sleep with the game on screen, without hiding the page.
+const longestGap=30000;
 function tick(now){
+ if(ready&&!state.paused&&now-prev>=longestGap){
+   const since=prev;prev=now;
+   away(since).then(()=>{if(ready){prev=Date.now();save()}});
+   return;
+ }
  if(!state.paused)advance(Math.max(0,now-prev)/1000*state.speed,true);
  prev=now;
 }
@@ -991,6 +1005,24 @@ function show(type,id=0){
  refreshOperations();
  sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'?scroll:0;
 }
+const clampQuantity=(value,max,blank=1)=>value===''?blank:Math.max(1,Math.min(max,Math.floor(Number(value))||1));
+const isQuantity=el=>el.type==='number'&&(el.id==='sale-qty'||el.dataset.batch==='qty');
+// Refresh the order below a quantity box as it is typed. Redrawing on blur
+// would replace the order button between the press and release of a click.
+function typeQuantity(input){
+ const order=input.id==='sale-qty'?sale:batch;
+ const qty=clampQuantity(input.value,order===sale?saleLimit():batchQuote().free);
+ if(qty===order.qty)return qty;
+ order.qty=qty;
+ const next=document.createElement('template');
+ next.innerHTML=order===sale?salePanel():batchPanel();
+ const label=input.closest('label'),fresh=next.content.querySelector('input[type=number]')?.closest('label');
+ if(!fresh){show(menu);return qty} // the last idle car was just booked
+ while(label.nextSibling)label.nextSibling.remove();
+ while(fresh.nextSibling)label.parentNode.append(fresh.nextSibling);
+ updatePanel();
+ return qty;
+}
 function updatePanel(){
  updateGarage();
  if(menu==='buy'&&$('unlock-model'))$('unlock-model').textContent='Unlock at '+models[selectedModel][2]+' rides · '+state.rides+' completed';
@@ -1023,6 +1055,7 @@ function updatePanel(){
 function act(a){
  if(!ready)return;
  tick(Date.now());
+ if(!ready)return; // a large fleet is still settling a sleep gap
  const id=+a.split('-')[1];
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
@@ -1120,13 +1153,18 @@ function act(a){
     drawMap();
     show('upgrades');
  }else if(a==='erase'){
-    try{localStorage.removeItem(saveKey)}catch{} ready=false;location.reload();return;
+    try{
+      for(const key of Object.keys(localStorage))if(key===saveKey||key.startsWith(damagedKey))localStorage.removeItem(key);
+    }catch{} ready=false;location.reload();return;
  }else show(a);
  hud();save();
 }
 async function boot(){
  document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
- try{state=JSON.parse(localStorage.getItem(saveKey))||initial()}catch{storeOK=false}
+ let stored=null;
+ try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
+ try{state=JSON.parse(stored)||initial()}catch{damagedSave=stored}
+ const damaged=damagedSave!=null;
  const oldSave=state.version<3||(!state.version&&state.trips.length>0);
  if(oldSave)state.version=2;
  initDepots(state,oldSave);initDepots(state.remote,oldSave);
@@ -1150,10 +1188,14 @@ async function boot(){
  }
  prev=Date.now();ready=true;save();
  $('loading').remove();
+ if(damaged)toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off');
+ sheet.oninput=e=>{if(isQuantity(e.target))typeQuantity(e.target)};
  sheet.onchange=e=>{
+   if(isQuantity(e.target)&&(e.target.id!=='sale-qty'||saleLimit())){
+     e.target.value=typeQuantity(e.target);return;
+   }
    if(e.target.id==='sale-model'||e.target.id==='sale-qty'){
      if(e.target.id==='sale-model'){sale.model=+e.target.value;sale.qty=1}
-     else sale.qty=Math.max(1,Math.min(saleLimit(),Math.floor(Number(e.target.value))||1));
      if(!saleLimit())openSale();else show('sale');
      return;
    }
@@ -1175,6 +1217,10 @@ async function boot(){
      state.autoMoves=e.target.checked;markChange('automatic repositioning');save();return;
    }
    const field=e.target.dataset.plan;
+   if(field==='cap'){
+     // Keep the previous limit when the box is left blank.
+     draft.cap=clampQuantity(e.target.value,fleet.length,draft.cap);e.target.value=draft.cap;previewPlan();return;
+   }
    if(field){
      draft[field]=field==='repeat'?e.target.checked:Number(e.target.value);previewPlan();return;
    }
