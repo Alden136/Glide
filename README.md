@@ -12,7 +12,7 @@ Start with one car and $1,250. Each car follows a blue route to a simulated pass
 
 Drag the map to pan. Use pinch, scroll or the zoom buttons to change scale. The crosshair fits your entire service area. The speed control cycles between 1×, 2× and 4×. Estimated net income at 1× uses active fares, trip durations, neighborhood demand, operating expenses and any managed city income. The top bar also lets you pause.
 
-The game saves in local storage for this browser and origin. Keep one game tab open at a time. Up to eight hours of rides and expenses run at normal speed while away. Pausing stops both earnings and expenses. Reset in Settings clears progress after confirmation.
+The game saves in local storage for this browser and origin. Keep one game tab open at a time. Up to eight hours of rides and expenses run at normal speed while away. The same limit applies when the computer sleeps with the game on screen. Pausing stops both earnings and expenses. If a save cannot be read, the game starts over and keeps a copy of the damaged save in browser storage. Reset in Settings clears progress and any such copies after confirmation.
 
 ## Company and cities
 

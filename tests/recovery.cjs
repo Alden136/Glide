@@ -1,0 +1,176 @@
+// Sleep gaps, typed quantities, damaged saves and car limits.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/',hours=3600e3;
+const checks={
+ async 'a sleep gap on screen settles like time away'({ev,p}){
+  for(const speed of [1,4]){
+   const start=await ev(([speed,gap])=>{
+    state.speed=speed;const start=state.clock;
+    prev=Date.now()-gap;tick(Date.now());return start;
+   },[speed,12*hours]);
+   await p.waitForFunction(()=>ready,null,{timeout:20000});
+   const seconds=await ev('state.clock')-start;
+   assert.ok(Math.abs(seconds-28800)<5,speed+'× simulated '+seconds+' seconds');
+  }
+  const report=await ev(()=>state.awayReport?.seconds);
+  assert.equal(report,28800);
+ },
+ async 'short frame gaps keep the chosen speed'({ev}){
+  const seconds=await ev(()=>{
+   state.speed=4;const start=state.clock;
+   prev=Date.now()-2000;tick(Date.now());
+   return state.clock-start;
+  });
+  assert.ok(Math.abs(seconds-8)<1,'simulated '+seconds);
+ },
+ async 'a sleep gap while paused earns nothing'({ev}){
+  const change=await ev(gap=>{
+   state.paused=true;const start=state.clock;
+   prev=Date.now()-gap;tick(Date.now());
+   return state.clock-start;
+  },12*hours);
+  assert.equal(change,0);
+ },
+ async 'a large fleet settles a sleep gap once'({ev,p}){
+  await ev(()=>{state.depots.push({zone:0,tier:4});deployCars(150,0);hud()});
+  const start=await ev(gap=>{
+   const start=state.clock;state.speed=4;
+   prev=Date.now()-gap;tick(Date.now());return start;
+  },600e3);
+  await p.waitForFunction(()=>ready&&!document.querySelector('.catchup'),null,{timeout:20000});
+  const seconds=await ev('state.clock')-start;
+  assert.ok(seconds>=600&&seconds<640,'simulated '+seconds);
+ },
+ async 'autosave after waking keeps the unsettled gap'({ev}){
+  // A timer can fire before the first animation frame after sleep.
+  const age=await ev(gap=>{
+   prev=Date.now()-gap;save();
+   return Date.now()-JSON.parse(localStorage.getItem(saveKey)).saved;
+  },2*hours);
+  assert.ok(Math.abs(age-2*hours)<1000,'saved time was '+age+' ms old');
+ },
+ async 'one click sells the typed quantity'({ev,p,press}){
+  await stock(ev);await ev(()=>openSale());
+  const input=p.locator('#sale-qty');
+  await input.fill('5');
+  assert.match(await p.locator('[data-action=sell]').innerText(),/^Sell 5 /);
+  await press('sell');
+  assert.equal(await ev('state.cars'),296);
+ },
+ async 'a sale closes when every idle car is booked while typing'({ev,p}){
+  await stock(ev);await ev(()=>openSale());
+  const input=p.locator('#sale-qty');
+  await input.fill('5');
+  await ev(()=>{for(const c of fleet)c.waiting=false});
+  await input.fill('6');
+  assert.match(await p.locator('#panel').innerText(),/No spare idle cars/);
+ },
+ async 'one click buys the typed quantity'({ev,p,press}){
+  await stock(ev);await ev(()=>act('bulk'));
+  await p.locator('input[data-batch=qty]').fill('7');
+  assert.match(await p.locator('[data-action=applybatch]').innerText(),/^Buy 7 /);
+  await press('applybatch');
+  assert.equal(await ev('state.cars'),308);
+ },
+ async 'typing keeps focus and clamps on exit'({ev,p}){
+  await stock(ev);await ev(()=>openSale());
+  const input=p.locator('#sale-qty'),max=await ev('saleLimit()');
+  await input.click();await input.press('ControlOrMeta+a');
+  await p.keyboard.type('12');
+  assert.deepEqual(await ev(()=>[document.activeElement.id,sale.qty]),['sale-qty',12]);
+  await input.fill('99999');await input.blur();
+  assert.equal(await input.inputValue(),String(max));
+  await input.fill('');await input.blur();
+  assert.equal(await input.inputValue(),'1');
+ },
+ async 'typing a quantity cannot enable an unaffordable order'({ev,p}){
+  await stock(ev);await ev(()=>{state.balance=20000;act('bulk')});
+  const buy=p.locator('[data-action=applybatch]');
+  assert.ok(await buy.isEnabled());
+  await p.locator('input[data-batch=qty]').fill('200');
+  assert.ok(await buy.isDisabled());
+ },
+ async 'a damaged save is kept'({ev,p,reload}){
+  const damaged='{"balance":987654,"cars":';
+  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},damaged);
+  await reload();
+  const kept=await ev(()=>Object.keys(localStorage).filter(k=>k!==saveKey).map(k=>localStorage.getItem(k)));
+  assert.deepEqual(kept,[damaged]);
+  assert.match(await p.locator('#notice').innerText(),/could not be read/i);
+  assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).cars),1);
+  await reload();
+  assert.equal(await ev(()=>Object.keys(localStorage).length),2);
+ },
+ async 'a damaged save survives when no copy can be made'({ev,p,reload}){
+  const damaged='{"balance":987654,"cars":';
+  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},damaged);
+  await p.addInitScript(()=>{
+   const write=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(key,value){
+    if(key!=='glide-denver-v1')throw Error('Quota');
+    write.call(this,key,value);
+   };
+  });
+  await reload();
+  assert.equal(await ev(()=>{save();return localStorage.getItem(saveKey)}),damaged);
+ },
+ async 'reset also clears damaged copies'({ev,p,reload,ready}){
+  await ev(()=>{ready=false;localStorage.setItem(saveKey,'{"cars":')});
+  await reload();
+  await Promise.all([p.waitForNavigation(),ev(()=>act('erase'))]);await ready();
+  assert.deepEqual(await ev(()=>Object.keys(localStorage)),['glide-denver-v1']);
+ },
+ async 'autosave status recovers after a storage error'({ev}){
+  const label=()=>ev(()=>{act('settings');return sheet.innerText.match(/Autosave enabled|Storage unavailable/)[0]});
+  await ev(()=>{const write=Storage.prototype.setItem;
+   Storage.prototype.setItem=()=>{throw Error('Quota')};save();Storage.prototype.setItem=write});
+  assert.equal(await ev('storeOK'),false);
+  await ev(()=>save());
+  assert.equal(await label(),'Autosave enabled');
+ },
+ async 'an out-of-range car limit is corrected'({ev,p,press}){
+  await stock(ev);
+  for(const [typed,cap] of [['9999',301],['0',1],['',2]]){
+   await ev(()=>{state.plan=null;act('strategy')});
+   await p.locator('input[data-plan=cap]').fill(typed);
+   await press('startplan');
+   assert.equal(await ev(()=>state.plan?.cap),cap,'typed '+JSON.stringify(typed));
+  }
+ }
+};
+// Pause so the idle count cannot change between typing and clicking.
+const stock=ev=>ev(()=>{
+ act('pause');state.depots.push({zone:0,tier:5});state.balance=1e8;deployCars(300,0);hud();
+});
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=Object.entries(checks);let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await context.newPage(),errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    const ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:15000});
+    const reload=async()=>{await p.reload();await ready()};
+    // Use a real press. The panel must not swap the button before release.
+    const press=async action=>{
+     const button=p.locator('#panel [data-action='+action+']');
+     await button.scrollIntoViewIfNeeded();
+     const box=await button.boundingBox();
+     await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+     await p.mouse.down();await p.waitForTimeout(50);await p.mouse.up();
+    };
+    await p.goto(url);await ready();
+    await check({p,ev:(f,arg)=>p.evaluate(f,arg),ready,reload,press});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,6).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ try{await Promise.all([worker(),worker(),worker()])}finally{await browser.close()}
+ if(failed){process.exitCode=1;console.error(failed+' of '+Object.keys(checks).length+' checks failed')}
+ else console.log('Sleep gaps, typed quantities, damaged saves and car limits passed');
+})().catch(error=>{console.error(error);process.exitCode=1});
