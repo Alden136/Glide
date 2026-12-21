@@ -61,15 +61,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   // Exercise a v2 local and managed garage, including prior project bonuses.
   await ev(()=>{
    ready=false;
-   const old=JSON.parse(localStorage.getItem(saveKey));delete old.depots;
+   const old=JSON.parse(localStorage.getItem(saveKey));delete old.depots;delete old.others;
    old.version=2;old.zones=districts.slice(0,34).map((_,i)=>i);old.levels[18]=5;
    old.projects={2:true};old.remote={city:1,cars:4,zones:[0,1,2,3,4,5],ports:{0:2},dividend:0};
    localStorage.setItem(saveKey,JSON.stringify(old));
   });
   await p.reload();await ready();
-  assert.deepEqual(await ev(()=>[capacity(),state.remote.depots[0].annex+siteSpaces({tier:0},0),state.cars,level(18)]),[184,72,79,5]);
+  assert.deepEqual(await ev(()=>[capacity(),state.others[1].depots[0].annex+siteSpaces({tier:0},0),state.cars,level(18)]),[184,72,79,5]);
   await p.reload();await ready();assert.equal(await ev(()=>capacity()),184);
-  assert.equal(await ev(()=>state.remote.dividend),-8);
+  assert.equal(await ev(()=>state.others[1].dividend),-8);
   const remaining=await ev(()=>{
    state.balance=1e12;for(let i=34;i<38;i++){show("zone",i);act("unlock")}state.levels=upgrades.map(u=>u[2]);planCharging();
    for(let i=1;i<8;i++){

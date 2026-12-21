@@ -252,7 +252,7 @@ function dispatchStandby(idx,available){
    let remaining=Math.floor(state.queue[z])+(state.contracts[z]||0);
    // Try one nearby or scheduled booking as well. This keeps very large
    // queues from all driving toward a single open pickup.
-   if(priority!=null||adjacent[z].some(i=>state.queue[i]>=1)||level(3)&&state.clock%5===0)remaining++;
+   if(priority!=null||city().neighbors[z].some(i=>state.queue[i]>=1)||level(3)&&state.clock%5===0)remaining++;
    for(const c of q){
      if(remaining--<=0)break;
      q.delete(c);idx.active.add(c);available.push(c);

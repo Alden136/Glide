@@ -4,7 +4,7 @@ Glide is a single-player, mobile-first incremental game about operating a robota
 
 ## Publish on GitHub Pages
 
-Keep `index.html` in the repository root with the scripts, stylesheet and `assets/` folder. Under **Settings > Pages**, select **Deploy from a branch**, choose your branch and **/(root)**, then save. The game runs without a build step. Progress is stored in the browser and does not automatically transfer between browsers or domains. Players can move it as a file.
+Keep `index.html` in the repository root with the scripts, stylesheet, `cities/` folder and `assets/` folder. Under **Settings > Pages**, select **Deploy from a branch**, choose your branch and **/(root)**, then save. The game runs without a build step. Progress is stored in the browser and does not automatically transfer between browsers or domains. Players can move it as a file.
 
 ## Play
 
@@ -18,7 +18,7 @@ The game saves in local storage for this browser and origin. Keep one game tab o
 
 Tap the city name or Expand → Company & cities. Denver starts with 38 available districts. Expand south from Mar Lee to Harvey Park, Ruby Hill to College View, Baker to Overland or Platt Park to University. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its six districts include Fitzsimons, with medical shift peaks. Denver alone offers airport express routes.
 
-Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, local marketing and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. The managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
+Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, local marketing and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
 
 ## Fleet size and depots
 
@@ -126,9 +126,22 @@ Airport Permit adds one express car at a time. Eligible cars need 27 miles of ch
 
 Serve this directory over HTTP, for example with `python3 -m http.server 3000`, and visit http://localhost:3000 in your browser. No third-party network requests or API keys are required. A standalone HTML edition is also available. Browser storage for local files varies by browser.
 
-The browser tests use Node, Playwright and Chromium. With the game served on port 3000, run the scripts in tests/ using Node. Set CHROMIUM_PATH for a system Chromium or GLIDE_HTML to exercise the standalone build. The streets and borders tests run without a browser.
+The browser tests use Node, Playwright and Chromium. With the game served on port 3000, run the scripts in tests/ using Node. Set CHROMIUM_PATH for a system Chromium or GLIDE_HTML to exercise the standalone build. The streets and borders tests run without a browser. `tests/cityData.cjs` is a shared helper.
 
-The runtime uses the included road graphs. To regenerate them, run `python tools/buildroads.py path/to/denver.osm.pbf` with the matching original BBBike extract, Python 3.12, osmium and Shapely 2. Passenger stop order and the generated edge order are part of the saved route format. Migrate active paths before distributing a rebuilt graph with different IDs.
+The runtime uses the included road graphs. To regenerate them, run `python tools/buildroads.py path/to/denver.osm.pbf` with the matching original BBBike extract, Python 3.12, osmium and Shapely 2. Passenger stop order and the generated edge order are part of the saved route format. See the next section before distributing a rebuilt graph.
+
+## Add districts or a city
+
+Each file in `cities/` holds everything specific to one city: map files, neighbors, demand, rush hours, landmarks, prices and labels. A save can hold any number of cities.
+
+To add districts to a city:
+
+1. Append them to the zones file. Never reorder or remove existing districts or stops, because saves refer to them by number.
+2. Add a `neighbors` and `demand` entry for each one, plus any `peaks` and `landmarks`.
+3. Rebuild the road graph and raise `roadVersion`. Saved bookings keep their rider, fare and curbs, and get a new route on the rebuilt streets. An `oldRoads` entry can convert paths exactly instead.
+4. Add a line to `published` in `tests/cities.cjs`, keeping the earlier lines.
+
+To add a city, create its file with the next unused `id`, add its map files to `assets/`, and list the script in `index.html` after the other cities. `express`, `airport`, `event` and `firstRide` are optional. Every city also needs a `firstCharger`, the stop number of its first charging station. `tests/cities.cjs` checks the data and plays a three-city company.
 
 ## Map and assets
 

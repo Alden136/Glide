@@ -57,7 +57,8 @@ const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||level(i)>=upgrades[i][2]|
 const portLimit=()=>12+4*level(19);
 const dailyPay=()=>400*level(17)*state.zones.length;
 const storm=()=>Math.floor(state.clock/15)%31===5;
-const eventActive=(id,h=hour())=>denver()&&level(27)&&id===0&&h>=18&&h<22;
+const eventActive=(id,h=hour())=>city().event?.zone===id&&level(27)&&h>=18&&h<22;
+const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
 const speedFactor=id=>{
  const delay=delays[trafficLevel(id)];
  return (delay<=1?delay:1+(delay-1)*(1-.15*level(4))*(level(5)?.7:1))*
@@ -83,14 +84,14 @@ function estimate(id){
  }
  if(id===28&&state.zones.length===districts.length)return 'All districts open';
  if(id===28)return 'Save '+money(zonePrice()-zonePrice(level(28)+1))+' on the cheapest zone';
- if(id===23&&!denver())return "Applies in Denver";
+ if(id===23&&!city().airport)return "Applies in Denver";
  if(id===23)return '≈ '+money(price(25.8,false))+' per outbound ride';
  if(id===30)return 'Needs a spare request at drop-off and at least two districts';
  if(id===31)return 'Starts at 3.00 passenger miles';
  if(id===32)return 'Looks ahead using distance and fleet routing speed';
  if(id===33)return 'Requires a continuous route through open districts';
  if(id===34)return 'One express car at a time per active city';
- if(id===27&&!denver())return 'Applies in Denver';
+ if(id===27&&!city().event)return 'Applies in Denver';
  const before=income();
  state.levels[id]++;
  let gain;
@@ -119,7 +120,7 @@ function tree(){
      html+='<select aria-label="'+label+' district" data-district="'+key+'">'+state.zones.map(z=>'<option value="'+z+'" '+(state[key]===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
    }
    if(n&&i===34&&intercityOpen())html+=button('colfax','View Colfax express','entry');
-   if(n&&i===23&&denver())html+=button('airport','View airport corridor','entry');
+   if(n&&i===23&&city().airport)html+=button('airport','View airport corridor','entry');
    html+='</section>';
  }
  return html+'</div><p>Payback uses current city routes, fares, charging and traffic at 1×. Estimates change with the mix of rides. Existing bookings keep their quoted fares.</p>';

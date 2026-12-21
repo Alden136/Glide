@@ -1,0 +1,156 @@
+// City data, any number of cities in one save, and rebuilt road maps.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const url='http://127.0.0.1:3000/',root=path.join(__dirname,'..');
+const cityList=require('./cityData.cjs')();
+// Saves point at stops by number. New districts must go after these, with
+// earlier stops unchanged. Append a line here whenever a city grows.
+const published={
+ 0:[[38,1646,'d7e2bd4f66c0']],
+ 1:[[6,255,'b18cfd16f237']]
+};
+function checkData(){
+ for(const [id,c] of cityList.entries()){
+  assert.equal(c.id,id,'City ids follow their order');
+  const zones=JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[1]+'.json')));
+  const stops=zones.flatMap(z=>z.stops),n=zones.length;
+  assert.equal(c.neighbors.length,n,c.name+' neighbors');assert.equal(c.demand.length,n,c.name+' demand');
+  c.neighbors.forEach((list,a)=>list.forEach(b=>assert.ok(c.neighbors[b]?.includes(a),c.name+' '+a+' and '+b)));
+  for(const z of [...Object.keys(c.peaks),...c.hubs,...c.central,...c.nightlife])assert.ok(+z<n,c.name+' district '+z);
+  assert.ok(c.firstCharger<zones[0].stops.length,c.name+' first charger');
+  for(const [stop,name] of c.landmarks)assert.ok(stops[stop],name);
+  if(c.express){
+   const far=cityList[c.express.to];
+   assert.equal(far.express.to,id);assert.equal(far.express.zone,c.express.farZone);
+  }
+  assert.ok(published[id],'Record the published stops of '+c.name);
+  for(const [districts,count,hash] of published[id]){
+   const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
+   assert.equal(kept.length,count,c.name+' stops');
+   assert.equal(crypto.createHash('md5').update(JSON.stringify(kept)).digest('hex').slice(0,12),hash,c.name+' stops moved. Saves would point at the wrong curb');
+  }
+ }
+}
+const third=`
+addCity({...cityList[1],id:2,name:'Testville',summary:'Six test districts',permit:20000,express:null,landmarks:[]});`;
+const checks={
+ async 'an older two-city save keeps both cities'({ev,p,reload}){
+  await company(ev);
+  await ev(()=>{
+   save();const old=JSON.parse(localStorage.getItem(saveKey));delete old.others;
+   old.version=3;old.remote={city:1,cars:4,zones:[0,1,2],ports:{0:2},depots:[{zone:0,tier:1}],trips:[null,null,null,null],levels:undefined,dividend:321};
+   ready=false;localStorage.setItem(saveKey,JSON.stringify(old));
+  });
+  await reload();
+  assert.deepEqual(await ev(()=>[totalCars(),totalZones(),state.others[1].cars,state.others[1].dividend,'remote' in state]),[24,6,4,321,false]);
+  assert.equal(await ev(()=>backgroundRate()),321);
+ },
+ async 'three cities keep separate fleets and share the money'({ev,p,travel}){
+  await company(ev);
+  await ev(()=>act('company'));
+  const text=await p.locator('#panel').innerText();
+  assert.match(text,/Launch Aurora · \$12,000/);assert.match(text,/Launch Testville · \$20,000/);
+  const cash=await ev('state.balance');
+  await travel(1);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
+  await ev(()=>{state.zones=[0,1];initDemand();planCharging();deployCars(3,1)});
+  await travel(2);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.balance]),['Testville',1,cash-32000]);
+  assert.deepEqual(await ev(()=>[totalCars(),totalZones(),Object.keys(state.others)]),[25,6,['0','1']]);
+  const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
+  assert.equal(pay[0],pay[1]);
+  await ev(()=>act('company'));
+  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),2);
+  await travel(0);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-32000]);
+  await travel(1);
+  assert.deepEqual(await ev(()=>[state.cars,state.zones]),[4,[0,1]]);
+ },
+ async 'managed cities all pay in'({ev,travel}){
+  await company(ev);await travel(1);await travel(2);
+  const gain=await ev(()=>{
+   state.others[0].dividend=600;state.others[1].dividend=60;state.fractionalPay=0;state.reports=[];
+   advance(60,false,true);return state.reports.reduce((n,d)=>n+(d.dividends||0),0);
+  });
+  assert.ok(Math.abs(gain-660)<=1,'paid '+gain);
+ },
+ async 'a city with no express or airport runs a full day'({ev,travel}){
+  await company(ev);await travel(1);await travel(2);
+  const result=await ev(()=>{
+   state.levels=upgrades.map(u=>u[2]);state.zones=districts.map((_,i)=>i);state.depots.push({zone:0,tier:3});
+   initDemand();planCharging();deployCars(30,4);advance(400,false,true);show('upgrades');act('tab-5');act('close');drawMap();
+   return [intercityOpen(),airportOpen(),state.rides>1200,fleet.every(c=>c.battery>0)];
+  });
+  assert.deepEqual(result,[false,0,true,true]);
+ },
+ async 'a city opens only with the rank and the money'({ev}){
+  assert.equal(await ev(()=>{state.balance=1e6;switchCity(1);return ready}),true);
+  await company(ev);
+  assert.equal(await ev(()=>{state.balance=19999;switchCity(2);return ready}),true);
+  assert.equal(await ev(()=>{switchCity(9);switchCity(0);return ready}),true);
+ },
+ async 'every city moves in a saved file'({ev,travel}){
+  await company(ev);await travel(1);await travel(2);
+  const ok=await ev(()=>{const text=JSON.stringify({game:'glide',format:1,save:snapshot()});return Object.keys(readSave(text).others)});
+  assert.deepEqual(ok,['0','1']);
+  const refuse=change=>ev(change=>{const s=JSON.parse(JSON.stringify(snapshot()));new Function('s',change)(s);
+   try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'accepted'}catch(e){return e.message}},change);
+  assert.match(await refuse('s.others[0].zones=[99]'),/damaged/);
+  assert.match(await refuse('s.others[2]=s.others[1]'),/damaged/);
+  assert.match(await refuse('s.others=[]; s.others[0]=5'),/damaged/);
+  assert.match(await refuse('s.others[7]=s.others[1]'),/newer version/);
+  assert.match(await refuse('s.others[0].roadVersion=99'),/newer version/);
+ },
+ async 'bookings survive a rebuilt road map'({ev,reload}){
+  await company(ev);
+  await ev(()=>{state.zones=districts.map((_,i)=>i);state.depots.push({zone:0,tier:4});state.levels[3]=state.levels[33]=1;for(const z of state.zones)state.ports[z]=2;initDemand();planCharging();deployCars(80,1);
+   advance(140,false,true);
+   const riding=fleet.filter(c=>!c.power&&!c.waiting&&!c.airport);
+   riding.slice(0,8).forEach(c=>{clearJourney(c);sendToStation(c)});riding.slice(8,16).forEach(c=>{clearJourney(c);park(c,c.drop)});
+   riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%38,1e9))powerPosition(c)});save()});
+  const before=await ev(()=>{
+   const s=JSON.parse(localStorage.getItem(saveKey));
+   // Stand in for a new graph: every street number and stop link has changed.
+   for(const t of s.trips){if(t.roadIds)t.roadIds=t.roadIds.map(()=>999999);if(t.pathIds)t.pathIds=[t.pathIds[0],999999]}
+   s.roadVersion=.5;s.paused=true;ready=false;localStorage.setItem(saveKey,JSON.stringify(s));
+   return s.trips.map(t=>t.idle?['idle',t.idle[0]]:t.power?[t.power]:['ride',t.rider,t.fare,t.pickup,t.drop,t.p]);
+  });
+  const kinds=new Set(before.map(t=>t[0]));
+  assert.ok(['ride','idle','heading','moving'].every(k=>kinds.has(k)),'Fixture needs rides, idle and charging cars: '+[...kinds]);
+  await reload();
+  const after=await ev(()=>fleet.map(c=>c.waiting?['idle',c.drop]:c.power?[c.power]:['ride',c.rider,c.fare,c.pickup,c.drop,c.p]));
+  assert.deepEqual(after.filter((_,i)=>before[i][0]==='ride'),before.filter(t=>t[0]==='ride'));
+  assert.equal(after.length,before.length);
+  assert.ok(await ev(()=>fleet.every(c=>!c.roadIds||c.roadIds.every(id=>streets[id]))));
+  await ev(()=>{if(state.roadVersion!==cityList[0].roadVersion)throw Error('Version');state.paused=false;advance(400,false,true);save()});
+  await reload();
+ }
+};
+const company=ev=>ev(()=>{
+ state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});
+ initDemand();planCharging();deployCars(19,1);state.balance=5e5;hud();save();
+});
+(async()=>{
+ checkData();
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=Object.entries(checks);let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await context.newPage(),errors=[];
+    p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/cities/aurora.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'cities/aurora.js'),'utf8')+third}));
+    const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:15000});
+    await p.goto(url);await ready();
+    await check({p,ev,ready,reload:async()=>{await p.reload();await ready()},
+     travel:async id=>{await ev(()=>act('company'));await Promise.all([p.waitForNavigation(),p.locator('#panel [data-action=switchcity-'+id+']').click()]);await ready()}});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,14).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ try{await Promise.all([worker(),worker(),worker(),worker()])}finally{await browser.close()}
+ if(failed){process.exitCode=1;console.error(failed+' of '+Object.keys(checks).length+' checks failed')}
+ else console.log('City data, three cities, saved files and rebuilt roads passed');
+})().catch(error=>{console.error(error);process.exitCode=1});

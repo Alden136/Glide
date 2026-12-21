@@ -1,17 +1,18 @@
 // Every district must work alone. Testing both directions of each district
 // pair also proves reachability for every connected set of unlocked districts.
-const fs=require('node:fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync(__dirname+'/../game.js','utf8');
-const adj=JSON.parse(src.match(/const roadsByCity=(.*);/)[1]);
-for(const [city,name] of ['denver','aurora'].entries()){
- const [graph,express]=require('../assets/'+name+'roads.json');
- const zones=require('../assets/'+(city?'aurora':'')+'zones.json');
+const assert=require('node:assert/strict');
+const cityList=require('./cityData.cjs')();
+for(const {name,files,neighbors:adjacent,express:link} of cityList){
+ const [graph,express]=require('../assets/'+files[2]+'.json');
+ const zones=require('../assets/'+files[1]+'.json');
  const stops=zones.flatMap((d,z)=>d.stops.map(([pt])=>({pt,z})));
  assert.ok(graph.length<65536&&graph.reduce((n,r)=>n+r.length-2,0)<65535);
  for(const [i,s] of stops.entries())assert.deepEqual(graph[i].slice(0,2),s.pt);
- const gate=stops[city?9:977].pt;
- assert.deepEqual(gate,express[0][0]);assert.deepEqual(gate,express[1].at(-1));
- assert.deepEqual(express[0].at(-1),express[1][0]);
+ if(link){
+  const gate=stops[link.gateway].pt;
+  assert.deepEqual(gate,express[0][0]);assert.deepEqual(gate,express[1].at(-1));
+  assert.deepEqual(express[0].at(-1),express[1][0]);
+ }
  function test(open){
    const forward=graph.map(()=>[]),backward=graph.map(()=>[]);
    for(const [i,row] of graph.entries())for(let k=2;k<row.length;k++){
@@ -26,7 +27,7 @@ for(const [city,name] of ['denver','aurora'].entries()){
      for(const [i,s] of stops.entries())if(open.includes(s.z))assert.ok(seen.has(i),name+' districts '+open+' stop '+i);
    }
  }
- for(const [i,neighbors] of adj[city].entries()){
+ for(const [i,neighbors] of adjacent.entries()){
    test([i]);
    for(const j of neighbors)if(j>i)test([i,j]);
  }

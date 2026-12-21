@@ -8,7 +8,7 @@ class Path2D {
   lineTo(...pt){this.rings.at(-1).push(pt)}
   closePath(){assert.deepEqual(this.rings.at(-1)[0],this.rings.at(-1).at(-1))}
 }
-for(const file of ['zones','aurorazones']){
+for(const {files:[,file]} of require('./cityData.cjs')()){
  const districts=require('../assets/'+file+'.json'),state={};
  const outline=new Function('districts','state','Path2D',src.slice(src.indexOf('let coverageKey'),src.indexOf('function prepareMap'))+';return serviceArea')(districts,state,Path2D);
  const all=districts.map((_,i)=>i);

@@ -1,0 +1,15 @@
+// Every city the company can open. Each file in cities/ adds one.
+// Saves store city ids, so an id must never be reused or renumbered.
+const cityList=[];
+const addCity=city=>{cityList[city.id]=city};
+const city=()=>cityList[state.city||0];
+const cityName=()=>city().name;
+const otherCities=()=>Object.entries(state.others||{}).map(([id,branch])=>[cityList[id],branch]);
+const totalCities=()=>1+otherCities().length;
+const inHours=(h,windows)=>windows.some(([from,to])=>h>=from&&h<to);
+// Bring any earlier save up to one branch per city.
+function upgradeSave(s){
+ if(s.remote)s.others={[s.city?0:1]:s.remote};
+ delete s.remote;
+ return s;
+}

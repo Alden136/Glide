@@ -1,22 +1,20 @@
 const saveKey='glide-denver-v1';
-const initial=()=>({roadVersion:1,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
+const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
 let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
 const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000]];
-const roadsByCity=[[[1,2,3,4,5],[0,2,5,9,12,13,14],[0,1,3,6,16],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],[2,3,8,15,17,18,19],[4,10,11,23,25,36],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28],[1,9,13],[1,12,14,30],[1,13,31],[6,18,19],[2,17],[6,16,18],[6,15,17,32],[6,8,15,20],[8,19,26],[10,22,23,24],[10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29,36],[8,11,20,27],[26],[11,36,37],[25,33,35,36],[13,31],[14,30],[18],[24,29,34],[33,35],[29,34,36],[7,25,28,29,35],[28]],[[1,2,3],[0,3,4,5],[0,3],[0,1,2,4],[1,3,5],[1,4]]];
-let adjacent=roadsByCity[0];
-const nextZones=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&adjacent[i].some(j=>state.zones.includes(j)));
+const nextZones=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money(n):'$'+(n/1e6).toFixed(2)+'M';
 const carPrice=(t=0,extra=0)=>vehiclePrice(t,Math.max(0,extra+fleet.filter(c=>(c.model||0)===t).length-(t?0:state.startingCars??1)));
-const expansionGrant=()=>denver()&&state.zones.length===1?250:0;
+const expansionGrant=()=>state.zones.length===1&&city().firstGrant||0;
 function zonePrice(partnerships=level(28),id){
  const n=state.zones.length+1;
  if(id==null)return Math.min(...nextZones().map(z=>zonePrice(partnerships,z)));
- let base=denver()?1000:6000;
+ let base=city().basePrice;
  for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.18:i<=40?1.10:i<=60?1.06:1.03;
  const d=districts[id];
  const distance=Math.min(...state.zones.map(i=>Math.hypot(d.x-districts[i].x,d.y-districts[i].y)));
- const premium=n===2&&denver()?1:.60+baseDemand[id]/60+d.area*.09+distance/25000+d.stops.length/900;
+ const premium=n===2&&city().flatSecond?1:.60+city().demand[id]/60+d.area*.09+distance/25000+d.stops.length/900;
  return Math.round(base*premium*(1-.1*partnerships)/25)*25;
 }
 const duration=()=>20*.9**level(0);
@@ -24,52 +22,26 @@ const duration=()=>20*.9**level(0);
 // peak at different times. Requests expire once a 30-second backlog builds up.
 // One hour takes 15 simulation seconds. Demand, traffic and light share the
 // same clock, including offline catch-up. Traffic is simulated per district.
-const commuterTime=Array(adjacent.length).fill(0);
+const commuterTime=Array(Math.max(...cityList.map(c=>c.neighbors.length))).fill(0);
 const hour=()=> (9+Math.floor(state.clock/15))%24;
 const night=()=>hour()<6||hour()>=20;
 const twilight=()=>[6,18,19].includes(hour());
 const rush=()=>[7,8,16,17,18].includes(hour());
 const timeText=()=> (hour()%12||12)+':'+String(Math.floor(state.clock%15*4)).padStart(2,'0')+(hour()<12?' AM':' PM');
 function trafficLevel(id){
- const central=[0,2,3,8].includes(id);
+ const central=city().central.includes(id);
  if(rush())return central?2:1;
- if(night())return hour()>=20&&[0,2,7].includes(id)?1:0;
+ if(night())return hour()>=20&&city().nightlife.includes(id)?1:0;
  return central||hour()===12?1:0;
 }
 const trafficNames=['Light','Moderate','Heavy'];
 const delays=[.88,1,1.45];
 // Local peak windows are simulated. Hours use the game clock, end exclusive.
-const districtPeaks={
- 16:[18,23,1.65,'Evening outings · 6–11 PM'],
- 17:[6,10,1.55,'Early shifts · 6–10 AM'],
- 18:[7,10,1.6,'Morning commute · 7–10 AM'],
- 19:[10,15,1.45,'Daytime errands · 10 AM–3 PM'],
- 20:[14,17,1.55,'School pickup · 2–5 PM'],
- 21:[16,20,1.6,'Evening commute · 4–8 PM'],
- 22:[8,12,1.45,'Morning errands · 8 AM–noon'],
- 23:[5,9,1.7,'Shift change · 5–9 AM'],
- 24:[17,22,1.65,'Dinner rush · 5–10 PM'],
- 25:[11,14,1.55,'Lunch rush · 11 AM–2 PM'],
- 30:[8,11,1.7,'Campus arrivals · 8–11 AM'],
- 31:[6,9,1.6,'Morning commute · 6–9 AM'],
- 32:[14,17,1.65,'Shift change · 2–5 PM'],
- 33:[17,21,1.55,'Evening outings · 5–9 PM'],
- 34:[16,20,1.6,'Homeward commute · 4–8 PM'],
- 35:[7,10,1.55,'Morning commute · 7–10 AM'],
- 36:[17,22,1.65,'Evening outings · 5–10 PM'],
- 37:[8,12,1.8,'Campus arrivals · 8 AM–noon']
-};
 function localDemand(id,h=hour()){
- if(!denver()&&id===2&&[6,7,14,15,22,23].includes(h))return 2.4;
- // West Highland dining, Berkeley retail, Sunnyside commutes and Park Hill schools.
- const peak=districtPeaks[id],commute=[7,8,16,17,18].includes(h);
- if(peak&&h>=peak[0]&&h<peak[1])return peak[2];
- if(id===12&&h>=17&&h<22)return 1.6;
- if(id===13&&h>=11&&h<16)return 1.45;
- if(id===14&&commute)return 1.65;
- if(id===15&&[7,8,14,15].includes(h))return 1.55;
- if(commute)return [0,1,2,3,8].includes(id)?1.48:1.22;
- if(h<6||h>=20)return h>=20&&[0,2,7].includes(id)?1.38:.55;
+ const peak=city().peaks[id];
+ if(peak&&inHours(h,peak[0]))return peak[1];
+ if([7,8,16,17,18].includes(h))return city().hubs.includes(id)?1.48:1.22;
+ if(h<6||h>=20)return h>=20&&city().nightlife.includes(id)?1.38:.55;
  return 1;
 }
 const rangeMiles=c=>model(c)[3]*(1+.15*level(1));
@@ -84,7 +56,7 @@ function prepareStations(){
    for(const [id,m] of s.links)reverseLinks[id].push([s.id,m]);
  }
  chargers=districts.map((d,i)=>{
-   if(!i)return 33;
+   if(!i)return city().firstCharger;
    const distance=id=>Math.hypot(stops[id].point[0]-d.x-430,stops[id].point[1]-d.y-380);
    return [...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0];
  });
@@ -186,9 +158,8 @@ function pickupMiles(c){
  if(c.from===c.pickup)return 0;
  return stops[c.from].links.find(l=>l[0]===c.pickup)[1]/1609.344;
 }
-let baseDemand=[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21];
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
-const demand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>Math.round(baseDemand[id]*localDemand(id,h)*(1+.15*level(24)*(id===state.promoZone)+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]);
+const demand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>Math.round(city().demand[id]*localDemand(id,h)*(1+.15*level(24)*(id===state.promoZone)+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]);
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
@@ -252,7 +223,7 @@ function snapshot(){
  // Record settled time. A timer can run before the first frame after sleep.
  state.saved=prev;
  state.trips=fleet.map(saveVehicle);
- state.version=3;return state;
+ state.version=4;return state;
 }
 function save(){
  if(!ready)return;
@@ -438,8 +409,9 @@ function newCar(index,type=0){
  const pressure=id=>demand(id)/(1+fleet.filter(c=>stops[c.waiting||c.power?c.drop:c.pickup].zone===id).length);
  const zone=[...state.zones].sort((a,b)=>pressure(b)-pressure(a))[0];
  const c={p:0,battery:1,model:type};
- if(!index&&denver()){
-   Object.assign(c,{from:8,pickup:14,drop:16,rider:'Mia'});
+ const first=!index&&city().firstRide;
+ if(first){
+   Object.assign(c,first);
    state.queue[0]--;served();quote(c);
  }
  else{
@@ -472,6 +444,7 @@ function restoreCar(saved,index){
    if(c.drop===33)c.from=c.pickup=terminal;
    else c.drop=terminal;
  }
+ if(staleRoads)replan(c);
  c.battery??=1;
  if(c.power){c.needsRoute=true;powerPosition(c)}
  else if(c.waiting)park(c,c.drop);
@@ -725,7 +698,7 @@ function advance(seconds,live,intermediate=false){
  if(idx&&live&&!market&&!unlocked&&!bonus&&Math.floor(started*4)===Math.floor(state.clock*4)){
    state.rides+=count;funds(profit);return;
  }
- if(!idx&&!profit&&!count&&!market&&(!state.remote||Math.floor(state.clock)===startSecond)&&(!changed||live)){
+ if(!idx&&!profit&&!count&&!market&&(totalCities()===1||Math.floor(state.clock)===startSecond)&&(!changed||live)){
    if(live){
      // An idle or charging car can resume paid work between drop-offs.
      if(changed&&fleet.some((c,i)=>previous[i]>=4&&c.phase<4))refreshIncome();
@@ -813,6 +786,7 @@ function resetFleet(){
  initDemand();planCharging();
  fleet=[];
  for(let i=0;i<state.cars;i++)fleet.push(restoreCar(state.trips[i],i));
+ staleRoads=false;
  hud();recenter();
 }
 function button(action,text,cls='primary'){
@@ -826,9 +800,7 @@ const cash='<span class="amount" id="cash"></span>';
 function meter(id){
  return '<span class="signal level'+tier(id)+'" aria-hidden="true"><b></b><b></b><b></b></span>';
 }
-const peakHours={12:'Dinner rush · 5–10 PM',13:'Shopping · 11 AM–4 PM',14:'Commuters · 7–9 AM and 4–7 PM',15:'School runs · 7–9 AM and 2–4 PM'};
-for(const [i,peak] of Object.entries(districtPeaks))peakHours[i]=peak[3];
-const demandInfo=i=>'<small data-market="'+i+'"></small>'+(peakHours[i]?'<small>'+peakHours[i]+'</small>':'');
+const demandInfo=i=>'<small data-market="'+i+'"></small>'+(city().peaks[i]?'<small>'+city().peaks[i][2]+'</small>':'');
 const demandButton=()=>button('demand',icon('chart-no-axes-combined')+'<span class="detail">Neighborhood demand</span>'+icon('chevron-right'),'entry demand-link');
 let lastClock=-1;
 function refreshClock(force=false){
@@ -854,7 +826,7 @@ function refreshClock(force=false){
 }
 function updatePowerPanel(){
  if(menu==='conditions'){
-   $('time-title').textContent=timeText()+(storm()?' · Storm':'')+(eventActive(0)?' · Game night':'')+' · '+(night()?'Night':twilight()?'Twilight':'Day');
+   $('time-title').textContent=timeText()+(storm()?' · Storm':'')+(gameNight()?' · Game night':'')+' · '+(night()?'Night':twilight()?'Twilight':'Day');
    state.zones.forEach(id=>{
      const level=trafficLevel(id),el=$('delay-'+id);
      el.dataset.level=level;
@@ -975,7 +947,7 @@ function show(type,id=0){
      html+=button('unlock','Open zone · '+money(zonePrice(level(28),id)));
      html+=button('expand','Other zones','entry');
    }else{
-     html+='<p>Connect your service to this zone by opening '+adjacent[id].map(i=>districts[i].name).join(' or ')+' first.</p>'+button('expand','See available zones');
+     html+='<p>Connect your service to this zone by opening '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>'+button('expand','See available zones');
    }
  }else if(type==='upgrades'){
    title='Upgrades';html=tree();
@@ -1056,7 +1028,7 @@ function updatePanel(){
  }
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
-   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='purchase'?carPrice(selectedModel):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a==='switchcity'&&!state.remote?permitFee:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):0;
+   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='purchase'?carPrice(selectedModel):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):0;
    if(!a.startsWith('port-')&&!a.startsWith('plug-'))btn.disabled=price>0&&price>state.balance;
  });
 }
@@ -1069,7 +1041,7 @@ function act(a){
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  if(openDepotAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
- if(a==='switchcity'&&menu==='company')return switchCity();
+ if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
  else if(a==='bulk'){batch={source:-1,target:0,qty:1};show('bulk')}
  else if(a==='applybatch'&&menu==='bulk')applyBatch();
@@ -1156,8 +1128,8 @@ function act(a){
     if(id===18||id===21)fillWorkshops(fleet);
     if(id===33)planStreets();
     if(id===34)toast('Colfax express is online');
-    if(id===23&&denver())toast('DEN express open · 27 mi range needed');
-    if(id===19){if(state.remote)for(const z of state.remote.zones)if(state.remote.ports[z])state.remote.ports[z]+=2;for(const z of state.zones)if(state.ports[z])state.ports[z]+=2;fillPorts()}
+    if(id===23&&city().airport)toast('DEN express open · 27 mi range needed');
+    if(id===19){for(const [,b] of otherCities())for(const z of b.zones)if(b.ports[z])b.ports[z]+=2;for(const z of state.zones)if(state.ports[z])state.ports[z]+=2;fillPorts()}
     drawMap();
     show('upgrades');
  }else if(a==='transfer'){
@@ -1178,27 +1150,21 @@ async function boot(){
  document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
  let stored=null;
  try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
- try{state=JSON.parse(stored)||initial()}catch{damagedSave=stored}
+ try{state=upgradeSave(JSON.parse(stored)||initial())}catch{damagedSave=stored}
  const damaged=damagedSave!=null;
  const oldSave=state.version<3||(!state.version&&state.trips.length>0);
  if(oldSave)state.version=2;
- initDepots(state,oldSave);initDepots(state.remote,oldSave);
- adjacent=roadsByCity[state.city||0];
- if(!denver()){
-   baseDemand=[23,18,24,17,13,12];
-   peakHours[2]='Medical shifts · 6–8 AM, 2–4 PM and 10 PM–midnight';
-   streetLabels.length=0;
- }
- const names=denver()?['denver','zones','denverroads']:['aurora','aurorazones','auroraroads'];
- const [base,zones,roadData]=await Promise.all(names.map(n=>fetch('assets/'+n+'.json').then(r=>r.json()))).catch(e=>{mapMissing=true;throw e});
- const city=document.querySelector('.city');
- city.dataset.city=cityName();city.innerHTML=icon('map-pin')+cityName()+', CO'+icon('chevron-down');
+ initDepots(state,oldSave);
+ for(const [,branch] of otherCities())initDepots(branch,oldSave);
+ const [base,zones,roadData]=await Promise.all(city().files.map(n=>fetch('assets/'+n+'.json').then(r=>r.json()))).catch(e=>{mapMissing=true;throw e});
+ const place=document.querySelector('.city');
+ place.dataset.city=cityName();place.innerHTML=icon('map-pin')+cityName()+', CO'+icon('chevron-down');
  document.title='Glide · '+cityName();
  $('map').setAttribute('aria-label',cityName()+' service map');
  initDemand();prepareMap(base,zones);loadStops();installTerminal();loadStreets(roadData);seedCommuters();prepareStations();resize();resetFleet();
  await away(state.saved);
- if(oldSave&&state.remote){
-   state.remote.dividend=(state.remote.dividend||0)-runningRate(state.remote.cars);
+ if(oldSave&&totalCities()>1){
+   for(const [,branch] of otherCities())branch.dividend=(branch.dividend||0)-runningRate(branch.cars);
    refreshIncome();
  }
  prev=Date.now();ready=true;save();

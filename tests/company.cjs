@@ -21,13 +21,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.ok(await ev('state.reports[1].expenses>0&&state.earned===state.reports.reduce((n,d)=>n+earned(d),0)'));
  await tap('company');await shot('operator');
  const prev=await ev('[state.balance,fleet[0].p,state.rides]');
- async function switchCity(){await Promise.all([p.waitForEvent('load'),tap('switchcity')]);await wait()}
- await switchCity();await shot('aurora');
+ async function switchCity(id){await Promise.all([p.waitForEvent('load'),tap('switchcity-'+id)]);await wait()}
+ await switchCity(1);await shot('aurora');
  assert.deepEqual(await ev('[state.city,districts.length,state.balance,state.rides]'),[1,6,prev[0]-12000,prev[2]]);
  await ev("state.levels[23]=1;for(let i=1;i<6;i++){show('zone',i);act('unlock')}advance(361,false);hud()");
  assert.ok(await ev('!airportOpen()&&state.zones.length===6&&state.reports[1].dividends>0&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
- await ev("act('depots');act('newdepot');act('construct');act('bulk');batch.qty=5;act('applybatch')");await tap('company');await shot('managed');await switchCity();
- assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.remote.zones.length,level(23)]'),[prev[1],10,6,1]);
+ await ev("act('depots');act('newdepot');act('construct');act('bulk');batch.qty=5;act('applybatch')");await tap('company');await shot('managed');await switchCity(0);
+ assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.others[1].zones.length,level(23)]'),[prev[1],10,6,1]);
  await ev("for(let i=3;i<38;i++){show('zone',i);if(!$('district-preview')||!$('panel').querySelector('[data-action=unlock]'))throw Error('Preview '+i);act('unlock')}advance(361,false);hud()");
  assert.ok(await ev('state.zones.length===38&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
  assert.ok(await ev(`[30,31,32,33,34,35,36,37].every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===30`));
@@ -42,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  if(!batchQuote().discount)throw Error('Factory contracts');
  act('applybatch');advance(360,false);hud();save()`);
  assert.ok(await ev("fleet.length===184&&overhead()===21&&state.reports[1].expenses===sumValues(state.reports[1].ledger)"));
- await tap('company');await switchCity();
+ await tap('company');await switchCity(1);
  await ev("act('bulk');batch.qty=10;act('applybatch');hud();save()");
  assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===70'));
  await tap('company');await shot('metro');

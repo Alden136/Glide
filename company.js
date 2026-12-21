@@ -1,11 +1,8 @@
-// One active street simulation. The other branch holds a local snapshot and
+// One active street simulation. Each other branch holds a local snapshot and
 // earns a statistical dividend while its detailed trips and plans are suspended.
-const cities=['Denver','Aurora'];
-const cityName=()=>cities[state.city||0];
-const denver=()=>!state.city;
-const airportOpen=()=>denver()&&level(23);
-const totalCars=()=>state.cars+(state.remote?.cars||0);
-const totalZones=()=>state.zones.length+(state.remote?.zones.length||0);
+const airportOpen=()=>city().airport?level(23):0;
+const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
+const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
 const ranks=[
  ['Startup',1,1,1,'Build your first local fleet'],
  ['Local Operator',10,3,1,'Aurora permit and group insurance'],
@@ -14,7 +11,7 @@ const ranks=[
  ['Metro Network',200,36,2,'Colorado network complete']
 ];
 function rankIndex(){
- return ranks.findLastIndex(([,cars,zones,sites])=>totalCars()>=cars&&totalZones()>=zones&&1+Number(!!state.remote)>=sites);
+ return ranks.findLastIndex(([,cars,zones,sites])=>totalCars()>=cars&&totalZones()>=zones&&totalCities()>=sites);
 }
 const projects=[
  ['Group insurance',12000,'Reduce operating costs by 4 percentage points'],
@@ -23,9 +20,9 @@ const projects=[
 ];
 const ownedProject=i=>!!state.projects?.[i];
 const overhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0));
-const backgroundRate=()=>state.remote?.dividend||0;
+const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+(b.dividend||0),0);
 function recordBackground(d,step){
- if(!state.remote)return;
+ if(totalCities()===1)return;
  const amount=(state.fractionalPay||0)+backgroundRate()*step/60;
  const paid=Math.floor(amount);
  state.fractionalPay=amount-paid;
@@ -43,18 +40,20 @@ function delegateRate(){
  const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
  return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate());
 }
-const permitFee=12000;
-function switchCity(){
- if(!state.remote&&(rankIndex()<1||state.balance<permitFee))return;
+// Leave this city to a manager and take over another, opening it if needed.
+function switchCity(to){
+ const target=cityList[to],joined=state.others?.[to];
+ if(!target||target===city()||!joined&&(rankIndex()<1||state.balance<(target.permit||0)))return;
  if(!save()){toast('Storage unavailable · stayed in '+cityName());return}
- const {remote,...branch}=state;
+ const {others,...branch}=state,rest={...others,[city().id]:branch};
+ delete rest[to];
  const shared={};
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
  branch.dividend=delegateRate();
- if(!remote)shared.balance-=permitFee;
- const next={...(remote||initial()),...shared,city:denver()?1:0,remote:branch,version:3};
+ if(!joined)shared.balance-=target.permit||0;
+ const next={...(joined||initial(to)),...shared,city:to,others:rest,version:4};
  try{localStorage.setItem(saveKey,JSON.stringify(next))}
  catch{toast('Storage full · city unchanged');return}
  ready=false;location.reload();
@@ -87,19 +86,20 @@ function chargeExpense(d,fare,percent){
  return fee;
 }
 function companyPanel(){
- const r=rankIndex(),next=ranks[r+1],other=cities[denver()?1:0],remote=state.remote;
- const districtCount=roadsByCity.reduce((n,city)=>n+city.length,0);
- const progress=next?Math.min(totalCars()/next[1],totalZones()/next[2],(remote?2:1)/next[3]):totalZones()/districtCount;
+ const r=rankIndex(),next=ranks[r+1],sites=totalCities();
+ const districtCount=cityList.reduce((n,c)=>n+c.neighbors.length,0);
+ const progress=next?Math.min(totalCars()/next[1],totalZones()/next[2],sites/next[3]):totalZones()/districtCount;
  let html='<div class="op-card corp"><small>COMPANY RANK &nbsp; '+(r+1)+' / '+ranks.length+'</small><strong>'+ranks[r][0]+'</strong>'+
- '<div class="op-grid">'+stat('Cars',totalCars())+stat('Districts',totalZones())+stat('Cities',remote?2:1)+'</div>'+
+ '<div class="op-grid">'+stat('Cars',totalCars())+stat('Districts',totalZones())+stat('Cities',sites)+'</div>'+
  '<div class="line"><i style="width:'+100*progress+'%"></i></div><small>'+(next?'Next · '+next[0]+' at '+next[1]+' cars, '+next[2]+' districts and '+next[3]+' '+(next[3]===1?'city':'cities'):totalZones()<districtCount?totalZones()+' / '+districtCount+' districts in service':ranks[r][4])+'</small></div>'+
  entry('Company funds','Shared cash and research',cash,'wallet')+
  entry(cityName()+' · Live',branchSummary(state),button('stats','Overview','cost'),'map-pin','blue');
- if(remote){
-  html+=entry(other+' · Managed',branchSummary(remote)+' · '+(remote.dividend>=0?'+':'')+short(remote.dividend)+'/min',button('switchcity','Switch','cost'),'map-pin','gold');
- }else{
-  html+=entry('Aurora, CO','6 districts · medical campus and shift traffic',money(permitFee),'map-pin','gold');
-  html+=r<1?'<p>Reach Local Operator to open Aurora with a Compact and two charging ports.</p>':button('switchcity','Launch Aurora · '+money(permitFee))+'<p>Includes one Compact and two charging ports.</p>';
+ for(const [c,b] of otherCities())
+  html+=entry(c.name+' · Managed',branchSummary(b)+' · '+(b.dividend>=0?'+':'')+short(b.dividend)+'/min',button('switchcity-'+c.id,'Switch','cost'),'map-pin','gold');
+ for(const c of cityList){
+  if(c===city()||state.others?.[c.id])continue;
+  html+=entry(c.name+', CO',c.neighbors.length+' districts · '+c.summary,money(c.permit),'map-pin','gold');
+  html+=r<1?'<p>Reach Local Operator to open '+c.name+' with a Compact and two charging ports.</p>':button('switchcity-'+c.id,'Launch '+c.name+' · '+money(c.permit))+'<p>Includes one Compact and two charging ports.</p>';
  }
  html+='<small>Managed cities pay 80% of estimated operating income, less full vehicle ownership costs. Trips and shift timers resume when you switch back. Fleets, districts and stations stay local.</small>'+
  '<h3>Operations</h3>'+entry('Vehicle ownership','Every local car costs $2/min at 1×, including idle cars.',short(runningRate())+'/min','car-front')+entry('Fare expenses','One percentage point per car above eight, up to 25% of fares before insurance savings.',overhead()+'%','coins')+

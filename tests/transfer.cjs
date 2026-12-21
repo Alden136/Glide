@@ -29,14 +29,14 @@ const checks={
  },
  async 'an Aurora company opens in a Denver game'({ev,p,ready,download,visitor}){
   await company(ev);
-  await Promise.all([p.waitForNavigation(),ev(()=>switchCity())]);await ready();
+  await Promise.all([p.waitForNavigation(),ev(()=>switchCity(1))]);await ready();
   const before=await ev(summary),{name,text}=await download();
   assert.match(name,/^glide-aurora-/);
   const other=await visitor();
   await other.choose(text);await other.confirm();
   assert.deepEqual(await other.ev(summary),before);
   assert.equal(await other.ev(()=>cityName()),'Aurora');
-  assert.equal(await other.ev(()=>state.remote.cars),41);
+  assert.equal(await other.ev(()=>state.others[0].cars),41);
  },
  async 'time since the download counts as time away'({ev,download,visitor}){
   await ev(()=>{prev=Date.now()});
@@ -74,12 +74,12 @@ const checks={
    'no districts':[edit(s=>{s.zones=[]}),/damaged/i],
    'an unknown district':[edit(s=>{s.zones=[0,99]}),/damaged/i],
    'a repeated district':[edit(s=>{s.zones=[0,0]}),/damaged/i],
-   'an unknown city':[edit(s=>{s.city=7}),/damaged/i],
+   'an unknown city':[edit(s=>{s.city=7}),/newer version/i],
    'more cars than trips':[edit(s=>{s.cars=1e9}),/damaged/i],
    'a broken second city':[edit(s=>{s.remote={cars:3}}),/damaged/i],
    'page code in a name':[edit(s=>{s.trips[0]={rider:'<img src=x onerror=alert(1)>'}}),/damaged/i],
    'a prototype key':[edit(s=>{s.display=0}).replace('"display":0','"display":{"__proto__":{"limit":1}}'),/damaged/i],
-   'a newer save':[edit(s=>{s.version=4}),/newer version/i],
+   'a newer save':[edit(s=>{s.version=5}),/newer version/i],
    'a newer map':[edit(s=>{s.roadVersion=99}),/newer version/i],
    'a newer file':[edit((s,f)=>{f.format=2}),/newer version/i]
   };

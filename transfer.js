@@ -17,19 +17,21 @@ function plainData(value){
  return Object.entries(value).every(([key,v])=>/^\w+$/.test(key)&&key!=='__proto__'&&plainData(v));
 }
 const whole=n=>Number.isInteger(n)&&n>=0;
-function soundBranch(b,city){
- const map=roadsByCity[city];
- return Boolean(map&&b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
+function soundBranch(b,id){
+ const map=cityList[id].neighbors;
+ return Boolean(b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
   Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length));
 }
 function readSave(text){
  let file;
  try{file=JSON.parse(text)}catch{}
- const s=file?.save;
+ let s=file?.save;
  if(file?.game!=='glide'||!s||typeof s!=='object')throw Error('This is not a Glide save file.');
- if(file.format>saveFormat||s.version>3||s.roadVersion>1)throw Error('This save comes from a newer version of Glide. Reload the page to update, then try again.');
- const city=s.city??0;
- const sound=plainData(s)&&soundBranch(s,city)&&(s.remote==null||soundBranch(s.remote,1-city))&&
+ s=upgradeSave(s);
+ const here=s.city??0,others=Object.entries(s.others||{}),branches=[[here,s],...others];
+ if(file.format>saveFormat||s.version>4||branches.some(([id,b])=>!cityList[id]||b?.roadVersion>cityList[id].roadVersion))
+   throw Error('This save comes from a newer version of Glide. Reload the page to update, then try again.');
+ const sound=plainData(s)&&branches.every(([id,b])=>soundBranch(b,id))&&others.every(([id])=>+id!==here)&&
   [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&Array.isArray(s.levels)&&s.levels.every(whole);
  if(!sound)throw Error('This save file is damaged and cannot be loaded.');
  return s;
@@ -45,8 +47,8 @@ function transferPanel(){
  if(chosenSave){
    const s=chosenSave,saved=new Date(s.saved);
    return '<p>Load this game? It replaces the one you are playing now.</p>'+
-    entry(['Denver','Aurora'][s.city??0]+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),'map-pin')+
-    entry(branchSummary(s),s.remote?'Second city: '+branchSummary(s.remote):fmt(s.rides)+' rides completed','','car-front','blue')+
+    entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),'map-pin')+
+    entry(branchSummary(s),Object.entries(s.others||{}).map(([id,b])=>cityList[id].name+': '+branchSummary(b)).join('<br>')||fmt(s.rides)+' rides completed','','car-front','blue')+
     button('loadsave','Replace my game','primary danger')+button('transfer','Cancel','entry');
  }
  return '<p>Your progress is stored only in this browser. Download a copy to keep it safe or to continue on another device.</p>'+

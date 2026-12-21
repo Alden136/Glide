@@ -3,29 +3,39 @@
 // Rows are [x,y,[destination,road class,coverage rule,...via coordinates],...].
 const mile=1609.344, cruiseSeconds=13.5;
 let junctions,streets,links,streetKey,trees,hops,markets,exchange,gateway,connector;
-const cityGates=()=>denver()?[19,0]:[0,19];
 function linkedCities(){
- const [local,remote]=cityGates();
- return state.zones.includes(local)&&!!state.remote?.zones.includes(remote);
+ const {express}=city();
+ return !!express&&state.zones.includes(express.zone)&&!!state.others?.[express.to]?.zones.includes(express.farZone);
 }
 const intercityOpen=()=>level(34)&&linkedCities();
-const remoteDistrict=()=>denver()?'Northwest Aurora':'Montclair';
-const remoteName=()=>denver()?'Aurora':'Denver';
-// Preserve the exact path of a booking saved on the 34-district graph.
-// Most edge IDs shift by a constant within each run. A few border edges
-// now split into several pieces at the new districts' junctions.
-function migrateDenverPaths(){
- if(!denver()||state.roadVersion)return;
- const [runs,splits]=[[[1,0],[4942,671],[4944,672],[5276,673],[5278,695],[5393,702],[5421,703],[5433,708],[5500,709],[5503,711],[5611,717],[7108,723],[7298,724],[7304,727],[7499,733],[7655,739],[7690,745],[7697,756],[7701,759],[7703,760],[7755,834],[7796,835],[7798,854],[7851,858],[7909,872],[7919,873],[7921,880],[8066,885],[8114,904],[8209,905],[8286,911],[8292,913],[8300,914],[8302,932],[8381,998],[8453,1001],[8493,1016],[8569,1039],[8651,1042],[8853,1062],[9025,1063],[9156,1078],[9232,1100],[9661,1118],[9812,1121],[10048,1124],[10217,1141],[10303,1147],[10832,1150],[10954,1157],[11507,1194],[11667,1201],[11670,1210],[11702,1297],[11799,1301],[12166,1304],[12251,1305],[12252,1313],[12272,1316],[12310,1350],[12387,1351],[12389,1362],[12392,1363],[12578,1369],[12870,1376],[13027,1379],[13031,1385],[13053,1393],[13231,1404],[13282,1419],[13389,1436],[13457,1453],[13717,1454],[13741,1503],[13761,1524],[13943,1538],[14457,1544],[14593,1550],[14634,1565],[14685,1566],[14865,1573],[14904,1574],[14906,1578],[14916,1641],[15269,1644],[15272,1645],[15286,1649],[15368,1653],[15409,1654],[15411,1661],[15449,1662],[15451,1674],[15586,1688],[15812,1694],[15818,1697],[16095,1711],[16450,1718],[16510,1721],[16617,1726],[16690,1729],[16704,1741],[16738,1744],[16872,1752],[16906,1756],[16911,1770],[16915,1777],[16918,1784],[16978,1787],[17119,1795],[17326,1796],[17330,1797],[17349,1800],[17498,1806],[17561,1842],[17614,1852],[17623,1859],[17658,1863],[17716,1866],[17817,1868],[17880,1869],[17924,1875],[17970,1876],[17982,1877],[17985,1878],[17988,1879],[17989,1880],[17999,1883],[18093,1887],[18104,1888],[18136,1897],[18151,1903],[18179,1907],[18183,1910],[18198,1927],[18219,1931],[18235,1935],[18253,1938],[18265,1940],[18269,1943],[18272,1950],[18276,1954],[18282,1957],[18301,1964],[18304,1973],[18307,1979],[18313,1989],[19082,1992],[19133,1996],[19135,1999],[19209,2003],[19227,2035],[19344,2037],[19571,2038],[19609,2040],[19615,2053],[19673,2055],[19676,2057],[19678,2059],[19724,2062],[19814,2065],[20026,2068],[20141,2071],[20199,2072],[20237,2073],[20238,2074],[20291,2075],[20346,2084],[20347,2087],[20350,2090],[20352,2096],[20354,2123],[20402,2130],[20595,2132],[20600,2134],[21951,2137],[21955,2144],[21967,2155],[22017,2158],[22030,2159],[22099,2162],[22104,2166],[22280,2167],[22388,2168],[22401,2172],[22764,2175],[22767,2178],[22774,2180],[22917,2184],[23583,2185],[23588,2206],[23663,2208],[23743,2225],[23769,2228],[23771,2231],[23814,2235],[23821,2236],[23928,2238],[23944,2243],[23947,2248],[23950,2254],[23982,2255],[23999,2257],[24020,2260],[24030,2263],[24038,2266],[24103,2284],[24130,2287],[24139,2296],[24246,2298],[24399,2299],[24445,2301],[24446,2302],[24466,2305],[24488,2309],[24521,2310],[24721,2313]],{"5280":[5975,5971,5966,9191,9195],"5505":[6216,17270,24937,17273],"5529":[6240,22309],"7293":[8016,14411],"7303":[8027,8028],"7631":[8364,26185],"7651":[8384,9194,9193,5969,5972],"7700":[8459,8458],"8111":[8996,18696],"9021":[10083,17792,17798],"9024":[10087,17795,17794],"9658":[10758,8030],"10202":[11326,14410],"10953":[12103,21127],"11571":[12765,21727],"12391":[13754,8456],"12590":[13959,17272,24938,17269],"13310":[14729,14687],"13312":[14731,18699],"13313":[14732,14688],"13454":[14890,14895,18434,19797,17017],"13762":[15286,15283],"13764":[15288,17020,19798,18435,14893],"15271":[16916,21126],"15450":[17112,15282],"16916":[18693,18697],"17325":[19121,10219],"17972":[19848,10220],"19180":[21179,24097],"19288":[21323,24086],"19616":[21669,18700],"20235":[22307,19881],"20236":[22308,24555],"23943":[26186,26184],"23946":[26189,19879],"24138":[26434,26543],"24522":[26832,21735,26744]}];
- const offsets=new Int32Array(24732);
- for(const [start,offset] of runs)offsets.fill(offset,start);
- for(const trip of state.trips){
-   if(trip?.roadIds)trip.roadIds=trip.roadIds.flatMap(i=>splits[i]??i+offsets[i]);
+// Street numbers change whenever a road graph is rebuilt. Convert the saved
+// paths when the city knows how, or let restoreCar plan them again.
+let staleRoads=false;
+function convertRoads(){
+ const {roadVersion,oldRoads}=city(),convert=oldRoads?.[state.roadVersion||0];
+ if(state.roadVersion===roadVersion)return;
+ if(convert)for(const trip of state.trips){if(trip?.roadIds)trip.roadIds=convert(trip.roadIds)}
+ else staleRoads=true;
+ state.roadVersion=roadVersion;
+}
+// Keep the rider, fare, curbs and progress of a booking on the new streets.
+function replan(c){
+ if(c.airport||c.power&&!['heading','moving'].includes(c.power))return;
+ const linked=(a,b)=>a===b||stops[a].links.some(([id])=>id===b);
+ if(c.power==='heading'){
+   const p=c.p;c.drop=c.pathIds[0];sendToStation(c);
+   if(c.power==='heading')c.p=p;
+   return;
  }
- state.roadVersion=1;
+ if(c.waiting||c.intercity===2)return;
+ const start=c.power?c.from:c.pickup,ids=roadPath(start,c.intercity?gateway:c.drop);
+ if(!ids){for(const key of Object.keys(c))if(!['model','battery','tripsDone','packBase','pickup','drop'].includes(key))delete c[key];park(c,c.pickup??c.drop);return}
+ if(!c.power&&!linked(c.from,c.pickup))c.from=c.pickup;
+ measureJourney(c,ids,c.intercity);
+ if(c.power)c.toStation=c.miles;
 }
 function loadStreets([rows,corridor]){
- migrateDenverPaths();
+ convertRoads();
  junctions=rows.map(r=>r.slice(0,2));
  streets=[null]; // zero means unreachable in a shortest-path tree
  rows.forEach((row,a)=>{
@@ -39,10 +49,12 @@ function loadStreets([rows,corridor]){
      streets.push({a,b,kind,rule,edge,meters,cost:meters*(kind===2?.53:kind===1?.84:1),zone:0});
    }
  });
- gateway=denver()?977:9;
- connector=corridor.map(makeRoute);
- exchange=stops.length;
- stops.push({id:exchange,zone:stops[gateway].zone,street:denver()?'East Colfax Avenue':'East 14th Avenue',point:connector[0].points.at(-1),links:[]});
+ const {express}=city();
+ connector=(corridor||[]).map(makeRoute);gateway=exchange=-1;
+ if(express){
+   gateway=express.gateway;exchange=stops.length;
+   stops.push({id:exchange,zone:stops[gateway].zone,street:express.street,point:connector[0].points.at(-1),links:[]});
+ }
  streetKey=null;
 }
 function planStreets(){
@@ -68,7 +80,7 @@ function planStreets(){
  hops=districts.map((_,z)=>{
    const list=[z],depth=[];
    depth[z]=0;
-   for(const from of list)for(const to of adjacent[from]){
+   for(const from of list)for(const to of city().neighbors[from]){
      if(!open.has(to)||depth[to]!=null)continue;
      depth[to]=depth[from]+1;list.push(to);
    }
@@ -221,20 +233,6 @@ function tripType(z,to){
  const steps=hops[z][to];
  return steps<2?steps:steps<=3?2:3;
 }
-// Landmark stop IDs are the nearest mapped curb to each point of interest.
-// Tags correspond to work, lunch, home, evening and late-night travel.
-const landmarks=[
- [[49,'Union Station','wlne'],[14,'Coors Field','e'],[10,'Ball Arena','e'],[26,'Convention Center','w'],
-  [50,'16th Street','lw'],[243,'Denver Art Museum','le'],[234,'State Capitol','w'],
-  [505,'Cherry Creek Shopping Center','le'],[226,'Botanic Gardens','le'],[271,'Denver Health','w'],
-  [1327,'Regis University','w'],[760,'Tennyson Street','le'],[94,'Highland Square','le'],
-  [178,'Denver Central Market','le'],[7,'Larimer Square','le'],[693,'Washington Park','h'],
-  [577,'Sloan’s Lake','h'],[166,'The Source','le'],[656,'South Broadway','e'],[397,'East High School','w'],
-  [72,'Lower Highland','le'],[1270,'Old South Pearl','le'],[11,'Brown Palace Hotel','n'],[339,'Empower Field','e'],
-  [1616,'University of Denver','wl'],[1559,'Evans Station','wh']],
- [[114,'Anschutz Medical Campus','w'],[118,'Children’s Hospital','w'],[31,'Fletcher Plaza','le'],
-  [86,'Aurora Central High','w'],[170,'Del Mar Park','h'],[72,'Lowry Park','h'],[119,'University Hospital','w']]
-];
 function marketTime(h=hour()){
  if(h>=6&&h<9)return 'w';
  if(h>=11&&h<14)return 'l';
@@ -245,18 +243,18 @@ function marketTime(h=hour()){
 }
 const marketLabel={w:'Morning commute',l:'Lunch & shopping',h:'Heading home',e:'Evening outings',n:'Late returns',a:'Everyday travel'};
 function destinationMarket(origin,work=false){
- const event=eventActive(0),time=work?'w':marketTime();
+ const event=gameNight(),time=work?'w':marketTime();
  const key=origin+time+Number(event);
  if(markets.has(key))return markets.get(key);
  const groups=[[],[],[],[]],venues=districts.map(()=>[]);
- for(const spot of landmarks[state.city||0])venues[stops[spot[0]].zone].push(spot);
+ for(const spot of city().landmarks)venues[stops[spot[0]].zone].push(spot);
  for(const z of state.zones){
    if(hops[origin][z]==null)continue;
-   const special=event&&z===0&&!work;
-   const all=venues[z],targets=special?all.filter(v=>[10,14].includes(v[0])):all.filter(v=>v[2].includes(time));
+   const special=event&&z===city().event.zone&&!work;
+   const all=venues[z],targets=special?all.filter(v=>city().event.stops.includes(v[0])):all.filter(v=>v[2].includes(time));
    const residential=!all.some(v=>v[2].includes('w'))&&z!==0;
    const attraction=special?6:time==='h'||time==='n'?(residential?2.6:1):targets.length?3.5:1;
-   const weight=(.6+baseDemand[z]/32)*attraction;
+   const weight=(.6+city().demand[z]/32)*attraction;
    groups[tripType(origin,z)].push({z,weight,targets,all,special});
  }
  const available=[];
@@ -328,7 +326,7 @@ function planJourney(c){
  clearJourney(c);
  return false;
 }
-// The remote branch remains managed. The gateway reservation includes a
+// The other city stays managed. The gateway reservation includes a
 // second rider back, with enough charge for both legs and a local charger.
 function returnShuttle(c){
  clearJourney(c);
@@ -369,7 +367,7 @@ function refreshTicket(){
  const i=Number($('inspect').value),c=fleet[i],active=!c.waiting&&!c.power;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  $('ticket-trip').hidden=!active;$('ticket-idle').hidden=active;
- set('travel-window',timeText()+' · '+marketLabel[marketTime()]+(eventActive(0)?' · Game night':''));
+ set('travel-window',timeText()+' · '+marketLabel[marketTime()]+(gameNight()?' · Game night':''));
  set('ticket-kind',active?labelTrip(c):phases[c.phase]);
  if(!active){set('ticket-idle',rideSummary(c));return}
  set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',c.busy?'Busy':''].filter(Boolean).join(' · '));

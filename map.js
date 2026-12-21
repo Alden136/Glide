@@ -13,17 +13,6 @@ vehicle.onload=()=>{trafficDirty=true};
 vehicle.src='assets/taxi.svg';
 const view={x:0,y:0,k:.18,auto:true};
 let overviewScale=.029,width,height,pixel,midY,fit,available,road,traffic,layers,districts;
-const streetLabels=[
- [-3000,-1785,'W 32nd Ave'],[-3300,638,'W Colfax Ave'],[-2900,2230,'W 6th Ave'],
- [-2670,-1275,'Federal Blvd',-90],[-2690,1370,'Federal Blvd',-90],
- [2450,650,'E Colfax Ave'],[2380,-1770,'E MLK Jr Blvd'],[2750,1885,'E 8th Ave'],
- [1780,-240,'Downing St',-90],[2900,75,'York St',-90],[2940,1340,'York St',-90],
- [560,1580,'Broadway',-90],[560,2940,'Broadway',-90],[3550,650,'E Colfax Ave'],
- [4560,1200,'Colorado Blvd',-90],[4560,-1930,'Colorado Blvd',-90],
- [1260,-2390,'Walnut St',-45],[-3760,-980,'W 26th Ave'],[-3500,-2570,'W 38th Ave'],
- [-3690,1860,'W 8th Ave'],[-1060,1840,'W 8th Ave'],[2700,4450,'E Alameda Ave'],
- [2650,-2590,'E 38th Ave'],[-4850,650,'W Colfax Ave'],[4030,1890,'E 8th Ave']
-];
 let coverageKey='',coveragePath;
 function serviceArea(){
  const key=state.zones.join(',');
@@ -239,8 +228,8 @@ function drawMap(preview=false){
      }
      const [x,y]=screen(...stops[exchange].point);
      c.fillStyle='#dabdff';c.beginPath();c.arc(x,y,5,0,7);c.fill();
-     c.font='800 13px DM';c.textAlign=denver()?'right':'left';
-     c.fillText(remoteName()+' · Colfax express',x,y-12);
+     c.font='800 13px DM';c.textAlign=city().express.align;
+     c.fillText(cityList[city().express.to].name+' · Colfax express',x,y-12);
    }
    if(corridor){
      for(const [,points] of airportRoads){
@@ -258,8 +247,8 @@ function drawMap(preview=false){
  for(const [i,z] of districts.entries()){
    // Keep the four nearest labels within their districts on narrow phones.
    const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
-   const anchors={1:[-1340,-1950],2:[1100,-1850],3:[780,1430],4:[-1160,1470]};
-   let [x,y]=screen(...(denver() && phone && anchors[i] ? anchors[i] : [z.x,z.y]));
+   const anchors=city().labelAnchors;
+   let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
    z.hub.hidden=!state.ports[i]||!stops.length;
    const hasDepot=state.depots.some(s=>s.zone===i);
    z.depot.hidden=!hasDepot||z.hub.hidden;
@@ -308,7 +297,7 @@ function drawMap(preview=false){
  boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  c.textAlign='center';c.textBaseline='middle';
- for(const [sx,sy,n] of denver()? [[-2000,-170,25],[-450,-1930,25],[-2800,2240,6],[-2000,1650,25],[-3630,645,40],[3070,650,40],[2500,-4160,70],[-1480,3980,25]]:[]){
+ for(const [sx,sy,n] of city().highways){
     const [x,y]=screen(sx,sy);
     if(blocked(x,y,12)||k<.065)continue;
     c.save();c.translate(x,y);c.scale(width<=700?.82:1,width<=700?.82:1);
@@ -318,7 +307,7 @@ function drawMap(preview=false){
     c.font='bold 10px DM';c.fillStyle='#ebf3ff';c.fillText(n,0,2);c.restore();
     boxes.push([x,y,10]);
  }
- if(k>.105)for(let [sx,sy,name,angle=0] of streetLabels){
+ if(k>.105)for(let [sx,sy,name,angle=0] of city().streetLabels){
     const [x,y]=screen(sx,sy);
     if(blocked(x,y,angle?12:37)||x<-marginX-50||x>width+marginX+50||y<-marginY-50||y>height+marginY+50)continue;
     boxes.push([x,y,angle?12:38]);
