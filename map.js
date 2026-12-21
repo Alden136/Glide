@@ -97,12 +97,27 @@ function prepareMap(data,zones){
  document.fonts.ready.then(()=>{painted=null;drawMap()});
 }
 const screen=(x,y)=>[width/2+(x-view.x)*view.k,midY+(y-view.y)*view.k];
-let painted=null,settleMap;
+let painted=null,settleMap,marginX=0,marginY=0;
+// Paint streets past each edge so a gesture reveals finished map. Limit the
+// total size because mobile browsers reject or discard very large canvases.
+function sizeStreets(canvas){
+ const budget=Math.max(12e6,1.4*width*height*pixel*pixel);
+ const grow=Math.min(.5,(Math.sqrt(budget/(width*height*pixel*pixel))-1)/2);
+ marginX=Math.floor(width*grow);marginY=Math.floor(height*grow);
+ const w=width+2*marginX,h=height+2*marginY;
+ canvas.width=w*pixel;canvas.height=h*pixel;
+ Object.assign(canvas.style,{left:-marginX+'px',top:-marginY+'px',width:w+'px',height:h+'px',transformOrigin:marginX+'px '+marginY+'px'});
+}
+function repaintMap(){
+ if(!painted)return;
+ painted=null;spriteKey='';drawMap();
+}
 function resize(){
  painted=null;
  width=$('map').clientWidth;height=$('map').clientHeight;
  pixel=Math.min(devicePixelRatio,state.display.performance?1.25:2.5);
- for(let c of [$('streets'),$('traffic')]){c.width=width*pixel;c.height=height*pixel}
+ sizeStreets($('streets'));
+ $('traffic').width=width*pixel;$('traffic').height=height*pixel;
  road=$('streets').getContext('2d');traffic=$('traffic').getContext('2d');
  const top=$('dispatch').getBoundingClientRect().bottom-$('world').getBoundingClientRect().top+4;
  available=height-top-(height>410?72:32);
@@ -173,15 +188,18 @@ function drawMap(preview=false){
  let redraw=painted?.key!==key;
  if(preview&&painted&&redraw){
    const ratio=k/painted.k,dx=tx-painted.tx*ratio,dy=ty-painted.ty*ratio;
-   canvas.style.transformOrigin='0 0';
-   canvas.style.transform='translate('+dx+'px,'+dy+'px) scale('+ratio+')';
-   settleMap=setTimeout(()=>drawMap(),90);
-   redraw=false;
- }else canvas.style.transform='';
+   // Repaint at once if the gesture is about to outrun the painted area.
+   redraw=dx>ratio*marginX||dy>ratio*marginY||dx+ratio*(width+marginX)<width||dy+ratio*(height+marginY)<height;
+   if(!redraw){
+     canvas.style.transform='translate('+dx+'px,'+dy+'px) scale('+ratio+')';
+     settleMap=setTimeout(()=>drawMap(),90);
+   }
+ }
+ if(redraw||painted?.key===key)canvas.style.transform='';
  if(redraw){
    painted={key,tx,ty,k};
    $('receipts').replaceChildren();
-   c.setTransform(pixel,0,0,pixel,0,0);c.fillStyle=night()?'#090f20':twilight()?'#261f34':'#1b292c';c.fillRect(0,0,width,height);
+   c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);c.fillStyle=night()?'#090f20':twilight()?'#261f34':'#1b292c';c.fillRect(-marginX,-marginY,width+2*marginX,height+2*marginY);
    c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
@@ -211,7 +229,7 @@ function drawMap(preview=false){
      c.setLineDash([8*detail/k,6*detail/k]);line(poly,'#68f8ad',2*detail);
      c.restore();
    }
-   c.setTransform(pixel,0,0,pixel,0,0);
+   c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
    if(colfax){
      for(const {points} of connector){
        c.beginPath();
@@ -236,7 +254,7 @@ function drawMap(preview=false){
      c.font='800 14px DM';c.textAlign='right';c.fillText('DEN · Terminal East',x-9,y-10);
    }
  }else if(preview)$('receipts').replaceChildren();
- const boxes=[];
+ const boxes=[],beyond=[];
  for(const [i,z] of districts.entries()){
    // Keep the four nearest labels within their districts on narrow phones.
    const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
@@ -270,7 +288,11 @@ function drawMap(preview=false){
    let hidden=(x<w+4||x>width-w-4||y<0||y>height-12||
       (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<60);
    z.el.hidden=hidden||(corridor&&k<.025&&i!==0);
-   if(hidden)continue;
+   if(hidden){
+     // Keep street names clear of district names just past the edge.
+     if(x<w+4||x>width-w-4||y<0||y>height-12)beyond.push([x,y,w]);
+     continue;
+   }
    boxes.push([x,y,w]);
    z.el.style.left=x+'px';z.el.style.top=y+'px';
    const name='marker'+(open?' open':'')+(i===0?' home':'');
@@ -283,6 +305,7 @@ function drawMap(preview=false){
    }
  }
  if(!redraw)return;
+ boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  c.textAlign='center';c.textBaseline='middle';
  for(const [sx,sy,n] of denver()? [[-2000,-170,25],[-450,-1930,25],[-2800,2240,6],[-2000,1650,25],[-3630,645,40],[3070,650,40],[2500,-4160,70],[-1480,3980,25]]:[]){
@@ -297,7 +320,7 @@ function drawMap(preview=false){
  }
  if(k>.105)for(let [sx,sy,name,angle=0] of streetLabels){
     const [x,y]=screen(sx,sy);
-    if(blocked(x,y,angle?12:37)||x<-50||x>width+50||y<-50||y>height+50)continue;
+    if(blocked(x,y,angle?12:37)||x<-marginX-50||x>width+marginX+50||y<-marginY-50||y>height+marginY+50)continue;
     boxes.push([x,y,angle?12:38]);
     c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);
     c.font='600 '+(k>.19?12:10.5)+'px DM';
@@ -528,4 +551,7 @@ function bindMap(){
  };
  el.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.17),e.clientX-el.getBoundingClientRect().left,e.clientY-el.getBoundingClientRect().top,true)};
  window.addEventListener('resize',resize);
+ // Browsers may discard canvas contents while the page is in the background.
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)repaintMap()});
+ $('streets').addEventListener('contextrestored',repaintMap);
 }
