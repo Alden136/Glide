@@ -122,6 +122,8 @@ The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passeng
 
 Airport Permit adds one express car at a time. Eligible cars need 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Open Live dispatch to view the corridor. Only the express roads are shown outside the Denver base map. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
 
+Tap the map button above the zoom controls, or use Company & cities, to see every city on one map in its real position. The other city shows its service area, cars and net rate. Tap its name to manage it or switch. Its cars are drawn for show: its income still comes from the estimate above. A city you have not opened shows its permit price.
+
 ## Run from source
 
 Serve this directory over HTTP, for example with `python3 -m http.server 3000`, and visit http://localhost:3000 in your browser. No third-party network requests or API keys are required. A standalone HTML edition is also available. Browser storage for local files varies by browser.
@@ -141,7 +143,7 @@ To add districts to a city:
 3. In the city file, add `neighbors` both ways and a `demand` entry for each district, plus `peaks` and `landmarks`, and raise `roadVersion`. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
 4. Add a line to `published` in `tests/cities.cjs`, keeping the earlier lines.
 
-To add a city, create its file with the next unused `id`, add its map files to `assets/`, and list the script in `index.html` after the other cities. `express`, `airport`, `event` and `firstRide` are optional. Every city also needs a `firstCharger`, the stop number of its first charging station. `tests/cities.cjs` checks the data and plays a three-city company.
+To add a city, create its file with the next unused `id` and the latitude and longitude of its map's zero point as `origin`, add its map files to `assets/`, and list the script in `index.html` after the other cities. `express`, `airport`, `event` and `firstRide` are optional. Every city also needs a `firstCharger`, the stop number of its first charging station. `tests/cities.cjs` checks the data and plays a three-city company.
 
 ## Map and assets
 

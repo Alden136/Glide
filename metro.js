@@ -1,0 +1,141 @@
+// Show every city on one map, each in its real position. A managed city keeps
+// its statistical income. Its cars here follow real streets for show and
+// never touch the save.
+let metroCities=[],metroFiles;
+// Each base map covers a tall and a wide rectangle around its zero point.
+const cityFrames=[[7500,15500],[11500,9000]]; // half sizes in meters
+const metroOn=()=>!!state.display.both&&metroCities.length>0;
+const metroKey=()=>metroOn()?metroCities.map(n=>n.key).join():'';
+function cityOffset(c){
+ const [lat,lon]=city().origin;
+ return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
+}
+function loadMetro(){
+ metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>{
+   const [base,zones]=await Promise.all(c.files.slice(0,2).map(n=>fetch('assets/'+n+'.json').then(r=>{
+     if(!r.ok)throw Error(n);
+     return r.json();
+   })));
+   return metroCity(c,base,zones);
+ }));
+ return metroFiles;
+}
+function metroCity(c,base,zones){
+ const branch=state.others?.[c.id],[dx,dy]=cityOffset(c);
+ const open=branch?branch.zones:zones.map((_,i)=>i);
+ const points=zones.flatMap((d,zone)=>d.stops.map(([point,,links])=>({zone,point,links})));
+ const el=document.createElement('button');
+ el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
+ const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(branch.dividend>=0?'+':'')+short(branch.dividend)+'/min':money(c.permit||0);
+ el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+'<small>'+detail+'</small></span>';
+ el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+', '+detail);
+ $('districts').append(el);
+ const shapes=open.flatMap(i=>zones[i].shape),xs=shapes.map(p=>p[0]),ys=shapes.map(p=>p[1]);
+ const n={city:c,branch,dx,dy,open,el,districts:zones,stops:points,key:c.id+':'+open,
+  layers:Object.fromEntries(Object.entries(base).map(([k,v])=>[k,new Path2D(v)])),
+  area:traceArea(zones,open),box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy],cars:[]};
+ if(branch){
+   const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);
+   for(let i=0;i<Math.min(branch.cars,60)&&starts.length;i++){
+     const car={model:branch.trips?.[i]?.model||0,seed:i,clock:state.clock,to:starts[i*37%starts.length]};
+     nextMetroLeg(n,car);car.at=car.route.len*(i*.618%1);n.cars.push(car);
+   }
+ }
+ return n;
+}
+const metroExits=(n,from)=>n.stops[from].links.filter(([to])=>n.open.includes(n.stops[to].zone));
+function nextMetroLeg(n,car){
+ car.from=car.to;
+ const exits=metroExits(n,car.from);
+ if(!exits.length){car.route=makeRoute([n.stops[car.from].point]);return}
+ car.seed=(car.seed*31+17)%9973;
+ const [to,,via]=exits[car.seed%exits.length];
+ car.to=to;car.route=makeRoute([n.stops[car.from].point,...via,n.stops[to].point]);car.at=0;
+}
+const metroPosition=car=>position(car.route,car.route.len?Math.min(1,car.at/car.route.len):0);
+function moveMetro(n){
+ for(const car of n.cars){
+   // A long absence moves each car by a few streets at most.
+   car.at+=Math.max(0,Math.min(20,state.clock-car.clock))*130;car.clock=state.clock;
+   for(let hops=0;car.at>car.route.len&&hops<20;hops++){
+     const rest=car.at-car.route.len;
+     nextMetroLeg(n,car);car.at=car.route.len?rest:0;
+   }
+ }
+}
+// Bases overlap where the cities meet. Draw each only past the earlier ones.
+function drawMetro(c,k,line,fill,detail){
+ const frames=[[0,0]];
+ for(const n of metroCities){
+   c.save();
+   for(const [x,y] of frames)for(const [w,h] of cityFrames){
+     const rest=new Path2D();
+     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,2*w,2*h);c.clip(rest,'evenodd');
+   }
+   c.translate(n.dx,n.dy);
+   drawStreetLayers(k,line,fill,n.layers);
+   c.restore();
+   frames.push([n.dx,n.dy]);
+ }
+ for(const n of metroCities){
+   c.save();c.translate(n.dx,n.dy);
+   fill(n.area,n.branch?'rgba(0,239,158,.16)':'rgba(255,249,233,.07)');
+   c.setLineDash([8*detail/k,6*detail/k]);
+   line(n.area,n.branch?'#68f8ad':'#aab6b4',2*detail);
+   c.restore();
+ }
+}
+// Returns the label's box so district names keep clear of it.
+function placeMetroLabels(){
+ const boxes=[];
+ for(const n of metroCities){
+   const [l,t,r,b]=n.box,w=n.el.offsetWidth/2||60;
+   // Sit above an open city so its cars stay visible.
+   let [x,y]=screen((l+r)/2,n.branch?t:(t+b)/2);
+   if(n.branch)y-=24;
+   n.el.hidden=!metroOn()||x<-w||x>width+w||y<0||y>height;
+   if(n.el.hidden)continue;
+   const left=Math.max(w+4,Math.min(width-w-4,x));
+   n.el.style.left=left+'px';n.el.style.top=y+'px';boxes.push([left,y,w]);
+ }
+ return boxes;
+}
+function drawMetroCars(c,k,size,detail){
+ if(!metroOn())return;
+ const limit=fleetLimit(k);
+ for(const n of metroCities){
+   moveMetro(n);
+   const seen=[];
+   for(const car of n.cars){
+     if(seen.length>=limit)break;
+     const [mx,my,angle]=metroPosition(car),[x,y]=screen(mx+n.dx,my+n.dy);
+     if(x>0&&y>0&&x<width&&y<height)seen.push([car,x,y,angle]);
+   }
+   if(state.display.routes==='All visible')for(const [car,x,y] of seen){
+     c.beginPath();c.moveTo(x,y);
+     car.route.steps.forEach((s,i)=>{if(s.end>car.at)c.lineTo(...screen(car.route.points[i+1][0]+n.dx,car.route.points[i+1][1]+n.dy))});
+     c.globalAlpha=Math.min(1,18/seen.length+.1);
+     c.strokeStyle='#07232a';c.lineWidth=5*detail;c.stroke();
+     c.strokeStyle='#57ffbc';c.lineWidth=2.7*detail;c.stroke();
+   }
+   c.globalAlpha=1;
+   for(const [car,x,y,angle] of seen){
+     c.save();c.translate(x,y);c.rotate(angle);
+     c.drawImage(carSprite(car.model,size),-size,-size,size*2,size*2);c.restore();
+   }
+ }
+}
+function metroButton(busy=false){
+ const on=!!state.display.both,names=cityList.map(c=>c.name);
+ $('metro').setAttribute('aria-pressed',on);$('metro').setAttribute('aria-busy',busy);
+ $('metro').setAttribute('aria-label','Show '+(names.length>2?'every city':names.join(' and '))+' on one map');
+}
+async function showMetro(on){
+ state.display.both=on;metroButton(on);
+ if(on)try{metroCities=await loadMetro()}
+ catch{
+   metroFiles=null;metroCities=[];state.display.both=false;
+   toast('The other city could not load · Try again');
+ }
+ metroButton();recenter();
+}

@@ -12,16 +12,21 @@ function fleetLimit(k){
 vehicle.onload=()=>{trafficDirty=true};
 vehicle.src='assets/taxi.svg';
 const view={x:0,y:0,k:.18,auto:true};
+// The farthest any district reaches, with room for its outline.
+let reachBox=[0,0,0,0];
 let overviewScale=.029,width,height,pixel,midY,fit,available,road,traffic,layers,districts;
 let coverageKey='',coveragePath;
 function serviceArea(){
  const key=state.zones.join(',');
  if(key===coverageKey)return coveragePath;
-
+ coverageKey=key;
+ return coveragePath=traceArea(districts,state.zones);
+}
+function traceArea(districts,ids){
  // District rings have matching vertices and winding. Shared roads occur
  // twice in opposite directions, so cancel them before drawing the outline.
  const edges=new Map();
- for(const id of state.zones){
+ for(const id of ids){
    const ring=districts[id].shape;
    let a=ring.at(-1);
    for(const b of ring){
@@ -49,8 +54,6 @@ function serviceArea(){
    }while(vertex!==start);
    path.closePath();
  }
- coverageKey=key;
- coveragePath=path;
  return path;
 }
 // Denver map coordinates are local meters. The shoelace formula gives
@@ -68,6 +71,7 @@ function prepareMap(data,zones){
  districts=zones;
  for(const [id,z] of zones.entries()){
    z.area=squareMiles(z.shape);
+   for(const [x,y] of z.shape)reachBox=[Math.min(reachBox[0],x-300),Math.min(reachBox[1],y-300),Math.max(reachBox[2],x+300),Math.max(reachBox[3],y+300)];
    z.outline=new Path2D();
    z.shape.forEach(pt=>z.outline.lineTo(...pt));z.outline.closePath();
    z.hub=document.createElement('button');
@@ -118,20 +122,21 @@ function recenter(){
  following=false;
  let points=state.zones.flatMap(i=>districts[i].shape);
  let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ if(metroOn())for(const {box:[l,t,r,b]} of metroCities){xs.push(l,r);ys.push(t,b)}
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
  view.x=(l+r)/2;view.y=(t+b)/2;
  view.k=overviewScale=Math.min(fit,width*.83/(r-l),available*.81/(b-t));view.auto=true;
  drawMap();
 }
-function drawStreetLayers(k,line,fill){
+function drawStreetLayers(k,line,fill,set=layers){
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
-   fill(layers.block,night()?'#10182a':twilight()?'#302842':'#223337');fill(layers.green,night()?'#0c2826':'#16483d');fill(layers.water,night()?'#12345e':'#176275');
-   line(layers.rail,'#263144',.86*a);
-   line(layers.creek,'#176275',3.7*a);line(layers.river,'#176275',9*a);
+   fill(set.block,night()?'#10182a':twilight()?'#302842':'#223337');fill(set.green,night()?'#0c2826':'#16483d');fill(set.water,night()?'#12345e':'#176275');
+   line(set.rail,'#263144',.86*a);
+   line(set.creek,'#176275',3.7*a);line(set.river,'#176275',9*a);
    const palette=night()?['#222f49','#344668','#425576','#615779','#465579','#646486','#686a95']:twilight()?['#453c55','#594d63','#77647c','#93777d','#856f88','#a78b90','#a78b90']:['#35494d','#445759','#53666a','#597077','#506e88','#627c97','#657f9a'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
-     if(i>3)line(layers[id],'#131d2a',[0,0,0,0,3,4.4,4.8][i]*a);
-     line(layers[id],palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
+     if(i>3)line(set[id],'#131d2a',[0,0,0,0,3,4.4,4.8][i]*a);
+     line(set[id],palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
    });
    return a;
 }
@@ -160,19 +165,27 @@ function drawMap(preview=false){
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
- const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(2*extentX),height/(2*extentY))));
+ // Opposite edges can differ: districts and other cities add to one side.
+ const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2]),Math.max(extentY,reachBox[3])];
+ if(metroOn())for(const n of metroCities){
+   const [w,h]=cityFrames[portrait?0:1];
+   edge[0]=Math.min(edge[0],n.dx-w);edge[1]=Math.min(edge[1],n.dy-h);
+   edge[2]=Math.max(edge[2],n.dx+w);edge[3]=Math.max(edge[3],n.dy+h);
+ }
+ const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(edge[2]-edge[0]),height/(edge[3]-edge[1]))));
  const detail=Math.min(1,Math.max(.42,k/.105));
  const cy=height/2-midY;
- const maxX=Math.max(0,extentX-width/(2*k)),maxY=Math.max(0,extentY-height/(2*k));
+ // Keep the view inside the map, or centered when it all fits.
+ const keep=(v,low,high,half)=>high-low<2*half?(low+high)/2:Math.max(low+half,Math.min(high-half,v));
  if(!view.auto){
- view.x=Math.max(-maxX,Math.min(maxX,view.x));
- view.y=Math.max(-maxY,Math.min(maxY,view.y+cy/k))-cy/k;
+ view.x=keep(view.x,edge[0],edge[2],width/(2*k));
+ view.y=keep(view.y+cy/k,edge[1],edge[3],height/(2*k))-cy/k;
  }
  const [tx,ty]=screen(0,0);
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const key=[tx,ty,k,view.auto,corridor,colfax,night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
+ const key=[tx,ty,k,view.auto,corridor,colfax,metroKey(),night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
  const canvas=c.canvas;
  let redraw=painted?.key!==key;
  if(preview&&painted&&redraw){
@@ -193,6 +206,7 @@ function drawMap(preview=false){
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
    const a=drawStreetLayers(k,line,fill);
+   if(metroOn())drawMetro(c,k,line,fill,detail);
    {
      const poly=serviceArea();
      fill(poly,'rgba(0,239,158,0.125)');
@@ -229,7 +243,7 @@ function drawMap(preview=false){
      const [x,y]=screen(...stops[exchange].point);
      c.fillStyle='#dabdff';c.beginPath();c.arc(x,y,5,0,7);c.fill();
      c.font='800 13px DM';c.textAlign=city().express.align;
-     c.fillText(cityList[city().express.to].name+' · Colfax express',x,y-12);
+     if(!metroOn())c.fillText(cityList[city().express.to].name+' · Colfax express',x,y-12);
    }
    if(corridor){
      for(const [,points] of airportRoads){
@@ -243,13 +257,13 @@ function drawMap(preview=false){
      c.font='800 14px DM';c.textAlign='right';c.fillText('DEN · Terminal East',x-9,y-10);
    }
  }else if(preview)$('receipts').replaceChildren();
- const boxes=[],beyond=[];
+ const boxes=placeMetroLabels(),beyond=[],far=metroOn()&&k<.025;
  for(const [i,z] of districts.entries()){
    // Keep the four nearest labels within their districts on narrow phones.
    const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
    const anchors=city().labelAnchors;
    let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
-   z.hub.hidden=!state.ports[i]||!stops.length;
+   z.hub.hidden=!state.ports[i]||!stops.length||far;
    const hasDepot=state.depots.some(s=>s.zone===i);
    z.depot.hidden=!hasDepot||z.hub.hidden;
    if(!z.hub.hidden){
@@ -276,7 +290,7 @@ function drawMap(preview=false){
    if(i>0 && open && k<.066){z.el.hidden=true;continue}
    let hidden=(x<w+4||x>width-w-4||y<0||y>height-12||
       (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<60);
-   z.el.hidden=hidden||(corridor&&k<.025&&i!==0);
+   z.el.hidden=hidden||((corridor||metroOn())&&k<.025&&i!==0);
    if(hidden){
      // Keep street names clear of district names just past the edge.
      if(x<w+4||x>width-w-4||y<0||y>height-12)beyond.push([x,y,w]);
@@ -483,6 +497,7 @@ function renderTraffic(){
    c.shadowColor=pickup?'#27a9ff':'#00ff98';c.shadowBlur=icons.length>16||opts.performance?0:6*pixel*detail;c.stroke(path);c.shadowBlur=0;
  }
  c.globalAlpha=1;
+ drawMetroCars(c,k,size,detail);
  for(const [pt,pickup] of markers)drawStop(c,pt,pickup,size,detail);
  for(const {x,y,angle,car} of icons){
    c.save();c.translate(x,y);c.rotate(angle);
@@ -498,7 +513,7 @@ function renderTraffic(){
 }
 function zoom(r,x=width/2,y=midY,preview=false){
  let k=view.k;
- view.auto=false;view.k=Math.max(Math.min(overviewScale,airportOpen()?.005:.029),Math.min(.54,k*r));
+ view.auto=false;view.k=Math.max(Math.min(overviewScale,airportOpen()?.005:metroOn()?.012:.029),Math.min(.54,k*r));
  view.x+=(x-width/2)*(1/k-1/view.k);
  view.y+=(y-midY)*(1/k-1/view.k);
  drawMap(preview);
@@ -514,7 +529,7 @@ function bindMap(){
    if(!pts.size){moved=false;start=[e.clientX,e.clientY]}
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
-   const target=e.target.closest('[data-zone],.hub')||el;
+   const target=e.target.closest('[data-zone],.hub,.city-marker')||el;
    target.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{

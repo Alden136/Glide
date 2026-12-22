@@ -101,6 +101,7 @@ function companyPanel(){
   html+=entry(c.name+', CO',c.neighbors.length+' districts · '+c.summary,money(c.permit),'map-pin','gold');
   html+=r<1?'<p>Reach Local Operator to open '+c.name+' with a Compact and two charging ports.</p>':button('switchcity-'+c.id,'Launch '+c.name+' · '+money(c.permit))+'<p>Includes one Compact and two charging ports.</p>';
  }
+ html+=button('metro',state.display.both?'Show only '+cityName()+' on the map':'See '+(cityList.length>2?'every city':'both cities')+' on one map','entry op-link');
  html+='<small>Managed cities pay 80% of estimated operating income, less full vehicle ownership costs. Trips and shift timers resume when you switch back. Fleets, districts and stations stay local.</small>'+
  '<h3>Operations</h3>'+entry('Vehicle ownership','Every local car costs $2/min at 1×, including idle cars.',short(runningRate())+'/min','car-front')+entry('Fare expenses','One percentage point per car above eight, up to 25% of fares before insurance savings.',overhead()+'%','coins')+
  button('report','View earnings and expenses','entry op-link')+'<h3>Company projects</h3>';

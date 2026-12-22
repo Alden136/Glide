@@ -1,5 +1,7 @@
 addCity({
  id:0,name:'Denver',
+ // Latitude and longitude of the map's zero point.
+ origin:[39.746,-104.994],
  files:['denver','zones','denverroads'],
  // District prices grow from this base. The second district is a flat price
  // and pays a grant back.

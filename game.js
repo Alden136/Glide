@@ -189,7 +189,7 @@ function rate(n=state.cars){
  }
  return Math.round(backgroundRate()-runningRate(n)+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
 }
-const mapDefaults={limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,performance:false};
+const mapDefaults={limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,performance:false,both:false};
 function mapSettings(){
  const select=(key,label,values)=>'<label class="map-option">'+label+'<select data-display="'+key+'">'+
    values.map(v=>'<option'+(state.display[key]===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
@@ -1051,6 +1051,7 @@ function act(a){
  else if(a==='stopplan'&&menu==='strategy'){endPriority(true);openStrategy()}
  else if(a==='in'||a==='out')zoom(a==='in'?1.35:1/1.35);
  else if(a==='center')recenter();
+ else if(a==='metro'){if(sheet.open)sheet.close();showMetro(!state.display.both).then(save);return}
  else if(a==='reserve'){
    state.reserve=state.reserve===.15 ? .3 : state.reserve===.3 ? .45 : .15;
    show('power');
@@ -1169,6 +1170,7 @@ async function boot(){
  }
  prev=Date.now();ready=true;save();
  $('loading').remove();
+ metroButton();if(state.display.both)showMetro(true);
  if(damaged)toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off');
  sheet.oninput=e=>{if(isQuantity(e.target))typeQuantity(e.target)};
  sheet.onchange=e=>{

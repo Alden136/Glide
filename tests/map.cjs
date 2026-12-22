@@ -35,6 +35,15 @@ async function check(browser,options){
   for(let i=0;i<20;i++){zoom(.85,width*.2,midY,true);widest=Math.max(widest,gap())}
   return widest;
  }));
+ // Panning must reach the outermost point of the districts on each side.
+ failures.push(...await p.evaluate(()=>{
+  const all=districts.flatMap(d=>d.shape.map(([x,y])=>[x,y,d.name])),far=(axis,sign)=>all.reduce((a,b)=>sign*b[axis]>sign*a[axis]?b:a);
+  return [far(0,1),far(0,-1),far(1,1),far(1,-1)].filter(([x,y])=>{
+   view.auto=false;view.k=.1;view.x=x;view.y=y;drawMap();
+   const [sx,sy]=screen(x,y);
+   return sx<0||sy<0||sx>width||sy>height;
+  }).map(pt=>pt[2]);
+ }).then(names=>names.map(n=>size+' · '+n+' runs past the edge of the map')));
  // Some browsers discard canvas contents while a page is hidden.
  const opaque=await p.evaluate(()=>{
   const canvas=$('streets');

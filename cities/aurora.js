@@ -1,5 +1,6 @@
 addCity({
  id:1,name:'Aurora',summary:'medical campus and shift traffic',permit:12000,
+ origin:[39.740,-104.865],
  files:['aurora','aurorazones','auroraroads'],
  firstCharger:33,
  basePrice:6000,

@@ -483,3 +483,9 @@ button.entry:enabled:hover,.close:hover{color:var(--mint)}
 .file-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 .file-pick:focus-within{outline:3px solid #e95c38;outline-offset:3px}
 .file-problem{color:#9b2318;font-weight:750}
+#metro[aria-pressed=true]{background:var(--sun)}
+#metro[aria-busy=true]{opacity:.6}
+.marker.city-marker:not(.home){pointer-events:auto;font:800 clamp(21px,2vw,30px) Outfit;letter-spacing:-.4px;color:#fff;text-transform:none}
+.city-marker .place{display:grid;justify-items:center}
+.city-marker small{font:700 12px DM;letter-spacing:0;color:#9dffd2}
+.city-marker:not(.open) small{color:#fff9e9}
