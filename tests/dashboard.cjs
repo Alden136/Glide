@@ -201,12 +201,24 @@ const checks={
   assert.deepEqual(await ev(()=>[state.ports[2],menu]),[plugs+2,'district']);
   // The district sits in the part of the map the panel leaves open.
   for(const [w,h] of [[390,844],[1440,900]]){
-   await p.setViewportSize({width:w,height:h});await ev(()=>{act('close');recenter();act('district-2')});
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);await ev(()=>{act('close');recenter();act('district-2')});
    const r=await ev(()=>{const m=$('map').getBoundingClientRect(),s=sheet.getBoundingClientRect(),[x,y]=screen(districts[2].x,districts[2].y);return {x:x+m.left,y:y+m.top,top:s.top,left:s.left,wide:s.left>50}});
    assert.ok(r.wide?r.x>0&&r.x<r.left:r.y>50&&r.y<r.top,JSON.stringify(r));
   }
   await p.locator('#panel .close').click();assert.equal(await ev(()=>view.auto),true,'the whole map returns');
   await p.locator('#panel').waitFor({state:'hidden'});
+ },
+ async 'turning the screen keeps an open district in view'({ev,p}){
+  await ev(company);await ev(()=>act('district-2'));
+  const where=()=>ev(()=>{const m=$('map').getBoundingClientRect(),s=sheet.getBoundingClientRect(),[x,y]=screen(districts[2].x,districts[2].y);return {x:x+m.left,y:y+m.top,ok:s.left>50?x>0&&x+m.left<s.left:y>50&&y+m.top<s.top}});
+  for(const [w,h] of [[1440,900],[844,390],[390,844]]){
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth&&height===$('map').clientHeight);
+   const r=await where();assert.ok(r.ok,w+' x '+h+': '+JSON.stringify(r));
+  }
+  // A map the player has dragged is left alone.
+  await ev(()=>{view.x+=900;drawMap()});const x=await ev(()=>view.x);
+  await p.setViewportSize({width:400,height:844});await p.waitForFunction(()=>width===400);
+  assert.equal(await ev(()=>view.x),x);
  },
  async 'missed riders are counted where they happen'({ev}){
   await ev(company);

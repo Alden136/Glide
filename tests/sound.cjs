@@ -35,6 +35,7 @@ const checks={
  },
  async 'each action has its own sound, once'({ev,p}){
   await ev(company);await ev(listen);
+  await ev(()=>{state.display.fares=false}); // the game runs for a moment below
   const press=async a=>{await p.locator('[data-action="'+a+'"]:visible').first().click();return ev(heard)};
   assert.deepEqual(await press('garage'),['open']);
   assert.deepEqual(await press('more'),['more']);assert.deepEqual(await press('fewer'),['fewer']);

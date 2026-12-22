@@ -133,7 +133,7 @@ function updateDistrict(){
  sheet.querySelectorAll('.hours i').forEach((bar,i)=>bar.classList.toggle('now',i===h));
 }
 // Put a district in the middle of the map area its panel leaves open.
-let returnToAuto=false;
+let returnToAuto=false,lookedAt=null;
 // Map width behind a panel that sits at the side, as on a computer.
 function besidePanel(){
  if(!sheet.open)return 0;
@@ -148,7 +148,14 @@ function lookAt(z){
  view.k=Math.max(fit*.6,Math.min(.2,w*.5/(right-left),h*.62/(bottom-top)));
  view.x=(left+right)/2-(w/2-width/2)/view.k;
  view.y=(top+bottom)/2-(upper-map.top+h/2-midY)/view.k;
+ lookedAt={z,x:view.x,y:view.y,k:view.k};
  drawMap();
+}
+// After the screen turns, unless the player has moved the map since.
+function lookAgain(){
+ const v=lookedAt;
+ if(!v||!sheet.open||menu!=='district'||v.x!==view.x||v.y!==view.y||v.k!==view.k)return false;
+ lookAt(v.z);return true;
 }
 function leaveDistrict(){
  if(returnToAuto&&!view.auto&&!following)recenter();

@@ -119,7 +119,7 @@ function resize(){
  available=height-top-(height>410?46:20);
  midY=top+available*.5;
  fit=Math.min(width/3670,available/3700,.26);
- if(view.auto)recenter();else drawMap();
+ if(view.auto)recenter();else if(!lookAgain())drawMap();
 }
 function recenter(){
  following=false;
