@@ -1,0 +1,128 @@
+// Holding a finger or the mouse on a district opens its page.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const company=()=>{
+ state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2,3,4,8,16];state.balance=5e5;state.depots.push({zone:0,tier:3});
+ for(const z of [1,2,3])state.ports[z]=2;initDemand();planCharging();deployCars(20,1);
+ const b={...initial(1),cars:12,startingCars:1,zones:[0,1,2,3,4,5],dividend:300,ports:{0:3}};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+ state.others={1:b};recenter();hud();save();
+};
+// A bare piece of street inside a district, away from every button.
+const spot=([z,next])=>{
+ const c=document.createElement('canvas').getContext('2d'),box=$('map').getBoundingClientRect(),n=next?metroCities[0]:null,d=(n?n.districts:districts)[z],o=n?[n.dx,n.dy]:[0,0];
+ const path=new Path2D();d.shape.forEach(p=>path.lineTo(...p));path.closePath();
+ const xs=d.shape.map(p=>p[0]),ys=d.shape.map(p=>p[1]),mid=v=>(Math.min(...v)+Math.max(...v))/2,found=[];
+ for(let i=1;i<24;i++)for(let j=1;j<24;j++){
+  const x=Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/24,y=Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/24;
+  const [sx,sy]=screen(x+o[0],y+o[1]),X=sx+box.left,Y=sy+box.top;
+  if(c.isPointInPath(path,x,y)&&X>8&&Y>8&&X<innerWidth-8&&['streets','traffic','map'].includes(document.elementFromPoint(X,Y)?.id))found.push([Math.hypot(x-mid(xs),y-mid(ys)),X,Y]);
+ }
+ found.sort((a,b)=>a[0]-b[0]);if(!found.length)throw Error('No bare street in '+d.name);
+ return found[0].slice(1);
+};
+const page=()=>[sheet.open,sheet.open?menu:'',sheet.open?zoneId:-1];
+// Pixels of the moving layer that are painted around a point.
+const lit=([x,y])=>{
+ const box=$('map').getBoundingClientRect(),d=$('traffic').getContext('2d').getImageData((x-box.left)*pixel-2,(y-box.top)*pixel-2,5,5).data;
+ let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>20;return n;
+};
+const checks={
+ async 'a hold opens the page of a district you own'({ev,at,down,up,wait}){
+  await ev(company);const before=await ev(()=>view.k),p=await at(8);
+  await down(p);await wait(650);
+  assert.deepEqual(await ev(page),[true,'district',8]);
+  await up();await wait(80);
+  assert.deepEqual(await ev(page),[true,'district',8],'Letting go must not close it or press anything');
+  assert.ok(await ev(()=>!$('panel').querySelector('.offers')?0:$('panel').querySelectorAll('.offer').length)>=4);
+  await ev(()=>act('close'));
+  assert.deepEqual(await ev(()=>[view.auto,view.k]),[true,before],'The map returns to where it was');
+ },
+ async 'a hold on a closed district offers to open it'({ev,at,down,up,wait,p}){
+  await ev(company);const z=await ev(()=>nextZones()[0]);
+  await down(await at(z));await wait(650);await up();
+  assert.deepEqual(await ev(page),[true,'zone',z]);
+  assert.match(await p.locator('#panel [data-action=unlock]').innerText(),/Open for/);
+ },
+ async 'taps, drags and pinches do not count as a hold'({ev,at,down,move,up,wait,second}){
+  await ev(company);const [x,y]=await at(8);
+  await down([x,y]);await wait(120);await up();await wait(600);
+  assert.equal((await ev(page))[0],false,'Tap');
+  await down([x,y]);await wait(100);const was=await ev(()=>view.x);
+  for(let i=1;i<=6;i++)await move([x-i*8,y]);await wait(600);
+  assert.equal((await ev(page))[0],false,'Drag');assert.ok(await ev(()=>view.x)>was,'The drag moves the map');await up();
+  if(second){await down([x,y]);await second([x,y],[x+60,y+60]);await wait(650);assert.equal((await ev(page))[0],false,'Pinch');await up()}
+ },
+ async 'a hand may tremble, and moving on after the page opens leaves the map alone'({ev,at,down,move,up,wait,second}){
+  await ev(company);const [x,y]=await at(8);
+  await down([x,y]);for(let i=0;i<6;i++){const by=second?5:2;await move([x+(i%2?by:0),y+(i%3?by:0)]);await wait(40)}
+  await wait(450);assert.deepEqual(await ev(page),[true,'district',8]);
+  const there=await ev(()=>[view.x,view.y,view.k]);
+  await move([x+40,y+30]);await move([x+90,y+60]);await wait(60);await up();
+  assert.deepEqual(await ev(()=>[view.x,view.y,view.k]),there);
+ },
+ async 'empty land does nothing and a button belongs to its district'({ev,at,down,up,wait,p}){
+  await ev(company);
+  await ev(()=>{Object.assign(view,{x:districts[8].x,y:14000,k:.1,auto:false});drawMap()});
+  const box=await p.locator('#map').boundingBox();
+  await down([box.x+box.width/2,box.y+box.height/2]);await wait(650);await up();
+  assert.equal((await ev(page))[0],false);
+  await ev(()=>{Object.assign(view,{x:districts[1].x,y:districts[1].y,k:.1,auto:false});drawMap()});
+  const z=1,b=await ev(z=>{const r=districts[z].hub.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},z);
+  await down(b);await wait(650);await up();await wait(60);
+  assert.deepEqual(await ev(page),[true,'district',z]);
+ },
+ async 'the district lights up while held and while its page is open'({ev,at,down,up,wait,p:page0}){
+  await ev(company);await ev(()=>{state.display.routes='Off';state.display.traffic='Off';state.display.markers=false;state.display.limit='5';trafficDirty=true});await wait(80);
+  const p=await at(8);assert.equal(await ev(lit,p),0);
+  await down(p);await wait(330);assert.ok(await ev(lit,p)>0,'Lit during the hold');
+  await up();await wait(120);assert.equal(await ev(lit,p),0,'Dark again after letting go early');
+  await down(p);await wait(650);await up();await wait(80);
+  const open=await ev(()=>{const b=$('map').getBoundingClientRect(),[x,y]=screen(districts[8].x,districts[8].y);return [x+b.left,y+b.top]});
+  assert.ok(await ev(lit,open)>0,'Lit while the page is open');
+  await ev(()=>act('close'));await page0.waitForFunction(()=>shownFocus<0&&!trafficDirty);assert.equal(await ev(lit,p),0,'Dark after closing');
+ },
+ async 'holding the city next door opens the company page'({ev,at,down,up,wait,p}){
+  await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
+  await down(await at(4,true));await wait(650);await up();
+  assert.equal((await ev(page))[1],'company');
+ },
+ async 'the dispatch center can move from the district page'({ev,p}){
+  await ev(company);await ev(()=>show('district',8));
+  assert.equal(await p.locator('#panel [data-action=center-8]').count(),0,'Hidden until researched');
+  await ev(()=>{state.levels[22]=1;show('district',8)});
+  await p.locator('#panel [data-action=center-8]').click();
+  assert.equal(await ev(()=>state.centerZone),8);
+  assert.match(await p.locator('#panel [data-action=center-8]').innerText(),/Here/);
+  assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).centerZone),8);
+  await ev(()=>{show('district',3);act('center-40')});assert.equal(await ev(()=>state.centerZone),8,'Only districts you own');
+ }
+};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=['touch','mouse'].flatMap(kind=>Object.entries(checks).map(([name,check])=>[kind,name,check]));let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [kind,name,check]=next,touch=kind==='touch';
+   const context=await browser.newContext(touch?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}});
+   try{
+    const p=await context.newPage(),errors=[],cdp=await context.newCDPSession(p);
+    p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
+    const send=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))}),ev=(f,arg)=>p.evaluate(f,arg);
+    await check({p,ev,at:(z,next=false)=>ev(spot,[z,next]),wait:ms=>p.waitForTimeout(ms),
+     down:async([x,y])=>{if(touch)await send('touchStart',[x,y]);else{await p.mouse.move(x,y);await p.mouse.down()}},
+     move:async([x,y])=>touch?send('touchMove',[x,y]):p.mouse.move(x,y),up:async()=>touch?send('touchEnd'):p.mouse.up(),
+     second:touch&&((a,b)=>send('touchStart',a,b))});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+kind+' · '+name+'\n  '+error.message.split('\n').slice(0,9).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ await Promise.all([worker(),worker(),worker(),worker()]);
+ await browser.close();
+ if(failed){console.error(failed+' failed');process.exit(1)}
+ console.log('Holding districts passed');
+})().catch(e=>{console.error(e);process.exit(1)});

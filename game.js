@@ -753,7 +753,7 @@ function animate(t=0){
  if(ready&&!document.hidden && t-lastFrame>=1000/(state.display.performance?20:36)-.5){
    lastFrame=t;
    tick(Date.now());
-   if(!state.paused||trafficDirty)renderTraffic();
+   if(!state.paused||trafficDirty||held||focusZone()!==shownFocus)renderTraffic();
  }
  requestAnimationFrame(animate);
 }
@@ -1071,6 +1071,7 @@ function act(a){
  else if(a==='best'||a.startsWith('tab-')){tab=a==='best'?-1:id;picked=null;show('upgrades');sheet.scrollTop=0}
  else if(a.startsWith('pick-')&&upgrades[id]){pickUpgrade(id)}
  else if(a.startsWith('district-')&&state.zones.includes(id))show('district',id);
+ else if(a.startsWith('center-')&&level(22)&&state.zones.includes(id)){state.centerZone=id;markChange('dispatch center');drawMap();show('district',id)}
  else if(a.startsWith('depotsite-')&&state.zones.includes(id)){chooseSite(-1,id);show('construction')}
  else if(a==='fewer'||a==='more')setQuantity(buyQty+(a==='more'?1:-1));
  else if(a==='most')setQuantity(mostCars());

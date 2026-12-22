@@ -467,6 +467,34 @@ function visibleCars(k){
  // Draw the selected car last, above other cars at the same intersection.
  return chosen.reverse();
 }
+// The district under a finger, or the one whose page is open, stands out.
+let held=null,shownFocus=-1;
+const focusZone=()=>held?held.zone:sheet.open&&(menu==='district'||menu==='zone')?zoneId:-1;
+const holdTime=450;
+function districtAt(x,y,shapes=districts){
+ return shapes.findIndex(({shape})=>{
+   let inside=false;
+   for(let i=0,j=shape.length-1;i<shape.length;j=i++){
+     const [ax,ay]=shape[i],[bx,by]=shape[j];
+     if(ay>y!==by>y&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+   }
+   return inside;
+ });
+}
+function drawFocus(c,k){
+ const z=shownFocus=focusZone();
+ if(z<0)return;
+ // Build up during a hold, after a moment so that quick taps don't flash.
+ const strength=held?Math.max(0,Math.min(1,(performance.now()-held.since-100)/(holdTime-100))):1;
+ if(!strength)return;
+ const {outline}=districts[z],[x,y]=screen(0,0),color=state.zones.includes(z)?'255,200,20':'29,255,177',dim=new Path2D();
+ c.save();c.translate(x,y);c.scale(k,k);
+ dim.rect(-1e6,-1e6,2e6,2e6);dim.addPath(outline);
+ c.fillStyle='rgba(6,9,10,'+.5*strength+')';c.fill(dim,'evenodd');
+ c.fillStyle='rgba('+color+','+.16*strength+')';c.fill(outline);
+ c.lineJoin='round';c.strokeStyle='rgba('+color+','+strength+')';c.lineWidth=(1.5+2*strength)/k;c.stroke(outline);
+ c.restore();
+}
 function renderTraffic(){
  if(following&&selectedCar){
    const [mx,my]=position(selectedCar.route,selectedCar.progress);
@@ -486,6 +514,7 @@ function renderTraffic(){
  const key=size+':'+pixel+':'+night();
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
+ drawFocus(c,k);
  c.lineCap=c.lineJoin='round';
  drawCommuters(c,k);
  for(const {car,x,y} of icons){
@@ -536,13 +565,37 @@ function zoom(r,x=width/2,y=midY,preview=false){
 }
 function bindMap(){
  const pts=new Map(),el=$('map');
- let moved=false,start,queued=false;
+ let moved=false,start,queued=false,timer,finger=false;
  function gesture(){
   const [[x,y],[x2,y2]=[x,y]]=[...pts.values()];
   return [(x+x2)/2,(y+y2)/2,Math.hypot(x-x2,y-y2)];
  }
+ function dropHold(){clearTimeout(timer);held=null}
+ // Hold a district to open its page. Its own buttons count as part of it.
+ function startHold(e){
+   const box=el.getBoundingClientRect(),x=view.x+(e.clientX-box.left-width/2)/view.k,y=view.y+(e.clientY-box.top-midY)/view.k;
+   const button=e.target.closest('[data-zone],[data-action]')?.dataset;
+   const zone=button?.zone?+button.zone:button?.action?.startsWith('district-')?+button.action.split('-')[1]:districtAt(x,y);
+   const next=zone<0&&metroOn()&&metroCities.some(n=>districtAt(x-n.dx,y-n.dy,n.districts)>=0);
+   if(zone<0&&!next)return;
+   if(zone>=0)held={zone,since:performance.now()};
+   timer=setTimeout(()=>{
+     dropHold();
+     if(!ready)return;
+     // The rest of this touch belongs to the hold, not to the map or a button.
+     pts.clear();moved=true;
+     if(finger)navigator.vibrate?.(12);
+     const type=next?'company':state.zones.includes(zone)?'district':'zone';
+     withSound(type,()=>next?show(type):show(type,zone));
+   },holdTime);
+ }
  el.onpointerdown=e=>{
-   if(!pts.size){moved=false;start=[e.clientX,e.clientY]}
+   dropHold();
+   finger=e.pointerType!=='mouse';
+   if(!pts.size){
+     moved=false;start=[e.clientX,e.clientY];
+     if(ready&&e.button===0)startHold(e);
+   }
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
    const target=e.target.closest('[data-zone],.hub,.city-marker,.ad-pin')||el;
@@ -553,17 +606,20 @@ function bindMap(){
    const [a,b,d]=gesture();
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    const [x,y,dist]=gesture();
-   if(!moved&&pts.size===1&&Math.hypot(start[0]-x,start[1]-y)<4)return;
+   if(!moved&&pts.size===1&&Math.hypot(start[0]-x,start[1]-y)<(finger?9:4))return;
+   dropHold();
    if(!el.hasPointerCapture(e.pointerId))el.setPointerCapture(e.pointerId);
    moved=true;following=false;view.auto=false;
    view.x-=(x-a)/view.k;view.y-=(y-b)/view.k;
    if(d&&dist){zoom(dist/d,x-el.getBoundingClientRect().left,y-el.getBoundingClientRect().top,true);return}
    if(!queued){queued=true;requestAnimationFrame(()=>{drawMap(true);queued=false})}
  };
- const release=e=>pts.delete(e.pointerId);
+ const release=e=>{dropHold();pts.delete(e.pointerId)};
+ // Phones answer a long press with a menu of their own.
+ el.oncontextmenu=e=>{if(finger)e.preventDefault()};
  window.addEventListener('pointerup',release);
  window.addEventListener('pointercancel',release);
- window.addEventListener('blur',()=>pts.clear());
+ window.addEventListener('blur',()=>{dropHold();pts.clear()});
  el.onclick=e=>{
    if(moved&&e.detail!==0){e.stopPropagation();return}
    const marker=e.target.closest('[data-zone]');

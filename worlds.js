@@ -94,7 +94,7 @@ function clearBoard(){
  delete sheet.dataset.menu;sheet.innerHTML='';
  $('receipts').replaceChildren();
  metroCities=[];metroFiles=null;
- selectedCar=null;following=false;returnToAuto=false;lookedAt=null;backTo=null;
+ selectedCar=held=null;following=false;returnToAuto=false;lookedAt=null;backTo=null;
  zoneId=0;buyQty=1;batch=sale=draft=undefined;
  depotDraft={zone:0,tier:1,site:-1};adDraft={kind:0,zone:0,repeat:false};adHour=-1;adRates={};
  fleetIndex=workingCars=allocation=null;rosterPage=0;

@@ -124,7 +124,8 @@ function districtPanel(z){
  '<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
  (site>0?offer('improve-'+site,'car-front','Bigger depot','From '+short(depotPrice(state.depots[site].tier+1,state.depots[site].tier))):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
- offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+'</div>'+ridesTo(z);
+ offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+
+ (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+ridesTo(z);
 }
 function updateDistrict(){
  sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed':'')});
