@@ -13,7 +13,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
 import pyarrow as pa,pyarrow.parquet as pq,requests
-from shapely import (LineString,Point,Polygon,STRtree,from_wkb,get_coordinates,
+from shapely import (LineString,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
                      polygonize,prepare,unary_union)
 
 here=Path(__file__).resolve().parent
@@ -217,18 +217,20 @@ def ring(faces):
             if not after[at]:del after[at]
             at=nxt
     return max(loops,key=lambda l:Polygon(l).area)
-def add_shapes(zones,outlines,streets):
+def add_shapes(zones,outlines,streets,taken=()):
     """Cut every district, old and new, from one set of blocks.
+
+    Taken shapes belong to a city next door. New districts can touch them.
 
     Shared borders then have the same points on both sides. Outlines of the
     existing districts move by less than a meter."""
     old=[Polygon(z['shape']) for z in zones]
     lines=[LineString([a,b]) for _,_,_,pts,_ in streets for a,b in zip(pts,pts[1:]) if a!=b]
-    lines+=[LineString(p.exterior.coords) for p in old]
+    lines+=[LineString(p.exterior.coords) for p in [*old,*taken]]
     # Work on whole meters, like the stored shapes.
     net=unary_union(lines,grid_size=1);blocks=list(polygonize(list(net.geoms)).geoms)
     tree=STRtree(blocks);owner={}
-    for z,p in enumerate(old):
+    for z,p in [*enumerate(old),*((-1,p) for p in taken)]:
         prepare(p)
         for i in tree.query(p,'intersects'):
             if p.intersection(blocks[i]).area>blocks[i].area*.5:owner[int(i)]=z
@@ -251,9 +253,13 @@ def add_shapes(zones,outlines,streets):
             b=blocks[i];thin=b.area<b.length*3;shared=defaultdict(float)
             for j in tree.query(b,'intersects'):
                 z=owner.get(int(j))
-                if z is not None and (thin or z>=len(zones)):shared[z]+=b.exterior.intersection(blocks[j].exterior).length
+                if z not in (None,-1) and (thin or z>=len(zones)):shared[z]+=b.boundary.intersection(blocks[j].boundary).length
             if shared and max(shared.values())>0:owner[i]=max(shared,key=shared.get);gaps.remove(i);joined=True
-        assert joined,'A gap touches only existing districts'
+        if not joined:
+            # What is left lies inside the next city, and is not ours to fill.
+            mine=[i for i in gaps if any(owner.get(int(j),-1)>=0 for j in tree.query(blocks[i],'intersects') if blocks[j].intersection(blocks[i]).length>1)]
+            assert not mine,('A gap touches only existing districts',[(blocks[i].representative_point().coords[0],round(blocks[i].area),round(blocks[i].length)) for i in mine])
+            break
     groups=defaultdict(list)
     for i,z in owner.items():groups[z].append(blocks[i])
     added=[{'name':name,'x':0,'y':0,'shape':[],'stops':[],'legacy':[]} for name,_ in outlines]
@@ -283,12 +289,14 @@ def shortcuts(shape,widest,ratio,largest):
             piece=Polygon(pts[i:j+1] if short else pts[j:]+pts[:i+1])
             if piece.is_valid and 300<piece.area<largest:found.append(piece)
     return sorted(found,key=lambda p:-p.area)
-def tidy_shapes(zones,protect=()):
+def tidy_shapes(zones,protect=(),taken=(),first=0):
     """Close notches and trim stubs, so borders read as clean lines.
 
-    Stops never change district. Returns the ground that changed hands."""
-    shapes=[Polygon(z['shape']) for z in zones];moved=[]
+    Stops never change district. Borders between two districts change
+    only where one is number first or later. Returns the ground that changed hands."""
+    shapes=[Polygon(z['shape']) for z in zones];moved=[];next_door=unary_union(list(taken))
     stops=[[Point(s[0]) for s in z['stops']] for z in zones]
+    fresh=lambda piece:any(p.distance(piece)<1 for p in shapes[first:])
     def border(piece,skip=None):
         near={z:piece.exterior.intersection(p.buffer(1)).length for z,p in enumerate(shapes) if z!=skip and p.distance(piece)<1}
         return max(near.items(),key=lambda v:v[1],default=(None,0))
@@ -300,20 +308,22 @@ def tidy_shapes(zones,protect=()):
         before=len(moved)
         # Notches in the outer border, which belong to nobody.
         while True:
-            whole=clean(unary_union(shapes))
+            whole=clean(unary_union([*shapes,*taken]))
             piece=next((p for p in shortcuts(whole,480,1.7,5e5) if p.intersection(whole).area<p.area*.02),None)
             if piece is None:break
-            z,_=border(piece);shapes[z]=clean(unary_union([shapes[z],piece.difference(unary_union([p for i,p in enumerate(shapes) if i!=z]))]));moved.append(piece)
+            z,_=border(piece);shapes[z]=clean(unary_union([shapes[z],piece.difference(unary_union([*(p for i,p in enumerate(shapes) if i!=z),next_door]))]));moved.append(piece)
         # Stubs go to the district around them, or go away at the outer border.
         for z in range(len(shapes)):
             while True:
                 mine=shapes[z];limit=min(4e5,mine.area*.12)
                 for piece in shortcuts(mine,420,2.2,limit):
-                    if piece.difference(mine).area>piece.area*.02:continue
+                    if piece.difference(mine).area>piece.area*.02 or not fresh(piece):continue
                     rest=clean(mine.difference(piece.buffer(.01)))
                     if any(rest.distance(s)>2 for s in stops[z]):continue
                     to,length=border(piece,z);cut=piece.exterior.intersection(rest.buffer(1)).length
                     outside=piece.length-cut-sum(piece.exterior.intersection(p.buffer(1)).length for i,p in enumerate(shapes) if i!=z)
+                    # Ground along the next city stays, so the two keep touching.
+                    if taken and piece.exterior.intersection(next_door.buffer(2)).length>30:continue
                     if to is None or length<=outside:to=None
                     # A needed street has to stay inside or along its own districts.
                     if any(z in pair and to not in pair and not unary_union([rest,*(shapes[i] for i in pair if i!=z)]).buffer(3).covers(line.intersection(piece.buffer(4))) for pair,line in protect):continue
@@ -338,7 +348,7 @@ def way(graph,start,end,net):
     parent=walk(graph,start)[1];line=[net.xy[end]];at=end
     while at!=start:at=parent[at];line.append(net.xy[at])
     return LineString(line)
-def tidy(zones,streets):
+def tidy(zones,streets,taken=(),fresh=0):
     """Tidy, then keep the streets that a stop or a pair of neighbors needs."""
     where=[(z,k) for z,d in enumerate(zones) for k in range(len(d['stops']))]
     pairs=set()
@@ -352,7 +362,7 @@ def tidy(zones,streets):
     first=Network(streets,[z['shape'] for z in zones]);already={p:cut_off(first,*p) for p in pairs}
     protect=[]
     while True:
-        done=json.loads(json.dumps(zones));moved=tidy_shapes(done,protect)
+        done=json.loads(json.dumps(zones));moved=tidy_shapes(done,protect,taken,fresh)
         net=Network(streets,[z['shape'] for z in done]);before=len(protect)
         for a,b in pairs:
             out=cut_off(net,a,b)-already[a,b]
@@ -452,6 +462,18 @@ def add_links(zones,first,net):
             if count:pairs.append((other,z,count))
     return pairs
 
+def next_door(name,streets,lat,lon,box):
+    """Districts of every other city on this city's grid."""
+    shapes=[]
+    for other,(zone_file,_,olat,olon,_) in cities.items():
+        if other==name:continue
+        # Grids round differently, so match borders by street corner.
+        here_at={i:p for _,_,ids,pts,_ in streets for i,p in zip(ids,pts)}
+        same={p:here_at[i] for _,_,ids,pts,_ in segments(here/f'{name}.parquet',olat,olon,box) for i,p in zip(ids,pts) if i in here_at}
+        move=lambda p:same.get(tuple(p),(round(p[0]+(olon-lon)*85650),round(p[1]+(lat-olat)*111100)))
+        for z in json.loads((assets/f'{zone_file}.json').read_text()):shapes.append(Polygon([move(p) for p in z['shape']]).buffer(0))
+    return shapes
+
 def main(name):
     zone_file,road_file,lat,lon,box=cities[name]
     cache=here/f'{name}.parquet'
@@ -460,8 +482,9 @@ def main(name):
     zones=json.loads((assets/f'{zone_file}.json').read_text());first=len(zones)
     have={z['name'] for z in zones}
     outlines=[o for o in json.loads((here/'outlines.json').read_text()).get(name,[]) if o[0] not in have]
-    if outlines:zones+=add_shapes(zones,outlines,streets)
-    zones,moved,net=tidy(zones,streets)
+    taken=next_door(name,streets,lat,lon,box)
+    if outlines:zones+=add_shapes(zones,outlines,streets,taken)
+    zones,moved,net=tidy(zones,streets,taken,first if outlines else 0)
     refresh_links(zones,moved,net)
     if outlines:
         add_stops(zones,first,net)
@@ -472,4 +495,70 @@ def main(name):
     corridor=json.loads(road_path.read_text())[1]   # the express route stays as it is
     road_path.write_text(json.dumps([rows,corridor],separators=(',',':')))
 
-if __name__=='__main__':main(sys.argv[1])
+# --- Streets that carry riders between two cities whose districts touch
+def crossings(name,other):
+    """Route one round trip over every shared border, on both cities' grids.
+
+    The first two roads in each file belong to the Colfax express and stay."""
+    zone_file,road_file,lat,lon,box=cities[name];far_file,far_roads,flat,flon,_=cities[other]
+    path=here/f'{name}.parquet';streets=list(segments(path,lat,lon,box))
+    far_xy={i:p for _,_,ids,pts,_ in segments(path,flat,flon,box) for i,p in zip(ids,pts)}
+    zones=json.loads((assets/f'{zone_file}.json').read_text());far=json.loads((assets/f'{far_file}.json').read_text())
+    shapes=[Polygon(z['shape']) for z in zones];doors=next_door(name,streets,lat,lon,box);n=len(zones)
+    net=Network(streets,[z['shape'] for z in zones]+[list(p.exterior.coords) for p in doors])
+    far_at=defaultdict(list)
+    for i in net.xy:far_at[far_xy[i]].append(i)
+    def ids(zs,node):
+        out=[];k=0
+        for z in zs:out.append([(k+j,node(s[0])) for j,s in enumerate(z['stops'])]);k+=len(z['stops'])
+        return out
+    near=ids(zones,net.node);away=ids(far,lambda p:max(far_at[tuple(p)],key=lambda i:(len(net.near[i]),i)))
+    mine=[];theirs=[];facts=[]
+    for a,door in enumerate(doors):
+        for z,p in enumerate(shapes):
+            if p.buffer(3).intersection(door.exterior).length<150:continue
+            graph=net.within({z,n+a});edge=p.buffer(3).intersection(door.exterior);best=None;reverse=defaultdict(list)
+            for q,links in graph.items():
+                for w,d in links:reverse[w].append((q,d))
+            for i,x in near[z]:
+                dist,home=walk(graph,x,2600)[0],walk(reverse,x,4500)[0]
+                for j,y in away[a]:
+                    if y not in home or dist.get(y,0)<900:continue
+                    # Prefer about a mile, with both ends well clear of the border.
+                    clear=min(Point(net.xy[x]).distance(edge),Point(net.xy[y]).distance(edge),400)
+                    score=abs(dist[y]-1600)+abs(home[y]-1600)-2*clear
+                    if best is None or score<best[0]:best=(score,i,j,x,y)
+            if not best:print('no way across:',zones[z]['name'],far[a]['name']);continue
+            _,i,j,x,y=best
+            def trip(start,end):
+                parent=walk(graph,start)[1];line=[end]
+                while line[-1]!=start:line.append(parent[line[-1]])
+                return line[::-1]
+            there,back=trip(x,y),trip(y,x);on=lambda xy,line:[list(xy[q]) for q in line]
+            mine+=[on(net.xy,there),on(net.xy,back)];theirs+=[on(far_xy,back),on(far_xy,there)]
+            facts.append((z,a,i,j,zones[z]['name'],far[a]['name'],[s for q in zones for s in q['stops']][i][1],[s for q in far for s in q['stops']][j][1],round(LineString(mine[-2]).length),round(LineString(mine[-1]).length)))
+    for f in facts:print('crossing',*f)
+    for file,roads in ((road_file,mine),(far_roads,theirs)):
+        at=assets/f'{file}.json';rows,corridor=json.loads(at.read_text())
+        at.write_text(json.dumps([rows,corridor[:2]+roads],separators=(',',':')))
+
+def widen(name,other,right):
+    """Extend the drawn base map of one city east, with the base of another."""
+    _,_,lat,lon,_=cities[name];_,_,flat,flon,_=cities[other];dx,dy=(flon-lon)*85650,(lat-flat)*111100
+    at=assets/f'{name}.json';base=json.loads(at.read_text());more=json.loads((assets/f'{other}.json').read_text())
+    left=11500;assert right>left
+    for layer,path in more.items():
+        parts=[];solid='Z' in path
+        # A shape can hold several rings. Keep each ring, as the map fills them even-odd.
+        for piece in path.split('M')[1:]:
+            pts=[(float(x)+dx,float(y)+dy) for x,y in (p.split(',') for p in piece.replace('Z','').split())]
+            if len(pts)<2+solid:continue
+            cut=clip_by_rect(Polygon(pts).buffer(0) if solid else LineString(pts),left,-9000,right,9000)
+            for g in getattr(cut,'geoms',[cut]):
+                if g.is_empty or g.geom_type not in ('Polygon','LineString'):continue
+                ring_=g.exterior.coords[:-1] if solid else g.coords
+                parts.append('M'+' '.join(f'{round(x)},{round(y)}' for x,y in ring_)+('Z' if solid else ''))
+        base[layer]+=''.join(parts)
+    at.write_text(json.dumps(base,separators=(',',':')))
+
+if __name__=='__main__':(crossings if len(sys.argv)>2 else main)(*sys.argv[1:])

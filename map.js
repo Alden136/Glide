@@ -147,10 +147,10 @@ function drawStreetLayers(k,line,fill,set=layers){
 }
 const groundColor=()=>night()?'#0e1315':twilight()?'#191617':'#13181a';
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
-function fadeEdges(c,k,reach,vertical){
+function fadeEdges(c,k,half,vertical,east){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
  for(const side of [-1,1]){
-   const from=side*reach,to=side*(reach-depth);
+   const reach=!vertical&&side>0&&east||half,from=side*reach,to=side*(reach-depth);
    const shade=vertical?c.createLinearGradient(0,from,0,to):c.createLinearGradient(from,0,to,0);
    shade.addColorStop(0,solid);shade.addColorStop(1,solid+'00');
    c.fillStyle=shade;
@@ -178,17 +178,19 @@ function drawDistrictPreview(canvas,z){
  line(z.outline,'#18190dc9',5);
  line(z.outline,'#ffc814',2.6);
 }
+// Stations disappear once the map is too small to hold them.
+const hubShown=z=>!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
 function drawMap(preview=false){
  trafficDirty=true;
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
  // Opposite edges can differ: districts and other cities add to one side.
- const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2]),Math.max(extentY,reachBox[3])];
+ const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2],portrait?0:city().east||0),Math.max(extentY,reachBox[3])];
  if(metroOn())for(const n of metroCities){
    const [w,h]=cityFrames[portrait?0:1];
    edge[0]=Math.min(edge[0],n.dx-w);edge[1]=Math.min(edge[1],n.dy-h);
-   edge[2]=Math.max(edge[2],n.dx+w);edge[3]=Math.max(edge[3],n.dy+h);
+   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w));edge[3]=Math.max(edge[3],n.dy+h);
  }
  const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(edge[2]-edge[0]),height/(edge[3]-edge[1]))));
  const detail=Math.min(1,Math.max(.42,k/.105));
@@ -224,7 +226,7 @@ function drawMap(preview=false){
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
    const a=drawStreetLayers(k,line,fill);
-   if(metroOn())drawMetro(c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait);
+   if(metroOn())drawMetro(c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
    {
      const poly=serviceArea();
      fill(poly,'rgba(255,200,20,.055)');
@@ -252,13 +254,13 @@ function drawMap(preview=false){
    }
    c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
    if(colfax){
-     for(const {points} of connector){
+     for(const {points} of [crossings[0].out,crossings[0].back]){
        c.beginPath();
        for(const pt of points)c.lineTo(...screen(...pt));
        c.strokeStyle='#182326';c.lineWidth=5;c.stroke();
        c.strokeStyle='#cbabff';c.lineWidth=2;c.stroke();
      }
-     const [x,y]=screen(...stops[exchange].point);
+     const [x,y]=screen(...crossings[0].out.points.at(-1));
      c.fillStyle='#dabdff';c.beginPath();c.arc(x,y,5,0,7);c.fill();
      c.font='800 13px Saira';c.textAlign=city().express.align;
      if(!metroOn())c.fillText(cityList[city().express.to].name+' · Colfax express',x,y-12);
@@ -281,7 +283,7 @@ function drawMap(preview=false){
    const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
    const anchors=city().labelAnchors;
    let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
-   z.hub.hidden=!state.ports[i]||!stops.length||far||(k<.045&&state.zones.length>4);
+   z.hub.hidden=!hubShown(i);
    const hasDepot=state.depots.some(s=>s.zone===i);
    z.depot.hidden=!hasDepot||z.hub.hidden;
    if(!z.hub.hidden){

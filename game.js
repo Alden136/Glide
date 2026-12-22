@@ -174,7 +174,7 @@ function quote(car){
  const origin=stops[car.pickup];
  // Legacy bookings use a single saved stop link. New ones use all street segments.
  if(!car.roadIds)car.miles=origin.links.find(l=>l[0]===car.drop)[1]/mile;
- car.busy=car.pickup!==exchange&&tier(origin.zone)===2;
+ car.busy=!isExchange(car.pickup)&&tier(origin.zone)===2;
  car.fullFare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone);
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
@@ -438,8 +438,8 @@ function restoreCar(saved,index){
    requestRide(c,[...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0]);
  }else c={...saved};
  // The virtual airport stop follows all city stops and shifts when the map grows.
- if(c.intercity===1)c.drop=exchange;
- if(c.intercity===2)c.from=c.pickup=exchange;
+ if(c.intercity===1)c.drop=crossingOf(c).exchange;
+ if(c.intercity===2)c.from=c.pickup=crossingOf(c).exchange;
  if(c.airport){
    if(c.drop===33)c.from=c.pickup=terminal;
    else c.drop=terminal;
@@ -576,7 +576,7 @@ function advance(seconds,live,intermediate=false){
        c.remaining-=step;
        if(c.remaining<=1e-8){
          workChanged=true;
-         if(c.drop===exchange)returnShuttle(c);
+         if(isExchange(c.drop))returnShuttle(c);
          else if(c.drop===terminal)c.power='terminal';
          else{c.power=null;available.push(c)}
        }
@@ -631,14 +631,14 @@ function advance(seconds,live,intermediate=false){
      // An outbound express trip counts toward the same maintenance cycle.
      // Keep the airport reservation through service and terminal charging.
      if(c.drop===terminal)delete c.chargeNext;
-     else if(c.drop!==exchange){
+     else if(!isExchange(c.drop)){
        c.airport=false;c.intercity=0;c.justDropped=true;
        if(level(25)&&Math.random()<.1*level(25)){const z=stops[c.drop].zone;state.queue[z]++;if(state.adBase[z])state.adBase[z].queue++}
      }
      if(c.tripsDone%10===0){
        c.power='workshop';c.joined=state.clock;c.station=stops[c.drop].zone;c.p=0;workChanged=true;continue;
      }
-     if(c.drop===exchange){returnShuttle(c);continue}
+     if(isExchange(c.drop)){returnShuttle(c);continue}
      if(c.drop===terminal){c.power='terminal';c.station=0;c.p=0;continue}
      available.push(c);
    }
@@ -917,7 +917,7 @@ function show(type,id=0){
    const price=zonePrice(level(28),id);
    html='<figure class="zone-preview"><canvas id="district-preview" width="900" height="525" role="img" aria-label="'+title+' boundary on the street map"></canvas></figure>'+
      '<div class="specs">'+spec('',demand(id),'requests a min')+spec('',areaText(districts[id].area),'area')+spec('','×'+network(state.zones.length+1).toFixed(2),'fares after')+'</div>'+
-     (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+
+     (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+ridesTo(id)+
      (nextZones().includes(id)?(expansionGrant()?summaryRow('Paid back after opening',money(expansionGrant())):'')+'<div class="foot">'+button('unlock','Open for '+money(price))+'</div>':
      '<p>Open '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>');
  }else if(type==='upgrades'){
@@ -1079,7 +1079,7 @@ function act(a){
  }else if(a.startsWith('model-')&&models[id]){selectedModel=id;buyQty=1;show('buy')}
  else if(a==='colfax'&&intercityOpen()){
    following=false;sheet.close();
-   const a=stops[gateway].point,b=stops[exchange].point;
+   const {out}=crossings[0],a=out.points[0],b=out.points.at(-1);
    Object.assign(view,{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,k:Math.min(width/4200,available/2000),auto:false});drawMap();
  }
  else if(a==='airport'){

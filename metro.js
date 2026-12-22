@@ -65,17 +65,17 @@ function moveMetro(n){
 }
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
 function drawMetro(c,k,line,fill,detail){
- const frames=[[0,0]];
+ const frames=[[0,0,city().east]];
  for(const n of metroCities){
    c.save();
-   for(const [x,y] of frames)for(const [w,h] of cityFrames){
+   for(const [x,y,east] of frames)for(const [i,[w,h]] of cityFrames.entries()){
      const rest=new Path2D();
-     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,2*w,2*h);c.clip(rest,'evenodd');
+     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,w+(i&&east||w),2*h);c.clip(rest,'evenodd');
    }
    c.translate(n.dx,n.dy);
    drawStreetLayers(k,line,fill,n.layers);
    c.restore();
-   frames.push([n.dx,n.dy]);
+   frames.push([n.dx,n.dy,n.city.east]);
  }
  for(const n of metroCities){
    c.save();c.translate(n.dx,n.dy);
@@ -88,12 +88,21 @@ function drawMetro(c,k,line,fill,detail){
 // Returns the label's box so district names keep clear of it.
 function placeMetroLabels(){
  const boxes=[];
+ if(!metroOn()){for(const n of metroCities)n.el.hidden=true;return boxes}
+ // A label must not cover a charging station next door or the map buttons.
+ const map=$('map').getBoundingClientRect(),nav=$('metro').parentElement.getBoundingClientRect();
+ const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
+ busy.push([nav.left-map.left,nav.top-map.top,nav.right-map.left,nav.bottom-map.top]);
  for(const n of metroCities){
-   const [l,t,r,b]=n.box,w=n.el.offsetWidth/2||60;
-   // Sit above an open city so its cars stay visible.
-   let [x,y]=screen((l+r)/2,n.branch?t:(t+b)/2);
-   if(n.branch)y-=24;
-   n.el.hidden=!metroOn()||x<-w||x>width+w||y<0||y>height;
+   const [l,t,r,b]=n.box;
+   n.el.hidden=false;
+   const w=n.el.offsetWidth/2||60,h=n.el.offsetHeight/2||20;
+   const [x1,y1]=screen(l,t),[x2,y2]=screen(r,b),mid=(x1+x2)/2;
+   const free=([x,y])=>x-w>=4&&x+w<=width-4&&!busy.some(([a,c,d,e])=>x-w<d&&x+w>a&&y-h<e&&y+h>c);
+   // Sit around an open city, so its cars stay visible.
+   const spots=n.branch?[[x2-w,y1-24],[x2-w,y1-36],[x2+w+8,(y1+y2)/2],[mid,y2+24],[x2-w,y2+24]]:[[mid,(y1+y2)/2]];
+   const [x,y]=n.branch&&spots.find(free)||spots[0];
+   n.el.hidden=x<-w||x>width+w||y<0||y>height;
    if(n.el.hidden)continue;
    const left=Math.max(w+4,Math.min(width-w-4,x));
    n.el.style.left=left+'px';n.el.style.top=y+'px';boxes.push([left,y,w]);

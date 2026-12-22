@@ -6,7 +6,7 @@ const cityList=require('./cityData.cjs')();
 // Saves point at stops by number. New districts must go after these, with
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
- 0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558']],
+ 0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a']],
  1:[[6,255,'b18cfd16f237']]
 };
 function checkData(){
@@ -32,7 +32,7 @@ function checkData(){
  }
 }
 const third=`
-addCity({...cityList[1],id:2,name:'Testville',summary:'Six test districts',permit:20000,express:null,landmarks:[]});`;
+addCity({...cityList[1],id:2,name:'Testville',summary:'Six test districts',permit:20000,express:null,crossings:[],landmarks:[]});`;
 const checks={
  async 'an older two-city save keeps both cities'({ev,p,reload}){
   await company(ev);

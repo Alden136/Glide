@@ -1,0 +1,145 @@
+// Denver and Aurora touch, and riders cross the shared border.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const url='http://127.0.0.1:3000/',cityList=require('./cityData.cjs')();
+const asset=n=>require(path.join(__dirname,'../assets',n+'.json'));
+const places=c=>asset(c.files[1]).flatMap((d,zone)=>d.stops.map(([pt,street])=>({pt,street,zone})));
+// Meters from a point to the nearest edge of a shape.
+const gap=([x,y],shape)=>Math.min(...shape.map(([ax,ay],i)=>{
+ const [bx,by]=shape.at(i-1),dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+ return Math.hypot(ax+t*dx-x,ay+t*dy-y);
+}));
+const data={
+ 'both cities list the same crossings'(){
+  for(const c of cityList)for(const [i,x] of (c.crossings||[]).entries()){
+   const far=cityList[x.to],back=far.crossings[i],names=asset(far.files[1]).map(d=>d.name);
+   assert.deepEqual([back.to,back.zone,back.farZone],[c.id,x.farZone,x.zone]);assert.equal(x.farName,names[x.farZone]);
+   const here=places(c)[x.gateway],there=places(far)[back.gateway];
+   assert.equal(here.zone,x.zone);assert.equal(x.street,there.street);
+   const [out,home]=asset(c.files[2])[1].slice(2+2*i),shift=[(far.origin[1]-c.origin[1])*85650,(c.origin[0]-far.origin[0])*111100];
+   assert.deepEqual(out[0],here.pt);assert.deepEqual(home.at(-1),here.pt);assert.deepEqual(out.at(-1),home[0]);
+   assert.ok(Math.hypot(out.at(-1)[0]-there.pt[0]-shift[0],out.at(-1)[1]-there.pt[1]-shift[1])<3,c.name+' '+x.farName+' curb');
+   for(const road of [out,home])for(let k=1;k<road.length;k++)assert.ok(Math.hypot(road[k][0]-road[k-1][0],road[k][1]-road[k-1][1])<700,'A jump in the road to '+x.farName);
+  }
+ },
+ 'districts meet along the city border'(){
+  const [denver,aurora]=cityList,shift=[(aurora.origin[1]-denver.origin[1])*85650,(denver.origin[0]-aurora.origin[0])*111100];
+  const west=asset(denver.files[1]),east=asset(aurora.files[1]).map(d=>d.shape.map(([x,y])=>[x+shift[0],y+shift[1]]));
+  for(const {zone,farZone,farName} of denver.crossings){
+   const touching=east[farZone].filter(p=>gap(p,west[zone].shape)<3).length;
+   assert.ok(touching>1,west[zone].name+' does not touch '+farName);
+  }
+  // Walk down the west side of Aurora. Every step belongs to a Denver district.
+  const inside=([x,y],s)=>s.reduce((on,[ax,ay],i)=>{const [bx,by]=s.at(i-1);return (ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax?!on:on},false);
+  for(let y=-500;y<5050;y+=50){
+   let x=7000;while(!east.some(s=>inside([x,y+.5],s))&&x<12000){assert.ok(west.some(d=>inside([x,y+.5],d.shape)||gap([x,y+.5],d.shape)<4),'Nobody covers '+x+','+y);x+=25}
+  }
+ }
+};
+const company=()=>{
+ Math.random=(seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))(39476);
+ state.paused=true;state.rides=1200;state.milestone=5;state.balance=2e5;state.zones=[0,1,3,8,19,44,49];state.levels[20]=0;state.depots.push({zone:0,tier:3});
+ initDemand();planCharging();deployCars(18,0);
+ const b={...initial(1),cars:9,startingCars:1,zones:[0,1],dividend:640,ports:{0:4,1:2}};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+ state.others={1:b};save();
+};
+const checks={
+ async 'owning both sides opens a crossing, without research'({ev}){
+  await ev(company);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,false,false,false,false,false]);
+  await ev(()=>{state.zones.push(50,48)});
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,false,false,false]);
+  await ev(()=>{state.others={}});
+  assert.equal(await ev(()=>crossings.some((_,i)=>crossingOpen(i))),false);
+ },
+ async 'a rider crosses, survives a reload, and another rides back'({ev,reload}){
+  await ev(company);
+  const trip=await ev(()=>{
+   const c=fleet[0],x=crossings[2];
+   for(let n=0;n<200&&!c.intercity;n++){state.queue[49]=15;requestRide(c,x.gateway)}
+   connect(c);if(c.crossing)save();
+   return {way:c.intercity,to:stopZone(c.drop),name:byName(stopZone(c.drop)),crossing:c.crossing,off:Math.abs(c.miles-c.ride.len/mile),plain:c.miles<4,end:c.ride.points.at(-1),want:x.out.points.at(-1),safe:safeJourney(c)};
+  });
+  assert.deepEqual([trip.way,trip.to,trip.name,trip.crossing,trip.safe],[1,-4,'Northwest Aurora',2,true]);assert.ok(trip.off<1e-7&&trip.plain);assert.deepEqual(trip.end,trip.want);
+  await reload();
+  const back=await ev(()=>{
+   const c=fleet[0],x=crossings[2],was=[c.intercity,c.crossing,c.drop===x.exchange];
+   for(let i=0;i<300&&c.intercity===1;i++)advance(1,false);
+   const mid=[c.intercity,c.crossing,c.pickup===x.exchange,c.drop===x.gateway];
+   save();return {was,mid};
+  });
+  assert.deepEqual(back,{was:[1,2,true],mid:[2,2,true,true]});
+  await reload();
+  const done=await ev(()=>{
+   const c=fleet[0];for(let i=0;i<300&&c.intercity===2;i++)advance(1,false);
+   const d=currentDay();return {left:c.intercity===2,battery:c.battery>0,trips:d.journeys[5],there:d.destinations[-4]};
+  });
+  assert.equal(done.left,false);assert.ok(done.battery&&done.trips>=2&&done.there>=1,JSON.stringify(done));
+ },
+ async 'riders keep crossing on their own, a few at a time'({ev}){
+  await ev(company);
+  const r=await ev(()=>{
+   let most=0;
+   for(let i=0;i<720;i++){advance(1,false);most=Math.max(most,fleet.filter(c=>c.intercity).length)}
+   return {most,trips:state.reports.reduce((n,d)=>n+(d.journeys?.[5]||0),0),all:state.reports.reduce((n,d)=>n+sumValues(d.journeys||{}),0)};
+  });
+  assert.ok(r.trips>=4,'Only '+r.trips+' of '+r.all+' trips crossed');assert.ok(r.most<=3,'At once: '+r.most);
+ },
+ async 'it works from Aurora too'({ev,p,reload}){
+  await ev(company);
+  await Promise.all([p.waitForEvent('load'),ev(()=>{switchCity(1)})]);await p.waitForSelector('#loading',{state:'detached'});
+  const r=await ev(()=>{
+   state.paused=true;const c=fleet[0],i=crossings.findIndex((_,i)=>crossingOpen(i));
+   for(let n=0;n<200&&!c.intercity;n++){state.queue[0]=15;requestRide(c,crossings[i].gateway)}
+   return [cityName(),i,byName(stopZone(c.drop))];
+  });
+  assert.deepEqual(r,['Aurora',2,'Yosemite']);
+ },
+ async 'district pages name the districts across the border'({ev,p}){
+  await ev(company);
+  await ev(()=>act('district-49'));assert.match(await p.locator('#panel').innerText(),/Rides to\s+Northwest Aurora/);
+  await ev(()=>act('zone-50'));assert.match(await p.locator('#panel').innerText(),/Rides to\s+Northwest Aurora, Delmar Parkway/);
+  await ev(()=>act('district-44'));assert.doesNotMatch(await p.locator('#panel').innerText(),/Rides to/);
+ },
+ async 'the Aurora label keeps clear of the districts beside it'({ev,p}){
+  await ev(company);await ev(()=>{state.zones.push(48,50,45,43);for(const z of state.zones)state.ports[z]=2;initDemand();planCharging();save()});
+  await p.locator('[data-action=metro]:visible').first().click();await p.waitForFunction(()=>metroCities.length);
+  for(const [w,h] of [[390,844],[360,640],[844,390],[1280,800]]){
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth&&height===$('map').clientHeight);
+   const r=await ev(()=>{recenter();const n=metroCities[0],a=n.el.querySelector('.place').getBoundingClientRect(),m=$('map').getBoundingClientRect(),dash=document.querySelector('.keys').getBoundingClientRect();
+    const hit=[...document.querySelectorAll('.hub,#metro,#metro~button')].filter(e=>e.offsetParent).filter(e=>{const b=e.getBoundingClientRect();return a.left<b.right-3&&a.right>b.left+3&&a.top<b.bottom-3&&a.bottom>b.top+3}).map(e=>e.getAttribute('aria-label'));
+    return {hit,shown:!n.el.hidden,free:a.bottom<=dash.top&&a.right<=m.right+1};
+   });
+   assert.deepEqual(r,{hit:[],shown:true,free:true},w+' x '+h);
+  }
+ },
+ async 'the drawn map reaches past the border'({ev}){
+  await ev(company);
+  // Streets, not bare ground, in the strip east of the old edge.
+  const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(layers[k],x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,right:view.x+width/2/view.k}});
+  assert.ok(r.hits>3,'streets '+r.hits);assert.ok(r.right<=12810,'The view ends with the map: '+r.right);
+ }
+};
+(async()=>{
+ const failures=[],only=process.argv[2]||'';
+ for(const [name,run] of Object.entries(data))if(name.includes(only))try{run()}catch(e){failures.push(name);console.log('FAILED · '+name+'\n  '+e.message.split('\n').slice(0,5).join('\n  '))}
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),queue=Object.entries(checks).filter(([n])=>n.includes(only));
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,run]=next,context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage(),errors=[];
+   p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));
+   try{
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    const ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:20000});
+    await p.goto(url);await ready();
+    await run({p,ev:(f,a)=>p.evaluate(f,a),reload:async()=>{await p.reload();await ready()}});
+    assert.deepEqual(errors,[]);
+   }catch(e){failures.push(name);console.log('FAILED · '+name+'\n  '+e.message.split('\n').slice(0,6).join('\n  '))}
+   await context.close();
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);await browser.close();
+ if(failures.length){console.log(failures.length+' checks failed');process.exit(1)}
+ console.log('Border crossings passed');
+})();

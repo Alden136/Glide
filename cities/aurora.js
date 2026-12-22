@@ -15,6 +15,16 @@ addCity({
   [170,'Del Mar Park','h'],[72,'Lowry Park','h'],[119,'University Hospital','w']
  ],
  express:{to:0,zone:0,farZone:19,farName:'Montclair',gateway:9,street:'East 14th Avenue',align:'left'},
+ // Ordinary rides over a shared border, in the order of the road file.
+ crossings:[
+  {to:0,zone:0,farZone:48,farName:'Eastbridge',gateway:53,street:'East 28th Place'},
+  {to:0,zone:0,farZone:49,farName:'Yosemite',gateway:44,street:'East Colfax Avenue'},
+  {to:0,zone:0,farZone:50,farName:'Lowry Field',gateway:1,street:'East 10th Drive'},
+  {to:0,zone:1,farZone:50,farName:'Lowry Field',gateway:63,street:'North Akron Way'},
+  {to:0,zone:2,farZone:48,farName:'Eastbridge',gateway:128,street:'East 25th Avenue'},
+  {to:0,zone:5,farZone:51,farName:'Windsor',gateway:244,street:'South Valentia Street'},
+  {to:0,zone:5,farZone:53,farName:'Dayton Triangle',gateway:245,street:'East Mississippi Avenue'}
+ ],
  streetLabels:[],highways:[],labelAnchors:{},
  roadVersion:2
 });

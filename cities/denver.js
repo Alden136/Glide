@@ -8,14 +8,15 @@ addCity({
  basePrice:1000,flatSecond:true,firstGrant:250,
  // The next two lists hold one entry per district, in map order.
  neighbors:[
-  [1,2,3,4,5],[0,2,5,9,12,13,14,47],[0,1,3,6,16,46,47],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],[2,3,8,15,17,18,19],[4,10,11,23,25,36],
-  [3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28,38],[1,9,13],[1,12,14,30],[1,13,31,47],[6,18,19,44,45],
-  [2,17,46],[6,16,18,46],[6,15,17,32,45],[6,8,15,20,44],[8,19,26,42,43],[10,22,23,24],[10,21,24],[7,10,21,24,25],
-  [21,22,23,25,33],[7,23,24,29,36],[8,11,20,27,38,42],[26,38,39,40],[11,36,37,38,40],[25,33,35,36],[13,31],[14,30,47],
-  [18,46],[24,29,34],[33,35],[29,34,36],[7,25,28,29,35],[28,40],[11,26,27,28,40],[27,40,41,42],
-  [27,28,37,38,39,41],[39,40],[20,26,39],[20,44],[15,19,43,45],[15,18,44],[2,16,17,32,47],[1,2,14,31,46]
+  [1,2,3,4,5],[0,2,5,9,12,13,14,47],[0,1,3,6,16,46,47],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],[2,3,8,15,17,18,19],
+  [4,10,11,23,25,36],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28,38],[1,9,13],[1,12,14,30],
+  [1,13,31,47],[6,18,19,44,45],[2,17,46],[6,16,18,46],[6,15,17,32,45],[6,8,15,20,44],[8,19,26,42,43],[10,22,23,24],
+  [10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29,36],[8,11,20,27,38,42],[26,38,39,40],[11,36,37,38,40],
+  [25,33,35,36],[13,31],[14,30,47],[18,46],[24,29,34],[33,35],[29,34,36],[7,25,28,29,35],[28,40],[11,26,27,28,40],
+  [27,40,41,42,52],[27,28,37,38,39,41],[39,40],[20,26,39,51,52],[20,44,50,51],[15,19,43,45,49,50],[15,18,44,48,49],
+  [2,16,17,32,47],[1,2,14,31,46],[45,49],[44,45,48,50],[43,44,49,51],[42,43,50,52,53],[39,42,51,53],[51,52]
  ],
- demand:[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21,13,14,15,16,17,13,16,18,12,10],
+ demand:[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21,13,14,15,16,17,13,16,18,12,10,17,19,11,15,14,18],
  // Local rush hours: [[from,to],...], demand multiplier, label.
  peaks:{
   12:[[[17,22]],1.6,'Dinner rush · 5–10 PM'],
@@ -49,7 +50,13 @@ addCity({
   44:[[[5,8]],1.75,'Early shifts · 5–8 AM'],
   45:[[[6,9],[16,19]],1.6,'Commuters · 6–9 AM and 4–7 PM'],
   46:[[[16,22]],1.7,'Arena events · 4–10 PM'],
-  47:[[[5,7],[13,15],[21,23]],2,'Warehouse shifts · 5–7 AM, 1–3 PM and 9–11 PM']
+  47:[[[5,7],[13,15],[21,23]],2,'Warehouse shifts · 5–7 AM, 1–3 PM and 9–11 PM'],
+  48:[[[17,21]],1.6,'Food hall evenings · 5–9 PM'],
+  49:[[[6,9],[15,18]],1.65,'Commuters · 6–9 AM and 3–6 PM'],
+  50:[[[8,12]],1.7,'Park mornings · 8 AM–noon'],
+  51:[[[7,9],[14,16]],1.6,'School runs · 7–9 AM and 2–4 PM'],
+  52:[[[7,10]],1.55,'Morning commute · 7–10 AM'],
+  53:[[[11,18]],1.45,'Shopping · 11 AM–6 PM']
  },
  hubs:[0,1,2,3,8],central:[0,2,3,8],nightlife:[0,2,7],
  // Nearest curb, name, and when people go: work, lunch, home, evening, night.
@@ -65,13 +72,27 @@ addCity({
   [1826,'Colorado Station','wh'],[1844,'Four Mile Historic Park','l'],[1864,'Elaine Wolf Theatre','e'],[1888,'Hangar 2','le'],
   [1903,'Wings Over the Rockies','l'],[1962,'Denver School of the Arts','w'],[1937,'East Fax Tap','en'],[2002,'Central Park Station','wh'],
   [1988,'Founders’ Green','l'],[2001,'Punch Bowl Social','en'],[2065,'National Western Center','le'],[2072,'Denver Coliseum','e'],
-  [2117,'Argo Park','h'],[2145,'Diebolt Brewing','e']
+  [2117,'Argo Park','h'],[2145,'Diebolt Brewing','e'],
+  [2177,'Stanley Marketplace','le'],[2187,'Bluff Lake Nature Center','l'],[2211,'New Freedom Park','h'],
+  [2238,'Great Lawn Park','h'],[2276,'George Washington High School','w'],[2289,'Cook Park','h'],[2372,'Gardens on Havana','le']
  ],
  event:{zone:0,stops:[10,14]},
  firstCharger:33,
  airport:true,
  firstRide:{from:8,pickup:14,drop:16,rider:'Mia'},
  express:{to:1,zone:19,farZone:0,farName:'Northwest Aurora',gateway:977,street:'East Colfax Avenue',align:'right'},
+ // Ordinary rides over a shared border, in the order of the road file.
+ crossings:[
+  {to:1,zone:48,farZone:0,farName:'Northwest Aurora',gateway:2160,street:'East 19th Avenue'},
+  {to:1,zone:49,farZone:0,farName:'Northwest Aurora',gateway:2191,street:'East 19th Avenue'},
+  {to:1,zone:50,farZone:0,farName:'Northwest Aurora',gateway:2244,street:'East 13th Avenue'},
+  {to:1,zone:50,farZone:1,farName:'Delmar Parkway',gateway:2247,street:'East 7th Avenue'},
+  {to:1,zone:48,farZone:2,farName:'Fitzsimons',gateway:2184,street:'East 23rd Avenue'},
+  {to:1,zone:51,farZone:5,farName:'Sunny Vale',gateway:2253,street:'South Florence Street'},
+  {to:1,zone:53,farZone:5,farName:'Sunny Vale',gateway:2372,street:'East Virginia Avenue'}
+ ],
+ // The drawn streets reach this far east, past the shared border.
+ east:12800,
  streetLabels:[
   [-3000,-1785,'W 32nd Ave'],[-3300,638,'W Colfax Ave'],[-2900,2230,'W 6th Ave'],
   [-2670,-1275,'Federal Blvd',-90],[-2690,1370,'Federal Blvd',-90],[2450,650,'E Colfax Ave'],
@@ -87,5 +108,5 @@ addCity({
  labelAnchors:{1:[-1340,-1950],2:[1100,-1850],3:[780,1430],4:[-1160,1470]},
  // Raise this whenever the road graph is rebuilt. Bookings from an earlier
  // version get a fresh route to the same curb.
- roadVersion:3
+ roadVersion:4
 });

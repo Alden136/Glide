@@ -104,6 +104,11 @@ function demandPanel(){
  return districtPages('demand')+'<div class="specs">'+spec('request-rate','','requests a minute')+spec('','+'+(20+10*level(13))+'%','fares when busy')+'</div>'+
  open.map(i=>button('district-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span><span class="missed" data-missed="'+i+'"></span>'+icon('chevron-right'),'row')).join('');
 }
+// Districts across the city border that riders here travel to.
+function ridesTo(z){
+ const names=[...new Set((city().crossings||[]).filter(x=>x.zone===z).map(x=>x.farName+(farSideOpen(x)?'':' (closed)')))];
+ return names.length?summaryRow('Rides to',names.join(', ')):'';
+}
 function districtPanel(z){
  const site=state.depots.findIndex((s,i)=>i>0&&s.zone===z&&s.tier<facilities.length-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
@@ -113,7 +118,7 @@ function districtPanel(z){
  '<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
  (site>0?offer('improve-'+site,'car-front','Bigger depot','From '+short(depotPrice(state.depots[site].tier+1,state.depots[site].tier))):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
- offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+'</div>';
+ offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+'</div>'+ridesTo(z);
 }
 function updateDistrict(){
  sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed':'')});

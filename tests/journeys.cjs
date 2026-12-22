@@ -135,8 +135,8 @@ const assert=require('node:assert/strict');
    state.zones=districts.map((_,i)=>i);initDemand();planCharging();
    for(let i=1;i<terminal;i++)if(!roadPath(0,i))throw Error('Aurora reach '+i);
    const c=fleet[0];
-   for(let n=0;n<100&&!c.intercity;n++){
-     state.queue[0]=15;requestRide(c,gateway);
+   for(let n=0;n<100&&c.drop!==exchange;n++){ // it may already hold a border ride
+     state.queue[0]=15;requestRide(c,crossings[0].gateway);
    }
    if(!c.intercity||c.drop!==exchange||!safeJourney(c))throw Error('No Colfax rider');
    connect(c);c.tripsDone=9;
@@ -149,7 +149,7 @@ const assert=require('node:assert/strict');
   await ev(()=>{
    advance(6,false);
    const c=fleet[0];
-   if(c.intercity!==2||c.pickup!==exchange||c.drop!==gateway)throw Error('No return reservation');
+   if(c.intercity!==2||c.pickup!==exchange||c.drop!==crossings[0].gateway)throw Error('No return reservation');
    for(let i=0;i<150&&c.intercity===2;i++)advance(1,false);
    if(currentDay().journeys[5]!==2||currentDay().pickups[-2]!==1||c.battery<=0)throw Error('Intercity round trip');
    act('dispatch');act('colfax');
