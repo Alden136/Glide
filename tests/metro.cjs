@@ -66,8 +66,8 @@ const checks={
   await p.reload();await ready();await p.waitForFunction(()=>metroCities.length);
   assert.deepEqual(await ev(seen),{here:true,there:true});
   await p.locator('.city-marker').click();
-  await Promise.all([p.waitForEvent('load'),p.locator('#panel [data-action=switchcity-1]').click()]);
-  await ready();await p.waitForFunction(()=>metroCities.length);
+  await p.locator('#panel [data-action=switchcity-1]').click();
+  await p.waitForFunction(()=>city().id===1&&metroCities.length);
   assert.match(await p.locator('.city-marker').innerText(),/Denver\s+19 cars/i);
   assert.deepEqual(await ev(seen),{here:true,there:true});
  },

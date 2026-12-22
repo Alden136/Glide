@@ -11,29 +11,24 @@ function cityOffset(c){
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
 function loadMetro(){
- metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>{
-   const [base,zones]=await Promise.all(c.files.slice(0,2).map(n=>fetch('assets/'+n+'.json').then(r=>{
-     if(!r.ok)throw Error(n);
-     return r.json();
-   })));
-   return metroCity(c,base,zones);
- }));
+ metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>metroCity(c,await loadWorld(c))));
  return metroFiles;
 }
-function metroCity(c,base,zones){
+function placeMetro(cities){
+ metroCities=cities;metroFiles??=Promise.resolve(cities);
+ $('districts').append(...cities.map(n=>n.el));
+}
+function metroCity(c,{layers,districts:zones,stops:points}){
  const branch=state.others?.[c.id],[dx,dy]=cityOffset(c);
  const open=branch?branch.zones:zones.map((_,i)=>i);
- const points=zones.flatMap((d,zone)=>d.stops.map(([point,,links])=>({zone,point,links})));
  const el=document.createElement('button');
  el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
  const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(branch.dividend>=0?'+':'')+short(branch.dividend)+'/min':money(c.permit||0);
  el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+'<small>'+detail+'</small></span>';
  el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+', '+detail);
- $('districts').append(el);
  const shapes=open.flatMap(i=>zones[i].shape),xs=shapes.map(p=>p[0]),ys=shapes.map(p=>p[1]);
  const n={city:c,branch,dx,dy,open,el,districts:zones,stops:points,key:c.id+':'+open,
-  layers:Object.fromEntries(Object.entries(base).map(([k,v])=>[k,new Path2D(v)])),
-  area:traceArea(zones,open),box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy],cars:[]};
+  layers,area:traceArea(zones,open),box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy],cars:[]};
  if(branch){
    const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);
    for(let i=0;i<Math.min(branch.cars,60)&&starts.length;i++){
@@ -141,8 +136,14 @@ function metroButton(busy=false){
 }
 async function showMetro(on){
  state.display.both=on;metroButton(on);
- if(on)try{metroCities=await loadMetro()}
- catch{
+ // Moving to another city starts this over, so drop a late answer.
+ const files=on?loadMetro():null;
+ if(on)try{
+   const cities=await files;
+   if(files!==metroFiles)return;
+   placeMetro(cities);
+ }catch{
+   if(files!==metroFiles)return;
    metroFiles=null;metroCities=[];state.display.both=false;
    toast('The other city could not load · Try again');
  }

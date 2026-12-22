@@ -65,11 +65,11 @@ function squareMiles(ring){
  return Math.abs(twiceArea)/(2*1609.344**2);
 }
 function prepareMap(data,zones){
- layers=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
- districts=zones;
+ const pins=[],reachBox=[0,0,0,0];
+ const layers=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
  for(const [id,z] of zones.entries()){
    z.area=squareMiles(z.shape);
-   for(const [x,y] of z.shape)reachBox=[Math.min(reachBox[0],x-300),Math.min(reachBox[1],y-300),Math.max(reachBox[2],x+300),Math.max(reachBox[3],y+300)];
+   for(const [x,y] of z.shape)[x-300,y-300,x+300,y+300].forEach((v,i)=>{reachBox[i]=i<2?Math.min(reachBox[i],v):Math.max(reachBox[i],v)});
    z.outline=new Path2D();
    z.shape.forEach(pt=>z.outline.lineTo(...pt));z.outline.closePath();
    z.hub=document.createElement('button');
@@ -81,15 +81,13 @@ function prepareMap(data,zones){
    z.depot.innerHTML=depotIcon;z.depot.hidden=true;
    z.ad=document.createElement('button');
    z.ad.className='ad-pin';z.ad.dataset.action='adpin-'+id;z.ad.hidden=true;
-   $('districts').append(z.hub,z.depot,z.ad);
    let el=document.createElement('button');
    el.className='marker'; el.dataset.zone=id;
-   $('districts').append(el); z.el=el;
+   z.el=el;pins.push(z.hub,z.depot,z.ad,el);
  }
  const pin=document.createElement('button');
- pin.id='missed-pin';pin.hidden=true;$('districts').append(pin);
- bindMap();
- document.fonts.ready.then(()=>{painted=null;drawMap()});
+ pin.id='missed-pin';pin.hidden=true;pins.push(pin);
+ return {layers,reachBox,pins};
 }
 const screen=(x,y)=>[width/2+(x-view.x)*view.k,midY+(y-view.y)*view.k];
 let painted=null,settleMap,marginX=0,marginY=0;
@@ -391,16 +389,18 @@ function drawStop(c,point,pickup,size,detail){
  c.restore();
 }
 // Small commuter vehicles share the same street geometry and traffic clock.
-const commuters=[];
-function seedCommuters(){
+let commuters=[];
+function seedCommuters(districts,stops){
+ const commuters=[];
  for(const [id,d] of districts.entries()){
    for(let j=0;j<22;j++){
      const start=d.stationIds[(j*17+id)%d.stationIds.length];
      const paths=stops[start].links.filter(l=>stops[l[0]].zone===id);
      const dest=paths[(7*j+id)%paths.length][0];
-     commuters.push({id,j,path:routeBetween(start,dest)});
+     commuters.push({id,j,path:linkRoute(stops,start,dest)});
    }
  }
+ return commuters;
 }
 function drawCommuters(c,k){
  const density=state.display.traffic;

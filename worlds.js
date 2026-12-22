@@ -1,0 +1,103 @@
+// A world is everything built from one city's files: streets, stops, districts
+// and their map buttons. Built worlds stay ready, so moving is a quick swap.
+const worlds=[],built=[];
+const worldReady=c=>!!built[c.id];
+function loadWorld(c){
+ return worlds[c.id]??=buildWorld(c).then(w=>built[c.id]=w,e=>{worlds[c.id]=null;throw e});
+}
+async function buildWorld(c){
+ const [base,districts,roads]=await Promise.all(c.files.map(async n=>{
+   const r=await fetch('assets/'+n+'.json');
+   if(!r.ok)throw Error(n);
+   return r.json();
+ }));
+ // Work in short steps while a game is running, so its cars keep moving.
+ const rest=()=>ready&&new Promise(done=>setTimeout(done));
+ await rest();const map=prepareMap(base,districts);
+ await rest();const stops=loadStops(districts),terminal=installTerminal(stops);
+ await rest();const network=loadStreets(c,roads,stops);
+ await rest();const commuters=seedCommuters(districts,stops);
+ await rest();
+ return {...map,districts,stops,terminal,...network,commuters,...prepareStations(c,districts,stops)};
+}
+// Put the active city's world on the board.
+function enterWorld(w){
+ ({layers,reachBox,districts,stops,terminal,junctions,streets,exchange,crossings,commuters,reverseLinks,chargers}=w);
+ $('districts').replaceChildren(...w.pins);
+ routeCache.clear();streetKey=null;coverageKey='';painted=null;lastClock=-1;
+ convertRoads();
+ const place=document.querySelector('.city');
+ place.dataset.city=cityName();place.innerHTML=icon('map-pin')+'<span>'+cityName()+'</span>';
+ document.title='Glide · '+cityName();
+ $('map').setAttribute('aria-label',cityName()+' service map');
+}
+// Fetch cities the player is likely to visit next. A failure can wait until
+// they actually go.
+const warm=list=>{if(!navigator.connection?.saveData)for(const c of list)loadWorld(c).catch(()=>{})};
+const warmOwned=()=>warm(otherCities().map(([c])=>c));
+
+const permitFor=to=>state.others?.[to]?0:cityList[to].permit||0;
+const canMove=to=>ready&&!!cityList[to]&&cityList[to]!==city()&&(!!state.others?.[to]||rankIndex()>=1&&state.balance>=permitFor(to));
+let moving=false;
+// Leave this city to a manager and take over another, opening it if needed.
+async function switchCity(to){
+ if(moving||!canMove(to))return;
+ const target=cityList[to];
+ let world,cover;
+ moving=true;
+ if(!worldReady(target)){
+   cover=document.createElement('div');cover.id='loading';cover.className='moving';cover.textContent='Driving to '+target.name+'…';
+   $('board').append(cover);
+ }
+ try{world=await loadWorld(target)}
+ catch{toast(target.name+' could not load · Try again');return}
+ finally{moving=false;cover?.remove()}
+ // The game kept running during a download, so check again.
+ if(!canMove(to))return;
+ if(!save()){toast('Storage unavailable · stayed in '+cityName());return}
+ const text=JSON.stringify(leaveFor(to));
+ try{localStorage.setItem(saveKey,text)}
+ catch{toast('Storage full · city unchanged');return}
+ try{
+   clearBoard();
+   state=JSON.parse(text);
+   initDepots(state);for(const [,branch] of otherCities())initDepots(branch);
+   initDemand();enterWorld(world);
+   // Have the neighbors in place before the map is painted.
+   const near=cityList.filter(c=>c!==city());
+   if(state.display.both&&near.every(worldReady))placeMetro(near.map(c=>metroCity(c,built[c.id])));
+   resetFleet();
+   prev=Date.now();save();
+   metroButton();if(state.display.both&&!metroCities.length)await showMetro(true);
+ }catch(e){
+   // The move is already saved, so a fresh start can finish it.
+   console.error(e);ready=false;location.reload();
+ }
+}
+// The save as it will be in the next city.
+function leaveFor(to){
+ const joined=state.others?.[to];
+ const {others,...branch}=state,rest={...others,[city().id]:branch};
+ delete rest[to];
+ const shared={};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','saved','fractionalPay']){
+   shared[k]=branch[k];delete branch[k];
+ }
+ branch.dividend=delegateRate();
+ shared.balance-=permitFor(to);
+ return {...(joined||initial(to)),...shared,city:to,others:rest,version:4};
+}
+// Close panels and forget anything picked, drafted or followed.
+function clearBoard(){
+ HTMLDialogElement.prototype.close.call(sheet);
+ menu='';lightKey();
+ delete sheet.dataset.menu;sheet.innerHTML='';
+ $('receipts').replaceChildren();
+ metroCities=[];metroFiles=null;
+ selectedCar=null;following=false;returnToAuto=false;lookedAt=null;backTo=null;
+ zoneId=0;buyQty=1;batch=sale=draft=undefined;
+ depotDraft={zone:0,tier:1,site:-1};adDraft={kind:0,zone:0,repeat:false};adHour=-1;adRates={};
+ fleetIndex=workingCars=allocation=null;rosterPage=0;
+ tab=-1;picked=null;selectedModel=0;garageCar=0;tradeTarget=1;garageScroll=0;
+ reportDay=null;reportStamp='';
+}

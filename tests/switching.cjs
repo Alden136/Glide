@@ -1,0 +1,134 @@
+// Moving between cities happens in place, without loading the page again.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const company=()=>{
+ state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2,7];state.depots.push({zone:0,tier:3});
+ initDemand();planCharging();deployCars(29,1);state.balance=5e5;advance(90,false,true);
+ const b={...initial(1),cars:12,startingCars:1,zones:[0,1],dividend:300,ports:{0:3}};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+ state.others={1:b};hud();save();
+};
+// Everything built for a city, and everything a new page would start with.
+const world=()=>{
+ const s=snapshot();delete s.saved;
+ const box=el=>[el.className,el.hidden,el.style.left,el.style.top,el.dataset.action||el.dataset.zone||el.id,el.textContent];
+ const painted=$('streets').getContext('2d').getImageData(0,0,$('streets').width,$('streets').height).data;
+ let ink=0;for(let i=0;i<painted.length;i+=16)ink=(ink*31+painted[i]*7+painted[i+1]*3+painted[i+2])%1e9;
+ return JSON.parse(JSON.stringify({
+  save:s,name:cityName(),title:document.title,place:document.querySelector('.city').innerText,map:$('map').getAttribute('aria-label'),
+  stops:[stops.length,stops[0].street,stops.at(-1).street,terminal,exchange],roads:[junctions.length,streets.length,links.flat().length,links.flat().reduce((n,v)=>(n*7+v)%1e9,0)],
+  crossings:crossings.map(x=>[x.exchange,x.out.len]),chargers,reverse:reverseLinks.flat().length,nearest:nearest.map(n=>Number.isFinite(n.meters)?Math.round(n.meters):null),
+  commuters:commuters.length+':'+Math.round(commuters.reduce((n,c)=>n+c.path.len,0)),
+  hops,reachBox,view:[view.x,view.y,view.k,view.auto,overviewScale],pins:[...$('districts').children].map(box),ink,
+  cars:fleet.map(c=>[c.waiting,c.power,c.p,c.route?.len]),
+  panels:[sheet.open,sheet.open?menu:'',backTo,buyQty,returnToAuto,lookedAt,depotDraft,rosterPage,adDraft,reportDay,tab,picked,selectedModel,garageCar,garageScroll,following,!!selectedCar,document.body.className],
+  keys:[...document.querySelectorAll('.keys [aria-current]')].length,receipts:$('receipts').childElementCount
+ }));
+};
+const checks={
+ async 'a switch keeps the page and matches a fresh start'({p,ev,go,reload}){
+  await ev(company);
+  for(const to of [1,0]){
+   // Leave panels, drafts and a followed car behind.
+   await ev(()=>{act('depots');act('newdepot');depotDraft.tier=2;act('upgrades');act('tab-2');act('report');act('buy');buyQty=4;show('district',1);act('close');
+    selectedCar=fleet[3];following=true;zoom(1.4);show('district',0)});
+   await go(to);
+   const moved=await ev(world);
+   await reload();
+   const fresh=await ev(world);
+   for(const key of Object.keys(fresh))assert.deepEqual(moved[key],fresh[key],'To city '+to+': '+key);
+  }
+ },
+ async 'the city you own is ready ahead of time'({p,ev,go,reload}){
+  await ev(company);await reload();
+  await p.waitForFunction(()=>worldReady(cityList[1]));
+  const asked=[];p.on('request',r=>/\.(json|js|html)$|\/$/.test(r.url())&&asked.push(r.url()));
+  await go(1);await go(0);await go(1);
+  assert.deepEqual(asked,[]);
+  assert.equal(await p.locator('#loading').count(),0);
+ },
+ async 'a city you have not opened waits until you look'({p,ev}){
+  const asked=[];p.on('request',r=>asked.push(r.url()));
+  await p.waitForTimeout(3500);assert.deepEqual(asked.filter(u=>/aurora/.test(u)),[]);
+  await ev(()=>{state.paused=true;state.rides=1200;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(19,1);state.balance=5e5;act('company')});
+  await p.waitForFunction(()=>worldReady(cityList[1]));
+ },
+ async 'a failed download changes nothing'({p,ev,go}){
+  await p.route('**/aurora*.json',r=>r.abort());
+  await ev(company);
+  const before=await ev(()=>JSON.stringify([state.balance,state.city||0,state.others,fleet.length]));
+  await ev(()=>switchCity(1));
+  assert.match(await p.locator('#notice').innerText(),/Aurora could not load/i);
+  assert.equal(await ev(()=>JSON.stringify([state.balance,state.city||0,state.others,fleet.length])),before);
+  assert.equal(await p.locator('#loading').count(),0);
+  await p.unroute('**/aurora*.json');
+  await go(1);
+ },
+ async 'a slow download shows a cover and pays once'({p,ev}){
+  await ev(company);await ev(()=>{delete state.others;save()});
+  await p.route('**/aurora*.json',async r=>{await new Promise(d=>setTimeout(d,700));await r.continue()});
+  const before=await ev(()=>state.balance);
+  await ev(()=>{act('company');switchCity(1);switchCity(1)});
+  await p.locator('#loading',{hasText:'Aurora'}).waitFor();
+  await p.waitForFunction(()=>ready&&city().id===1);
+  assert.equal(await p.locator('#loading').count(),0);
+  assert.equal(await ev(()=>state.balance),before-12000);
+  assert.deepEqual(await ev(()=>Object.keys(state.others)),['0']);
+ },
+ async 'both cities on one map swap sides'({p,ev,go}){
+  await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
+  for(const [to,other] of [[1,'Denver'],[0,'Aurora'],[1,'Denver']]){
+   await go(to);await p.waitForFunction(()=>metroCities.length);
+   assert.equal(await p.locator('.city-marker').count(),1);
+   assert.match(await p.locator('.city-marker').innerText(),new RegExp(other));
+   assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
+  }
+  // The street map is the slow part, so a move paints it once.
+  const paints=await ev(async()=>{let n=0;window.drawStreetLayers=(f=>function(k,line,fill,set){if(!set)n++;return f.apply(this,arguments)})(drawStreetLayers);await switchCity(0);return n});
+  assert.equal(paints,1);
+ },
+ async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
+  await ev(company);await ev(()=>{act('metro');return switchCity(1)});
+  await p.waitForFunction(()=>city().id===1&&metroCities.length);await p.waitForTimeout(300);
+  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver']);
+  assert.equal(await p.locator('.city-marker').count(),1);
+ },
+ async 'play goes on after many moves'({ev,go}){
+  await ev(company);
+  for(let i=0;i<6;i++){
+   await go(i%2?0:1);
+   await ev(()=>{state.paused=false;advance(200,false,true);renderTraffic();save();state.paused=true;
+    for(const c of fleet)if(c.roadIds&&!c.roadIds.every(id=>streets[id]))throw Error('Road from another city');
+    if(!Number.isFinite(state.balance)||!fleet.some(c=>c.roadIds))throw Error('Play stopped')});
+  }
+  assert.deepEqual(await ev(()=>[state.cars,state.others[1].cars]),[30,12]);
+ }
+};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=Object.entries(checks);let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await context.newPage(),errors=[];
+    p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text())});
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached'});
+    await p.goto(url);await ready();
+    await check({p,ev,reload:async()=>{await p.reload();await ready()},go:async id=>{
+     await ev(()=>{window.samePage=true;act('company')});await p.locator('#panel [data-action=switchcity-'+id+']').click();
+     await p.waitForFunction(id=>typeof ready!=='undefined'&&ready&&city().id===id,id);
+     assert.equal(await ev(()=>window.samePage),true,'The page loaded again');
+    }});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,14).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);
+ await browser.close();
+ if(failed){console.error(failed+' failed');process.exit(1)}
+ console.log('Switching cities passed');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -45,10 +45,9 @@ function replan(c){
  measureJourney(c,ids,c.intercity);
  if(c.power)c.toStation=c.miles;
 }
-function loadStreets([rows,corridor]){
- convertRoads();
- junctions=rows.map(r=>r.slice(0,2));
- streets=[null]; // zero means unreachable in a shortest-path tree
+function loadStreets(c,[rows,corridor],stops){
+ const junctions=rows.map(r=>r.slice(0,2));
+ const streets=[null]; // zero means unreachable in a shortest-path tree
  rows.forEach((row,a)=>{
    for(let i=2;i<row.length;i++){
      const edge=row[i], [b,kind,rule]=edge;
@@ -61,10 +60,10 @@ function loadStreets([rows,corridor]){
    }
  });
  // Each crossing ends at a virtual stop, numbered after the city's own.
- exchange=stops.length;
- crossings=(city().express?[city().express,...(city().crossings||[])]:[]).map((x,i)=>({...x,exchange:exchange+i,out:makeRoute(corridor[2*i]),back:makeRoute(corridor[2*i+1])}));
+ const exchange=stops.length;
+ const crossings=(c.express?[c.express,...(c.crossings||[])]:[]).map((x,i)=>({...x,exchange:exchange+i,out:makeRoute(corridor[2*i]),back:makeRoute(corridor[2*i+1])}));
  for(const x of crossings)stops.push({id:x.exchange,zone:x.zone,street:x.street,point:x.out.points.at(-1),links:[]});
- streetKey=null;
+ return {junctions,streets,exchange,crossings};
 }
 function planStreets(){
  const key=state.zones.join(',')+'|'+level(33);

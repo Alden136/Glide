@@ -90,10 +90,10 @@ const checks={
   await ev(company);await ev(launch,[1,0]);
   const left=await ev(()=>{state.reports[0].fares+=9000;const plain=delegateRate();state.reports[0].adFares=(state.reports[0].adFares||0)+9000;if(delegateRate()>=plain)throw Error('Manager income counts campaign fares');
    save();return state.campaigns[0].end-state.clock});
-  await Promise.all([p.waitForEvent('load'),ev(()=>switchCity(1))]);await ready();
+  await ev(()=>switchCity(1));
   assert.equal(await ev(()=>(state.campaigns||[]).length),0);
   await ev(()=>{state.paused=true;advance(400,false,true)});
-  await Promise.all([p.waitForEvent('load'),ev(()=>switchCity(0))]);await ready();
+  await ev(()=>switchCity(0));
   assert.equal(await ev(()=>state.campaigns[0].end-state.clock),left);
  },
  async 'the page launches a campaign and the map shows it'({ev,p}){

@@ -88,7 +88,7 @@ const checks={
  },
  async 'it works from Aurora too'({ev,p,reload}){
   await ev(company);
-  await Promise.all([p.waitForEvent('load'),ev(()=>{switchCity(1)})]);await p.waitForSelector('#loading',{state:'detached'});
+  await ev(()=>switchCity(1));
   const r=await ev(()=>{
    state.paused=true;const c=fleet[0],i=crossings.findIndex((_,i)=>crossingOpen(i));
    for(let n=0;n<200&&!c.intercity;n++){state.queue[0]=15;requestRide(c,crossings[i].gateway)}

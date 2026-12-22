@@ -31,7 +31,7 @@ const checks={
  },
  async 'an Aurora company opens in a Denver game'({ev,p,ready,download,visitor}){
   await company(ev);
-  await Promise.all([p.waitForNavigation(),ev(()=>switchCity(1))]);await ready();
+  await ev(()=>switchCity(1));
   const before=await ev(summary),{name,text}=await download();
   assert.match(name,/^glide-aurora-/);
   const other=await visitor();

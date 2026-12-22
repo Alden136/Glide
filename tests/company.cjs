@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.ok(await ev('state.reports[1].expenses>0&&state.earned===state.reports.reduce((n,d)=>n+earned(d),0)'));
  await tap('company');await shot('operator');
  const prev=await ev('[state.balance,fleet[0].p,state.rides]');
- async function switchCity(id){await Promise.all([p.waitForEvent('load'),tap('switchcity-'+id)]);await wait()}
+ async function switchCity(id){await tap('switchcity-'+id);await p.waitForFunction(id=>ready&&city().id===id,id)}
  await switchCity(1);await shot('aurora');
  assert.deepEqual(await ev('[state.city,districts.length,state.balance,state.rides]'),[1,6,prev[0]-12000,prev[2]]);
  await ev("state.levels[23]=1;for(let i=1;i<6;i++){show('zone',i);act('unlock')}advance(361,false);hud()");

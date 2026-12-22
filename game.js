@@ -50,16 +50,17 @@ const percent=c=>Math.round(100*c.battery)+'%';
 const portCost=i=>state.ports[i]?450*state.ports[i]:1200;
 const atHub=(id,mode)=>fleet.filter(c=>c.station===id&&c.power===mode).length;
 let chargers=[],reverseLinks=[],nearest=[];
-function prepareStations(){
- reverseLinks=stops.map(()=>[]);
+function prepareStations(c,districts,stops){
+ const reverseLinks=stops.map(()=>[]);
  for(const s of stops){
    for(const [id,m] of s.links)reverseLinks[id].push([s.id,m]);
  }
- chargers=districts.map((d,i)=>{
-   if(!i)return city().firstCharger;
+ const chargers=districts.map((d,i)=>{
+   if(!i)return c.firstCharger;
    const distance=id=>Math.hypot(stops[id].point[0]-d.x-430,stops[id].point[1]-d.y-380);
    return [...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0];
  });
+ return {reverseLinks,chargers};
 }
 // Reverse multi-source shortest paths. Only unlocked roads can be used.
 function planCharging(){
@@ -294,9 +295,10 @@ function hud(){
  if(sheet.open)updatePanel();
 }
 // Stop IDs are stable across saves. Each link is a directed street path.
-const stops=[];
+let stops=[];
 const riders='Mia Theo Avery Leo June Mateo Emma Sam Noah Isla Kai Zoe Amara Eli Priya Jordan Jade Oscar Max Liv Ben Maya Rosa Imani Ari Lucas Finn Nia'.split(' ');
-function loadStops(){
+function loadStops(districts){
+ const stops=[];
  for(const [zone,d] of districts.entries()){
    d.stationIds=d.stops.map(([point,street,links])=>{
      const id=stops.length;
@@ -304,15 +306,18 @@ function loadStops(){
      return id;
    });
  }
+ return stops;
 }
 // Reuse immutable street geometry across bookings and shared ride calculations.
 const routeCache=new Map();
+function linkRoute(stops,from,to){
+ const start=stops[from],link=start.links.find(l=>l[0]===to);
+ return makeRoute([start.point,...link[2],stops[to].point]);
+}
 function routeBetween(from,to){
  const key=from*stops.length+to;
  if(routeCache.has(key))return routeCache.get(key);
- const start=stops[from],link=start.links.find(l=>l[0]===to);
- const points=[start.point,...link[2],stops[to].point];
- const route=makeRoute(points);
+ const route=linkRoute(stops,from,to);
  if(routeCache.size>=1024)routeCache.delete(routeCache.keys().next().value);
  routeCache.set(key,route);
  return route;
@@ -898,7 +903,7 @@ function show(type,id=0){
  }else if(type==='construction'){
    title=depotDraft.site===-1?'Build a depot':'Upgrade depot';html=depotOrder();
  }else if(type==='company'){
-   title='Company';html=companyPanel();
+   title='Company';html=companyPanel();warm(cityList.filter((_,i)=>canMove(i)));
  }else if(type==='bulk'){
    title='Buy or upgrade';html=batchPanel();
  }else if(type==='marketing'){
@@ -1150,12 +1155,9 @@ async function boot(){
  if(oldSave)state.version=2;
  initDepots(state,oldSave);
  for(const [,branch] of otherCities())initDepots(branch,oldSave);
- const [base,zones,roadData]=await Promise.all(city().files.map(n=>fetch('assets/'+n+'.json').then(r=>r.json()))).catch(e=>{mapMissing=true;throw e});
- const place=document.querySelector('.city');
- place.dataset.city=cityName();place.innerHTML=icon('map-pin')+'<span>'+cityName()+'</span>';
- document.title='Glide · '+cityName();
- $('map').setAttribute('aria-label',cityName()+' service map');
- initDemand();prepareMap(base,zones);loadStops();installTerminal();loadStreets(roadData);seedCommuters();prepareStations();resize();resetFleet();
+ const world=await loadWorld(city()).catch(e=>{mapMissing=true;throw e});
+ initDemand();enterWorld(world);bindMap();resize();resetFleet();
+ document.fonts.ready.then(repaintMap);
  await away(state.saved);
  if(oldSave&&totalCities()>1){
    for(const [,branch] of otherCities())branch.dividend=(branch.dividend||0)-runningRate(branch.cars);
@@ -1239,6 +1241,7 @@ async function boot(){
  window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());save()}});
  setInterval(()=>{if(!document.hidden)save()},4000);
  animate();settleLoad();
+ setTimeout(warmOwned,1500);
 }
 boot().catch(e=>{
  console.error(e);

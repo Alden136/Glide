@@ -139,9 +139,10 @@ function upgradeCard(i){
  return html+(missing.length?'<div class="needs">'+missing.map(j=>typeof j==='number'?button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need'):'<small>Needs '+j+'</small>').join('')+'</div>':button('level-'+i,'Buy for '+money(techPrice(i))))+'</section>';
 }
 let terminal;
-function installTerminal(){
- terminal=stops.length;
+function installTerminal(stops){
+ const terminal=stops.length;
  stops.push({id:terminal,zone:0,street:'DEN · Terminal East',point:airportRoads[0][1].at(-1),links:[]});
+ return terminal;
 }
 function express(car,from,inbound){
  clearJourney(car);

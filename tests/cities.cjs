@@ -176,7 +176,7 @@ const company=ev=>ev(()=>{
     const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:15000});
     await p.goto(url);await ready();
     await check({p,ev,ready,reload:async()=>{await p.reload();await ready()},
-     travel:async id=>{await ev(()=>act('company'));await Promise.all([p.waitForNavigation(),p.locator('#panel [data-action=switchcity-'+id+']').click()]);await ready()}});
+     travel:async id=>{await ev(()=>act('company'));await p.locator('#panel [data-action=switchcity-'+id+']').click();await p.waitForFunction(id=>ready&&city().id===id,id)}});
     assert.deepEqual(errors,[]);
    }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,14).join('\n  '))}
    finally{await context.close()}

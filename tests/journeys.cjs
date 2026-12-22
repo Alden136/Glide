@@ -127,7 +127,7 @@ const assert=require('node:assert/strict');
    if(!dayContent(state.reports[1]).includes('Top drop-offs')||state.earned!==state.reports.reduce((n,d)=>n+earned(d),0))throw Error('Trip reports');
    show('company');
   });
-  await Promise.all([page.waitForEvent('load'),page.locator('[data-action=switchcity-1]').tap()]);await ready();
+  await page.locator('[data-action=switchcity-1]').tap();await page.waitForFunction(()=>ready&&city().id===1);
   await ev(()=>{
    if(cityName()!=='Aurora'||!linkedCities())throw Error('Aurora access');
    show('upgrades');act('tab-5');act('level-34');act('close');

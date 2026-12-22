@@ -41,24 +41,6 @@ function delegateRate(){
  const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
  return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate());
 }
-// Leave this city to a manager and take over another, opening it if needed.
-function switchCity(to){
- const target=cityList[to],joined=state.others?.[to];
- if(!target||target===city()||!joined&&(rankIndex()<1||state.balance<(target.permit||0)))return;
- if(!save()){toast('Storage unavailable · stayed in '+cityName());return}
- const {others,...branch}=state,rest={...others,[city().id]:branch};
- delete rest[to];
- const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','saved','fractionalPay']){
-   shared[k]=branch[k];delete branch[k];
- }
- branch.dividend=delegateRate();
- if(!joined)shared.balance-=target.permit||0;
- const next={...(joined||initial(to)),...shared,city:to,others:rest,version:4};
- try{localStorage.setItem(saveKey,JSON.stringify(next))}
- catch{toast('Storage full · city unchanged');return}
- ready=false;location.reload();
-}
 function branchSummary(b){
  return b.cars+(b.cars===1?' car':' cars')+' · '+b.zones.length+(b.zones.length===1?' district':' districts');
 }
