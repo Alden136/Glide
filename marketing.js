@@ -52,7 +52,7 @@ function endCampaigns(live){
    const {kind,zone,cost,riders,fares,end}=c;
    state.adResults.unshift({kind,zone,cost,end,riders:Math.round(riders),fares:Math.round(fares)});
    const again=c.repeat&&state.balance>=campaignPrice(c);
-   if(live)toast(c.repeat&&!again?adTitle(c)+' stopped · Not enough money to repeat':adTitle(c)+' ended · '+fmt(Math.round(riders))+' extra riders');
+   if(live){toast(c.repeat&&!again?adTitle(c)+' stopped · Not enough money to repeat':adTitle(c)+' ended · '+fmt(Math.round(riders))+' extra riders');playSound('call')}
    return again?[beginCampaign(c,c.end)]:[];
  });
  state.adResults.length=Math.min(state.adResults.length,5);

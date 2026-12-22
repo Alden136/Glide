@@ -107,7 +107,7 @@ const checks={
    advance(140,false,true);
    const riding=fleet.filter(c=>!c.power&&!c.waiting&&!c.airport);
    riding.slice(0,8).forEach(c=>{clearJourney(c);sendToStation(c)});riding.slice(8,16).forEach(c=>{clearJourney(c);park(c,c.drop)});
-   riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%districts.length,1e9))powerPosition(c)});save()});
+   riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%districts.length,1e9))powerPosition(c);else park(c,c.drop)});save()});
   const before=await ev(()=>{
    const s=JSON.parse(localStorage.getItem(saveKey));
    // Stand in for a new graph: every street number and stop link has changed.

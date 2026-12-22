@@ -192,12 +192,13 @@ function rate(n=state.cars){
  }
  return Math.round(backgroundRate()-runningRate(n)+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
 }
-const mapDefaults={limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,performance:false,both:false};
+const mapDefaults={limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,performance:false,both:false,sound:'Normal',fares:true};
 function mapSettings(){
  const select=(key,label,values)=>'<label class="map-option">'+label+'<select data-display="'+key+'">'+
    values.map(v=>'<option'+(state.display[key]===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
  const toggle=(key,label)=>'<label class="map-option">'+label+'<input type="checkbox" role="switch" data-display="'+key+'" '+(state.display[key]?'checked':'')+'></label>';
  return '<section class="map-prefs">'+
+   select('sound','Sound',Object.keys(volumes))+toggle('fares','Fare chimes')+
    select('limit','Cars shown',['Auto','5','10','20','40','All'])+
    select('traffic','Background traffic',['Off','Low','Medium','High'])+
    select('routes','Route lines',['Off','Selected car','All visible'])+
@@ -205,7 +206,7 @@ function mapSettings(){
 }
 function initDemand(){
  initDepots(state);
- state.display??={...mapDefaults};
+ state.display={...mapDefaults,...state.display};
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
@@ -248,7 +249,7 @@ function receipt(car){
  const [x,y]=screen(...stops[car.drop].point);
  if(x<32||x>width-32||Math.abs(y-midY)>available/2)return;
  el.style.left=x+'px';el.style.top=y+'px';
- $('receipts').append(el);el.onanimationend=()=>el.remove();
+ $('receipts').append(el);el.onanimationend=()=>el.remove();fareSound();
 }
 // Zones share edges but never overlap. Round only after summing.
 const coverage=()=>state.zones.reduce((total,id)=>total+districts[id].area,0);
@@ -688,7 +689,7 @@ function advance(seconds,live,intermediate=false){
  });
  currentDay();
  if(market)drawMap();
- if(live&&oldRun&&state.lastPlan?.start===oldPlan?.start&&!state.plan)toast('Priority complete · View strategy recap');
+ if(live&&oldRun&&state.lastPlan?.start===oldPlan?.start&&!state.plan){toast('Priority complete · View strategy recap');playSound('call')}
  // Model unlocks and rewards always refresh an open purchase screen.
  const unlocked=count&&models.some(m=>state.rides<m[2]&&state.rides+count>=m[2]);
  if(idx&&live&&!market&&!unlocked&&!bonus&&Math.floor(started*4)===Math.floor(state.clock*4)){
@@ -710,7 +711,7 @@ function advance(seconds,live,intermediate=false){
 
  if(bonus){
    funds(bonus);
-   if(live)toast('Ride milestone!  +'+money(bonus));
+   if(live){toast('Ride milestone!  +'+money(bonus));playSound('milestone')}
  }
  hud();
 }
@@ -1151,7 +1152,7 @@ async function boot(){
  // Put the map and keys back before anything that follows a close moves the map.
  const close=sheet.close.bind(sheet);
  sheet.close=()=>{if(!sheet.open)return;const beside=besidePanel();close();lightKey();leaveDistrict();if(beside&&view.auto)recenter()};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open)sheet.close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open){sheet.close();playSound('close')}});
  sheet.onchange=e=>{
    if(e.target.id==='buy-qty'){setQuantity(Number(e.target.value));return}
    if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
@@ -1210,8 +1211,8 @@ async function boot(){
     if(!target)return;
     // The lit key puts its own panel away. From an inner page it leads back.
     const root=target.dataset.action==='garage'?['buy','garage','depots']:target.dataset.action==='expand'?['expand','demand']:[target.dataset.action];
-    if(target.closest('.keys')&&sheet.open&&root.includes(menu))sheet.close();
-    else act(target.dataset.action);
+    const away=target.closest('.keys')&&sheet.open&&root.includes(menu);
+    withSound(target.dataset.action,()=>away?sheet.close():act(target.dataset.action));
  };
  document.addEventListener('visibilitychange',async()=>{
    if(!ready)return;
