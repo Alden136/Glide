@@ -3,6 +3,20 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/',hours=3600e3;
 const checks={
+ async 'a car with no way to a charger never blocks the save'({p,ev}){
+  // District 7 does not touch the others, so its streets lead to no charger.
+  const stranded=await ev(()=>{
+   state.paused=true;state.rides=1000;state.zones=[0,1,2,7];state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(10,1);
+   const at=districts[7].stationIds[0];for(const c of fleet.slice(1,4)){clearJourney(c);c.drop=c.from=at;delete c.idle;sendToStation(c)}
+   save();return fleet.slice(1,4).map(c=>[c.power,c.station,c.drop]);
+  });
+  for(const [power,station,drop] of stranded)assert.ok(power&&station>=0&&drop>=0,JSON.stringify(stranded));
+  // Saves written before this was fixed hold cars with no station at all.
+  await ev(()=>{const s=JSON.parse(localStorage.getItem(saveKey));for(const i of [1,2,3])Object.assign(s.trips[i],{power:'queue',station:null,drop:null,toStation:null,pathIds:[districts[7].stationIds[i]]});
+   delete s.trips[1].station;delete s.trips[1].drop;ready=false;localStorage.setItem(saveKey,JSON.stringify(s))});
+  await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
+  assert.ok(await ev(()=>{state.paused=false;advance(300,false,true);return fleet.length===11&&fleet.every(c=>!c.power||stops[c.drop])}));
+ },
  async 'a sleep gap on screen settles like time away'({ev,p}){
   for(const speed of [1,4]){
    const start=await ev(([speed,gap])=>{

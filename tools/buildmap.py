@@ -456,9 +456,18 @@ def add_links(zones,first,net):
             if not all(i in home for i in nodes[z]+nodes[other]):print('not connected:',zones[z]['name'],zones[other]['name']);continue
             count=0
             for a,b in ((z,other),(other,z)):
+                before=count
                 for k in range(len(nodes[a])):
                     dist,parent,found=nearby(a,k,b,graph)
                     for m in found[:2]:link(a,k,b,dist,parent,m);count+=1
+                if count>before:continue
+                # Too far for a short drive, but cars must still get across.
+                trips=[]
+                for k,start in enumerate(nodes[a]):
+                    dist,parent=walk(graph,start)
+                    m=min((m for m,node in enumerate(nodes[b]) if dist[node]>=425),key=lambda m:dist[nodes[b][m]])
+                    trips.append((dist[nodes[b][m]],k,m,dist,parent))
+                for _,k,m,dist,parent in sorted(trips,key=lambda t:t[:3])[:4]:link(a,k,b,dist,parent,m);count+=1
             if count:pairs.append((other,z,count))
     return pairs
 

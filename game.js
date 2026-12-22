@@ -111,6 +111,7 @@ function fillPorts(cars=fleet){
 }
 function sendToStation(c){
  let node=c.drop;
+ if(nearest[node].station==null)return towToStation(c);
  c.station=nearest[node].station;
  c.pathIds=[node];
  c.toStation=nearest[node].meters/1609.344;
@@ -122,6 +123,14 @@ function sendToStation(c){
  delete c.waitingSince;delete c.chargeNext;
  c.power='heading';c.phase=5;c.needsRoute=true;
  if(!c.toStation)joinQueue(c);
+}
+// With no open streets to any charger, a truck takes the car to the closest.
+function towToStation(c){
+ const [x,y]=stops[c.drop].point,away=z=>Math.hypot(stops[chargers[z]].point[0]-x,stops[chargers[z]].point[1]-y);
+ c.station=state.zones.filter(z=>state.ports[z]).sort((a,b)=>away(a)-away(b))[0]??0;
+ c.pathIds=[c.drop];c.toStation=0;c.waiting=false;c.fare=0;c.rider='';
+ delete c.waitingSince;delete c.chargeNext;
+ joinQueue(c);
 }
 function powerPosition(c){
  if(c.power==='heading'||c.power==='moving'){
@@ -448,6 +457,11 @@ function restoreCar(saved,index){
    else c.drop=terminal;
  }
  if(staleRoads)replan(c);
+ // Older saves can hold a car that was sent charging with no station to go to.
+ if(c.power&&(!stops[c.drop]||c.station==null&&['heading','queue','charging'].includes(c.power))){
+   c.drop=[c.drop,c.pathIds?.[0],c.from].find(id=>stops[id])??districts[0].stationIds[0];
+   sendToStation(c);
+ }
  c.battery??=1;
  if(c.power){c.needsRoute=true;powerPosition(c)}
  else if(c.waiting)park(c,c.drop);

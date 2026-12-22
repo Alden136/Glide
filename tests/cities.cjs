@@ -25,6 +25,15 @@ function checkData(){
   }
   const area=s=>Math.abs(s.reduce((sum,[x,y],i)=>sum+s.at(i-1)[0]*y-x*s.at(i-1)[1],0))/2/1609.344**2;
   assert.deepEqual(c.areas,zones.map(z=>+area(z.shape).toFixed(2)),c.name+' areas in square miles');
+  // Districts open one neighbor at a time, so every stop must be able to drive
+  // into each neighboring district, or its cars could never reach a charger.
+  const from=zones.map((_,i)=>zones.slice(0,i).reduce((k,z)=>k+z.stops.length,0)),home=stops.map((_,s)=>from.findLastIndex(f=>f<=s));
+  c.neighbors.forEach((list,a)=>list.forEach(b=>{
+   const back=new Map(),ok=new Set(zones[b].stops.map((_,k)=>from[b]+k)),near=[0,a,b];
+   stops.forEach((s,i)=>{if(near.includes(home[i]))for(const [to] of s[2])back.set(to,[...back.get(to)||[],i])});
+   for(const s of ok)for(const i of back.get(s)||[])ok.add(i);
+   assert.ok(zones[a].stops.every((_,k)=>ok.has(from[a]+k)),c.name+': no way from '+zones[a].name+' to '+zones[b].name);
+  }));
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
