@@ -134,6 +134,8 @@ The Colfax express takes one car at a time from the active city to a stop in the
 
 Open Garage → My cars and select an existing car to upgrade it to any unlocked higher tier, even at full capacity. The price is the target model’s current showroom price minus the old model’s base price. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy adds another vehicle.
 
+Each model has its own body, wheels and lights, drawn as SVG in `cars.js`. The showroom, lists and map share its colors.
+
 The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Prices increase separately by model. Research applies to future purchases.
 
 Airport Permit adds one express car at a time. Eligible cars need 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Open Live rides to view the corridor. Only the express roads are shown outside the Denver base map. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.

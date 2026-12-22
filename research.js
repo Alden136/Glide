@@ -9,8 +9,8 @@ const models=[
  ['Standard',2500,25,28,1.18,1.12,'Balanced'],
  ['Long Range',8000,100,48,1.25,1.14,'Airport specialist'],
  ['Luxury',20000,250,32,2,1,'Double fares'],
- ['RoboVan',45000,500,38,1.35,1.12,'Three riders on shared trips'],
- ['Next-Gen Robotaxi',150000,1000,64,2.25,1.6,'Fastest car · three riders']
+ ['RoboVan',45000,500,38,1.35,1.12,'Shared rides'],
+ ['Next-Gen Robotaxi',150000,1000,64,2.25,1.6,'Fastest car']
 ];
 const model=c=>models[c?.model||0];
 const level=id=>state.levels[id]||0;
@@ -231,7 +231,7 @@ function tradePanel(){
    '<b class="'+(a>b?'loss':a<b?'gain':'')+'">'+b+suffix+'</b></div>';
  const stats=t=>[rangeMiles({model:t}).toFixed(1),models[t][4],models[t][5],t>=4?3:level(15)?2:1];
  const a=stats(from),b=stats(to);
- return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3><span>From '+models[from][0]+' #'+(garageCar+1)+'</span></div>'+sideCar(to)+'</section>'+
+ return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">From '+models[from][0]+' #'+(garageCar+1)+'</span>'+sideCar(to)+'</section>'+
  '<div class="models">'+models.map(([name,,rides],i)=>i<=from?'':'<button data-action="target-'+i+'" class="model'+(i===to?' chosen':'')+(state.rides<rides?' locked':'')+'" aria-label="'+name+'" aria-pressed="'+(i===to)+'">'+miniCar(i)+(state.rides<rides?icon('lock-keyhole'):'')+'</button>').join('')+'</div>'+
  '<div class="comparison">'+['Range','Fare','Speed','Riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
  '<div class="foot">'+(state.rides<m[2]?'<p class="lock-note" id="trade-locked">'+fmt(m[2]-state.rides)+' more rides to unlock</p>':

@@ -2,29 +2,6 @@
 // district, day report and overview. Loaded before map.js, so nothing here
 // may touch the page until the game starts.
 
-// One color per car model: main, light and dark.
-const paints=[['#ffc814','#ffe58a','#d99a00'],['#36d6c3','#a6f5ea','#149a8b'],['#5aa9f7','#bcdcff','#2c74bd'],['#d9d3bf','#f6f1de','#9d9883'],['#ff7a45','#ffc0a3','#c94b19'],['#b9e34a','#e4f8a8','#7da31b']];
-const miniCar=t=>'<svg class="mini" viewBox="0 0 44 24" aria-hidden="true"><path d="M2 17C1 11 4 9 7 8 12 3 18 2 23 2c7 0 12 3 16 7 3 1 4 3 4 8Z" fill="'+paints[t][0]+'"/><path d="M9 9c4-4 9-5 14-5 6 0 10 2 13 5Z" fill="#14191b"/><g fill="#0d1112" stroke="'+paints[t][2]+'" stroke-width="1.5"><circle cx="11" cy="18" r="4"/><circle cx="34" cy="18" r="4"/></g></svg>';
-function sideCar(t){
- const [main,light,dark]=paints[t],ink='#12181b';
- const checks=[[36,70],[43,77],[50,70],[57,77],[64,70],[71,77],[78,70],[92,70],[99,77],[113,70],[134,77]].map(([x,y])=>'M'+x+' '+y+'h7v7h-7z').join('');
- const wheel=x=>'<circle cx="'+x+'" cy="104" r="23" fill="#0d1112"/><circle cx="'+x+'" cy="104" r="17" fill="'+dark+'"/><circle cx="'+x+'" cy="104" r="14.5" fill="'+main+'"/><path d="M'+x+' 89.5a14.5 14.5 0 0 1 12.56 7.25L'+x+' 104Zm0 29a14.5 14.5 0 0 1-12.56-7.25L'+x+' 104Z" fill="'+ink+'"/><circle cx="'+x+'" cy="104" r="4" fill="'+ink+'"/>';
- return '<svg class="side-car" viewBox="0 0 340 138" aria-hidden="true"><ellipse cx="172" cy="126" rx="156" ry="8" fill="#07090a" opacity=".6"/>'+
- '<path d="M14 100C9 80 13 62 34 54 54 32 88 20 136 19h58c44 1 74 17 98 38 26 5 36 17 36 36v9c0 5-3 8-8 8H24c-6 0-9-4-10-10Z" fill="'+main+'"/><path d="M13 94h317v8c0 5-3 8-8 8H24c-6 0-9-4-10-10Z" fill="'+dark+'"/>'+
- '<path d="M44 57C64 36 94 26 136 25h58c38 1 66 13 88 32-10 4-24 5-40 5H60c-8 0-14-1-16-5Z" fill="'+ink+'"/><path d="M60 50c18-14 42-20 76-20h20l-22 27H70c-6 0-10-2-10-7Zm112-20h22c18 0 34 4 49 11l-12 16h-81Z" fill="#33434a"/>'+
- '<path d="M160 26v78M250 60c1 8 0 14-2 20" fill="none" stroke="#0d1112" stroke-width="2" opacity=".55"/><path d="M46 63c60 5 180 5 246-4" fill="none" stroke="'+light+'" stroke-width="3" stroke-linecap="round"/>'+
- '<path d="'+checks+'M172 74h18v4h-18z" fill="'+ink+'"/><rect x="136" y="6" width="58" height="15" rx="7" fill="'+ink+'"/><text x="165" y="17.5" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">TAXI</text>'+
- '<path d="M200 20h16l-4-9h-8Z" fill="'+ink+'"/><g fill="none" stroke-linecap="round" stroke="#1dffb1" stroke-width="3"><path d="M204 15h8M104 108h140"/><path d="M300 68q18 5 23 16" stroke="#fff" stroke-width="5"/><path d="M17 66q-4 10-3 20" stroke="#ff5a3c" stroke-width="5"/></g>'+wheel(74)+wheel(272)+'</svg>';
-}
-// The same car from above, for the map.
-function topCar(t){
- const [main,light,dark]=paints[t];
- return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="72" viewBox="-30 -18 60 36"><linearGradient id="b" x2="0" y2="1"><stop stop-color="'+dark+'"/><stop offset=".23" stop-color="'+light+'"/><stop offset=".7" stop-color="'+main+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>'+
- '<path d="M9-10L8-16H12L13-10M9 10L8 16H12L13 10" fill="#fff" stroke="#111b28"/><rect x="-26" y="-13" width="51" height="26" rx="8" fill="#030c14"/><path d="M-21-11Q-27-10-27-5V5Q-27 10-21 11Q0 13 19 11Q27 10 27 4V-4Q27-10 19-11Q0-13-21-11" fill="url(#b)" stroke="#11181b" stroke-width="1.4"/>'+
- '<path d="M-22-6Q-15-12 10-10Q20-8 18 0Q20 8 10 10Q-15 12-22 6Z" fill="#1c262a"/><path d="M-12-8L8-8Q13 0 8 8H-12Q-15 0-12-8" fill="'+main+'"/><rect x="-10" y="-6" width="16" height="12" rx="3" fill="#14191b"/><circle cx="-2" r="4.4" fill="#1dffb1"/><circle cx="-2" r="2.6" fill="#dafefa"/>'+
- '<path d="M-25-8v5M-25 8V3" stroke="#ff5248" stroke-width="2.9"/><path d="M20-9Q26-8 26-4M20 9Q26 8 26 4" fill="none" stroke="#fff" stroke-width="3"/></svg>');
-}
-
 // The curved edge of the dashboard, with one light for each share of the fleet.
 function drawDash(){
  const w=$('dash').clientWidth,style=getComputedStyle($('dash')),rise=parseFloat(style.getPropertyValue('--rise')),band=parseFloat(style.getPropertyValue('--band'));

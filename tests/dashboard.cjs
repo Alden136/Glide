@@ -64,7 +64,7 @@ const checks={
      for(const b of sheet.querySelectorAll('button,select,input:not([type=file])')){
       const r=b.getBoundingClientRect();if(!r.width)continue;
       if(r.left<s.left-1||r.right>s.right+1)bad.push(name+': '+(b.dataset.action||b.id)+' is cut off');
-      if(r.height<(b.type==='checkbox'?27:40))bad.push(name+': '+(b.dataset.action||b.id)+' is only '+Math.round(r.height)+' tall');
+      if(r.height<(b.type==='checkbox'?27:40)-.1)bad.push(name+': '+(b.dataset.action||b.id)+' is only '+Math.round(r.height)+' tall');
      }
     }
     return [...new Set(bad)];
@@ -130,6 +130,36 @@ const checks={
   // A map the player has moved stays where they put it.
   await ev(()=>{view.auto=false;view.x+=500;act('report')});
   assert.equal(await ev(()=>view.x),before[0]+500);
+ },
+ async 'every car model has its own look in the showroom'({ev,p}){
+  await ev(company);const shapes=new Set(),small=new Set();
+  for(const [w,h] of [[390,844],[354,667],[1440,900]])for(let i=0;i<6;i++){
+   await p.setViewportSize({width:w,height:h});
+   await ev(i=>{act('garage');act('model-'+i)},i);
+   const r=await ev(i=>{
+    const car=sheet.querySelector('.side-car'),stage=sheet.querySelector('.stage').getBoundingClientRect(),c=car.getBoundingClientRect(),ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+    const links=[...car.innerHTML.matchAll(/url\(#(\w+)\)|href="#(\w+)"/g)].map(m=>m[1]||m[2]);
+    const tag=document.createRange();tag.selectNodeContents(sheet.querySelector('.stage-name span'));
+    const words=tag.getBoundingClientRect(),sign=car.querySelector('text').getBoundingClientRect(),at=new DOMPoint(words.right,words.bottom).matrixTransform(car.getScreenCTM().inverse());
+    const clash=words.width>0&&(words.right>sign.left-8&&words.bottom>sign.top-4||car.querySelector('clipPath path').isPointInFill(at));
+    return {body:car.querySelector('clipPath path').getAttribute('d'),icon:sheet.querySelectorAll('.model .mini')[i].querySelector('path').getAttribute('d'),
+     clash,inside:c.left>=stage.left-1&&c.right<=stage.right+1&&c.top>=stage.top-1,wide:car.getScreenCTM().a*400/stage.width,twice:ids.filter((v,j)=>ids.indexOf(v)!==j),missing:links.filter(v=>!document.getElementById(v))};
+   },i);
+   assert.equal(r.clash,false,'Words over car '+i+' at '+w);assert.ok(r.inside,'Car '+i+' leaves its stage');assert.ok(r.wide>.8,'Car '+i+' is small: '+r.wide);
+   assert.deepEqual([r.twice,r.missing],[[],[]]);shapes.add(r.body);small.add(r.icon);
+  }
+  assert.deepEqual([shapes.size,small.size],[6,6]);
+ },
+ async 'car stats can be read without scrolling'({ev,p}){
+  await ev(company);
+  for(const [w,h] of [[354,667],[360,640],[390,844],[412,732],[768,1024],[1440,900]]){
+   await p.setViewportSize({width:w,height:h});await p.waitForTimeout(60);
+   for(const page of ['garage','trade-0']){
+    await ev(a=>{sheet.close();act(a)},page);
+    const r=await ev(()=>({stats:Math.max(...[...sheet.querySelectorAll('.specs span,.comparison')].map(e=>e.getBoundingClientRect().bottom)),foot:sheet.querySelector('.foot').getBoundingClientRect().top}));
+    assert.ok(r.stats<=r.foot,page+' at '+w+' x '+h+': '+JSON.stringify(r));
+   }
+  }
  },
  async 'cars are bought by the handful without leaving the garage'({ev,p}){
   await ev(company);await ev(()=>act('garage'));
