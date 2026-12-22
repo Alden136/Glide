@@ -6,7 +6,7 @@ const cityList=require('./cityData.cjs')();
 // Saves point at stops by number. New districts must go after these, with
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
- 0:[[38,1646,'d7e2bd4f66c0']],
+ 0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558']],
  1:[[6,255,'b18cfd16f237']]
 };
 function checkData(){
@@ -107,7 +107,7 @@ const checks={
    advance(140,false,true);
    const riding=fleet.filter(c=>!c.power&&!c.waiting&&!c.airport);
    riding.slice(0,8).forEach(c=>{clearJourney(c);sendToStation(c)});riding.slice(8,16).forEach(c=>{clearJourney(c);park(c,c.drop)});
-   riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%38,1e9))powerPosition(c)});save()});
+   riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%districts.length,1e9))powerPosition(c)});save()});
   const before=await ev(()=>{
    const s=JSON.parse(localStorage.getItem(saveKey));
    // Stand in for a new graph: every street number and stop link has changed.

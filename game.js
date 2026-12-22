@@ -968,7 +968,7 @@ function show(type,id=0){
    html+=entry(storeOK?'Autosave enabled':'Storage unavailable',storeOK?'Progress saves in this browser. Earn at 1× for up to 8 hours away while service is online.':'Progress will end when this page closes.','','shield-check');
    html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>','entry');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>','entry danger');
-   html+='<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike. Service zones and fares are fictional.</p>';
+   html+='<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike and Overture Maps. Service zones and fares are fictional.</p>';
  }else if(type==='transfer'){
    title='Back up or move game';html=transferPanel();
  }else if(type==='reset'){

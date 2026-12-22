@@ -71,7 +71,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.reload();await ready();assert.equal(await ev(()=>capacity()),184);
   assert.equal(await ev(()=>state.others[1].dividend),-8);
   const remaining=await ev(()=>{
-   state.balance=1e12;for(let i=34;i<38;i++){show("zone",i);act("unlock")}state.levels=upgrades.map(u=>u[2]);planCharging();
+   state.balance=1e12;for(let i=34;i<48;i++){show("zone",i);act("unlock")}state.levels=upgrades.map(u=>u[2]);planCharging();
    for(let i=1;i<8;i++){
      act('depots');act('newdepot');depotDraft.tier=5;depotDraft.zone=i;act('construct');
    }

@@ -1,6 +1,8 @@
 // Downloading a game as a file and loading it in this or another browser.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'glide-'));let files=0;
+process.on('exit',()=>fs.rmSync(folder,{recursive:true,force:true}));
 const url='http://127.0.0.1:3000/';
 const checks={
  async 'Settings leads to a file holding the whole game'({ev,p,download}){
@@ -176,7 +178,10 @@ const summary=()=>({city:state.city||0,balance:state.balance,cars:state.cars,fle
    },
    async choose(text){
     await openTransfer();
-    await p.locator('#save-file').setInputFiles({name:'glide.json',mimeType:'application/json',buffer:Buffer.from(text)});
+    // Pick a real file. Sending a large one through the browser driver is slow.
+    const file=path.join(folder,'glide'+files+++'.json');fs.writeFileSync(file,text);
+    await p.evaluate(()=>{chosenSave=null;fileProblem='';show('transfer')});
+    await p.locator('#save-file').setInputFiles(file);
     await p.locator('#panel [data-action=loadsave], #panel [role=alert]').waitFor();
    },
    async confirm(){await Promise.all([p.waitForNavigation(),press('loadsave')]);await ready()}};
