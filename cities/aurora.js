@@ -16,7 +16,5 @@ addCity({
  ],
  express:{to:0,zone:0,farZone:19,farName:'Montclair',gateway:9,street:'East 14th Avenue',align:'left'},
  streetLabels:[],highways:[],labelAnchors:{},
- roadVersion:1,
- // The graph has not changed since version 0.
- oldRoads:{0:ids=>ids}
+ roadVersion:2
 });

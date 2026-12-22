@@ -87,5 +87,5 @@ addCity({
  labelAnchors:{1:[-1340,-1950],2:[1100,-1850],3:[780,1430],4:[-1160,1470]},
  // Raise this whenever the road graph is rebuilt. Bookings from an earlier
  // version get a fresh route to the same curb.
- roadVersion:2
+ roadVersion:3
 });

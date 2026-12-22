@@ -267,6 +267,130 @@ def add_shapes(zones,outlines,streets):
         z['shape']=[list(q) for q in shape]
     return added
 
+def shortcuts(shape,widest,ratio,largest):
+    """Pieces that a short straight line would add to or cut from a shape.
+
+    A piece counts when walking its border takes much longer than the line."""
+    pts=[tuple(p) for p in shape.exterior.coords[:-1]];n=len(pts);along=[0]
+    for a,b in zip(pts,pts[1:]+pts[:1]):along.append(along[-1]+math.dist(a,b))
+    found=[]
+    for i in range(n):
+        for j in range(i+2,n):
+            d=math.dist(pts[i],pts[j])
+            if d>widest:continue
+            way=along[j]-along[i];short=way<=along[-1]-way;way=min(way,along[-1]-way)
+            if way<d*ratio or way-d<60:continue
+            piece=Polygon(pts[i:j+1] if short else pts[j:]+pts[:i+1])
+            if piece.is_valid and 300<piece.area<largest:found.append(piece)
+    return sorted(found,key=lambda p:-p.area)
+def tidy_shapes(zones,protect=()):
+    """Close notches and trim stubs, so borders read as clean lines.
+
+    Stops never change district. Returns the ground that changed hands."""
+    shapes=[Polygon(z['shape']) for z in zones];moved=[]
+    stops=[[Point(s[0]) for s in z['stops']] for z in zones]
+    def border(piece,skip=None):
+        near={z:piece.exterior.intersection(p.buffer(1)).length for z,p in enumerate(shapes) if z!=skip and p.distance(piece)<1}
+        return max(near.items(),key=lambda v:v[1],default=(None,0))
+    def clean(p):
+        p=p.buffer(.5,join_style='mitre').buffer(-.5,join_style='mitre')
+        return Polygon(max(getattr(p,'geoms',[p]),key=lambda q:q.area).exterior)
+    # Closing a notch can leave a stub and the other way around, so repeat both.
+    for _ in range(8):
+        before=len(moved)
+        # Notches in the outer border, which belong to nobody.
+        while True:
+            whole=clean(unary_union(shapes))
+            piece=next((p for p in shortcuts(whole,480,1.7,5e5) if p.intersection(whole).area<p.area*.02),None)
+            if piece is None:break
+            z,_=border(piece);shapes[z]=clean(unary_union([shapes[z],piece.difference(unary_union([p for i,p in enumerate(shapes) if i!=z]))]));moved.append(piece)
+        # Stubs go to the district around them, or go away at the outer border.
+        for z in range(len(shapes)):
+            while True:
+                mine=shapes[z];limit=min(4e5,mine.area*.12)
+                for piece in shortcuts(mine,420,2.2,limit):
+                    if piece.difference(mine).area>piece.area*.02:continue
+                    rest=clean(mine.difference(piece.buffer(.01)))
+                    if any(rest.distance(s)>2 for s in stops[z]):continue
+                    to,length=border(piece,z);cut=piece.exterior.intersection(rest.buffer(1)).length
+                    outside=piece.length-cut-sum(piece.exterior.intersection(p.buffer(1)).length for i,p in enumerate(shapes) if i!=z)
+                    if to is None or length<=outside:to=None
+                    # A needed street has to stay inside or along its own districts.
+                    if any(z in pair and to not in pair and not unary_union([rest,*(shapes[i] for i in pair if i!=z)]).buffer(3).covers(line.intersection(piece.buffer(4))) for pair,line in protect):continue
+                    if to is not None:
+                        joined=unary_union([shapes[to],piece])
+                        if joined.buffer(.6).geom_type!='Polygon':continue
+                        shapes[to]=clean(joined)
+                    shapes[z]=rest;moved.append(piece);break
+                else:break
+        if len(moved)==before:break
+    else:print('borders still changing after 8 rounds')
+    # Share every border point again, on whole meters.
+    net=unary_union([LineString(p.exterior.coords) for p in shapes],grid_size=1);groups=defaultdict(list)
+    for b in polygonize(list(net.geoms)).geoms:
+        best=max(range(len(shapes)),key=lambda z:shapes[z].intersection(b).area)
+        if shapes[best].intersection(b).area>b.area*.5 or b.area<b.length*3:groups[best].append(b)
+    for z,zone in enumerate(zones):
+        shape=ring(groups[z]);assert Polygon(shape).is_valid,zone['name'];zone['shape']=[list(p) for p in shape]
+    print(len(moved),'notches and stubs tidied')
+    return moved
+def way(graph,start,end,net):
+    parent=walk(graph,start)[1];line=[net.xy[end]];at=end
+    while at!=start:at=parent[at];line.append(net.xy[at])
+    return LineString(line)
+def tidy(zones,streets):
+    """Tidy, then keep the streets that a stop or a pair of neighbors needs."""
+    where=[(z,k) for z,d in enumerate(zones) for k in range(len(d['stops']))]
+    pairs=set()
+    for i,(z,k) in enumerate(where):
+        for to,*_ in zones[z]['stops'][k][2]:pairs.add(tuple(sorted((z,where[to][0]))))
+    pairs=sorted(pairs)
+    spot=lambda i:zones[where[i][0]]['stops'][where[i][1]][0]
+    def cut_off(net,a,b):
+        home=main_component(net.within({a,b}))
+        return {i for i,(z,k) in enumerate(where) if z in (a,b) and net.node(zones[z]['stops'][k][0]) not in home}
+    first=Network(streets,[z['shape'] for z in zones]);already={p:cut_off(first,*p) for p in pairs}
+    protect=[]
+    while True:
+        done=json.loads(json.dumps(zones));moved=tidy_shapes(done,protect)
+        net=Network(streets,[z['shape'] for z in done]);before=len(protect)
+        for a,b in pairs:
+            out=cut_off(net,a,b)-already[a,b]
+            if not out:continue
+            # Keep a round trip between the closest stops that lost each other.
+            graph=first.within({a,b})
+            if a!=b:trips=[min(((i,k) for i,(z,_) in enumerate(where) if z==a for k,(w,_) in enumerate(where) if w==b),key=lambda p:math.dist(spot(p[0]),spot(p[1])))]
+            else:
+                rest=[i for i,(z,_) in enumerate(where) if z==a and i not in out]
+                trips=[(i,min(rest,key=lambda k:math.dist(spot(i),spot(k)))) for i in out]
+            need=unary_union([way(graph,first.node(spot(p)),first.node(spot(q)),first) for i,k in trips for p,q in ((i,k),(k,i))])
+            assert not any(pair==(a,b) and need.equals(p) for pair,p in protect),(zones[a]['name'],zones[b]['name'])
+            print('keeping streets for',zones[a]['name'],'/',zones[b]['name']);protect.append(((a,b),need))
+        if len(protect)==before:return done,moved,net
+def refresh_links(zones,moved,net):
+    """Find a new way for short drives that crossed ground another district got."""
+    if not moved:return
+    where=[(z,k) for z,d in enumerate(zones) for k in range(len(d['stops']))];graphs={}
+    stop=lambda i:zones[where[i][0]]['stops'][where[i][1]]
+    ground=unary_union([p.buffer(5) for p in moved]);prepare(ground);count=lost=0
+    for i,(z,k) in enumerate(where):
+        trees={}
+        for link in stop(i)[2]:
+            other=where[link[0]][0];line=LineString([stop(i)[0],*link[2],stop(link[0])[0]])
+            if not ground.intersects(line):continue
+            pair=frozenset((z,other))
+            if pair not in graphs:graphs[pair]=net.within(pair)
+            start,end=net.node(stop(i)[0]),net.node(stop(link[0])[0])
+            if pair not in trees:trees[pair]=walk(graphs[pair],start)
+            dist,parent=trees[pair]
+            if end not in dist:lost+=1;continue
+            via=[];at=end
+            while at!=start:via.append(net.xy[at]);at=parent[at]
+            full=LineString([net.xy[start],*via[::-1]])
+            link[1:]=[max(1,round(dist[end])),[[round(x),round(y)] for x,y in full.simplify(1.5).coords[1:-1]]];count+=1
+    print(count,'short drives checked again,',lost,'without a way')
+    assert not lost
+
 def main_component(graph):
     back=defaultdict(list)
     for a,links in graph.items():
@@ -337,11 +461,12 @@ def main(name):
     have={z['name'] for z in zones}
     outlines=[o for o in json.loads((here/'outlines.json').read_text()).get(name,[]) if o[0] not in have]
     if outlines:zones+=add_shapes(zones,outlines,streets)
-    net=Network(streets,[z['shape'] for z in zones])
+    zones,moved,net=tidy(zones,streets)
+    refresh_links(zones,moved,net)
     if outlines:
         add_stops(zones,first,net)
         for a,b,count in add_links(zones,first,net):print('neighbors',a,b,zones[a]['name'],'/',zones[b]['name'],count)
-        (assets/f'{zone_file}.json').write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
+    (assets/f'{zone_file}.json').write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
     rows=build_roads(net,[s[0] for z in zones for s in z['stops']])
     road_path=assets/f'{road_file}.json'
     corridor=json.loads(road_path.read_text())[1]   # the express route stays as it is
