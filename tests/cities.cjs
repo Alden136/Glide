@@ -23,6 +23,8 @@ function checkData(){
    const far=cityList[c.express.to];
    assert.equal(far.express.to,id);assert.equal(far.express.zone,c.express.farZone);
   }
+  const area=s=>Math.abs(s.reduce((sum,[x,y],i)=>sum+s.at(i-1)[0]*y-x*s.at(i-1)[1],0))/2/1609.344**2;
+  assert.deepEqual(c.areas,zones.map(z=>+area(z.shape).toFixed(2)),c.name+' areas in square miles');
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
@@ -65,6 +67,27 @@ const checks={
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-32000]);
   await travel(1);
   assert.deepEqual(await ev(()=>[state.cars,state.zones]),[4,[0,1]]);
+ },
+ async 'coverage counts square miles in every city'({ev,p,travel}){
+  await company(ev);
+  const page=async()=>{await ev(()=>act('expand'));return (await p.locator('#panel .coverage').innerText()).replace(/\s+/g,' ')};
+  const sum=(id,zones)=>Math.round(10*zones.reduce((n,z)=>n+cityList[id].areas[z],0))/10,mi=v=>v.toFixed(1);
+  const here=await ev(()=>state.zones);
+  // One city: the total, and how much of that city it is.
+  const all=cityList[0].areas.reduce((a,b)=>a+b);
+  assert.equal(await page(),mi(sum(0,here))+' square miles covered '+Math.round(100*sum(0,here)/all)+'% of Denver');
+  // It grows with the next district.
+  await ev(()=>{state.zones.push(8);initDemand();planCharging()});here.push(8);
+  assert.ok((await page()).startsWith(mi(sum(0,here))+' '));
+  // Two cities: the total and each part, the same from either side.
+  await travel(1);await ev(()=>{state.zones=[0,1];initDemand();planCharging()});
+  const total=mi(sum(0,here)+sum(1,[0,1]));
+  assert.equal(await page(),total+' square miles '+mi(sum(1,[0,1]))+' in Aurora '+mi(sum(0,here))+' in Denver');
+  await ev(()=>act('stats'));assert.match(await p.locator('#panel').innerText(),new RegExp('Coverage\\s+'+total.replace('.','\\.')+' square miles'));
+  await travel(0);
+  assert.equal(await page(),total+' square miles '+mi(sum(0,here))+' in Denver '+mi(sum(1,[0,1]))+' in Aurora');
+  await travel(2);
+  assert.match(await page(),/ in Testville [\d.]+ in 2 other cities$/);
  },
  async 'managed cities all pay in'({ev,travel}){
   await company(ev);await travel(1);await travel(2);

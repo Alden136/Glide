@@ -89,9 +89,15 @@ function updateShowroom(){
 // Districts: what to open next, and how the open ones are doing.
 const missedIn=(z,d=currentDay())=>Math.round(d.missedIn?.[z]||0);
 const districtPages=active=>pages(active,[['expand','Open next'],['demand','My districts']]);
+function coverageStrip(){
+ const others=otherCities(),here=coverageIn(city(),state.zones),total=coverage(),all=coverageIn(city(),districts.map((_,i)=>i));
+ return '<div class="specs coverage">'+spec('',total.toFixed(1),'square miles'+(others.length?'':' covered'))+
+ (others.length?spec('',here.toFixed(1),'in '+cityName())+spec('',(total-here).toFixed(1),'in '+(others.length>1?others.length+' other cities':others[0][0].name)):
+ spec('',Math.round(100*here/all)+'%','of '+cityName()))+'</div>';
+}
 function expandPanel(){
  const next=nextZones().map(i=>[i,zonePrice(level(28),i)]).sort((a,b)=>a[1]-b[1]);
- let html=districtPages('expand');
+ let html=districtPages('expand')+coverageStrip();
  if(next.length){
    if(expansionGrant())html+='<p>Your first new district pays back '+money(expansionGrant())+'.</p>';
    html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span><span class="price" data-price="'+cost+'">'+money(cost)+'</span>','row')).join('');
@@ -215,5 +221,5 @@ function overviewPanel(){
  return '<div id="reward"></div><div class="tiles">'+tile('dispatch','radio','Live rides')+tile('strategy','navigation','Send cars')+tile('power','plug-zap','Charging')+tile('marketing','megaphone','Marketing')+
  tile('conditions','clock-3','Traffic')+tile('company','trophy','Company')+'</div>'+
  summaryRow('Income','<span id="projection"></span>')+(level(17)?summaryRow('Subscriptions',money(dailyPay())+' a day'):'')+summaryRow('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces')+
- summaryRow('Service area',areaText(coverage()))+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
+ summaryRow('Coverage',coverage().toFixed(1)+' square miles')+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
 }

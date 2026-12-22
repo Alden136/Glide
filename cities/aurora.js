@@ -6,6 +6,8 @@ addCity({
  basePrice:6000,
  neighbors:[[1,2,3],[0,3,4,5],[0,3],[0,1,2,4],[1,3,5],[1,4]],
  demand:[23,18,24,17,13,12],
+ // Square miles of each district.
+ areas:[1.78,1.24,1.37,1.7,1.43,1.11],
  peaks:{
   2:[[[6,8],[14,16],[22,24]],2.4,'Medical shifts · 6–8 AM, 2–4 PM and 10 PM–midnight']
  },

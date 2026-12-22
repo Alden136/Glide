@@ -18,7 +18,7 @@ The game saves in local storage for this browser and origin. Keep one game tab o
 
 ## Company and cities
 
-Tap the city name in the top bar. Denver has 54 districts. Expand southeast to Bonnie Brae, University Park, University Hills, Virginia Village and Glendale, east to Lowry, East Colfax and Central Park, on to the Aurora border through Eastbridge, Yosemite, Lowry Field, Windsor, Indian Creek and Dayton Triangle, or north to Globeville and Elyria-Swansea. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its six districts include Fitzsimons, with medical shift peaks. Denver alone offers airport express routes.
+Tap the city name in the top bar. Denver has 54 districts. Expand southeast to Bonnie Brae, University Park, University Hills, Virginia Village and Glendale, east to Lowry, East Colfax and Central Park, on to the Aurora border through Eastbridge, Yosemite, Lowry Field, Windsor, Indian Creek and Dayton Triangle, or north to Globeville and Elyria-Swansea. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its six districts include Fitzsimons, with medical shift peaks. Denver alone offers airport express routes. The Districts page shows how many square miles you cover across every city.
 
 Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, marketing campaigns and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
 
@@ -158,7 +158,7 @@ To add districts to a city:
 
 1. Add a name and a rough outline in local meters to `tools/outlines.json`, after the existing ones. Follow big streets and leave no gaps.
 2. Run `python tools/buildmap.py denver`. It treats districts of the other cities as taken, so new ones can meet them exactly. It cuts the districts from whole blocks, closes notches and trims stubs along the borders, picks stops, links them, rebuilds the road graph and prints the new neighbors. Existing districts and stops keep their numbers, because saves refer to them.
-3. In the city file, add `neighbors` both ways and a `demand` entry for each district, plus `peaks` and `landmarks`, and raise `roadVersion`. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
+3. In the city file, add `neighbors` both ways and a `demand` and an `areas` entry (square miles) for each district, plus `peaks` and `landmarks`, and raise `roadVersion`. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
 4. Add a line to `published` in `tests/cities.cjs`, keeping the earlier lines.
 5. If the new districts touch another city, run `python tools/buildmap.py denver aurora`. It routes one round trip over every shared border into both road files and prints the stops. List them as `crossings` in both city files, in the same order.
 
