@@ -149,6 +149,7 @@ function arrivals(d,z,rate,seconds){
  const requests=state.queue[z]+added,limit=Math.ceil(rate/2);
  if(requests>limit)d.missed=(d.missed||0)+requests-limit;
  state.queue[z]=Math.min(limit,requests);
+ adArrivals(z,seconds);
 }
 function served(n=1){
  const d=currentDay();

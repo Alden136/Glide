@@ -81,7 +81,9 @@ function prepareMap(data,zones){
    z.depot=document.createElement('button');
    z.depot.className='hub depot-pin';z.depot.dataset.action='depotmap-'+id;
    z.depot.innerHTML=depotIcon;z.depot.hidden=true;
-   $('districts').append(z.hub,z.depot);
+   z.ad=document.createElement('button');
+   z.ad.className='ad-pin';z.ad.dataset.action='adpin-'+id;z.ad.hidden=true;
+   $('districts').append(z.hub,z.depot,z.ad);
    let el=document.createElement('button');
    el.className='marker'; el.dataset.zone=id;
    $('districts').append(el); z.el=el;
@@ -307,6 +309,7 @@ function drawMap(preview=false){
      z.el.disabled=false;
    }
  }
+ placeAdPins(boxes);
  if(!redraw)return;
  boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
@@ -529,7 +532,7 @@ function bindMap(){
    if(!pts.size){moved=false;start=[e.clientX,e.clientY]}
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
-   const target=e.target.closest('[data-zone],.hub,.city-marker')||el;
+   const target=e.target.closest('[data-zone],.hub,.city-marker,.ad-pin')||el;
    target.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{

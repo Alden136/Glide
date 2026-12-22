@@ -33,10 +33,11 @@ function delegateRate(){
  // other-city income. Cap short samples so an express fare cannot dominate.
  const sample=state.reports.slice(0,3);
  const secs=sample.reduce((s,d)=>s+d.seconds,0);
- const gross=sample.reduce((s,d)=>s+d.fares,0);
+ // Campaigns stop when a manager takes over, so leave out what they earned.
+ const gross=sample.reduce((s,d)=>s+d.fares-(d.adFares||0),0);
  const miles=typicalMiles();
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
- const market=totalDemand()*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
+ const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
  const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
  return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate());
 }

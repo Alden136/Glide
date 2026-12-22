@@ -18,7 +18,7 @@ The game saves in local storage for this browser and origin. Keep one game tab o
 
 Tap the city name or Expand → Company & cities. Denver has 48 districts. Expand southeast to Bonnie Brae, University Park, University Hills, Virginia Village and Glendale, east to Lowry, East Colfax and Central Park, or north to Globeville and Elyria-Swansea. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its six districts include Fitzsimons, with medical shift peaks. Denver alone offers airport express routes.
 
-Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, local marketing and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
+Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, marketing campaigns and dispatch targets, service clock, trip state, stations, reports and schedules. Switching reloads the game with the other street network. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
 
 ## Fleet size and depots
 
@@ -102,7 +102,21 @@ Tap the clock to see district traffic. A day takes six minutes at 1×. The game 
 
 ## Research and vehicles
 
-The six Upgrades tabs contain 35 technologies. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Local Marketing and Regional Dispatch Centers allow one active district each. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. Shared riders board at an intermediate point on the original route and share a destination. Purple routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The six Upgrades tabs contain 35 technologies. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. Shared riders board at an intermediate point on the original route and share a destination. Purple routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+
+### Marketing campaigns
+
+Open Marketing from Upgrades, Strategy, Neighborhood demand or a campaign's pin on the map.
+
+| Campaign | Where | Effect | Length |
+| --- | --- | --- | --- |
+| Flyers | One district | 40% more requests | 1 day |
+| Billboards | A district and its open neighbors | 25% more requests | 3 days |
+| Free-ride weekend | One district | 150% more requests, fares 25% lower | 2 days |
+
+Prices follow local demand and the fleet's usual fare. Different campaigns in one district add up. A campaign can repeat when it ends if the balance covers the new price. Campaigns run while the game is away and wait while a manager runs the city. Corporate and express fares keep their full price.
+
+Results count riders the company would not have had otherwise. The game keeps a second request queue without the campaign for each advertised district, and leaves out cars that only swapped one rider for another nearby. Earnings are after company costs and any discount given to riders who would have come anyway, so a campaign with too few cars can lose money. In simulated comparisons these figures were close to the real difference in city fares, but they are estimates.
 
 ### Trips research
 

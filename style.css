@@ -489,3 +489,19 @@ button.entry:enabled:hover,.close:hover{color:var(--mint)}
 .city-marker .place{display:grid;justify-items:center}
 .city-marker small{font:700 12px DM;letter-spacing:0;color:#9dffd2}
 .city-marker:not(.open) small{color:#fff9e9}
+
+/* Marketing campaigns */
+.ad-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;color:var(--ink);background:#ff9e80;border:2px solid;border-radius:9px;box-shadow:0 2px var(--ink);font:800 13px Outfit;pointer-events:auto;white-space:nowrap}
+.ad-pin[hidden]{display:none}
+.ad-pin svg{width:16px;height:16px}
+.ad-kinds{display:grid;gap:8px;margin:12px 0}
+.ad-kind{text-align:left;padding:11px 13px;border:1.5px solid var(--ink);border-radius:12px;background:#fffaf0}
+.ad-kind b{display:block;font:750 17px/1.25 Outfit}
+.ad-kind small{display:block;font-size:12px;font-weight:650}
+.ad-kind.chosen{background:var(--panel);color:#fff8ea}
+#panel .ad-kind.chosen small{color:#cae2da}
+.ad-kind.chosen b{color:var(--sun)}
+.ad-result{border-top:1px solid var(--line);padding:9px 0}
+.ad-result b,.ad-result small{display:block}
+.ad-warning{background:#ffd9a8;padding-right:12px}
+.campaign .ledger{margin-top:0}

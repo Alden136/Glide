@@ -20,7 +20,7 @@ const whole=n=>Number.isInteger(n)&&n>=0;
 function soundBranch(b,id){
  const map=cityList[id].neighbors;
  return Boolean(b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
-  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length));
+  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length)&&soundAds(b,map.length));
 }
 function readSave(text){
  let file;

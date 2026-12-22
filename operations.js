@@ -14,7 +14,7 @@ function currentDay(){
 const sumValues=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const increase=(o,z,n)=>o[z]=(o[z]||0)+n;
 const totalTime=d=>d.wait+d.queue+d.charge+d.heading+d.moving+d.service+d.trip;
-const earned=d=>d.fares+d.bonus+d.subs+(d.grant||0)+(d.dividends||0)-(d.expenses||0);
+const earned=d=>d.fares+d.bonus+d.subs+(d.grant||0)+(d.dividends||0)-(d.expenses||0)-(d.marketing||0);
 const byName=z=>+z===-1?'DEN':+z===-2?city().express?.farName:districts[z].name;
 function markChange(label){
  const d=currentDay();
@@ -140,7 +140,7 @@ function dayContent(d){
  html+=fleetReport(d)+timeTip(d)+'<h3>Income</h3>'+summaryRow('Ride fares',money(d.fares))+summaryRow('Milestone rewards',money(d.bonus))+
  (d.grant?summaryRow('First expansion grant',money(d.grant)):'')+summaryRow('Subscriptions',money(d.subs))+
  (d.dividends?summaryRow('Managed city',money(d.dividends)):'')+
- summaryRow('Operating costs','−'+money(d.expenses||0))+summaryRow('Net income',money(earned(d)))+costReport(d)+
+ summaryRow('Operating costs','−'+money(d.expenses||0))+(d.marketing?summaryRow('Marketing','−'+money(d.marketing)):'')+summaryRow('Net income',money(earned(d)))+costReport(d)+
  '<h3>Fleet time</h3>'+timeRows(d)+'<small>Time adds up across all cars at 1×. On trips includes pickup driving and curb stops.</small>'+
  '<h3>Distance</h3>'+summaryRow('With passengers',d.loaded.toFixed(2)+' mi')+summaryRow('Empty driving',d.empty.toFixed(2)+' mi');
  if(d.journeys){
@@ -209,6 +209,7 @@ function strategyPanel(){
  const p=state.plan;
  let html=opTabs(true)+'<div id="plan-live">'+planStatus()+'</div>';
  if(level(3))html+='<label class="map-option">Auto repositioning<input id="auto-moves" type="checkbox" role="switch" '+(state.autoMoves===false?'':'checked')+'></label><small>Move cars when no nearby pickup is available. Scheduled staging stays active.</small>';
+ html+=button('advertise',icon('megaphone')+'Advertise in this district'+icon('chevron-right'),'entry op-link');
  if(p)return html+button('stopplan','Return to Auto')+'<div id="previous-shift">'+lastPlanReport()+'</div>';
  if(state.lastPlan)html+='<details class="past-shift" '+(state.recapReady?'open':'')+'><summary>Last shift · '+byName(state.lastPlan.z)+'</summary>'+lastPlanReport()+'</details>';
  state.recapReady=false;

@@ -39,7 +39,7 @@ const upgrades=[
  ['Maintenance Centers',4300,3,[19],n=>(1+n)+'× service bays','Service more cars at once. Cut service time by 30% per level after every tenth trip.'],
  ['Regional Dispatch Centers',6500,1,[20],null,'Drive 25% faster on each part of a route inside your selected district'],
  ['Airport Permit',18000,1,[21,22],null,'Open DEN express via I-70 with a terminal charger. Needs 27 mi of available range at departure'],
- ['Local Marketing',650,5,[],n=>'+'+15*n+'% requests','Promote one selected neighborhood'],
+ ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in more riders. Each level lets you run one more at the same time.'],
  ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Drop-offs can add another request to the destination queue'],
  ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','Raise trust across all zones'],
  ['Event Partnerships',4000,1,[25],null,'Triple Downtown demand and attract riders to Coors Field and Ball Arena from 6–10 PM in Denver'],
@@ -92,6 +92,7 @@ function estimate(id){
  if(id===33)return 'Requires a continuous route through open districts';
  if(id===34)return 'One express car at a time per active city';
  if(id===27&&!city().event)return 'Applies in Denver';
+ if(id===24)return 'You choose where and when to spend on each campaign';
  const before=income();
  state.levels[id]++;
  let gain;
@@ -115,8 +116,9 @@ function tree(){
      '<div class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n?'filled':'')+'"></i>').join('')+'</div>'+
      '<small>'+detail+'</small><div class="ledger"><span class="effect">'+value(n)+(done?'':' → '+value(n+1))+'</span>'+action+'</div>'+
      (done?'':'<small class="hint">'+(lock||estimate(i))+'</small>');
-   if(n&&(i===22||i===24)){
-     const key=i===22?'centerZone':'promoZone';
+   if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing'+icon('chevron-right'),'entry op-link');
+   if(n&&i===22){
+     const key='centerZone';
      html+='<select aria-label="'+label+' district" data-district="'+key+'">'+state.zones.map(z=>'<option value="'+z+'" '+(state[key]===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
    }
    if(n&&i===34&&intercityOpen())html+=button('colfax','View Colfax express','entry');
@@ -165,7 +167,9 @@ function pool(car){
  const z=best.zone;
  best.extra=Math.min(Math.floor(state.queue[z]),car.model>=4?2:1);
  state.queue[z]-=best.extra;served(best.extra);car.pool=best;
- car.fare+=best.extra*passengerFare(car,car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone);
+ const full=passengerFare(car,car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone),paid=Math.round(full*(1-adCut(z)));
+ creditAds(z,best.extra,adRiders(z,best.extra),full,paid);
+ car.fare+=best.extra*paid;
 }
 function rebalance(car,from){
  if(!level(3)||state.autoMoves===false||car.justMoved||state.zones.length<2)return false;

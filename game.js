@@ -159,7 +159,9 @@ function pickupMiles(c){
  return stops[c.from].links.find(l=>l[0]===c.pickup)[1]/1609.344;
 }
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
-const demand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>Math.round(city().demand[id]*localDemand(id,h)*(1+.15*level(24)*(id===state.promoZone)+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]);
+// Requests a district draws by itself, before any campaign.
+const marketDemand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>city().demand[id]*localDemand(id,h)*(1+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length];
+const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
@@ -173,7 +175,8 @@ function quote(car){
  // Legacy bookings use a single saved stop link. New ones use all street segments.
  if(!car.roadIds)car.miles=origin.links.find(l=>l[0]===car.drop)[1]/mile;
  car.busy=car.pickup!==exchange&&tier(origin.zone)===2;
- car.fare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone);
+ car.fullFare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone);
+ car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
 function rate(n=state.cars){
  const active=fleet.filter(c=>!c.waiting&&!c.power);
@@ -208,7 +211,8 @@ function initDemand(){
  state.display??={...mapDefaults};
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
- state.promoZone??=0;state.centerZone??=0;
+ state.centerZone??=0;delete state.promoZone;
+ state.campaigns??=[];state.adResults??=[];state.adBase??={};
  state.legacyFare??=level(1);
  while(state.levels.length<upgrades.length)state.levels.push(0);
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
@@ -340,7 +344,7 @@ function requestRide(car,from,occupied){
  const originRange=car.battery*batteryRange(car);
  if(airportOpen()&&originRange>=27&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=27+l[1]/1609.344))&&
     state.queue[0]>=1&&!hasExpress('airport')){
-   state.queue[0]--;served();express(car,from,false);schedule(car);return;
+   state.queue[0]--;served();express(car,from,false);creditAds(0,1,adRiders(0),car.fare,car.fare);schedule(car);return;
  }
  const targetZone=priorityZone();
  const favor=state.plan?.run?targetZone:-1;
@@ -401,6 +405,7 @@ function requestRide(car,from,occupied){
  delete car.waitingSince;
  car.rider=pick(riders);
  quote(car);
+ if(!car.corporate)creditAds(zone,1,adRiders(zone),car.fullFare,car.fare);
  if(preferred)assignPriority(car);
  pool(car);schedule(car);
 
@@ -526,7 +531,7 @@ function advance(seconds,live,intermediate=false){
    const d=currentDay(),index=Math.floor(state.clock/15);
    const h=d.hours[index]??=emptyWindow(),run=state.plan?.run;
    const nextHour=(index+1)*15;
-   const boundary=Math.min(nextHour,state.plan?.end??Infinity);
+   const boundary=Math.min(nextHour,state.plan?.end??Infinity,nextAdEnd());
    let step=Math.min(seconds,boundary-state.clock);
    let idle=idx&&cars.size<fleet.length;
    // For large offline fleets, group events on one-second boundaries.
@@ -557,6 +562,7 @@ function advance(seconds,live,intermediate=false){
    state.clock+=step;
    seconds-=step;
    recalc=state.clock>=boundary;
+   if(recalc&&endCampaigns(live))market=true;
    if(state.clock>=nextHour){
      market=true;
      if(hour()===0)d.subs+=dailyPay();
@@ -636,7 +642,7 @@ function advance(seconds,live,intermediate=false){
      if(c.drop===terminal)delete c.chargeNext;
      else if(c.drop!==exchange){
        c.airport=false;c.intercity=0;c.justDropped=true;
-       if(level(25)&&Math.random()<.1*level(25))state.queue[stops[c.drop].zone]++;
+       if(level(25)&&Math.random()<.1*level(25)){const z=stops[c.drop].zone;state.queue[z]++;if(state.adBase[z])state.adBase[z].queue++}
      }
      if(c.tripsDone%10===0){
        c.power='workshop';c.joined=state.clock;c.station=stops[c.drop].zone;c.p=0;workChanged=true;continue;
@@ -879,6 +885,7 @@ function conditionsPanel(){
 function show(type,id=0){
  if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
  if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
+ const same=sheet.open&&menu===type;
  menu=type;zoneId=id;
  let title='',html='';
  if(type==='sale'){
@@ -891,6 +898,8 @@ function show(type,id=0){
    title='Company';html=companyPanel();
  }else if(type==='bulk'){
    title='Fleet batches';html=batchPanel();
+ }else if(type==='marketing'){
+   title='Marketing';html=marketingPanel();sheet.dataset.ads=adStamp();
  }else if(type==='report'){
    title=cityName()+' analytics';reportStamp='';html=reportPanel();
  }else if(type==='strategy'){
@@ -902,7 +911,7 @@ function show(type,id=0){
  }else if(type==='demand'){
    title='Neighborhood demand';
    html='<p>Demand varies by time of day. Busy zones add '+(20+10*level(13))+'% to the base fare. Cars wait when nearby requests run out.</p>';
-   html+=planLink()+entry('Active zones','Combined requests per minute','<strong id="request-rate"></strong>','users-round','blue');
+   html+=planLink()+marketingLink()+entry('Active zones','Combined requests per minute','<strong id="request-rate"></strong>','users-round','blue');
    for(const i of [...state.zones,...nextZones()]){
      const open=state.zones.includes(i);
      const detail='<span class="detail">'+districts[i].name+demandInfo(i)+'</span>';
@@ -954,7 +963,7 @@ function show(type,id=0){
  }else if(type==='stats'){
    title=cityName()+', CO';
    html='<p>Each car earns a fare at drop-off and drives to its next pickup. Tap the trip status on the map for live dispatch.</p>';
-   html+=button('company','Company & cities','primary')+reportLink()+planLink()+entry('Balance','',cash,'wallet')+entry('Estimated income','After costs at 1×','<strong id="projection"></strong>','trending-up')+demandButton();
+   html+=button('company','Company & cities','primary')+reportLink()+planLink()+marketingLink()+entry('Balance','',cash,'wallet')+entry('Estimated income','After costs at 1×','<strong id="projection"></strong>','trending-up')+demandButton();
    if(level(17))html+=entry('Subscriptions','Paid at midnight',strong(money(dailyPay())+'/day'),'coins');
    html+=entry('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces used',button('depots','Depots','cost'),'car-front','blue');
    html+=entry('Service area',state.zones.map(i=>districts[i].name).join(', '),strong(areaText(coverage())),'map','purple');
@@ -983,7 +992,7 @@ function show(type,id=0){
  if(!sheet.open)sheet.showModal();
  if(menu==='dispatch')dispatchHud();
  refreshOperations();
- sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'?scroll:0;
+ sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'||type==='marketing'&&same?scroll:0;
 }
 const clampQuantity=(value,max,blank=1)=>value===''?blank:Math.max(1,Math.min(max,Math.floor(Number(value))||1));
 const isQuantity=el=>el.type==='number'&&(el.id==='sale-qty'||el.dataset.batch==='qty');
@@ -1004,7 +1013,7 @@ function typeQuantity(input){
  return qty;
 }
 function updatePanel(){
- updateGarage();
+ updateGarage();updateMarketing();
  if(menu==='buy'&&$('unlock-model'))$('unlock-model').textContent='Unlock at '+models[selectedModel][2]+' rides · '+state.rides+' completed';
  updatePowerPanel();
  if($('projection'))$('projection').textContent=money(rate())+'/min';
@@ -1028,7 +1037,7 @@ function updatePanel(){
  }
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
-   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='purchase'?carPrice(selectedModel):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):0;
+   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='purchase'?carPrice(selectedModel):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):0;
    if(!a.startsWith('port-')&&!a.startsWith('plug-'))btn.disabled=price>0&&price>state.balance;
  });
 }
@@ -1039,7 +1048,7 @@ function act(a){
  const id=+a.split('-')[1];
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
- if(openDepotAction(a,id)){hud();save();return}
+ if(openDepotAction(a,id)||openMarketingAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
@@ -1216,8 +1225,12 @@ async function boot(){
      save();
      return;
    }
+   if(e.target.dataset.ad){
+     if(e.target.dataset.ad==='zone')adDraft.zone=Number(e.target.value);else adDraft.repeat=e.target.checked;
+     show('marketing');return;
+   }
    const key=e.target.dataset.district,z=Number(e.target.value);
-   if(['promoZone','centerZone'].includes(key)&&state.zones.includes(z)){
+   if(key==='centerZone'&&state.zones.includes(z)){
      state[key]=z;drawMap();hud();save();show('upgrades');
    }
  };
