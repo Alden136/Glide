@@ -62,7 +62,7 @@ const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
 const speedFactor=id=>{
  const delay=delays[trafficLevel(id)];
  return (delay<=1?delay:1+(delay-1)*(1-.15*level(4))*(level(5)?.7:1))*
-   (level(6)?1:1+(night()?.12:0)+(storm()?.25:0))/(level(22)&&id===state.centerZone?1.25:1);
+   (level(6)?1:1+(night()?.12:0)+(storm()?.25:0))/(level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2);
 };
 // A tab below zero shows the quickest upgrades from every branch.
 let tab=-1,picked=null,selectedModel=0;
@@ -78,8 +78,8 @@ function payback(id){
      const time=(c.parts?journeyPeriod(c,level(20)):tripPeriod(c))+
        chargeSeconds()*energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)+.5*(1-.3*level(21));
      const extra=c.pool?.extra||0,second=c.pool?.zone??z;
-     const gross=passengerFare(c,c.miles,c.busy,!!c.intercity||z!==other)+
-       extra*passengerFare(c,c.miles*(1-(c.pool?.fraction||0)),tier(second)===2,second!==other);
+     const gross=passengerFare(c,c.miles,c.busy,!!c.intercity||z!==other,isExchange(c.pickup)?null:z)+
+       extra*passengerFare(c,c.miles*(1-(c.pool?.fraction||0)),tier(second)===2,second!==other,second);
      supply+=(1+extra)*60/time;value+=gross*60/time;
    }
    return value*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6;
@@ -168,7 +168,7 @@ function pool(car){
  const z=best.zone;
  best.extra=Math.min(Math.floor(state.queue[z]),car.model>=4?2:1);
  state.queue[z]-=best.extra;served(best.extra);car.pool=best;
- const full=passengerFare(car,car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone),paid=Math.round(full*(1-adCut(z)));
+ const full=passengerFare(car,car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
  creditAds(z,best.extra,adRiders(z,best.extra),full,paid);
  car.fare+=best.extra*paid;
 }

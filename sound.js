@@ -147,13 +147,14 @@ function fareSound(){
 // Choose a sound by what a tap really changed, so a refused purchase never
 // sounds like a sale.
 const soundMark=()=>({cars:state.cars,zones:state.zones.length,speed:state.speed,paused:state.paused,plan:state.plan,ads:state.campaigns.length,
- models:fleet.reduce((n,c)=>n+(c.model||0),0),levels:sumValues(state.levels),ports:sumValues(state.ports),
+ models:fleet.reduce((n,c)=>n+(c.model||0),0),levels:sumValues(state.levels),perks:Object.values(state.perks||{}).reduce((n,l)=>n+sumValues(l),0),ports:sumValues(state.ports),
  projects:Object.values(state.projects||{}).filter(Boolean).length,depots:state.depots.reduce((n,s)=>n+1+s.tier,0),open:sheet.open,menu});
 function tapSound(a,was){
  const now=soundMark(),up=k=>now[k]>was[k];
  if(up('cars')||up('models'))return ['car',Math.max(now.cars-was.cars,now.models-was.models)];
  if(now.cars<was.cars)return ['sell'];
  if(up('levels'))return ['upgrade',state.levels[+a.split('-')[1]]];
+ if(up('perks'))return ['upgrade',perk(zoneId,+a.split('-')[1])];
  if(up('zones'))return ['district'];
  if(up('projects'))return ['milestone'];
  if(up('depots'))return ['build'];

@@ -170,22 +170,23 @@ function pickupMiles(c){
 }
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
-const marketDemand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>city().demand[id]*localDemand(id,h)*(1+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length];
+const marketDemand=(id,clock=state.clock,h=(9+Math.floor(clock/15))%24)=>city().demand[id]*perkGain(id,1)*localDemand(id,h)*(1+.08*level(26)+.2*level(29))*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length];
 const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
 const price=(miles,busy)=>Math.round((5+10*miles+4*state.legacyFare)*network()*(1+.2*state.levels[2])*(busy?1.2+.1*level(13):1));
-function passengerFare(c,miles,busy,crossing){
- return Math.round(price(miles,busy)*model(c)[4]*(crossing?1.10:1)+3*level(14));
+// A zone's own fare upgrades count for rides that start there.
+function passengerFare(c,miles,busy,crossing,zone){
+ return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*(crossing?1.10:1)+3*level(14));
 }
 function quote(car){
  const origin=stops[car.pickup];
  // Legacy bookings use a single saved stop link. New ones use all street segments.
  if(!car.roadIds)car.miles=origin.links.find(l=>l[0]===car.drop)[1]/mile;
  car.busy=!isExchange(car.pickup)&&tier(origin.zone)===2;
- car.fullFare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone);
+ car.fullFare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone,isExchange(car.pickup)?null:origin.zone);
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
 function rate(n=state.cars){
@@ -220,7 +221,7 @@ function initDemand(){
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
- state.campaigns??=[];state.adResults??=[];state.adBase??={};
+ state.perks??={};state.campaigns??=[];state.adResults??=[];state.adBase??={};
  state.legacyFare??=level(1);
  while(state.levels.length<upgrades.length)state.levels.push(0);
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
@@ -893,7 +894,7 @@ function show(type,id=0){
  const was=sheet.open?menu:'',wasZone=zoneId;
  if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
  if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
- const same=was===type;
+ const same=was===type&&(type!=='district'||id===wasZone);
  menu=type;zoneId=id;setBack(type,was,wasZone);
  let title='',html='';
  if(type==='sale'){
@@ -1015,7 +1016,7 @@ function updatePanel(){
  }
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
-   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):0;
+   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):a.startsWith('perk-')?perkPrice(zoneId,+a.slice(5)):0;
    if(!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
  });
 }
@@ -1121,6 +1122,8 @@ function act(a){
     if(grant){funds(grant);currentDay().grant=grant}
     sheet.close();recenter();
     toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');
+ }else if(a.startsWith('perk-')){
+    buyPerk(id);
  }else if(a.startsWith('level-')){
     if(state.balance<cost(id))return;
     markChange('research');state.balance-=cost(id);state.levels[id]++;

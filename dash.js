@@ -121,7 +121,7 @@ function districtPanel(z){
  const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
  return '<p id="here-missed"></p><div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','','plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
- '<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
+ perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
  (site>0?offer('improve-'+site,'car-front','Bigger depot','From '+short(depotPrice(state.depots[site].tier+1,state.depots[site].tier))):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
  offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+
@@ -157,11 +157,11 @@ function lookAt(z){
  const upper=$('time').getBoundingClientRect().bottom,w=docked?s.left-map.left:width,h=(docked?map.bottom:Math.min(s.top,map.bottom))-upper;
  if(view.auto)returnToAuto=true;
  following=false;view.auto=false;
- view.k=Math.max(fit*.6,Math.min(.2,w*.5/(right-left),h*.62/(bottom-top)));
+ view.k=Math.max(fit*.35,Math.min(.2,w*.5/(right-left),h*.62/(bottom-top)));
  view.x=(left+right)/2-(w/2-width/2)/view.k;
  view.y=(top+bottom)/2-(upper-map.top+h/2-midY)/view.k;
+ drawMap(); // may adjust the view to stay on the map
  lookedAt={z,x:view.x,y:view.y,k:view.k};
- drawMap();
 }
 // After the screen turns, unless the player has moved the map since.
 function lookAgain(){

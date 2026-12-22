@@ -49,7 +49,7 @@ const checks={
   await ev(company);const [x,y]=await at(8);
   await down([x,y]);await wait(120);await up();await wait(600);
   assert.equal((await ev(page))[0],false,'Tap');
-  await down([x,y]);await wait(100);const was=await ev(()=>view.x);
+  const was=await ev(()=>view.x);await down([x,y]);
   for(let i=1;i<=6;i++)await move([x-i*8,y]);await wait(600);
   assert.equal((await ev(page))[0],false,'Drag');assert.ok(await ev(()=>view.x)>was,'The drag moves the map');await up();
   if(second){await down([x,y]);await second([x,y],[x+60,y+60]);await wait(650);assert.equal((await ev(page))[0],false,'Pinch');await up()}

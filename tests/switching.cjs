@@ -66,7 +66,7 @@ const checks={
   await go(1);
  },
  async 'a slow download shows a cover and pays once'({p,ev}){
-  await ev(company);await ev(()=>{delete state.others;save()});
+  await ev('('+company+')();delete state.others;save()'); // in one step, or Aurora could load early
   await p.route('**/aurora*.json',async r=>{await new Promise(d=>setTimeout(d,700));await r.continue()});
   const before=await ev(()=>state.balance);
   await ev(()=>{act('company');switchCity(1);switchCity(1)});
