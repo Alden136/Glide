@@ -1,0 +1,221 @@
+// The dashboard and its panels: placement, reach, one-tap switching and text.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const sizes=[[390,844],[360,640],[320,568],[768,1024],[844,390],[1024,768],[1440,900]];
+const company=()=>{
+ state.paused=true;state.rides=1200;state.milestone=5;state.balance=2e6;state.zones=[0,1,2,3];
+ state.depots.push({zone:0,tier:3});for(const z of state.zones)state.ports[z]=6;
+ state.levels[24]=2;state.levels[3]=1;initDemand();planCharging();deployCars(60,1);advance(200,false,true);recenter();hud();save();
+};
+const panels=()=>{
+ const open=[...['buy','garage','depots','bulk','sale','expand','demand','upgrades','report','stats','company','dispatch','power','conditions','strategy','marketing','settings','transfer','reset'].map(a=>[a,()=>act(a)]),
+  ['construction',()=>act('newdepot')],['trade',()=>act('trade-0')],['zone',()=>act('zone-4')],['district',()=>act('district-1')],...[0,1,2,3,4,5].map(i=>['tab '+i,()=>act('tab-'+i)])];
+ return open;
+};
+const checks={
+ async 'home controls fit, stay apart and are easy to tap'({ev,p}){
+  await ev(company);
+  for(const [w,h] of sizes){
+   await p.setViewportSize({width:w,height:h});await p.waitForTimeout(120);
+   const r=await ev(()=>{
+    const all=[...document.querySelectorAll('.topbar button,.nav button,#dash button,.keys button')].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').filter(e=>e.offsetWidth);
+    const box=all.map(e=>{const b=e.getBoundingClientRect();return {n:e.id||e.dataset.action,l:b.left,t:b.top,r:b.right,b:b.bottom}}),bad=[];
+    for(const a of box){
+     if(a.l<-.5||a.t<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)bad.push(a.n+' is off screen');
+     if(a.b-a.t<36||a.r-a.l<36)bad.push(a.n+' is '+Math.round(a.r-a.l)+'x'+Math.round(a.b-a.t));
+     for(const b of box)if(a.n<b.n&&a.l<b.r-1&&b.l<a.r-1&&a.t<b.b-1&&b.t<a.b-1)bad.push(a.n+' covers '+b.n);
+    }
+    const world=$('world').getBoundingClientRect();
+    return {bad,keys:document.querySelectorAll('.keys button').length,map:world.height/innerHeight,across:document.documentElement.scrollWidth<=innerWidth};
+   });
+   assert.deepEqual(r.bad,[],w+'x'+h);assert.equal(r.keys,4);assert.ok(r.across);assert.ok(r.map>.45,w+'x'+h+' map is only '+r.map);
+  }
+ },
+ async 'the four keys stay in reach and switch panels in one tap'({ev,p}){
+  await ev(company);
+  for(const [w,h] of [[390,844],[844,390],[1440,900]]){
+   await p.setViewportSize({width:w,height:h});
+   for(const [action,title] of [['garage','Garage'],['expand','Districts'],['upgrades','Upgrades'],['report','Report']]){
+    await p.locator('.keys [data-action='+action+']').click();
+    assert.equal(await p.locator('#title').innerText(),title);
+    assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),action);
+   }
+   await p.locator('.keys [data-action=report]').click();assert.equal(await ev(()=>sheet.open),false,'the lit key closes its panel');
+   assert.equal(await p.locator('.keys [aria-current=true]').count(),0);
+   await p.locator('.keys [data-action=garage]').click();await p.keyboard.press('Escape');assert.equal(await ev(()=>sheet.open),false,'Escape closes');
+  }
+ },
+ async 'inner panels lead back to where they came from'({ev,p}){
+  await ev(company);
+  for(const [from,to] of [['trade-0','garage'],['bulk','garage'],['sale','garage'],['newdepot','depots'],['zone-4','expand'],['district-1','demand'],['transfer','settings'],['reset','settings']]){
+   await ev(a=>act(a),from);await p.locator('#panel .back').click();assert.equal(await ev(()=>menu),to,from);
+  }
+ },
+ async 'every panel fits every screen'({ev,p}){
+  await ev(company);
+  for(const [w,h] of sizes){
+   await p.setViewportSize({width:w,height:h});await p.waitForTimeout(60);
+   const bad=await p.evaluate(src=>{
+    const bad=[];
+    for(const [name,go] of eval('('+src+')')()){
+     go();const s=sheet.getBoundingClientRect();
+     if(sheet.scrollWidth>sheet.clientWidth+1)bad.push(name+' scrolls sideways');
+     for(const b of sheet.querySelectorAll('button,select,input:not([type=file])')){
+      const r=b.getBoundingClientRect();if(!r.width)continue;
+      if(r.left<s.left-1||r.right>s.right+1)bad.push(name+': '+(b.dataset.action||b.id)+' is cut off');
+      if(r.height<(b.type==='checkbox'?27:40))bad.push(name+': '+(b.dataset.action||b.id)+' is only '+Math.round(r.height)+' tall');
+     }
+    }
+    return [...new Set(bad)];
+   },panels.toString());
+   assert.deepEqual(bad,[],w+'x'+h);
+  }
+ },
+ async 'panels keep explanations short and text readable'({ev,p}){
+  await ev(company);
+  const bad=await p.evaluate(src=>{
+   const bad=[],words=t=>t.trim().split(/\s+/).filter(Boolean).length;
+   for(const [name,go] of eval('('+src+')')()){
+    go();
+    const lines=[...sheet.querySelectorAll('p,small,.tip')].filter(e=>e.offsetHeight&&!e.closest('.legal'));
+    for(const e of lines)if(words(e.innerText)>22)bad.push(name+': "'+e.innerText.slice(0,50)+'…" runs '+words(e.innerText)+' words');
+    const total=[...sheet.querySelectorAll('p')].filter(e=>e.offsetHeight&&!e.closest('.legal')).reduce((n,e)=>n+words(e.innerText),0);
+    if(total>40)bad.push(name+' explains for '+total+' words');
+    const walk=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT);
+    for(let n;n=walk.nextNode();){const e=n.parentElement;if(!n.data.trim()||!e.offsetHeight||e.closest('svg,option'))continue;const size=parseFloat(getComputedStyle(e).fontSize);if(size<13)bad.push(name+': "'+n.data.slice(0,20)+'" is '+size+'px')}
+   }
+   return [...new Set(bad)];
+  },panels.toString());
+  assert.deepEqual(bad,[]);
+ },
+ async 'text stands out from what is behind it'({ev,p}){
+  await ev(company);
+  const bad=await p.evaluate(src=>{
+   const rgb=s=>{const v=s.match(/[\d.]+/g).map(Number);return v.length<4?[...v,1]:v};
+   const lum=c=>{const [r,g,b]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+   const behind=e=>{for(;e;e=e.parentElement){const s=getComputedStyle(e),c=rgb(s.backgroundColor);if(c[3]>.95)return c;if(c[3]>.02||s.backgroundImage!=='none')return null}return null};
+   const bad=[];
+   const look=(name,root)=>{
+    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    for(let n;n=walk.nextNode();){
+     const e=n.parentElement;if(!n.data.trim()||!e.offsetHeight||e.closest('svg,option,select,[disabled]'))continue;
+     const back=behind(e);if(!back)continue;
+     const a=lum(rgb(getComputedStyle(e).color).slice(0,3)),b=lum(back.slice(0,3)),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+     if(ratio<4.5)bad.push(name+': "'+n.data.trim().slice(0,24)+'" '+ratio.toFixed(1));
+    }
+   };
+   look('home',$('board'));
+   for(const [name,go] of eval('('+src+')')()){go();look(name,sheet)}
+   return [...new Set(bad)];
+  },panels.toString());
+  assert.deepEqual(bad,[]);
+ },
+ async 'the map stays usable beside a panel on a computer'({ev,p}){
+  await ev(company);await p.setViewportSize({width:1440,height:900});await ev(()=>act('garage'));
+  const k=await ev(()=>view.k);await p.locator('.nav [data-action=in]').click();
+  assert.ok(await ev(()=>view.k)>k);assert.equal(await ev(()=>sheet.open),true);
+  await p.mouse.move(500,300);await p.mouse.down();await p.mouse.move(420,340,{steps:4});await p.mouse.up();
+  assert.equal(await ev(()=>view.auto),false);assert.equal(await ev(()=>sheet.open),true);
+ },
+ async 'an open panel does not cover the city'({ev,p}){
+  await ev(company);await p.setViewportSize({width:1440,height:900});await ev(()=>recenter());
+  const right=()=>ev(()=>Math.max(...state.zones.flatMap(z=>districts[z].shape.map(q=>width/2+(q[0]-view.x)*view.k))));
+  const before=await ev(()=>[view.x,view.y,view.k]);
+  await ev(()=>act('garage'));
+  const edge=await ev(()=>sheet.getBoundingClientRect().left-$('map').getBoundingClientRect().left);
+  assert.ok(await right()<=edge,'City ends at '+await right()+', panel starts at '+edge);
+  await p.locator('#panel .close').click();
+  assert.deepEqual(await ev(()=>[view.x,view.y,view.k]),before);
+  // A map the player has moved stays where they put it.
+  await ev(()=>{view.auto=false;view.x+=500;act('report')});
+  assert.equal(await ev(()=>view.x),before[0]+500);
+ },
+ async 'cars are bought by the handful without leaving the garage'({ev,p}){
+  await ev(company);await ev(()=>act('garage'));
+  await p.locator('#panel [data-action=model-1]').click();
+  await p.locator('#panel [data-action=more]').click();await p.locator('#panel [data-action=more]').click();
+  const before=await ev(()=>({n:fleet.length,cash:state.balance,cost:batchQuote({source:-1,target:1,qty:3}).cost}));
+  assert.equal(await p.locator('#buy-qty').inputValue(),'3');
+  assert.ok((await p.locator('#panel [data-action=purchase]').innerText()).includes(before.cost.toLocaleString('en-US')));
+  await p.locator('#panel [data-action=purchase]').click();
+  const after=await ev(()=>({n:fleet.length,cash:state.balance,open:sheet.open,standard:fleet.slice(-3).every(c=>c.model===1)}));
+  assert.deepEqual(after,{n:before.n+3,cash:before.cash-before.cost,open:true,standard:true});
+  // Typing a number works too, and "Max" never asks for more than fits or can be paid.
+  await p.locator('#buy-qty').fill('12');assert.ok((await p.locator('#panel [data-action=purchase]').innerText()).includes('12'));
+  await ev(()=>{state.balance=batchQuote({source:-1,target:1,qty:4}).cost+10;hud()});await p.locator('#panel [data-action=most]').click();
+  const most=await ev(()=>{const n=buyQty,q=x=>batchQuote({source:-1,target:selectedModel,qty:x});return {n,fits:q(n).cost<=state.balance&&n<=capacity()-fleet.length,next:q(n+1).cost>state.balance||n+1>capacity()-fleet.length}});
+  assert.ok(most.n>0&&most.fits&&most.next,JSON.stringify(most));
+ },
+ async 'the quickest upgrades come first and buy in place'({ev,p}){
+  await ev(company);await p.locator('.keys [data-action=upgrades]').click();
+  const list=await ev(()=>[...sheet.querySelectorAll('[data-action^=pick-]')].map(b=>+b.dataset.action.slice(5)));
+  assert.ok(list.length>=3);
+  const minutes=await ev(l=>l.map(payback),list);
+  assert.ok(minutes.every((m,i)=>m>0&&(!i||m>=minutes[i-1])),minutes.join());
+  await p.locator('#panel [data-action=pick-'+list[1]+']').click();
+  const before=await ev(i=>[level(i),state.balance,cost(i)],list[1]);
+  await p.locator('#panel [data-action=level-'+list[1]+']').click();
+  assert.deepEqual(await ev(i=>[level(i),state.balance,sheet.open],list[1]),[before[0]+1,before[1]-before[2],true]);
+  // A locked upgrade points at what it needs.
+  await ev(()=>{act('tab-1');act('pick-12')});
+  await p.locator('#panel .need').first().click();assert.equal(await ev(()=>picked),10);
+ },
+ async 'a district on the map opens its own page'({ev,p}){
+  await ev(company);await ev(()=>{view.k=.06;view.auto=false;drawMap()});
+  await p.locator('.marker.open[data-zone]:visible').first().click();
+  assert.equal(await ev(()=>menu),'district');
+  await ev(()=>act('district-2'));assert.equal(await p.locator('#title').innerText(),await ev(()=>districts[2].name));
+  const plugs=await ev(()=>state.ports[2]);
+  await p.locator('#panel [data-action=port-2]').click();
+  assert.deepEqual(await ev(()=>[state.ports[2],menu]),[plugs+2,'district']);
+  // The district sits in the part of the map the panel leaves open.
+  for(const [w,h] of [[390,844],[1440,900]]){
+   await p.setViewportSize({width:w,height:h});await ev(()=>{act('close');recenter();act('district-2')});
+   const r=await ev(()=>{const m=$('map').getBoundingClientRect(),s=sheet.getBoundingClientRect(),[x,y]=screen(districts[2].x,districts[2].y);return {x:x+m.left,y:y+m.top,top:s.top,left:s.left,wide:s.left>50}});
+   assert.ok(r.wide?r.x>0&&r.x<r.left:r.y>50&&r.y<r.top,JSON.stringify(r));
+  }
+  await p.locator('#panel .close').click();assert.equal(await ev(()=>view.auto),true,'the whole map returns');
+  await p.locator('#panel').waitFor({state:'hidden'});
+ },
+ async 'missed riders are counted where they happen'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const d=currentDay();d.missed=0;d.missedIn={};for(let i=0;i<40;i++){arrivals(d,1,60,5);arrivals(d,2,30,5)}
+   const total=Object.values(d.missedIn).reduce((a,b)=>a+b,0);act('district-1');return {total,missed:d.missed,one:d.missedIn[1],two:d.missedIn[2],text:sheet.innerText}});
+  assert.equal(r.total,r.missed);assert.ok(r.one>r.two&&r.two>0);assert.ok(r.text.includes(r.one.toLocaleString('en-US')));
+ },
+ async 'the report adds up'({ev,p}){
+  await ev(company);await p.locator('.keys [data-action=report]').click();
+  const r=await ev(()=>{const d=state.reports[0],rows=[...sheet.querySelectorAll('.receipt [data-amount]')].map(e=>+e.dataset.amount);return {sum:rows.reduce((a,b)=>a+b,0),kept:earned(d)}});
+  assert.equal(r.sum,r.kept);
+  // Opened sections stay open while the numbers refresh.
+  await p.locator('#panel summary').first().click();await ev(()=>{reportStamp='';refreshReport()});
+  assert.equal(await ev(()=>sheet.querySelector('details').open),true);
+ },
+ async 'the light strip shows how busy the fleet is'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const all=$('strip').children.length,lit=$('strip').querySelectorAll('.on').length,busy=fleet.filter(c=>!c.waiting&&!c.power).length;return {want:Math.round(all*busy/fleet.length),lit,all}});
+  assert.ok(r.all>=20);assert.equal(r.lit,r.want);
+ }
+};
+(async()=>{
+ const failures=[],only=process.argv[2];
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),queue=Object.entries(checks).filter(([n])=>!only||n.includes(only));
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,run]=next,context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage(),errors=[];
+   p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
+   try{
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    const ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:20000});
+    await p.goto(url);await ready();
+    await run({p,ev:(f,a)=>p.evaluate(f,a),ready});
+    assert.deepEqual(errors,[]);
+   }catch(e){failures.push(name);console.log('FAILED · '+name+'\n  '+e.message.split('\n').slice(0,+process.env.LINES||9).join('\n  '))}
+   await context.close();
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);await browser.close();
+ if(failures.length){console.log(failures.length+' of '+Object.keys(checks).length+' checks failed');process.exit(1)}
+ console.log('Dashboard passed');
+})();

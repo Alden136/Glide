@@ -49,7 +49,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Launch Aurora · \$12,000/);assert.match(text,/Launch Testville · \$20,000/);
+  assert.match(text,/Aurora\s+6 districts\s+Open · \$12,000/);assert.match(text,/Testville[^$]*Open · \$20,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);

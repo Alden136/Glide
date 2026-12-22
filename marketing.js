@@ -1,9 +1,9 @@
 // Campaigns cost money, raise requests for a while and report what they brought
 // in. Saves refer to a kind by its place in this list.
 const adKinds=[
- {name:'Flyers',lift:.4,days:1,cut:0,rate:1,where:'One district',text:'Cheap and quick'},
- {name:'Billboards',lift:.25,days:3,cut:0,rate:1.9,wide:true,where:'A district and its open neighbors',text:'A steady lift across an area'},
- {name:'Free-ride weekend',lift:1.5,days:2,cut:.25,rate:2.4,where:'One district',text:'A big rush. Ride codes cut fares there by 25%'}
+ {name:'Flyers',lift:.4,days:1,cut:0,rate:1,where:'One district',text:''},
+ {name:'Billboards',lift:.25,days:3,cut:0,rate:1.9,wide:true,where:'Neighbors too',text:''},
+ {name:'Free-ride weekend',lift:1.5,days:2,cut:.25,rate:2.4,where:'One district',text:'Fares 25% lower'}
 ];
 const adLimit=()=>level(24);
 const adsIn=(z,clock=state.clock)=>(state.campaigns||[]).filter(c=>c.zones.includes(z)&&clock>=c.start&&(clock<c.end||c.repeat));
@@ -103,44 +103,40 @@ function soundAds(b,zones){
 const adTitle=c=>adKinds[c.kind].name+' in '+byName(c.zone);
 const adLeft=c=>{const h=Math.max(1,Math.ceil((c.end-state.clock)/15-1e-6));return h>=24?Math.floor(h/24)+'d'+(h%24?' '+h%24+'h':''):h+'h'};
 const daysText=n=>n+(n===1?' day':' days');
-const marketingLink=()=>button('marketing',icon('megaphone')+'Marketing campaigns'+icon('chevron-right'),'entry op-link');
 const adSummary=c=>fmt(Math.round(c.riders))+' extra riders · '+(c.fares<0?'Lost about ':'Earned about ')+money(Math.abs(c.fares))+' · Spent '+money(c.cost);
 function marketingPanel(){
  const limit=adLimit();
- if(!limit)return '<p>Pay for campaigns that bring in more riders for a few days. Research Local Marketing to run your first one.</p>'+
-   button('tab-4',icon('chevrons-up')+'See Local Marketing','primary')+adHistory();
- let html='<div class="ledger"><b>Running '+state.campaigns.length+' / '+limit+'</b>'+cash+'</div>';
+ if(!limit)return '<div class="empty">'+icon('megaphone')+'<b>Local Marketing unlocks campaigns</b></div>'+adHistory()+'<div class="foot">'+button('pick-24','See the upgrade')+'</div>';
+ let html='<h3>Running '+state.campaigns.length+' of '+limit+'</h3>';
  state.campaigns.forEach((c,i)=>{
    html+='<section class="site campaign"><div class="ledger"><b>'+adTitle(c)+'</b><small data-adleft="'+i+'"></small></div>'+
      '<small data-adsofar="'+i+'"></small>'+
      '<div class="site-actions"><small>'+(c.zones.length>1?'Covers '+c.zones.length+' districts':'+'+Math.round(100*adKinds[c.kind].lift)+'% requests')+'</small>'+
-     button('adrepeat-'+i,'Repeat · '+(c.repeat?'On':'Off'),'branch'+(c.repeat?' chosen':''))+'</div></section>';
+     button('adrepeat-'+i,'Repeat · '+(c.repeat?'On':'Off'),'plain'+(c.repeat?' chosen':''))+'</div></section>';
  });
- if(state.campaigns.length>=limit)html+='<p>'+(limit<upgrades[24][2]?'Every campaign you can run is out. The next Local Marketing level adds one more.':'Every campaign you can run is out. A new one can start when one ends.')+'</p>';
- else html+=adForm();
- return html+adHistory()+(totalCities()>1?'<p>Campaigns wait while a manager runs this city.</p>':'');
+ if(state.campaigns.length>=limit)html+=limit<upgrades[24][2]?button('pick-24',icon('chevrons-up')+'<span class="detail">Run one more at a time</span>'+icon('chevron-right'),'row quiet'):'';
+ else{const [form,launch]=adForm();return html+form+adHistory()+'<div class="foot">'+launch+'</div>'}
+ html+=adHistory();
+ return html;
 }
 function adForm(){
  if(!state.zones.includes(adDraft.zone))adDraft.zone=state.zones[0];
- const ad=adDraft,kind=adKinds[ad.kind],zones=adZones(ad),f=campaignForecast(ad),{short}=f,busy=adRunning(ad);
- return '<h3>New campaign</h3><label class="op-select">District<select data-ad="zone">'+state.zones.map(z=>'<option value="'+z+'" '+(z===ad.zone?'selected':'')+'>'+byName(z)+'</option>').join('')+'</select></label>'+
-   '<div class="ad-kinds">'+adKinds.map((k,i)=>button('adkind-'+i,'<b>'+k.name+'</b><small>+'+Math.round(100*k.lift)+'% requests · '+daysText(k.days)+'</small><small>'+k.where+'. '+k.text+'.</small>','ad-kind'+(i===ad.kind?' chosen':''))).join('')+'</div>'+
-   summaryRow('Covers',zones.length>1?zones.length+' districts':byName(ad.zone))+
-   summaryRow('More requests','Up to '+fmt(f.requests))+
-   summaryRow('Worth, if you serve them all','≈ '+money(f.value))+
-(short?'<div class="tip ad-warning"><b>You may be short on cars</b>Serving everyone would take about '+fmt(short)+' more '+(short===1?'car':'cars')+'. Without them, expect fewer extra riders.</div>':'')+
-   '<label class="map-option">Repeat automatically<input type="checkbox" role="switch" data-ad="repeat" '+(ad.repeat?'checked':'')+'></label>'+
-   (busy?'<p>'+adTitle(ad)+' is already running.</p>':button('launchad','Launch · '+money(campaignPrice(ad))));
+ const ad=adDraft,zones=adZones(ad),f=campaignForecast(ad),cars=f.short,busy=adRunning(ad);
+ return ['<h3>New campaign</h3><label class="op-select">District<select data-ad="zone">'+state.zones.map(z=>'<option value="'+z+'" '+(z===ad.zone?'selected':'')+'>'+byName(z)+'</option>').join('')+'</select></label>'+
+   '<div class="ad-kinds">'+adKinds.map((k,i)=>button('adkind-'+i,'<b>'+k.name+'</b><span>+'+Math.round(100*k.lift)+'% riders, '+daysText(k.days)+'</span><small>'+k.where+(k.text?', '+k.text.toLowerCase():'')+'</small>','ad-kind'+(i===ad.kind?' chosen':''))).join('')+'</div>'+
+   '<div class="specs">'+spec('',fmt(f.requests),'extra riders, up to')+spec('',short(f.value),'if you serve them all')+(zones.length>1?spec('',zones.length,'districts'):'')+'</div>'+
+   (cars?'<div class="tip ad-warning"><b>You may be short on cars</b>Serving everyone takes about '+fmt(cars)+' more.</div>':'')+
+   '<label class="map-option">Repeat<input type="checkbox" role="switch" data-ad="repeat" '+(ad.repeat?'checked':'')+'></label>',
+   busy?'<p class="lock-note">Already running there</p>':button('launchad','Launch for '+money(campaignPrice(ad)))];
 }
 function adHistory(){
  if(!state.adResults.length)return '';
- return '<h3>Results</h3>'+state.adResults.map(r=>'<div class="ad-result"><b>'+adTitle(r)+'</b><small>'+adSummary(r)+'</small></div>').join('')+
-  '<small>Counts only riders who would not have come otherwise. Earnings are after company costs and discounts.</small>';
+ return '<h3>Results</h3>'+state.adResults.map(r=>'<div class="ad-result"><b>'+adTitle(r)+'</b><small>'+adSummary(r)+'</small></div>').join('');
 }
 function updateMarketing(){
  if(menu!=='marketing')return;
  if(sheet.dataset.ads!==adStamp()){show('marketing');return}
- const launch=sheet.querySelector('[data-action=launchad]'),label='Launch · '+money(campaignPrice(adDraft));
+ const launch=sheet.querySelector('[data-action=launchad]'),label='Launch for '+money(campaignPrice(adDraft));
  if(launch&&launch.textContent!==label)launch.textContent=label;
  state.campaigns.forEach((c,i)=>{
    for(const [key,text] of [['adleft',adLeft(c)+' left'],['adsofar',adSummary(c)]]){

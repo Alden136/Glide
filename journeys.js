@@ -354,20 +354,18 @@ function dispatchTicket(){
  const preferred=fleet.includes(selectedCar)?fleet.indexOf(selectedCar):Math.max(0,active);
  const index=Math.floor(preferred/pageSize)===rosterPage?preferred:rosterPage*pageSize;
  const options=pageCars((c,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>#'+(i+1)+' · '+model(c)[0]+'</option>').join('');
- return '<section class="ticket"><div class="ticket-top"><select id="inspect" aria-label="Inspect car">'+options+'</select>'+
+ return '<section class="ticket"><div class="ticket-top"><select id="inspect" aria-label="Car">'+options+'</select>'+
  '<b id="ticket-kind"></b></div><div id="ticket-trip">'+
  '<div id="ticket-rider"></div><div class="timeline"><div><b id="origin"></b><small id="curb-start"></small></div>'+
  '<div><b id="destination"></b><small id="curb-end"></small></div></div>'+
  '<div class="ticket-stats"><span>Distance<b id="ticket-miles"></b></span><span>Fare<b id="ticket-fare"></b></span>'+
- '<span>Battery<b id="ticket-charge"></b></span><span>ETA at 1×<b id="ticket-time"></b></span></div></div>'+
- '<p id="ticket-idle" hidden></p>'+button('track',icon('locate-fixed')+'Follow car','follow-ride')+'</section>'+
- '<div class="trip-note">'+icon('clock-3')+'<span id="travel-window"></span></div>';
+ '<span>Battery<b id="ticket-charge"></b></span><span>Arrives in<b id="ticket-time"></b></span></div></div>'+
+ '<p id="ticket-idle" hidden></p>'+button('track',icon('locate-fixed')+'Follow this car','primary follow-ride')+'</section>';
 }
 function refreshTicket(){
  const i=Number($('inspect').value),c=fleet[i],active=!c.waiting&&!c.power;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  $('ticket-trip').hidden=!active;$('ticket-idle').hidden=active;
- set('travel-window',timeText()+' · '+marketLabel[marketTime()]+(gameNight()?' · Game night':''));
  set('ticket-kind',active?labelTrip(c):phases[c.phase]);
  if(!active){set('ticket-idle',rideSummary(c));return}
  set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',c.busy?'Busy':''].filter(Boolean).join(' · '));

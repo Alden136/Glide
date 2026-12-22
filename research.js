@@ -15,41 +15,41 @@ const models=[
 const model=c=>models[c?.model||0];
 const level=id=>state.levels[id]||0;
 const upgrades=[
- ['Smart Routing',350,8,[],null,'Cut driving time by 10% per level · per mile in normal traffic',n=>(cruiseSeconds*.9**n).toFixed(1)+'s / mi'],
- ['Battery Density',475,8,[],null,'Add 15% of base range per level · Compact shown',n=>(22*(1+.15*n)).toFixed(1)+' mi'],
- ['Premium Interiors',750,8,[],n=>'+'+20*n+'% fares','Upgrade the entire fleet'],
- ['Predictive Dispatch',1250,1,[0],null,'Reposition idle cars toward the next hour’s pickup demand'],
- ['Traffic Prediction',1750,5,[0],n=>'-'+15*n+'% rush delay','Avoid rush-hour congestion'],
- ['Vehicle Communication',3700,1,[4],null,'Cars share traffic data and cut remaining delays by 30%'],
- ['Advanced Sensors',2600,1,[3],null,'Remove night and storm slowdowns'],
- ['AI Fleet Manager',11500,1,[5,6],null,'Automatically send surplus cars toward predicted shortages and enable repeating daily shifts'],
- ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Recover energy on city streets'],
- ['Fast Charging',1600,4,[1],null,'Reduce full charge time by 20% per level',n=>(32*(1-.2*n)).toFixed(1)+'s'],
- ['Smart Charging',3200,1,[9],null,'Coordinate top-ups below 55% during quiet periods. Keep plugs free for low batteries.'],
- ['Wireless Charging',6500,1,[8],null,'Gain 1% per second while waiting for riders'],
- ['Battery Swapping',24500,1,[10,11],null,'Swap an empty battery in one second'],
- ['Dynamic Pricing',1250,3,[2],n=>'+'+10*n+'% surge','Extra fare on busy pickups'],
- ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','Paid on every completed trip'],
- ['Ride Sharing',5800,1,[13],null,'Take another passenger along the route. They pay for the miles from their pickup to the same destination.'],
- ['Corporate Contracts',7200,1,[14],null,'Six reserved pickups per district at 8 AM. Riders favor workplaces and campuses.'],
- ['Subscription Service',15500,3,[15,16],n=>money(n*400)+'/zone/day','Automatic payment at midnight'],
- ['Depot Expansion',900,5,[],n=>'+'+10*n+'% space','Expand every current and future site. Each level adds 10% of base capacity, rounded down with a minimum of one space per site.'],
- ['Charging Hubs',1800,3,[18],n=>12+4*n+' ports max','Expand station limits and add two free ports per station each level'],
- ['Dedicated Pickup Zones',2400,3,[18],n=>'-'+25*n+'% boarding time','Board faster at both the first and shared pickup'],
- ['Maintenance Centers',4300,3,[19],n=>(1+n)+'× service bays','Service more cars at once. Cut service time by 30% per level after every tenth trip.'],
- ['Regional Dispatch Centers',6500,1,[20],null,'Drive 25% faster on each part of a route inside your selected district'],
- ['Airport Permit',18000,1,[21,22],null,'Open DEN express via I-70 with a terminal charger. Needs 27 mi of available range at departure'],
- ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in more riders. Each level lets you run one more at the same time.'],
- ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Drop-offs can add another request to the destination queue'],
- ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','Raise trust across all zones'],
- ['Event Partnerships',4000,1,[25],null,'Triple Downtown demand and attract riders to Coors Field and Ball Arena from 6–10 PM in Denver'],
- ['City Partnerships',5400,4,[26],n=>'-'+10*n+'% expansion cost','Reduce the price of every new zone'],
- ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','Attract passengers citywide'],
- ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','After drop-off, take a waiting rider from the same curb. Favor trips back to busy districts when available.'],
- ['Long-Distance Optimization',4200,4,[8],n=>6*n+'% saved','Save battery on passenger miles for journeys of 3 mi or more, excluding DEN express.'],
- ['Destination Prediction',6500,1,[3],null,'Compare two destinations in the same distance band. Favor the one with more pickups forecast at arrival.'],
- ['Highway Navigation',12500,1,[4,5],null,'Use open highway ramps and faster motorway routes where available. Cut DEN express travel time by one sixth.'],
- ['Intercity Service',28000,1,[32,33],null,'Connect Montclair and Northwest Aurora via Colfax. Reserve a rider back and enough battery for both legs.']
+ ['Smart Routing',350,8,[],null,'Faster trips on every street.',n=>(cruiseSeconds*.9**n).toFixed(1)+'s a mile'],
+ ['Battery Density',475,8,[],null,'Cars go farther on a charge.',n=>(22*(1+.15*n)).toFixed(1)+' mi'],
+ ['Premium Interiors',750,8,[],n=>'+'+20*n+'% fares','Nicer cabins, higher fares.'],
+ ['Predictive Dispatch',1250,1,[0],null,'Idle cars drive to where riders will be next.'],
+ ['Traffic Prediction',1750,5,[0],n=>'-'+15*n+'% rush delay','Cars steer around rush-hour jams.'],
+ ['Vehicle Communication',3700,1,[4],null,'Cars warn each other. 30% less delay.'],
+ ['Advanced Sensors',2600,1,[3],null,'Night and storms no longer slow cars.'],
+ ['AI Fleet Manager',11500,1,[5,6],null,'Spare cars cover shortages. Shifts can repeat daily.'],
+ ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Win back energy while braking.'],
+ ['Fast Charging',1600,4,[1],null,'Less time on the plug.',n=>(32*(1-.2*n)).toFixed(1)+'s'],
+ ['Smart Charging',3200,1,[9],null,'Cars top up when it is quiet.'],
+ ['Wireless Charging',6500,1,[8],null,'Waiting cars gain 1% a second.'],
+ ['Battery Swapping',24500,1,[10,11],null,'A full battery in one second.'],
+ ['Dynamic Pricing',1250,3,[2],n=>'+'+10*n+'% surge','Busy pickups pay more.'],
+ ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','A little extra from every ride.'],
+ ['Ride Sharing',5800,1,[13],null,'Pick up a second rider on the way.'],
+ ['Corporate Contracts',7200,1,[14],null,'Six booked rides per district at 8 AM.'],
+ ['Subscription Service',15500,3,[15,16],n=>money(n*400)+'/zone/day','Paid every midnight.'],
+ ['Depot Expansion',900,5,[],n=>'+'+10*n+'% space','More spaces at every depot.'],
+ ['Charging Hubs',1800,3,[18],n=>12+4*n+' plugs max','Bigger stations, plus two free plugs at each.'],
+ ['Dedicated Pickup Zones',2400,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
+ ['Maintenance Centers',4300,3,[19],n=>(1+n)+'× service bays','Service more cars at once, 30% faster.'],
+ ['Regional Dispatch Centers',6500,1,[20],null,'25% faster driving in one district you choose.'],
+ ['Airport Permit',18000,1,[21,22],null,'Rides to the airport. Cars need 27 mi of range.'],
+ ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in riders.'],
+ ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Happy riders book again.'],
+ ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','More people trust the ride.'],
+ ['Event Partnerships',4000,1,[25],null,'Triple Downtown requests on game nights, 6–10 PM.'],
+ ['City Partnerships',5400,4,[26],n=>'-'+10*n+'% expansion cost','Cheaper new districts.'],
+ ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','More riders all over the city.'],
+ ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','Take the next rider from the same curb.'],
+ ['Long-Distance Optimization',4200,4,[8],n=>6*n+'% saved','Long trips use less battery.'],
+ ['Destination Prediction',6500,1,[3],null,'Prefer rides that end where riders are waiting.'],
+ ['Highway Navigation',12500,1,[4,5],null,'Cars take the highway when it is faster.'],
+ ['Intercity Service',28000,1,[32,33],null,'Rides between Denver and Aurora on Colfax.']
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*1.85**level(i));
@@ -64,8 +64,10 @@ const speedFactor=id=>{
  return (delay<=1?delay:1+(delay-1)*(1-.15*level(4))*(level(5)?.7:1))*
    (level(6)?1:1+(night()?.12:0)+(storm()?.25:0))/(level(22)&&id===state.centerZone?1.25:1);
 };
-let tab=0,selectedModel=0;
-function estimate(id){
+// A tab below zero shows the quickest upgrades from every branch.
+let tab=-1,picked=null,selectedModel=0;
+// Minutes until an upgrade has earned back its price, or null if it varies.
+function payback(id){
  // Use current routes as a sample for the *next* bookings. Keep live
  // contracts and fares locked while comparing adjacent research levels.
  const active=fleet.filter(c=>!c.waiting&&!c.power&&!c.airport);
@@ -82,62 +84,60 @@ function estimate(id){
    }
    return value*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6;
  }
- if(id===28&&state.zones.length===districts.length)return 'All districts open';
- if(id===28)return 'Save '+money(zonePrice()-zonePrice(level(28)+1))+' on the cheapest zone';
- if(id===23&&!city().airport)return "Applies in Denver";
- if(id===23)return '≈ '+money(price(25.8,false))+' per outbound ride';
- if(id===30)return 'Needs a spare request at drop-off and at least two districts';
- if(id===31)return 'Starts at 3.00 passenger miles';
- if(id===32)return 'Looks ahead using distance and fleet routing speed';
- if(id===33)return 'Requires a continuous route through open districts';
- if(id===34)return 'One express car at a time per active city';
- if(id===27&&!city().event)return 'Applies in Denver';
- if(id===24)return 'You choose where and when to spend on each campaign';
+ if(id===23||id>27||(id===27&&!city().event)||id===24)return null;
  const before=income();
  state.levels[id]++;
  let gain;
  try{gain=income()-before}finally{state.levels[id]--}
- return gain>.01?'≈ '+Math.ceil(techPrice(id)/gain)+' min to repay':'Payback varies with use';
+ return gain>.01?Math.ceil(techPrice(id)/gain):null;
+}
+function estimate(id){
+ if(id===28&&state.zones.length===districts.length)return 'All districts open';
+ if(id===28)return 'Saves '+money(zonePrice()-zonePrice(level(28)+1))+' on the next district';
+ if(id===23&&!city().airport)return "Applies in Denver";
+ if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
+ if(id===30)return 'Needs two districts';
+ if(id===31)return 'Trips of 3 miles or more';
+ if(id===33)return 'Needs open districts along the way';
+ if(id===34)return 'One car at a time';
+ if(id===27&&!city().event)return 'Applies in Denver';
+ if(id===24)return '';
+ const minutes=payback(id);
+ return minutes?'Pays back in '+fmt(minutes)+' min':'';
+}
+const quickest=()=>upgrades.map((_,i)=>[i,cost(i)<Infinity?payback(i):null]).filter(([,m])=>m).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,6);
+const missingFor=i=>i===34&&!linkedCities()?[...requirements(i),'Montclair and Northwest Aurora']:requirements(i);
+function pickUpgrade(id){
+ const branch=branches.findIndex(([,,ids])=>ids.includes(id));
+ if(tab>=0||menu!=='upgrades'||!sheet.querySelector('[data-action=pick-'+id+']'))tab=branch;
+ picked=id;show('upgrades');
 }
 function tree(){
- const [name,,ids]=branches[tab];
- let html='<div class="tabs">'+branches.map(([label,ic],i)=>button('tab-'+i,icon(ic)+label,'branch'+(i===tab?' chosen':''))).join('')+'</div>';
- html+='<div class="ledger"><b>'+name+' · '+ids.reduce((a,i)=>a+level(i),0)+' / '+ids.reduce((a,i)=>a+upgrades[i][2],0)+'</b>'+cash+'</div>';
- if(tab===5)html+='<div class="trip-note">'+icon('route')+'<span>Passengers can travel between all connected districts. These upgrades improve how the fleet handles longer trips.</span></div>';
- html+='<div class="tree">';
- for(const i of ids){
-   const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=n===max,missing=requirements(i);
-   const value=v=>String(metric?metric(v):effect?effect(v):v?'On':'Off').replace(/^[+-]0%/,'0%');
-   const needs=missing.map(j=>upgrades[j][0]);
-   if(i===34&&!linkedCities())needs.push('Montclair and Northwest Aurora coverage');
-   const lock=needs.length?'Needs '+needs.join(' + '):'';
-   const action=done?strong('Max'):button('level-'+i,money(techPrice(i)),'cost');
-   html+='<section class="tech '+(done?'owned':lock?'locked':'')+'"><div class="ledger"><b>'+label+'</b><small>'+n+' / '+max+'</small></div>'+
-     '<div class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n?'filled':'')+'"></i>').join('')+'</div>'+
-     '<small>'+detail+'</small><div class="ledger"><span class="effect">'+value(n)+(done?'':' → '+value(n+1))+'</span>'+action+'</div>'+
-     (done?'':'<small class="hint">'+(lock||estimate(i))+'</small>');
-   if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing'+icon('chevron-right'),'entry op-link');
-   if(n&&i===22){
-     const key='centerZone';
-     html+='<select aria-label="'+label+' district" data-district="'+key+'">'+state.zones.map(z=>'<option value="'+z+'" '+(state[key]===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
-   }
-   if(n&&i===34&&intercityOpen())html+=button('colfax','View Colfax express','entry');
-   if(n&&i===23&&city().airport)html+=button('airport','View airport corridor','entry');
-   html+='</section>';
- }
- return html+'</div><p>Payback uses current city routes, fares, charging and traffic at 1×. Estimates change with the mix of rides. Existing bookings keep their quoted fares.</p>';
+ const best=tab<0?quickest():[];
+ if(tab<0&&!best.length)tab=0;
+ const ids=tab<0?best.map(([i])=>i):branches[tab][2];
+ if(!ids.includes(picked))picked=ids.find(i=>cost(i)<=state.balance)??ids.find(i=>cost(i)<Infinity)??ids[0];
+ const row=i=>{
+   const n=level(i),max=upgrades[i][2],done=n===max,locked=!done&&missingFor(i).length;
+   const minutes=best.find(([j])=>j===i)?.[1];
+   return '<button data-action="pick-'+i+'" class="row upgrade'+(i===picked?' chosen':'')+(done?' done':locked?' locked':'')+'" aria-pressed="'+(i===picked)+'"><span class="detail"><b>'+upgrades[i][0]+'</b>'+(minutes?'<small>Pays back in '+fmt(minutes)+' min</small>':'')+'</span>'+
+     (done?icon('check'):locked?icon('lock-keyhole'):'<span class="price" data-price="'+techPrice(i)+'">'+money(techPrice(i))+'</span>')+
+     '<span class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n?'filled':'')+'"></i>').join('')+'</span></button>';
+ };
+ return '<div class="tabs">'+[['Quickest',-1],...branches.map(([label],i)=>[label,i])].map(([label,i])=>button(i<0?'best':'tab-'+i,label,i===tab?'chosen':'')).join('')+'</div>'+ids.map(row).join('')+upgradeCard(picked);
 }
-function showroom(){
- const t=selectedModel,m=models[t],locked=state.rides<m[2],full=state.cars>=capacity();
- return button('bulk','Buy or upgrade in batches','primary')+'<div class="ledger"><b>Fleet '+fmt(state.cars)+' / '+fmt(capacity())+'</b>'+cash+'</div><div class="models">'+
- models.map(([label,,rides],i)=>button('model-'+i,'<span class="art"></span>'+label+'<small>'+(state.rides<rides?rides+' rides':money(carPrice(i)))+'</small>','model car'+(i===t?' chosen':''))).join('')+
- '</div>'+entry(m[0],m[6],strong(fleet.filter(c=>(c.model||0)===t).length+' owned'))+
- entry('Range · fare · speed','Including battery research',strong(rangeMiles({model:t}).toFixed(1)+' mi · '+m[4]+'× · '+m[5]+'×'))+
- (full?'':fleetGuide(1))+
- (locked?'<p id="unlock-model">Unlock at '+m[2]+' rides · '+state.rides+' completed</p>':full?button('depots','Full · Manage depots'):button('purchase','Buy '+m[0]+' · '+money(carPrice(t))))+
- '<p>Prices rise 14% for ten steps, then 6% for ten, then by a fixed amount until step 100. Build or upgrade depots to add spaces.</p>';
+function upgradeCard(i){
+ const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=n===max,missing=missingFor(i);
+ const value=v=>String(metric?metric(v):effect?effect(v):v?'On':'Off').replace(/^[+-]0%/,'0%');
+ let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+detail+'</p>';
+ html+='<div class="change"><b>'+value(n)+'</b>'+(done?'':icon('arrow-right')+'<b>'+value(n+1)+'</b>')+(done||missing.length||tab<0?'':'<small>'+estimate(i)+'</small>')+'</div>';
+ if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing','plain');
+ if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
+ if(n&&i===34&&intercityOpen())html+=button('colfax',icon('route')+'See the route','plain');
+ if(n&&i===23&&city().airport)html+=button('airport',icon('route')+'See the route','plain');
+ if(done)return html+'</section>';
+ return html+(missing.length?'<div class="needs">'+missing.map(j=>typeof j==='number'?button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need'):'<small>Needs '+j+'</small>').join('')+'</div>':button('level-'+i,'Buy for '+money(techPrice(i))))+'</section>';
 }
-
 let terminal;
 function installTerminal(){
  terminal=stops.length;
@@ -215,22 +215,14 @@ function dailyEvents(){
 // A trade changes the existing vehicle in place. No new slot or trip is created.
 let garageCar=0,tradeTarget=1,garageScroll=0;
 const tradeCost=(c,t)=>carPrice(t)-model(c)[1];
-function garageTabs(view){
- const active=view==='depots'?2:view?1:0;
- return '<div class="garage-tabs fleet-tabs">'+[['garage',icon('car-front'),'My cars'],['buy',icon('plus'),'Buy car'],['depots',depotIcon,'Depots']].map(([a,ic,name],i)=>button(a,ic+name,'branch'+(i===active?' chosen':''))).join('')+'</div>';
-}
-function carArt(t){
- return '<span class="car paint-'+t+'"><span class="art"></span></span>';
-}
 function garage(){
- let html=garageTabs(false)+button('bulk','Buy or upgrade in batches','primary')+'<div class="ledger"><b>Fleet '+fmt(fleet.length)+' / '+fmt(capacity())+'</b>'+cash+'</div>'+
- fleetGuide()+'<p>Upgrade a car in place. Its base price goes toward the new model.</p>';
+ let html=garagePages('cars')+'<div class="pair">'+button('several',icon('chevrons-up')+'Upgrade several','plain')+(fleet.length>1?button('sale',icon('coins')+'Sell idle cars','plain'):'')+'</div>';
  const costs=models.map((_,t)=>carPrice(t));
- return html+(fleet.length>1?button('sale','Sell idle cars'+icon('chevron-right'),'entry op-link'):'')+rosterPager()+pageCars((c,i)=>{
+ return html+rosterPager()+pageCars((c,i)=>{
    const t=c.model||0,next=models[t+1];
-   const note=!next?'Top model':state.rides<next[2]?'Unlock at '+next[2]+' rides':'From '+money(Math.min(...costs.slice(t+1).filter((_,i)=>state.rides>=models[t+1+i][2]))-models[t][1]);
-   return button(next?'trade-'+i:'locate-'+i,carArt(t)+'<span class="detail">'+models[t][0]+' #'+(i+1)+
-     '<small id="garage-car-'+i+'"></small></span><span class="garage-link">'+(next?'Upgrade':'Locate')+'<small>'+note+'</small></span>','entry garage-car');
+   const from=!next||state.rides<next[2]?0:Math.min(...costs.slice(t+1).filter((_,i)=>state.rides>=models[t+1+i][2]))-models[t][1];
+   return button(next?'trade-'+i:'locate-'+i,miniCar(t)+'<span class="detail"><b>'+models[t][0]+' #'+(i+1)+'</b><small id="garage-car-'+i+'"></small></span>'+
+     (from?'<span class="price" data-price="'+from+'">'+money(from)+'</span>':icon(next?'lock-keyhole':'locate-fixed')),'row garage-car');
  }).join('');
 }
 function tradePanel(){
@@ -239,17 +231,11 @@ function tradePanel(){
    '<b class="'+(a>b?'loss':a<b?'gain':'')+'">'+b+suffix+'</b></div>';
  const stats=t=>[rangeMiles({model:t}).toFixed(1),models[t][4],models[t][5],t>=4?3:level(15)?2:1];
  const a=stats(from),b=stats(to);
- return button('garage','‹ My cars','back-fleet')+'<div class="ledger"><b>'+model(c)[0]+' #'+(garageCar+1)+'</b>'+cash+'</div>'+
- '<div class="models targets">'+models.map(([name,,rides],i)=>i<=from?'':button('target-'+i,carArt(i)+name+
- '<small>'+(state.rides<rides?rides+' rides':money(tradeCost(c,i)))+'</small>','model'+(i===to?' chosen':''))).join('')+'</div>'+
- '<div class="comparison"><b>'+m[0]+'</b><small>'+m[6]+'</small>'+
- ['Range','Fare','Speed','Riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
- '<div class="ledger"><small>Model price</small><b>'+money(carPrice(to))+'</b></div>'+
- '<div class="ledger gain"><small>Trade-in credit</small><b>−'+money(model(c)[1])+'</b></div>'+
- (state.rides<m[2]?'<p id="trade-locked">Upgrade for '+money(price)+' · Unlock at '+m[2]+' rides</p>':
- button('convert-'+garageCar+'-'+to,'Upgrade for '+money(price))+'<small id="trade-short"></small>')+
- '<p>Car number, charge and current booking stay with the car. New fares apply to future rides.'+
- (+a[0]>+b[0]?' The smaller battery takes effect after the next charge.':'')+'</p>';
+ return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3><span>From '+models[from][0]+' #'+(garageCar+1)+'</span></div>'+sideCar(to)+'</section>'+
+ '<div class="models">'+models.map(([name,,rides],i)=>i<=from?'':'<button data-action="target-'+i+'" class="model'+(i===to?' chosen':'')+(state.rides<rides?' locked':'')+'" aria-label="'+name+'" aria-pressed="'+(i===to)+'">'+miniCar(i)+(state.rides<rides?icon('lock-keyhole'):'')+'</button>').join('')+'</div>'+
+ '<div class="comparison">'+['Range','Fare','Speed','Riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
+ '<div class="foot">'+(state.rides<m[2]?'<p class="lock-note" id="trade-locked">'+fmt(m[2]-state.rides)+' more rides to unlock</p>':
+ '<small id="trade-short"></small>'+button('convert-'+garageCar+'-'+to,'Upgrade for '+money(price)))+'</div>';
 }
 function updateGarage(){
  if(menu==='garage'){

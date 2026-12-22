@@ -53,7 +53,7 @@ const checks={
  async 'too few cars bring no extra riders and a warning'({ev,p}){
   await ev(company,1);await ev(()=>{advance(200,false,true)});
   await ev(()=>act('marketing'));
-  assert.match(await p.locator('#panel').innerText(),/about \d+ more cars/i);
+  assert.match(await p.locator('#panel').innerText(),/short on cars[\s\S]*about \d+ more/i);
   await ev(launch,[0,0]);await ev(()=>advance(361,false,true));
   const r=await ev(()=>({...state.adResults[0]}));
   assert.ok(r.riders<3,r.riders+' extra riders from one car');
@@ -98,11 +98,11 @@ const checks={
  },
  async 'the page launches a campaign and the map shows it'({ev,p}){
   await ev(company);
-  await ev(()=>act('tab-4'));await p.locator('#panel [data-action=marketing]').click();
+  await ev(()=>{act('tab-4');act('pick-24')});await p.locator('#panel [data-action=marketing]').click();
   await p.selectOption('#panel [data-ad=zone]','2');
   await p.locator('#panel [data-action=adkind-2]').click();
   assert.match(await p.locator('#panel').innerText(),/2 days/);
-  assert.match(await p.locator('#panel').innerText(),/fares there by 25%/);
+  assert.match(await p.locator('#panel').innerText(),/fares 25% lower/);
   await p.locator('#panel [data-action=launchad]').click();
   assert.deepEqual(await ev(()=>state.campaigns.map(c=>[c.kind,c.zone])),[[2,2]]);
   assert.match(await p.locator('#panel').innerText(),/Free-ride weekend[\s\S]*left/);
@@ -124,8 +124,9 @@ const checks={
  async 'the page explains itself before the upgrade'({ev,p}){
   await ev(company);await ev(()=>{state.levels[24]=0;act('marketing')});
   assert.equal(await p.locator('#panel [data-action=launchad]').count(),0);
-  await p.locator('#panel [data-action=tab-4]').click();
+  await p.locator('#panel [data-action=pick-24]').click();
   assert.match(await p.locator('#title').innerText(),/Upgrades/);
+  assert.match(await p.locator('#panel .card').innerText(),/Local Marketing/);
  },
  async 'broken campaign data in a file is refused'({ev}){
   await ev(company);await ev(launch,[0,0]);

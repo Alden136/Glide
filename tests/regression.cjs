@@ -54,10 +54,10 @@ async function run(){
    let c=fresh();
    c.drop=33;c.battery=.93;sendToStation(c);fillPorts();powerPosition(c);hud();
    show('stats');advance(3,true);
-   check(rate()>0&&$('income').textContent==='≈'+short(rate())+'/min'&&$('projection').textContent===money(rate())+'/min','income after charging');
+   check(rate()>0&&$('income').textContent==='+'+short(rate())+' a minute'&&$('projection').textContent===money(rate())+'/min','income after charging');
 
    c=fresh();selectedModel=1;show('buy');advance(21,true);
-   check($('unlock-model').textContent.includes('1 completed'),'showroom progress');
+   check($('unlock-model').textContent===fmt(models[1][2]-1)+' more rides to unlock','showroom progress');
    state.levels[13]=3;show('demand');
    check(sheet.textContent.includes('50%'),'surge display');
 

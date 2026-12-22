@@ -46,16 +46,15 @@ async function chooseSave(file){
 function transferPanel(){
  if(chosenSave){
    const s=chosenSave,saved=new Date(s.saved);
-   return '<p>Load this game? It replaces the one you are playing now.</p>'+
-    entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),'map-pin')+
-    entry(branchSummary(s),Object.entries(s.others||{}).map(([id,b])=>cityList[id].name+': '+branchSummary(b)).join('<br>')||fmt(s.rides)+' rides completed','','car-front','blue')+
-    button('loadsave','Replace my game','primary danger')+button('transfer','Cancel','entry');
+   return '<p>This replaces the game you are playing now.</p>'+
+    entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),)+
+    entry(branchSummary(s),Object.entries(s.others||{}).map(([id,b])=>cityList[id].name+': '+branchSummary(b)).join('<br>')||fmt(s.rides)+' rides','')+
+    '<div class="foot">'+button('transfer','Keep my game')+button('loadsave','Replace my game','primary danger')+'</div>';
  }
- return '<p>Your progress is stored only in this browser. Download a copy to keep it safe or to continue on another device.</p>'+
+ return '<p>Your game is saved only in this browser. Download a copy to keep it or play elsewhere.</p>'+
   button('download','Download my game')+
-  '<label class="primary file-pick">Load a saved game<input type="file" id="save-file" accept=".json,application/json"></label>'+
-  (fileProblem?'<p class="file-problem" role="alert">'+fileProblem+'</p>':'')+
-  '<p>You will see what is in the file before anything is replaced.</p>';
+  '<label class="primary plain file-pick">Load a saved game<input type="file" id="save-file" accept=".json,application/json"></label>'+
+  (fileProblem?'<p class="file-problem" role="alert">'+fileProblem+'</p>':'');
 }
 function loadChosenSave(){
  if(!chosenSave)return;

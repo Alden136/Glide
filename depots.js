@@ -93,32 +93,26 @@ function spaceMeter(){
  '<div class="bay-meter"><i style="width:'+100*fleet.length/cap+'%"></i></div></div>';
 }
 function depotPanel(){
- const bays=maintenanceBays(),focus=depotDraft.zone;
- let html=garageTabs('depots')+spaceMeter()+'<div class="ledger"><small>'+bays+' service bay'+(bays===1?'':'s')+' · '+state.depots.length+' site'+(state.depots.length===1?'':'s')+'</small>'+cash+'</div>'+
- (state.zones.some(buildable)?button('newdepot',icon('plus')+'Build a depot'):button('expand',icon('map-pin')+'Open another district'))+
- '<p>Build at a charging hub or upgrade for the price difference. Each district can add another depot once its current one reaches full size. The starter garage has its own site.</p>';
+ const focus=depotDraft.zone;
+ let html=garagePages('depots')+spaceMeter()+
+ (state.zones.some(buildable)?button('newdepot',icon('plus')+'Build a depot'):button('expand',icon('map-pin')+'Open another district'));
  const sites=state.depots.map((s,i)=>({...s,i})).sort((a,b)=>Number(b.zone===focus)-Number(a.zone===focus));
  for(const s of sites){
    html+='<section class="site"><div class="site-main">'+depotArt(s.tier)+'<div><small>'+byName(s.zone)+' · #'+(s.i+1)+'</small><b>'+facilities[s.tier][0]+'</b><span>'+fmt(siteSpaces(s,s.i))+' spaces</span></div></div>'+
-     (s.annex?'<small>Includes '+s.annex+' spaces from your previous garage.</small>':'')+
-     (s.i===0&&ownedProject(2)?'<small>Includes 25 regional office spaces.</small>':'')+
-     '<div class="site-actions">'+button('finddepot-'+s.zone,icon('locate-fixed')+'Locate','branch')+
+     '<div class="site-actions">'+button('finddepot-'+s.zone,icon('locate-fixed')+'Locate','plain')+
      (s.tier<facilities.length-1?button('improve-'+s.i,'Upgrade · '+short(depotPrice(s.tier+1,s.tier)),'cost'):'<b>Max size</b>')+'</div></section>';
  }
- return html+button('tab-3',icon('chevrons-up')+'Depot research'+icon('chevron-right'),'entry op-link');
+ return html+button('tab-3',icon('chevrons-up')+'<span class="detail">Depot upgrades</span>'+icon('chevron-right'),'row quiet');
 }
 function depotOrder(){
  const {site,zone,tier}=depotDraft,q=depotQuote(),existing=state.depots[site];
  const select=(key,label,options,value)=>'<label class="depot-field">'+label+'<select data-depot="'+key+'">'+options.map(([i,name])=>'<option value="'+i+'" '+(value===i?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
- return button('depots','‹ All depots','back-fleet')+'<div class="ledger"><b>'+cityName()+'</b>'+cash+'</div>'+
- (existing?'<p>'+facilities[existing.tier][0]+' #'+(site+1)+' · '+byName(zone)+'</p>':select('zone','District',state.zones.filter(buildable).map(z=>[z,byName(z)]),zone))+
+ return (existing?'':select('zone','District',state.zones.filter(buildable).map(z=>[z,byName(z)]),zone))+
  select('tier','Facility',facilities.flatMap(([name],t)=>t>(existing?.tier||0)?[[t,name+' · '+fmt(depotSpaces(t))+' spaces']]:[]),tier)+
- '<div class="op-card build-preview">'+depotArt(tier)+'<small>'+byName(zone)+'</small><strong>+'+fmt(q.spaces)+'</strong><b>Vehicle spaces</b></div>'+
- summaryRow('Fleet capacity',fmt(capacity())+' → '+fmt(capacity()+q.spaces))+
- summaryRow('Local charging ports',(state.ports[zone]||0)+' → '+((state.ports[zone]||0)+q.ports))+
- summaryRow(existing?'Upgrade cost':'Construction',money(q.cost))+
- (ownedProject(2)?'<p>Regional headquarters discount applied · 25%</p>':'')+
- button('construct',(existing?'Upgrade':'Build')+' · '+money(q.cost))+'<small id="depot-gap"></small>';
+ '<div class="op-card build-preview">'+depotArt(tier)+'<small>'+byName(zone)+'</small><strong>+'+fmt(q.spaces)+'</strong><b>spaces</b></div>'+
+ summaryRow('Fleet spaces',fmt(capacity()+q.spaces))+
+ summaryRow('Plugs here',(state.ports[zone]||0)+q.ports)+
+ '<div class="foot"><small id="depot-gap"></small>'+button('construct',(existing?'Upgrade':'Build')+' for '+money(q.cost))+'</div>';
 }
 function locateDepot(zone){
  const [x,y]=stops[chargers[zone]].point;
@@ -147,7 +141,11 @@ function arrivals(d,z,rate,seconds){
  const added=Math.floor(pending+1e-9);
  carry[z]=pending-added;
  const requests=state.queue[z]+added,limit=Math.ceil(rate/2);
- if(requests>limit)d.missed=(d.missed||0)+requests-limit;
+ if(requests>limit){
+   d.missed=(d.missed||0)+requests-limit;
+   const where=d.missedIn??={};
+   where[z]=(where[z]||0)+requests-limit;
+ }
  state.queue[z]=Math.min(limit,requests);
  adArrivals(z,seconds);
 }
@@ -157,7 +155,7 @@ function served(n=1){
 }
 function missedText(d){
  const missed=Math.round(d.missed||0),total=missed+(d.accepted||0);
- return total?fmt(missed)+' · '+Math.round(100*missed/total)+'%':'—';
+ return total?fmt(missed):'—';
 }
 function smartTopUp(c){
  if(!level(10)||c.battery>=.55||tier(stops[c.drop].zone)>0)return false;
@@ -199,32 +197,22 @@ function fleetStats(){
 }
 function fleetAdvice(f){
  const gap=f.target-fleet.length;
- if(f.queue>Math.max(1,.1*fleet.length))return 'Charging queues are high. Add local ports before buying more cars.';
- if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Upgrade Maintenance Centers to reduce the wait.';
- if(gap>0)return 'At 80% utilization, you may need '+fmt(gap)+' more '+(gap===1?'car.':'cars.');
- if(gap<0)return fmt(-gap)+' above the current target. Check peak hours before expanding.';
- return 'Fleet size matches current demand.';
+ if(f.queue>Math.max(1,.1*fleet.length))return 'Cars are queuing for plugs. Add plugs first.';
+ if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Upgrade Maintenance Centers.';
+ if(gap>0)return 'About '+fmt(gap)+' more '+(gap===1?'car':'cars')+' would keep up with riders.';
+ if(gap<0)return 'You have '+fmt(-gap)+' more '+(gap===-1?'car':'cars')+' than you need now.';
+ return 'Your fleet matches demand.';
 }
-function fleetReport(d){
- if(d!==state.reports[0]){
-   return '<h3>Service coverage</h3>'+summaryRow('Trip utilization',Math.round(100*d.trip/Math.max(1,totalTime(d)))+'%')+
-     summaryRow('Missed requests',missedText(d));
- }
- const f=fleetStats();
- return '<h3>Fleet now</h3><div class="util-card"><div class="op-grid">'+stat('Cars owned',fmt(fleet.length))+stat('Utilization',f.utilization+'%')+stat('Suggested',fmt(f.target))+'</div>'+
- '<div class="timebar">'+[f.loaded,f.pickup,f.charge,f.service,f.moving,f.idle].map((n,i)=>'<span style="width:'+100*n/fleet.length+'%;background:var(--seg'+i+')"></span>').join('')+'</div>'+
- '<div class="fleet-keys">'+['On board','To pickup','Charging¹','Service','Moving','Idle'].map((name,i)=>'<span><i style="background:var(--seg'+i+')"></i>'+name+'<b>'+fmt([f.loaded,f.pickup,f.charge,f.service,f.moving,f.idle][i])+'</b></span>').join('')+'</div></div>'+
- summaryRow('Missed today',missedText(d))+summaryRow('Waiting for a plug',fmt(f.queue))+
- summaryRow('Service bays in use',(f.service-f.workshop)+' / '+maintenanceBays())+
- summaryRow('Waiting for service',fmt(f.workshop))+
- '<small>¹ Includes cars driving to a charger and waiting. Utilization counts pickups and passenger trips. The target uses current requests, traffic, trip length, car speeds and sharing.</small>'+
- button('garage','<b>Fleet planning</b>'+fleetAdvice(f)+icon('chevron-right'),'tip');
+function fleetNow(){
+ const f=fleetStats(),groups=[['On board',f.loaded],['To pickup',f.pickup],['Charging',f.charge],['Service',f.service],['Moving',f.moving],['Idle',f.idle]];
+ return '<div class="timebar">'+groups.map(([,n],i)=>'<span style="width:'+100*n/fleet.length+'%;background:var(--seg'+i+')"></span>').join('')+'</div>'+
+ '<div class="fleet-keys">'+groups.map(([name,n],i)=>'<span><i style="background:var(--seg'+i+')"></i>'+name+'<b>'+fmt(n)+'</b></span>').join('')+'</div>'+
+ summaryRow('Waiting for a plug',fmt(f.queue))+summaryRow('Service bays',(f.service-f.workshop)+' of '+maintenanceBays());
 }
+// One line on how many cars the city needs right now.
 function fleetGuide(add=0){
- const f=fleetStats(),n=fleet.length+add;
- return '<div class="fleet-guide" id="fleet-plan" data-hour="'+hour()+'" data-add="'+add+'"><div class="ledger"><span>Suggested now</span><b>'+fmt(f.target)+(f.target===1?' car':' cars')+'</b></div>'+
- '<div class="ledger"><span>'+(add?'After purchase':'Ownership cost')+'</span><b>'+short(runningRate(n))+'/min</b></div>'+
- '<small>'+(add&&n>f.target?'This would put you '+fmt(n-f.target)+' above the current target. Idle cars still cost $2/min.':fleetAdvice(f))+'</small></div>';
+ const f=fleetStats();
+ return '<p id="fleet-plan" data-hour="'+hour()+'" data-add="'+add+'">About '+fmt(f.target)+(f.target===1?' car':' cars')+' needed. You have '+fmt(fleet.length)+'.</p>';
 }
 
 // Parked vehicles are kept in district queues. They wake for demand rather
@@ -332,15 +320,12 @@ function saleLimit(){return Math.min(fleet.length-1,idleStock()[sale.model]||0)}
 function resale(){return Math.floor(models[sale.model][1]/2)*sale.qty}
 function salePanel(){
  const choices=idleStock().flatMap((n,i)=>n?['<option value="'+i+'" '+(i===sale.model?'selected':'')+'>'+models[i][0]+' · '+n+' idle</option>']:[]);
- let html=button('garage','‹ My cars','back-fleet')+'<p>Recover half the base price and stop paying ownership costs for idle cars. Keep at least one car. Sales renumber the remaining fleet.</p>';
- if(!choices.length||fleet.length<=1)return html+'<div class="tip">No spare idle cars right now.</div>';
+ if(!choices.length||fleet.length<=1)return '<div class="empty"><b>No spare idle cars right now</b></div>';
  const max=saleLimit();
- return html+'<label class="depot-field">Model<select id="sale-model">'+choices.join('')+'</select></label>'+
- '<label class="op-select">Quantity · up to '+max+'<input type="number" id="sale-qty" value="'+sale.qty+'" min="1" max="'+max+'"></label>'+
- summaryRow('New ownership cost',short(runningRate(fleet.length-sale.qty))+'/min')+
- summaryRow('Sale proceeds',money(resale()))+
- '<p>Only parked cars will be sold. Pause service to hold the current selection.</p>'+
- button('sell','Sell '+sale.qty+' × '+models[sale.model][0]+' for '+money(resale()))+button('garage','Cancel','entry');
+ return '<label class="op-select">Model<select id="sale-model">'+choices.join('')+'</select></label>'+
+ '<label class="op-select">How many, up to '+fmt(max)+'<input type="number" id="sale-qty" value="'+sale.qty+'" min="1" max="'+max+'"></label>'+
+ summaryRow('Saves',short(runningRate(sale.qty))+' a minute')+
+ '<div class="foot">'+button('sell','Sell '+fmt(sale.qty)+' for '+money(resale()))+'</div>';
 }
 function sellParked(){
  if(!Number.isInteger(sale.qty)||sale.qty<1||sale.qty>saleLimit()){

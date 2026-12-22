@@ -120,7 +120,7 @@ const checks={
    await p.setViewportSize({width:w,height:h});await p.waitForTimeout(80);
    const clash=await ev(()=>{
     const r=$('metro').getBoundingClientRect(),m=$('map').getBoundingClientRect();
-    const hit=['dispatch','flow','mission'].filter(id=>{const o=$(id).getBoundingClientRect();return o.width&&r.left<o.right&&o.left<r.right&&r.top<o.bottom&&o.top<r.bottom});
+    const hit=['.topbar','.readout','.keys'].filter(part=>{const o=document.querySelector(part).getBoundingClientRect();return o.width&&r.left<o.right&&o.left<r.right&&r.top<o.bottom&&o.top<r.bottom});
     return r.width<28||r.right>m.right||r.bottom>m.bottom||r.top<m.top?'outside':hit.join();
    });
    assert.equal(clash,'',w+' x '+h);

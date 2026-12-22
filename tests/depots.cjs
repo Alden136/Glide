@@ -35,10 +35,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await tap('construct');
   assert.deepEqual(await ev(()=>[capacity(),state.balance,state.ports[1]]),[80,before-35000,4]);
   await tap('finddepot-1');
-  await p.locator('[data-action=depotmap-1]').tap();await tap('garage');
-  await tap('bulk');await p.selectOption('[data-batch=qty]','79');await shot('purchase');await tap('applybatch');
+  await p.locator('[data-action=depotmap-1]').tap();await tap('buy');
+  await tap('most');assert.equal(await p.inputValue('#buy-qty'),'79');await shot('purchase');await tap('purchase');
   assert.equal(await ev(()=>fleet.length),80);
-  await tap('garage');await tap('buy');
+  await tap('buy');
   assert.ok(await ev(()=>sheet.textContent.includes('Manage depots')&&!sheet.querySelector('[data-action=purchase]')));
   await ev(()=>{act('purchase');if(fleet.length!==80)throw Error('Over capacity');act('bulk');batch.qty=1;act('applybatch');if(fleet.length!==80)throw Error('Batch over capacity');act('close');advance(70,false);act('report')});
   await shot('analytics');
@@ -51,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     if(sumValues(currentDay().ledger)!==currentDay().expenses)throw Error('Ledger');
     act('close');act('garage');
   });
-  await tap('sale');await shot('sale');await tap('sell');
+  await tap('cars');await tap('sale');await shot('sale');await tap('sell');
   assert.equal(await ev(()=>state.cars),79);
   await p.selectOption('#roster-page','1');await tap('trade-24');await tap('convert-24-1');
   assert.ok(await ev(()=>fleet[24].model===1&&rosterPage===1));
@@ -104,7 +104,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.reload();await ready();
   assert.deepEqual(await ev(()=>[fleet.length,state.rides]),[10000,stats.rides]);
   await p.setViewportSize({width:320,height:660});
-  for(const panel of ['garage','depots','newdepot','buy','bulk','power','report','dispatch']){
+  for(const panel of ['garage','cars','depots','newdepot','bulk','power','report','dispatch']){
     await ev(a=>act(a),panel);await shot(panel+'-small');
     assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1),'Overflow in '+panel);
   }
