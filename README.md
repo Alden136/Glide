@@ -134,7 +134,7 @@ The Colfax express takes one car at a time from the active city to a stop in the
 
 Open Garage → My cars and select an existing car to upgrade it to any unlocked higher tier, even at full capacity. The price is the target model’s current showroom price minus the old model’s base price. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy adds another vehicle.
 
-Each model has its own body, wheels and lights, drawn as SVG in `cars.js`. The showroom, lists and map share its colors.
+Each model has its own body, wheels and lights, drawn as SVG in `cars.js`: from the side for the garage and from above for the map.
 
 The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Prices increase separately by model. Research applies to future purchases.
 

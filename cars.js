@@ -125,11 +125,55 @@ function miniCar(t){
  '<path d="M'+(b.wheels[0]+40)+' '+(b.belt+8)+'H'+(b.wheels[1]-10)+'" stroke="'+light+'" stroke-width="6" stroke-linecap="round"/><path d="'+b.head+'" fill="#fff"/><path d="'+b.tail+'" fill="#ff5a3c"/>'+
  b.wheels.map(x=>'<circle cx="'+x+'" cy="'+y+'" r="'+(b.r+5)+'" fill="#0d1112"/><circle cx="'+x+'" cy="'+y+'" r="'+(b.r-9)+'" fill="#aeb8bc"/>').join('')+'</svg>';
 }
-// The same car from above, for the map.
+// The same cars from above, for the map. They face right. Each outline is the
+// upper half, from tail to nose: a start and curves, mirrored for the other side.
+const tops=[
+ {body:[[-22,0],[-22,-6,-21.5,-9.2,-17.5,-10.4],[-9,-11.6,8,-11.6,14.5,-10.4],[20.5,-9.2,22,-5,22,0]],
+  cabin:[[-18,0],[-18,-5.6,-17,-8.3,-13,-8.8],[-4,-9.4,2,-9.3,5,-8.7],[10.6,-7.4,12,-4,12,0]],
+  roof:[[-14,0],[-14,-5,-13.4,-6.8,-11,-7],[-4,-7.5,-1,-7.4,1.6,-7],[4.6,-6.2,5.4,-3,5.4,0]],wheels:[-13.5,13],sign:-3},
+ {body:[[-25,0],[-25,-6,-24.4,-9,-20,-10],[-9,-11.2,8,-11.2,16.5,-10],[23.4,-8.4,25,-4.5,25,0]],
+  cabin:[[-20,0],[-20,-4,-18,-7.6,-12,-8.4],[-4,-9,4,-8.9,7,-8.4],[12.6,-7.1,14,-4,14,0]],
+  roof:[[-13,0],[-13,-4.6,-11.6,-6.5,-8.4,-6.7],[-2,-7.1,2,-7,4,-6.7],[7,-5.9,7.8,-3,7.8,0]],wheels:[-15.5,15.5],sign:-2},
+ {body:[[-28,0],[-28,-3.6,-27,-6,-22,-7.8],[-10,-11,8,-11.3,18,-9.7],[25.4,-8,28,-4,28,0]],
+  cabin:[[-23,0],[-23,-3,-20,-6,-13,-7.8],[-4,-8.9,5,-8.8,8,-8.4],[14.2,-7,16,-4,16,0]],
+  roof:[[-15,0],[-15,-3.8,-12.4,-5.8,-8,-6.3],[-1,-6.9,3,-6.9,5,-6.5],[8.2,-5.7,9,-3,9,0]],wheels:[-17,17.5],sign:-2},
+ {body:[[-28,0],[-28,-7,-27.6,-9.6,-24.4,-10.3],[-12,-11.4,10,-11.4,22,-10.6],[26.8,-10,28,-8,28,0]],
+  cabin:[[-18,0],[-18,-5.4,-17.4,-8.1,-14,-8.6],[-6,-9.2,2,-9.2,5,-8.7],[9.6,-7.7,10.6,-4.4,10.6,0]],
+  roof:[[-14.4,0],[-14.4,-5,-13.8,-6.7,-11.6,-6.9],[-5,-7.3,-1,-7.3,1.4,-6.9],[4,-6.2,4.8,-3,4.8,0]],wheels:[-17,17],sign:-4.5,chrome:true},
+ {body:[[-25,0],[-25,-9,-24.6,-12.6,-21,-13.2],[-8,-13.8,8,-13.8,14,-13.2],[21.4,-12,25,-7,25,0]],
+  cabin:[[-22.8,0],[-22.8,-8,-22.2,-10.8,-19,-11.2],[-8,-11.7,8,-11.7,12,-11],[18.6,-9.6,21.4,-5,21.4,0]],
+  roof:[[-20.4,0],[-20.4,-7,-19.8,-9.2,-17.6,-9.5],[-6,-10,4,-10,8.5,-9.4],[12.8,-8.2,14.2,-4,14.2,0]],wheels:[-15,14.5],sign:-1,slats:true},
+ {body:[[-27,0],[-27,-8,-26,-12.2,-19,-12.4],[-11,-12.4,-5,-10.3,3,-10.5],[12,-11.6,16,-11.8,19.6,-10],[25.5,-7,28,-3,28,0]],
+  cabin:[[-18,0],[-18,-3,-14,-6.4,-6,-7],[2,-7.3,8,-7.1,13,-6],[18,-4.6,20,-2.6,20,0]],
+  roof:[[-15,0],[-15,-2,-11,-4.8,-5,-5.2],[0,-5.3,3,-5,5,-4.4],[7.4,-3.4,8,-1.6,8,0]],wheels:[-17.5,17],sign:-4,fins:true}
+];
+function mirrored([start,...curves]){
+ let d='M'+start;
+ for(const c of curves)d+='C'+c;
+ for(let i=curves.length-1;i>=0;i--){const [a,b,c,e]=curves[i],[x,y]=i?curves[i-1].slice(4):start;d+='C'+[c,-e,a,-b,x,-y]}
+ return d+'Z';
+}
 function topCar(t){
- const [main,light,dark]=paints[t];
- return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="72" viewBox="-30 -18 60 36"><linearGradient id="b" x2="0" y2="1"><stop stop-color="'+dark+'"/><stop offset=".23" stop-color="'+light+'"/><stop offset=".7" stop-color="'+main+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>'+
- '<path d="M9-10L8-16H12L13-10M9 10L8 16H12L13 10" fill="#fff" stroke="#111b28"/><rect x="-26" y="-13" width="51" height="26" rx="8" fill="#030c14"/><path d="M-21-11Q-27-10-27-5V5Q-27 10-21 11Q0 13 19 11Q27 10 27 4V-4Q27-10 19-11Q0-13-21-11" fill="url(#b)" stroke="#11181b" stroke-width="1.4"/>'+
- '<path d="M-22-6Q-15-12 10-10Q20-8 18 0Q20 8 10 10Q-15 12-22 6Z" fill="#1c262a"/><path d="M-12-8L8-8Q13 0 8 8H-12Q-15 0-12-8" fill="'+main+'"/><rect x="-10" y="-6" width="16" height="12" rx="3" fill="#14191b"/><circle cx="-2" r="4.4" fill="#1dffb1"/><circle cx="-2" r="2.6" fill="#dafefa"/>'+
- '<path d="M-25-8v5M-25 8V3" stroke="#ff5248" stroke-width="2.9"/><path d="M20-9Q26-8 26-4M20 9Q26 8 26 4" fill="none" stroke="#fff" stroke-width="3"/></svg>');
+ const b=tops[t],[main,light,dark]=paints[t],body=mirrored(b.body),cabin=mirrored(b.cabin),roof=mirrored(b.roof);
+ const back=b.body[0][0],front=b.body.at(-1)[4],glass=b.cabin.at(-1)[4],half=Math.max(...b.body.slice(1).map(c=>-c[5])),both=f=>f(1)+f(-1);
+ // Light falls evenly on both sides, because the car turns with the street.
+ const shade=(id,stops)=>'<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x2="0" y1="'+-half+'" y2="'+half+'">'+[...stops,...stops.slice(0,-1).reverse().map(([at,c])=>[1-at,c])].map(([at,c])=>'<stop offset="'+at+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+ const checks=[...Array(6).keys()].map(i=>'M'+(b.sign-6.4+(i%2?1.5:0))+' '+(-4.5+1.5*i)+'h1.5v1.5h-1.5z').join('');
+ return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="144" viewBox="-30 -18 60 36"><defs>'+
+  shade('b',[[0,dark],[.13,main],[.2,light],[.29,main],[.5,main]])+shade('r',[[0,dark],[.3,light],[.42,main],[.5,main]])+
+  '<clipPath id="s"><path d="'+body+'"/></clipPath><clipPath id="n"><path d="M'+(front-6)+' -18H30V'+-half*.36+'H'+(front-6)+'ZM'+(front-6)+' 18H30V'+half*.36+'H'+(front-6)+'Z"/></clipPath><clipPath id="t"><path d="M-30 -18H'+(back+4)+'V'+-half*.3+'H-30ZM-30 18H'+(back+4)+'V'+half*.3+'H-30Z"/></clipPath></defs>'+
+  // Tires and mirrors reach out from under the body
+  '<g fill="#0b0f11">'+b.wheels.map(x=>both(s=>'<rect x="'+(x-4)+'" y="'+(s*(half-.9)-1.5)+'" width="8" height="3" rx="1"/>')).join('')+'</g>'+
+  (b.fins?'':both(s=>'<path d="M'+(glass-4.6)+' '+s*(half-1)+'L'+(glass-6)+' '+s*(half+2)+'h2.6L'+(glass-1.8)+' '+s*(half-1)+'Z" fill="'+main+'" stroke="#0b0f11" stroke-width=".7"/>'))+
+  '<path d="'+body+'" fill="url(#b)" stroke="#0b0f11" stroke-width="1.3"/>'+
+  '<g fill="none" stroke-linecap="round">'+both(s=>'<path d="M'+(glass+1)+' '+s*half*.42+'L'+(front-3.4)+' '+s*half*.3+'" stroke="'+dark+'" stroke-width=".7"/>')+
+  '<path d="M'+(front-2.6)+' '+-half*.28+'Q'+(front-1.5)+' 0 '+(front-2.6)+' '+half*.28+'" stroke="'+(b.chrome?'#fff':'#0b0f11')+'" stroke-width="'+(b.chrome?1.3:.8)+'"/></g>'+
+  // Lamps follow the corners of the body
+  '<g clip-path="url(#s)"><g clip-path="url(#n)"><path d="'+body+'" fill="none" stroke="#fff" stroke-width="3.8"/></g><g clip-path="url(#t)"><path d="'+body+'" fill="none" stroke="#ff4a35" stroke-width="4"/></g></g>'+
+  '<path d="'+cabin+'" fill="#141d21"/>'+both(s=>'<path d="M'+(glass-2.2)+' '+s*1+'L'+(glass-3.8)+' '+s*5+'" stroke="#8fb4c4" stroke-width="1" stroke-linecap="round" opacity=".8"/>')+
+  '<path d="'+roof+'" fill="url(#r)" stroke="'+(b.chrome?'#fff':dark)+'" stroke-width=".5"/>'+
+  (b.slats?'<path d="M'+(b.sign-15)+' -7V7M'+(b.sign-12.4)+' -7V7" stroke="'+dark+'" stroke-width="1"/>'+both(s=>'<path d="M-17 '+s*8.3+'H8" stroke="#141d21" stroke-width=".9"/>'):'')+
+  (b.fins?'<path d="M'+(back+3)+' -8V8" stroke="#0b0f11" stroke-width="1.6" stroke-linecap="round"/>'+both(s=>'<path d="M'+(back+7)+' '+s*10.4+'H'+(back+15)+'" stroke="#1dffb1" stroke-width="1.2" stroke-linecap="round"/>'):'<path d="'+checks+'" fill="#141d21"/>')+
+  // Roof sign and sensor
+  '<rect x="'+(b.sign-2)+'" y="-4.6" width="4" height="9.2" rx="1.5" fill="#101618" stroke="#ffe58a" stroke-width=".9"/><circle cx="'+(b.sign+4.3)+'" r="1.7" fill="#0b0f11"/><circle cx="'+(b.sign+4.3)+'" r="1" fill="#1dffb1"/></svg>');
 }

@@ -436,7 +436,6 @@ function carSprite(type,size){
    light.addColorStop(0,night()?'#fffbccee':'#ffffff30');light.addColorStop(1,'#ffffff00');
    c.fillStyle=light;c.beginPath();c.moveTo(size*.4,-size*.16);c.lineTo(size,-size*.37);c.lineTo(size,size*.37);c.lineTo(size*.4,size*.16);c.fill();
    c.shadowColor='#030d17';c.shadowBlur=4*pixel;c.shadowOffsetY=2*pixel;
-   if(type===4)c.scale(1.25,1.1);
    const art=vehicles[type];
    if(art.naturalWidth){c.drawImage(art,-size/2,-size*.3,size,size*.6);sprites[type]=img}
  return img;

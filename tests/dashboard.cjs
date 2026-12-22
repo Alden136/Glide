@@ -150,6 +150,30 @@ const checks={
   }
   assert.deepEqual([shapes.size,small.size],[6,6]);
  },
+ async 'cars on the map match their models, even when tiny'({ev}){
+  const all=await ev(async()=>{
+   const out=[];
+   for(let t=0;t<6;t++){
+    const img=new Image();img.src=topCar(t);await img.decode();
+    const look=size=>{ // the pixels of one car, drawn as long as the map draws it
+     const c=document.createElement('canvas');c.width=size;c.height=Math.round(size*.6);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);return {w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data};
+    };
+    const {w,h,d}=look(240),solid=(x,y)=>d[(y*w+x)*4+3]>128;
+    let left=w,right=0,top=h,bottom=0,shape='',odd=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(solid(x,y)){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);if(!solid(x,h-1-y))odd++}
+    for(let y=6;y<h;y+=12)for(let x=6;x<w;x+=12)shape+=+solid(x,y);
+    // Which paint does each lit pixel of a 16 pixel car look like, whatever its brightness?
+    const even=c=>c.map(v=>255*v/Math.max(...c)),rgb=paints.map(([hex])=>even([1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))),tiny=look(16).d,votes=paints.map(()=>0);
+    for(let i=0;i<tiny.length;i+=4)if(tiny[i+3]>128&&Math.max(tiny[i],tiny[i+1],tiny[i+2])>110){const q=even([tiny[i],tiny[i+1],tiny[i+2]]),far=rgb.map(c=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]));votes[far.indexOf(Math.min(...far))]++}
+    out.push({long:right-left,wide:bottom-top,edge:left<2||right>w-3||top<1||bottom>h-2,shape,odd:odd/(w*h),share:votes[t]/votes.reduce((a,b)=>a+b)});
+   }
+   return out;
+  });
+  assert.equal(new Set(all.map(c=>c.shape)).size,6,'Outlines differ');
+  all.forEach((c,i)=>{assert.ok(!c.edge,'Car '+i+' is cut off');assert.ok(c.odd<.004,'Car '+i+' is lopsided: '+c.odd);assert.ok(c.share>.55,'Car '+i+' looks like its color on only '+c.share)});
+  // Same order of size as in the garage: the hatchback is shortest, the van widest.
+  assert.ok(all.every((c,i)=>!i||c.long>all[0].long));assert.ok(all.every((c,i)=>i===4||c.wide<all[4].wide));
+ },
  async 'car stats can be read without scrolling'({ev,p}){
   await ev(company);
   for(const [w,h] of [[354,667],[360,640],[390,844],[412,732],[768,1024],[1440,900]]){
