@@ -181,7 +181,7 @@ const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math
 const price=(miles,busy)=>Math.round((5+10*miles+4*state.legacyFare)*network()*(1+.2*state.levels[2])*(busy?1.2+.1*level(13):1));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;
@@ -206,7 +206,7 @@ function rate(n=state.cars){
    const miles=typicalMiles(),trips=extra*60/typicalPeriod(miles);
    gross+=trips*price(miles,false);supply+=trips;
  }
- return Math.round(backgroundRate()-runningRate()-2*extra+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
+ return Math.round(backgroundRate()+parkingRate()-runningRate()-2*extra+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
 }
 function initDemand(){
  initDepots(state);
@@ -551,7 +551,8 @@ function advance(seconds,live,intermediate=false){
  const occupied=new Set();
  const requestsByZone=[];
  const chargeTime=chargeSeconds(),wireless=level(11);
- const operatingPercent=overhead(),startSecond=Math.floor(state.clock);
+ const fx=addonEffects(),operatingPercent=overhead(),startSecond=Math.floor(state.clock);
+ const pace=c=>fx?.plugs.has(c.station)&&c.power==='charging'?chargeTime/2:chargeTime;
  const previous=idx?null:fleet.map(c=>c.phase);
  const oldPlan=state.plan,oldRun=oldPlan?.run;
  // Stop at each simulated hour, vehicle arrival and charging completion.
@@ -571,7 +572,7 @@ function advance(seconds,live,intermediate=false){
      if(c.waiting){idle=true;continue}
      if(c.power==='queue'||c.power==='workshop')continue;
      if(c.power==='service'){if(!coarse)step=Math.min(step,c.remaining)}
-     else if(c.power==='charging'||c.power==='terminal'){if(!coarse)step=Math.min(step,(1-c.battery)*chargeTime)}
+     else if(c.power==='charging'||c.power==='terminal'){if(!coarse)step=Math.min(step,(1-c.battery)*pace(c))}
      else{
        if(recalc||!c.period)c.period=tripPeriod(c);
        if(!coarse)step=Math.min(step,(1-c.p)*c.period);
@@ -586,7 +587,7 @@ function advance(seconds,live,intermediate=false){
    if(live){
      for(let i=0;i<commuterTime.length;i++)commuterTime[i]+=step/delays[trafficLevel(i)];
    }
-   recordBackground(d,step);profit-=upkeep(d,step);
+   recordBackground(d,step);profit+=rentSpaces(fx,d,step)-upkeep(d,step);
    d.seconds+=step;h.seconds+=step;
    if(run)run.seconds+=step;
    state.clock+=step;
@@ -617,19 +618,20 @@ function advance(seconds,live,intermediate=false){
          workChanged=true;
          if(isExchange(c.drop))returnShuttle(c);
          else if(c.drop===terminal)c.power='terminal';
-         else{c.power=null;available.push(c)}
+         else{if(fx)finishService(fx,c,d);c.power=null;available.push(c)}
        }
        continue;
      }
      if(c.power==='charging'||c.power==='terminal'){
        d.charge+=step;
-       c.battery=Math.min(1,c.battery+step/chargeTime);
+       c.battery=Math.min(1,c.battery+step/pace(c));
        if(c.battery>=1-1e-9){
          delete c.packBase;
          if(c.power==='terminal'){
            delete c.chargeNext;
            c.battery=1;c.power=null;c.station=null;express(c,terminal,true);schedule(c);c.period=0;continue;
          }
+         if(fx?.plugs.has(c.station))tally(d,fx.plugs.get(c.station),quickPlugs,1);
          c.battery=1;c.power=null;c.station=null;c.pathIds=null;
          available.push(c);portsChanged=true;
        }
@@ -663,6 +665,7 @@ function advance(seconds,live,intermediate=false){
      profit+=c.fare-expense;count+=passengers;
      d.rides+=passengers;d.fares+=c.fare;h.fares+=c.fare;
      if(run)run.fares+=c.fare;
+     if(fx||c.shine)creditRide(fx,c,d);
      while(rewards[state.milestone]?.[0]<=state.rides+count){
        const reward=rewards[state.milestone++][1];
        d.bonus+=reward;bonus+=reward;
@@ -811,7 +814,7 @@ function refreshClock(force=false){
  if(sheet.open){
    updatePowerPanel();
    if(menu==='garage')updateGarage();
-   updateDistrict();
+   updateDistrict();updateSite();
    const plan=$('fleet-plan');
    if(plan&&plan.dataset.hour!==String(hour()))plan.outerHTML=fleetGuide(+plan.dataset.add);
  }
@@ -877,6 +880,8 @@ function show(type,id=0){
    title='Sell idle cars';html=salePanel();
  }else if(type==='depots'){
    title='Garage';html=depotPanel();
+ }else if(type==='site'){
+   title='Depot #'+(id+1);html=sitePanel(id);
  }else if(type==='construction'){
    title=depotDraft.site===-1?'Build a depot':'Upgrade depot';html=depotOrder();
  }else if(type==='company'){
@@ -971,7 +976,7 @@ function typeQuantity(input){
 }
 function updatePanel(){
  updateGarage();updateMarketing();
- updateShowroom();updateDistrict();
+ updateShowroom();updateDistrict();updateSite();
  updatePowerPanel();
  if($('projection'))$('projection').textContent=money(rate())+'/min';
  if($('request-rate'))$('request-rate').textContent=fmt(totalDemand());

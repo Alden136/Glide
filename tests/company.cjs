@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await ev("state.balance=1e9;state.rides=1500;state.milestone=5;for(let i=1;i<=2;i++){show('zone',i);act('unlock')}");
  await tap('garage');await tap('depots');await tap('newdepot');await tap('construct');
  assert.equal(await ev('capacity()'),30);
- await tap('buy');await p.fill('#buy-qty','9');await shot('buy');await tap('purchase');
+ await tap('garage');await p.fill('#buy-qty','9');await shot('buy');await tap('purchase');
  assert.equal(await ev('fleet.length'),10);
  await tap('cars');await tap('several');await shot('bulk');assert.equal(await p.inputValue('[data-batch=source]'),'0');await p.selectOption('[data-batch=qty]','5');await tap('applybatch');
  assert.equal(await ev('fleet.filter(c=>c.model===1).length'),5);

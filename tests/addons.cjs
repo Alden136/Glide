@@ -1,0 +1,144 @@
+// Depot pages and the add-ons a depot can hold.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const [WORKSHOP,CHARGERS,WASH,SOLAR,PARKING]=[0,1,2,3,4];
+// Districts 0 to 13 with a depot in district 3. Sites: 0 garage, 1 depot.
+const company=([cars,tier=2,addons=[]])=>{
+ state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.zones=[...Array(14).keys()];
+ for(const z of state.zones)state.ports[z]=4;
+ state.depots.push({zone:3,tier});if(addons.length)state.depots[1].addons=addons;
+ initDemand();planCharging();if(cars>1)deployCars(cars-1,1);
+};
+const total=k=>Object.values(k||{}).reduce((n,v)=>n+v,0);
+const checks={
+ async 'a depot holds one add-on per size, each once, and gives half back'({ev}){
+  const r=await ev(company=>{eval('('+company+')')([1]);act('site-1');const out=[],left=()=>out.push([[...(state.depots[1].addons||[])],state.balance]);
+   const price=[0,1,2,3,4].map(k=>addonPrice(k,2));
+   act('addon-0');left();act('addon-0');left();act('addon-3');left();act('addon-4');left();
+   act('dropaddon-0');left();act('dropaddon-0');left();act('addon-4');left();return {out,price}},String(company));
+  const p=r.price,b=1e7;assert.ok(p.every(v=>v>0));
+  const back=Math.floor(p[0]/2);
+  assert.deepEqual(r.out,[[[0],b-p[0]],[[0],b-p[0]],[[0,3],b-p[0]-p[3]],[[0,3],b-p[0]-p[3]],
+   [[0,3],b-p[0]-p[3]],[[3],b-p[0]-p[3]+back],[[3,4],b-p[0]-p[3]+back-p[4]]]);
+ },
+ async 'too little money buys nothing, and a starter garage has no room'({ev}){
+  await ev(company,[1]);
+  assert.deepEqual(await ev(()=>{act('site-1');state.balance=addonPrice(0,2)-1;act('addon-0');const a=state.depots[1].addons||[];state.balance=1e7;act('site-0');act('addon-0');return [a,state.depots[0].addons||[],sheet.querySelectorAll('[data-action^=addon-]').length]}),[[],[],0]);
+ },
+ async 'a bigger depot brings its add-ons along for the difference'({ev}){
+  await ev(company,[1,1,[3]]);
+  const r=await ev(()=>{const want=depotPrice(2,1)+addonPrice(3,2)-addonPrice(3,1),was=state.balance;act('site-1');act('improve-1');const shown=sheet.textContent.includes(money(want));act('construct');return [was-state.balance===want,shown,state.depots[1].tier,state.depots[1].addons,menu,zoneId]});
+  assert.deepEqual(r,[true,true,2,[3],'site',1]);
+ },
+ async 'a workshop adds bays and sends cars from nearby out fully charged'({ev}){
+  await ev(company,[1]);
+  const r=await ev(()=>{
+   const near=city().neighbors[3].find(z=>state.zones.includes(z)),far=state.zones.find(z=>z!==3&&!city().neighbors[3].includes(z));
+   const run=z=>{const c=fleet[0];invalidateFleet();Object.assign(c,{power:'service',phase:9,remaining:1,battery:.5,station:z,drop:districts[z].stationIds[0],waiting:false,pathIds:null});for(const k of ['airport','intercity','chargeNext'])delete c[k];
+    const real=requestRide;let seen;requestRide=(car,...a)=>{seen??=car.battery;return real(car,...a)};try{advance(1.01,false)}finally{requestRide=real}return seen};
+   const bays=maintenanceBays(),before=run(3);state.depots[1].addons=[0];
+   return {bays:maintenanceBays()-bays,before,home:run(3),near:run(near),far:run(far),n:currentDay().addons[1][0]}});
+  assert.deepEqual(r,{bays:2,before:.5,home:1,near:1,far:.5,n:2});
+ },
+ async 'fast chargers fill a battery in half the time nearby'({ev}){
+  await ev(company,[1,2,[CHARGERS]]);
+  const r=await ev(()=>{
+   const near=city().neighbors[3].find(z=>state.zones.includes(z)),far=state.zones.find(z=>z!==3&&!city().neighbors[3].includes(z));
+   const run=z=>{Object.assign(fleet[0],{power:'charging',phase:7,battery:.2,station:z,drop:chargers[z],waiting:false,pathIds:null});invalidateFleet();advance(8,false);return +((fleet[0].battery-.2)*32).toFixed(4)};
+   return [run(3),run(near),run(far),!!currentDay().addons]});
+  assert.deepEqual(r,[16,16,8,false]);
+  assert.equal(await ev(()=>{Object.assign(fleet[0],{power:'charging',battery:.9,station:3,drop:chargers[3]});advance(2,false);return currentDay().addons[1][1]}),1);
+  assert.equal(await ev(()=>{state.depots[1].addons=[];state.levels[12]=1;act('site-1');const was=state.balance;act('addon-1');return state.balance===was&&sheet.querySelector('[data-action=addon-1]').disabled}),true,'Battery Swapping leaves nothing to speed up');
+ },
+ async 'a washed car earns a tenth more for ten rides'({ev}){
+  await ev(company,[1,2,[WASH]]);
+  const r=await ev(()=>{
+   const c=fleet[0];Object.assign(c,{power:'service',phase:9,remaining:.5,station:3,drop:districts[3].stationIds[0],waiting:false,tripsDone:10});for(const k of ['airport','intercity','chargeNext'])delete c[k];
+   advance(.51,false);const fares=[],real=recordJourney;let extra=0;
+   recordJourney=(car,d)=>{const plain=passengerFare({...car,shine:0},car.miles,car.busy,false,null),now=passengerFare(car,car.miles,car.busy,false,null);fares.push(+(now/plain).toFixed(1));if(fares.length<=10)extra=1;return real(car,d)};
+   state.depots[1].addons=[];try{for(let i=0;i<4000&&fares.length<12;i++)advance(1,false)}finally{recordJourney=real}
+   return {fares,tally:state.reports.reduce((n,d)=>n+(d.addons?.[1]?.[2]||0),0),shine:c.shine||0}});
+  assert.deepEqual(r.fares,[...Array(10).fill(1.1),1,1]);assert.ok(r.tally>0);assert.equal(r.shine,0);
+ },
+ async 'a car wash keeps up with as many cars as the depot has spaces'({ev}){
+  await ev(company,[90,1,[WASH]]);
+  const r=await ev(()=>{for(const c of fleet)c.tripsDone=9;let most=0;for(let i=0;i<150;i++){advance(4,false,true);most=Math.max(most,fleet.filter(c=>c.shine).length)}return [most,siteSpaces(state.depots[1],1)]});
+  assert.ok(r[0]>r[1]*.6&&r[0]<=r[1],r.join(' of '));
+ },
+ async 'a solar roof pays the power bill for the cars it has room for'({ev}){
+  await ev(company,[70,1,[]]);
+  const r=await ev(()=>{const full=overhead();state.depots[1].addons=[3];const part=overhead();state.depots[1].tier=2;const all=overhead();state.levels[10]=1;const smart=overhead();state.levels[10]=0;
+   state.depots[1].tier=1;state.reports=[];advance(300,false,true);const d=state.reports;return {full,part,all,smart,saved:d.reduce((n,d)=>n+d.addons[1][3],0),fares:d.reduce((n,d)=>n+d.fares,0),ledger:d.every(d=>sumValues(d.ledger)===d.expenses)}});
+  assert.equal(r.full,25);assert.ok(Math.abs(r.all-25*18/25)<1e-9,'All cars covered '+r.all);
+  assert.ok(Math.abs(r.part-(25-7*25/70))<1e-9,'25 of 70 covered '+r.part);assert.ok(r.smart<r.full&&r.smart>0);
+  assert.ok(r.ledger);assert.ok(Math.abs(r.saved/(r.fares*.07*25/70)-1)<.02,'Saved '+r.saved);
+ },
+ async 'empty spaces earn from public parking until cars fill them'({ev}){
+  await ev(company,[10,1,[PARKING]]);
+  const r=await ev(()=>{const run=()=>{state.reports=[];const was=state.earned;advance(60,false,true);const d=currentDay();if(Math.abs(earned(d)-(state.earned-was))>1e-6)throw Error('Does not add up');return [d.parking||0,d.addons?.[1]?.[4]||0]};
+   const free=capacity()-fleet.length,some=run();deployCars(15,0);const fewer=capacity()-fleet.length,less=run();deployCars(fewer,0);return {free,some,fewer,less,none:run(),row:(()=>{state.reports[0].parking=5;return receiptRows(state.reports[0]).some(r=>r[0]==='Public parking')})()}});
+  assert.equal(r.some[0],r.some[1]);assert.ok(r.some[0]>0);assert.ok(Math.abs(r.some[0]/r.less[0]-r.free/r.fewer)<.3);assert.deepEqual(r.none,[0,0]);assert.ok(r.row);
+ },
+ async 'add-ons, shine and today’s figures survive a reload and a game file'({ev,p}){
+  await ev(company,[120,3,[0,2,4]]);
+  const was=await ev(()=>{advance(200,false);const idle=fleet.find(c=>c.waiting)||fleet[0];if(!idle.waiting){invalidateFleet();delete idle.power;park(idle,idle.drop)}idle.shine=4;idle.washer=1;act('save');save();
+   const file=JSON.stringify({game:'glide',format:1,save:snapshot()}),bad=v=>{const f=JSON.parse(file);f.save.depots[1].addons=v;try{readSave(JSON.stringify(f));return false}catch{return true}};
+   readSave(file);if(![[0,0],[7],[0,1,2,3],'x',[-1]].every(bad))throw Error('Accepts bad add-ons');
+   return [state.depots[1].addons,fleet.map(c=>c.shine||0),currentDay().addons]});
+  await p.reload();await p.waitForSelector('#loading',{state:'detached'});
+  assert.deepEqual(await ev(()=>[state.depots[1].addons,fleet.map(c=>c.shine||0),currentDay().addons]),was);
+ },
+ async 'a manager keeps the parking income and the solar savings'({ev}){
+  await ev(company,[20,2,[]]);
+  const r=await ev(()=>{advance(200,false,true);const plain=[delegateRate(),rate()];state.depots[1].addons=[4];const park=[delegateRate(),rate()];state.depots[1].addons=[3];return {plain,park,sun:[delegateRate(),rate()]}});
+  for(const i of [0,1]){assert.ok(r.park[i]>r.plain[i],'Parking '+i);assert.ok(r.sun[i]>r.plain[i],'Solar '+i)}
+ },
+ async 'depots open from the list, the map and their district'({ev,p}){
+  await ev(company,[20,2,[3]]);
+  const go=a=>p.locator('[data-action="'+a+'"]:visible').last().click();
+  await go('garage');await go('depots');await go('site-1');assert.equal(await p.locator('#title').innerText(),'Depot #2');
+  await p.locator('#panel .back').click();assert.equal(await ev(()=>menu),'depots');
+  await ev(()=>act('depotmap-3'));assert.deepEqual(await ev(()=>[menu,zoneId]),['site',1]);
+  await ev(()=>act('district-3'));await go('site-1');await p.locator('#panel .back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',3]);
+  await ev(()=>act('site-1'));await go('improve-1');await p.locator('#panel .back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['site',1]);
+  assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),'garage');
+  assert.equal(await ev(()=>{drawMap();return districts[3].depot.dataset.addons}),'1');
+ },
+ async 'removing takes a second tap, and leaving forgets the first'({ev,p}){
+  await ev(company,[5,2,[3]]);await ev(()=>act('site-1'));
+  const drop=p.locator('[data-action=dropaddon-3]');await drop.click();assert.match(await drop.innerText(),/\$/);
+  await ev(()=>{act('depots');act('site-1')});assert.doesNotMatch(await drop.innerText(),/\$/);
+  await drop.click();assert.deepEqual(await ev(()=>state.depots[1].addons),[3]);await drop.click();assert.deepEqual(await ev(()=>state.depots[1].addons),[]);
+ },
+ async 'the depot page fits a small phone and keeps its numbers fresh'({ev,p}){
+  await p.setViewportSize({width:320,height:568});await ev(company,[60,5,[0,1,2,3,4]]);
+  await ev(()=>act('site-1'));assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1));
+  assert.ok(await ev(()=>{const r=document.createRange();r.selectNodeContents(sheet.querySelector('.site-view strong'));return r.getBoundingClientRect().right<=sheet.querySelector('.site-view .depot-art').getBoundingClientRect().left+4}),'Spaces run under the picture');
+  const text=()=>ev(()=>sheet.querySelector('[data-today="4"]').textContent);const was=await text();
+  await ev(()=>{advance(60,false);refreshClock(true)});assert.notEqual(await text(),was);
+  for(const i of [0,1]){await ev(i=>act('site-'+i),i);assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1))}
+ }
+};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=Object.entries(checks);let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await context.newPage(),errors=[];
+    p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    await p.goto(url);await p.waitForSelector('#loading',{state:'detached',timeout:15000});
+    await check({p,ev:(f,arg)=>p.evaluate(f,arg)});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,8).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);
+ await browser.close();
+ if(failed){console.error(failed+' failed');process.exit(1)}
+ console.log('Depot add-ons passed');
+})().catch(e=>{console.error(e);process.exit(1)});

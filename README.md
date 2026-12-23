@@ -24,7 +24,7 @@ Money, rides, milestone progress, technology, company projects and display setti
 
 ## Fleet size and depots
 
-Garage → Depots shows the local fleet limit, free spaces and maintenance bays. Build at an open district’s charging hub. A depot adds citywide vehicle capacity and charging ports at that hub. Tap the white garage marker on the map to inspect local sites. Use Locate to see the hub on the map.
+Garage → Depots shows the local fleet limit, free spaces and maintenance bays. Build at an open district’s charging hub. A depot adds citywide vehicle capacity and charging ports at that hub. Tap a depot in the list, or its white garage marker on the map, to open its page. The number on a marker counts the add-ons there. Use Locate to see the hub on the map.
 
 | Facility | Base spaces | Build price | Included charging ports |
 | --- | ---: | ---: | ---: |
@@ -38,6 +38,20 @@ Garage → Depots shows the local fleet limit, free spaces and maintenance bays.
 Upgrade directly to any higher tier for the difference in price. An upgrade replaces the previous tier’s spaces and included ports. For example, upgrading a small depot to medium costs $30,000 and adds 50 spaces and two ports. Each district develops one depot at a time. Reaching the largest tier opens a new lot at that hub. The original garage has its own separate site. Opening a district makes land available without adding vehicle spaces automatically.
 
 Depot Expansion adds 10% of each site’s base spaces per level, rounded down with a minimum of one extra space per level. The Regional Fleet Headquarters company project adds 25 spaces to the original site in each city and reduces construction and upgrade prices by 25%. Saves from before depots keep existing cars, research and at least their previous capacity through a permanent garage extension. The first return from an older save incurs no retroactive vehicle ownership costs.
+
+### Depot add-ons
+
+A small depot has room for one add-on, and each larger size fits one more. The starter garage has none until it is upgraded. A depot can hold each add-on once.
+
+| Add-on | What it does | Price, as a share of the depot's build price |
+| --- | --- | ---: |
+| Workshop | Two more service bays, and cars serviced in this district or next door leave with a full battery | 20% |
+| Fast chargers | Plugs in this district and next door charge twice as fast | 15% |
+| Car wash | Cars serviced in this district or next door earn 10% more on their next ten rides, for as many cars at once as the depot has spaces | 35% |
+| Solar roof | Takes as many cars as the depot has spaces off the power bill, which is part of company costs | 60% |
+| Public parking | Every empty space earns $3 a minute until one of your cars needs it | 20% |
+
+Each add-on shows what it did today. Removing one takes two taps and returns half its price. Upgrading a depot keeps its add-ons and includes the price difference for the larger size. Two of the same add-on in one area do not add up, except for bays, solar roofs and parking. Fast chargers have no use after Battery Swapping. Managed cities keep their parking income and solar savings.
 
 Garage → Buy sells one car or many: use the plus and minus buttons, type a number, or tap Max. Garage → My cars → Switch several changes cars of one model together. Every car in the city's garage adds 12% of the starting price to all models, up to 300 cars, so the models always stay as far apart as they start. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
 

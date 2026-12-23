@@ -293,6 +293,7 @@ function drawMap(preview=false){
    z.hub.hidden=!hubShown(i);
    const hasDepot=state.depots.some(s=>s.zone===i);
    z.depot.hidden=!hasDepot||z.hub.hidden;
+   z.depot.dataset.addons=hasDepot&&state.depots.reduce((n,s)=>n+(s.zone===i?(s.addons||[]).length:0),0)||'';
    if(!z.hub.hidden){
      const [hx,hy]=screen(...stops[chargers[i]].point);
      const apart=hasDepot?(width<=700?12:15):0;

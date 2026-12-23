@@ -22,12 +22,12 @@ function lightStrip(){
 }
 
 // Each panel belongs to one of the four keys. Inner pages lead back.
-const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',upgrades:'upgrades',report:'report'};
-const parents={trade:'cars',sale:'cars',bulk:'cars',construction:'depots',zone:'expand',district:'demand',transfer:'settings',reset:'settings'};
+const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',upgrades:'upgrades',report:'report'};
+const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',transfer:'settings',reset:'settings'};
 let backTo=null;
 function setBack(type,prev,prevZone){
  if(type===prev)return;
- backTo=prev==='district'&&['marketing','strategy','construction','power'].includes(type)?'district-'+prevZone:
+ backTo=prev==='district'&&['marketing','strategy','construction','power','site'].includes(type)?'district-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -128,14 +128,14 @@ function ridesTo(z){
  return names.length?summaryRow('Rides to',names.join(', ')):'';
 }
 function districtPanel(z){
- const site=state.depots.findIndex((s,i)=>i>0&&s.zone===z&&s.tier<facilities.length-1),n=state.ports[z]||0,full=n>=hubLimit(z);
+ const site=sitesIn(z).at(-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
  const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
  return '<p id="here-missed"></p><div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','','plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
- (site>0?offer('improve-'+site,'car-front','Bigger depot','From '+short(depotPrice(state.depots[site].tier+1,state.depots[site].tier))):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
+ (site>0?offer('site-'+site,'car-front','Your depot',(state.depots[site].addons||[]).length+' of '+addonRoom(state.depots[site])+' add-ons'):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
  offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+
  (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+ridesTo(z);
 }
@@ -211,7 +211,7 @@ function placeMissedPin(boxes){
 
 // The day's receipt. Costs step down from what came in.
 function receiptRows(d){
- return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([name,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
+ return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([name,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
 }
 function dayReceipt(d){
  const rows=receiptRows(d),total=Math.max(1,rows.reduce((n,[,v])=>n+Math.max(0,v),0)),kept=earned(d);

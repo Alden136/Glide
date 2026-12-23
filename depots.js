@@ -11,7 +11,8 @@ const siteSpaces=(site,i)=>depotSpaces(site.tier)+(site.annex||0)+(i===0&&ownedP
 const capacity=()=>state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0);
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>portLimit()+sitePorts(z);
-const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21));
+const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21))+2*state.depots.filter(s=>hasAddon(s,workshop)).length;
+const growPrice=(site,tier)=>depotPrice(tier,site.tier)+addonGrowth(site,tier);
 const runningRate=(cars=fleet)=>cars.reduce((sum,c)=>sum+model(c)[7],0);
 const fmt=n=>n.toLocaleString('en-US');
 function initDepots(branch,oldSave=false){
@@ -61,7 +62,7 @@ function depotQuote(){
  const {site,zone,tier}=depotDraft,existing=state.depots[site],from=existing?.tier||0;
  if(!Number.isInteger(tier)||tier<=from||!facilities[tier]||!state.zones.includes(zone)||
     (site===-1?!buildable(zone):!existing||existing.zone!==zone))return null;
- return {cost:depotPrice(tier,from),spaces:depotSpaces(tier)-(existing?depotSpaces(from):0),
+ return {cost:depotPrice(tier,from)+addonGrowth(existing,tier),spaces:depotSpaces(tier)-(existing?depotSpaces(from):0),
    ports:facilities[tier][3]-facilities[from][3]};
 }
 function buildDepot(){
@@ -73,20 +74,31 @@ function buildDepot(){
  else state.depots[site].tier=tier;
  state.ports[zone]=(state.ports[zone]||0)+q.ports;
  markChange('depots');planCharging();fillPorts();fillWorkshops(fleet);
- chooseSite(-1,zone);drawMap();show('depots');
+ chooseSite(-1,zone);drawMap();openSite(site===-1?state.depots.length-1:site);
  toast('Depot online · +'+q.spaces+' spaces');
 }
 const depotIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10"/></svg>';
-function depotArt(t){
+function depotArt(t,extras=[]){
  const colors=['#8bd6ff','#93eac0','#fabf2c','#acbaff','#ffab79','#acedd4'];
- const bays=Math.min(4,2+Math.floor(t/2)),w=bays*23+10;
+ const bays=Math.min(4,2+Math.floor(t/2)),w=bays*23+10,has=k=>extras.includes(k);
  return '<svg class="depot-art" viewBox="0 0 126 85" aria-hidden="true">'+
  '<path fill="#131d21" d="M1 65 59 47 125 65 65 84Z"/><g transform="translate('+((126-w)/2-5)+' 0)">'+
  '<path fill="#60747b" stroke="#152123" stroke-width="2" d="M0 32 12 23h'+w+'v32l-12 10H0Z"/>'+
  '<rect y="32" width="'+w+'" height="33" rx="1" fill="'+colors[t]+'" stroke="#142023" stroke-width="2"/>'+
  '<path fill="#e5e8d8" stroke="#142023" stroke-width="2" d="M-2 33 11 21h'+(w+4)+'l-13 12Z"/>'+
- Array.from({length:bays},(_,i)=>'<g transform="translate('+(6+23*i)+' 0)"><path fill="#303e43" stroke="#142023" stroke-width="2" d="M0 65V43h19v22Z"/><path stroke="#708a8b" d="M2 46h15M2 50h15M2 54h15"/><path stroke="#f8f5d0" stroke-width="3" d="M6 38h7"/><path fill="#f9bf32" d="M2 63v-4l3-3h9l3 3v4Z"/><path stroke="#fcf7d7" stroke-width="2" d="M4 61h3m5 0h3"/></g>').join('')+'</g></svg>';
+ Array.from({length:bays},(_,i)=>'<g transform="translate('+(6+23*i)+' 0)"><path fill="#303e43" stroke="#142023" stroke-width="2" d="M0 65V43h19v22Z"/><path stroke="#708a8b" d="M2 46h15M2 50h15M2 54h15"/><path stroke="#f8f5d0" stroke-width="3" d="M6 38h7"/><path fill="#f9bf32" d="M2 63v-4l3-3h9l3 3v4Z"/><path stroke="#fcf7d7" stroke-width="2" d="M4 61h3m5 0h3"/></g>').join('')+addonArt(has,w,bays)+'</g></svg>';
 }
+// Add-ons show on the building: panels on the roof, signs on the wall.
+function addonArt(has,w,bays){
+ let art='';
+ if(has(solarRoof))art+='<path fill="#1f4f86" stroke="#142023" d="M9 31 17 23h'+(w-21)+'l-8 8Z"/><path stroke="#8fc4ff" stroke-width=".8" d="'+Array.from({length:bays*2-1},(_,i)=>'M'+(9+(w-21)*(i+1)/(bays*2))+' 31l8-8').join('')+'M13 27h'+(w-21)+'"/>';
+ if(has(carWash)){const x=6+23*(bays-1);art+='<path fill="#2aa7e0" stroke="#142023" stroke-width="2" d="M'+x+' 65V43h19v22Z"/><path stroke="#d8f3ff" stroke-width="2.4" stroke-linecap="round" d="M'+(x+5)+' 48v3m0 6v3m4.500-9v3m0 5v2m4.500-12v3m0 6v3"/>'}
+ if(has(workshop))art+='<path fill="#ff7a3d" stroke="#142023" stroke-width="1.500" d="M5 34h21v7H5Z"/><path stroke="#fff" stroke-width="2" stroke-linecap="round" d="M10 37.500h11"/><circle cx="10" cy="37.500" r="2" fill="#fff"/><circle cx="21" cy="37.500" r="2" fill="#fff"/>';
+ if(has(quickPlugs))art+='<path fill="#e5e8d8" stroke="#142023" stroke-width="1.500" d="M-5 50h9v18h-9Z"/><path fill="#12b886" d="m.500 52-4 6h2.500l-1 6 4.500-7.500h-2.700Z"/>';
+ if(has(publicParking))art+='<path stroke="#aebbc0" stroke-width="2" d="M'+(w+6)+' 71V56"/><path fill="#2f6fde" stroke="#fff" stroke-width="1.200" d="M'+(w-1)+' 43h14v14h-14Z"/><path stroke="#fff" stroke-width="2.200" fill="none" d="M'+(w+4)+' 54v-8h2.500a2.500 2.500 0 0 1 0 5h-2.500"/>';
+ return art;
+}
+const addonSlots=s=>s.tier?'<span class="slots">'+Array.from({length:addonRoom(s)},(_,i)=>s.addons?.[i]!=null?icon(depotAddons[s.addons[i]].icon):'<i></i>').join('')+'</span>':'';
 function spaceMeter(){
  const cap=capacity(),left=cap-fleet.length;
  return '<div class="depot-summary"><div class="ledger"><b>'+fmt(fleet.length)+' / '+fmt(cap)+' cars</b><small>'+fmt(left)+' free</small></div>'+
@@ -98,9 +110,7 @@ function depotPanel(){
  (state.zones.some(buildable)?button('newdepot',icon('plus')+'Build a depot'):button('expand',icon('map-pin')+'Open another district'));
  const sites=state.depots.map((s,i)=>({...s,i})).sort((a,b)=>Number(b.zone===focus)-Number(a.zone===focus));
  for(const s of sites){
-   html+='<section class="site"><div class="site-main">'+depotArt(s.tier)+'<div><small>'+byName(s.zone)+' · #'+(s.i+1)+'</small><b>'+facilities[s.tier][0]+'</b><span>'+fmt(siteSpaces(s,s.i))+' spaces</span></div></div>'+
-     '<div class="site-actions">'+button('finddepot-'+s.zone,icon('locate-fixed')+'Locate','plain')+
-     (s.tier<facilities.length-1?button('improve-'+s.i,'Upgrade · '+short(depotPrice(s.tier+1,s.tier)),'cost'):'<b>Max size</b>')+'</div></section>';
+   html+=button('site-'+s.i,depotArt(s.tier,s.addons)+'<div class="detail"><small>'+byName(s.zone)+' · #'+(s.i+1)+'</small><b>'+facilities[s.tier][0]+'</b><small>'+fmt(siteSpaces(s,s.i))+' spaces</small>'+addonSlots(s)+'</div>'+icon('chevron-right'),'site');
  }
  return html+button('tab-3',icon('chevrons-up')+'<span class="detail">Depot upgrades</span>'+icon('chevron-right'),'row quiet');
 }
@@ -109,7 +119,7 @@ function depotOrder(){
  const select=(key,label,options,value)=>'<label class="depot-field">'+label+'<select data-depot="'+key+'">'+options.map(([i,name])=>'<option value="'+i+'" '+(value===i?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
  return (existing?'':select('zone','District',state.zones.filter(buildable).map(z=>[z,byName(z)]),zone))+
  select('tier','Facility',facilities.flatMap(([name],t)=>t>(existing?.tier||0)?[[t,name+' · '+fmt(depotSpaces(t))+' spaces']]:[]),tier)+
- '<div class="op-card build-preview">'+depotArt(tier)+'<small>'+byName(zone)+'</small><strong>+'+fmt(q.spaces)+'</strong><b>spaces</b></div>'+
+ '<div class="op-card build-preview">'+depotArt(tier,existing?.addons)+'<small>'+byName(zone)+'</small><strong>+'+fmt(q.spaces)+'</strong><b>spaces</b></div>'+
  summaryRow('Fleet spaces',fmt(capacity()+q.spaces))+
  summaryRow('Plugs here',(state.ports[zone]||0)+q.ports)+
  '<div class="foot"><small id="depot-gap"></small>'+button('construct',(existing?'Upgrade':'Build')+' for '+money(q.cost))+'</div>';
@@ -120,7 +130,13 @@ function locateDepot(zone){
 }
 function openDepotAction(a,id){
  if(a==='depots'||a.startsWith('depotmap-')){
-   chooseSite(-1,id||0);show('depots');
+   const here=a==='depots'?[]:sitesIn(id);
+   chooseSite(-1,id||0);if(here.length===1)openSite(here[0]);else show('depots');
+ }else if(a.startsWith('site-')){
+   if(state.depots[id])openSite(id);
+ }else if(a.startsWith('addon-'))buyAddon(id);
+ else if(a.startsWith('dropaddon-')){
+   dropAddon(id);
  }else if(a.startsWith('finddepot-')&&state.zones.includes(id))locateDepot(id);
  else if(a==='newdepot'||a.startsWith('improve-')){
    if(a!=='newdepot'&&(!state.depots[id]||state.depots[id].tier>=facilities.length-1))return true;
@@ -188,7 +204,7 @@ function fleetStats(){
 function fleetAdvice(f){
  const gap=f.target-fleet.length;
  if(f.queue>Math.max(1,.1*fleet.length))return 'Cars are queuing for plugs. Add plugs first.';
- if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Upgrade Maintenance Centers.';
+ if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Add a depot Workshop.';
  if(gap>0)return 'About '+fmt(gap)+' more '+(gap===1?'car':'cars')+' would keep up with riders.';
  if(gap<0)return 'You have '+fmt(-gap)+' more '+(gap===-1?'car':'cars')+' than you need now.';
  return 'Your fleet matches demand.';
@@ -251,7 +267,7 @@ function forecastAllocation(){
 }
 function saveVehicle(c){
  // The parked majority of a mature fleet needs no old booking geometry.
- if(c.waiting)return {idle:[c.drop,c.model||0,c.battery,c.tripsDone||0,c.waitingSince,c.packBase||0,c.heading||0,c.justMoved||false]};
+ if(c.waiting)return {idle:[c.drop,c.model||0,c.battery,c.tripsDone||0,c.waitingSince,c.packBase||0,c.heading||0,c.justMoved||false,...(c.shine?[c.shine,c.washer]:[])]};
  const {farIds,approach,ride,route,period,progress,needsRoute,startProgress,...saved}=c;
  if(c.power&&c.power!=='moving'&&!c.intercity&&!c.airport){
    delete saved.roadIds;delete saved.parts;delete saved.pool;
@@ -259,8 +275,9 @@ function saveVehicle(c){
  return saved;
 }
 function restoreIdle(saved){
- const [drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved]=saved.idle;
+ const [drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved,shine,washer]=saved.idle;
  const c={drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved};
+ if(shine)Object.assign(c,{shine,washer});
  park(c,drop);return c;
 }
 function hasExpress(key){

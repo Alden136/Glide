@@ -14,7 +14,7 @@ function currentDay(){
 const sumValues=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const increase=(o,z,n)=>o[z]=(o[z]||0)+n;
 const totalTime=d=>d.wait+d.queue+d.charge+d.heading+d.moving+d.service+d.trip;
-const earned=d=>d.fares+d.bonus+d.subs+(d.grant||0)+(d.dividends||0)-(d.expenses||0)-(d.marketing||0);
+const earned=d=>d.fares+d.bonus+d.subs+(d.grant||0)+(d.dividends||0)+(d.parking||0)-(d.expenses||0)-(d.marketing||0);
 const byName=z=>+z===-1?'DEN':+z<=-1000?farZoneName(+z):+z<-1?crossings[-2-z]?.farName:districts[z].name;
 function markChange(label){
  const d=currentDay();

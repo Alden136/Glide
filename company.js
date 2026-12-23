@@ -19,7 +19,14 @@ const projects=[
  ['Regional Fleet Headquarters',350000,'Add 25 spaces at each city’s original site and save 25% on depot construction and upgrades']
 ];
 const ownedProject=i=>!!state.projects?.[i];
-const overhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0)-3*level(10)-level(21));
+const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0)-3*level(10)-level(21));
+// Smart Charging trims power, Maintenance Centers upkeep, and group insurance covers the insurance.
+const costWeights=()=>[7-3*level(10),6-level(21),ownedProject(0)?0:4,4,4];
+// Solar roofs take their cars off the power bill.
+function overhead(){
+ const share=solarShare(),weights=costWeights();
+ return gridOverhead()*(1-share*weights[0]/sumValues(weights));
+}
 const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+(b.dividend||0),0);
 function recordBackground(d,step){
  if(totalCities()===1)return;
@@ -39,7 +46,7 @@ function delegateRate(){
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
  const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
  const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
- return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate());
+ return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate()+parkingRate());
 }
 function branchSummary(b){
  return b.cars+(b.cars===1?' car':' cars')+' · '+b.zones.length+(b.zones.length===1?' district':' districts');
@@ -55,8 +62,8 @@ function chargeExpense(d,fare,percent){
  if(!fee)return 0;
  // Allocate by cumulative thresholds, leaving no rounding remainder.
  const ledger=d.ledger??=[0,0,0,0,0];
- // Smart Charging trims power, Maintenance Centers upkeep, and group insurance covers the insurance.
- let sum=0;const weights=[7-3*level(10),6-level(21),ownedProject(0)?0:4,4,4].map(n=>sum+=n);
+ const shares=costWeights();shares[0]*=1-solarShare();
+ let sum=0;const weights=shares.map(n=>sum+=n);
  const prior=(d.expenses||0)-(d.ownership||0);
  const after=prior+fee;
  const scale=weights[4];

@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await tap('construct');
   assert.deepEqual(await ev(()=>[capacity(),state.balance,state.ports[1]]),[80,before-35000,4]);
   await tap('finddepot-1');
-  await p.locator('[data-action=depotmap-1]').tap();await tap('buy');
+  await p.locator('[data-action=depotmap-1]').tap();await tap('garage');
   await tap('most');assert.equal(await p.inputValue('#buy-qty'),'79');await shot('purchase');await tap('purchase');
   assert.equal(await ev(()=>fleet.length),80);
   await tap('buy');

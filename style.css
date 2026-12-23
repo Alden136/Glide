@@ -72,6 +72,7 @@ b,strong{font-weight:700}
 .hub{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:8px;background:var(--sun);color:var(--ink);box-shadow:0 0 0 3px #0b0e0f99;pointer-events:auto;display:grid;place-items:center}
 .hub>svg{width:14px;height:14px;fill:currentColor}
 .hub.depot-pin{background:var(--text)}.hub.depot-pin svg{fill:none}
+.depot-pin:not([data-addons=""])::after{content:attr(data-addons);position:absolute;right:-7px;top:-7px;width:15px;height:15px;border-radius:8px;background:var(--ink);color:var(--sun);font-size:11px;font-weight:700;line-height:15px;text-align:center}
 .ad-pin,#missed-pin span{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;white-space:nowrap}
 .ad-pin{position:absolute;transform:translate(-50%,-50%);height:28px;padding:0 10px 0 7px;border-radius:10px;background:var(--mint);pointer-events:auto}
 .ad-pin svg{width:16px;height:16px}
@@ -242,14 +243,23 @@ input[type=checkbox]:checked:before{transform:translateX(22px);background:var(--
 .depot-summary b{font-size:20px}
 .bay-meter{height:9px;margin-top:10px;border-radius:5px;background:var(--deep);overflow:hidden}
 .bay-meter i{height:100%;border-radius:5px;background:var(--sun)}
-.site-main,.site-actions{display:flex;align-items:center;gap:14px}
-.site-main b,.site-main span{display:block;line-height:1.2}
-.site-main b{font-size:18px}.site-main span{color:var(--soft)}
-.site .depot-art{width:104px;height:auto}
-.site-actions{justify-content:space-between;margin-top:12px}
-.site-actions .plain{background:var(--deep)}
-.site-actions .plain.chosen{background:var(--sun)}
-.site-actions .cost{flex:1}
+.site-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px}
+.site-actions .plain{background:var(--deep)}.site-actions .cost{flex:1}
+button.site{width:100%;display:flex;align-items:center;gap:14px;text-align:left}
+.site .detail b{font-size:18px}.site .detail small{margin-top:0;color:var(--soft)}
+.site .depot-art{flex:none;width:104px;height:auto}
+.site>svg:last-child{flex:none;width:19px;height:19px;color:var(--soft)}
+.slots{display:flex;gap:5px;margin-top:7px}
+.slots svg,.slots i{width:22px;height:22px;padding:4px;border-radius:7px;background:var(--sun);color:var(--ink)}
+.slots i{background:none;box-shadow:inset 0 0 0 2px #56646a}
+h3.ledger small{font-size:15px;color:var(--soft)}
+.addon .symbol{color:var(--soft)}.addon .symbol svg{display:block;width:23px;height:23px}
+.site-view strong{font-size:23px;margin-bottom:4px}.site-view b{display:block;max-width:52%;line-height:1.2}
+@media(max-width:360px){.op-card.site-view strong{font-size:18px}.op-card.site-view .depot-art{height:62px;top:24px}}
+[data-menu=site] .foot{padding:9px var(--edge) 10px}[data-menu=site] .foot .primary{min-height:50px;font-size:17px;padding:6px 10px;white-space:nowrap}.addon.on .symbol{color:var(--sun)}
+.addon em{display:block;margin-top:2px;font-style:normal;font-weight:700;color:var(--mint)}
+.addon .cost{min-width:84px}.cost.danger{background:var(--alert)}
+.max{align-self:center;text-align:center;flex:1}
 .op-card>small{display:block}
 .op-card strong{display:block;margin:4px 0 8px;font-size:27px;font-stretch:125%;line-height:1.1;color:var(--sun)}
 .op-card .track{margin:12px 0 8px}
