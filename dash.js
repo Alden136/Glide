@@ -36,7 +36,7 @@ function panelHead(title){
 function lightKey(){
  const lit=sheet.open?keyFor[menu]:null;
  document.querySelectorAll('.keys button').forEach(b=>b.dataset.action===lit?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
- document.body.classList.toggle('calm',!!state.display?.performance);
+ showMotion();
  document.body.classList.toggle('panel-open',sheet.open);
  document.body.classList.toggle('panel-low',sheet.open&&menu==='district');
 }
@@ -194,7 +194,7 @@ function placeMissedPin(boxes){
  const el=$('missed-pin'),d=currentDay();
  let worst=-1;
  for(const z of state.zones)if(missedIn(z,d)>=5&&(worst<0||missedIn(z,d)>missedIn(worst,d)))worst=z;
- el.hidden=worst<0||(sheet.open&&menu==='district')||(metroOn()&&view.k<.025);
+ el.hidden=worst<0||noLabels()||(sheet.open&&menu==='district')||(metroOn()&&view.k<.025);
  if(el.hidden)return;
  const z=districts[worst];
  let [x,y]=screen(z.x,z.y);

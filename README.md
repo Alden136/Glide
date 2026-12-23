@@ -63,7 +63,9 @@ Predictive Dispatch can stage idle cars up to an hour early along unlocked stree
 
 ## Map and performance
 
-Settings controls how many fleet vehicles appear on screen. Auto caps the city, neighborhood and street views at 10, 20 and 40 respectively. Manual limits are 5, 10, 20, 40 or All. All vehicles still operate and earn fares. Background traffic density only affects the illustration. Route lines can be hidden, shown for the selected vehicle, or shown for every visible vehicle. Passenger markers are independent.
+Settings has three groups: Map, Sound and feel, and Your game. Labels can show everything, fewer (no charging or garage pins, no street names, district names only from close by) or nothing. Colors follow the game clock or stay on day or night, without changing demand or traffic. Reduce motion stops slides and transitions and keeps the map sharp. Devices that ask for less motion get it anyway. Vibration marks purchases and milestones on touchscreens that support it. Confirm purchases asks before spending, always or only above 25% of your cash.
+
+Settings also controls how many fleet vehicles appear on screen. Auto caps the city, neighborhood and street views at 10, 20 and 40 respectively. Manual limits are 5, 10, 20, 40 or All. All vehicles still operate and earn fares. Background traffic density only affects the illustration. Route lines can be hidden, shown for the selected vehicle, or shown for every visible vehicle. Passenger markers are independent.
 
 Rosters in Garage, Charging and Live rides show 24 cars per page. Above 96 cars, parked vehicles wait in district queues. The game keeps individual street paths, batteries and fares for active cars and builds the map geometry as needed. Auto visibility prioritizes active vehicles. Large fleets use one-second steps during long offline catch-up, so timing and earnings can vary slightly from live play.
 

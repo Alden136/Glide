@@ -3,7 +3,7 @@
 // after buying something for example, stays still.
 const glide='cubic-bezier(.2,.8,.2,1)';
 const sections=['garage','expand','upgrades','report'];
-const calm=()=>state.display.performance||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm=()=>state.display.performance||state.display.motion||stillPhone();
 // What is on screen now, to compare with the page that replaces it.
 function panelView(){
  if(!sheet.open)return null;

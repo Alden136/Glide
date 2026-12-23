@@ -208,21 +208,9 @@ function rate(n=state.cars){
  }
  return Math.round(backgroundRate()-runningRate()-2*extra+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
 }
-const mapDefaults={limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,performance:false,both:false,sound:'Normal',fares:true};
-function mapSettings(){
- const select=(key,label,values)=>'<label class="map-option">'+label+'<select data-display="'+key+'">'+
-   values.map(v=>'<option'+(state.display[key]===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- const toggle=(key,label)=>'<label class="map-option">'+label+'<input type="checkbox" role="switch" data-display="'+key+'" '+(state.display[key]?'checked':'')+'></label>';
- return '<section class="map-prefs">'+
-   select('sound','Sound',Object.keys(volumes))+toggle('fares','Fare chimes')+
-   select('limit','Cars shown',['Auto','5','10','20','40','All'])+
-   select('traffic','Background traffic',['Off','Low','Medium','High'])+
-   select('routes','Route lines',['Off','Selected car','All visible'])+
-   toggle('markers','Passenger markers')+toggle('performance','Save battery')+'</section>';
-}
 function initDemand(){
  initDepots(state);
- state.display={...mapDefaults,...state.display};
+ state.display={...mapDefaults,...state.display};showMotion();
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
@@ -1047,7 +1035,7 @@ function updatePanel(){
  }
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
-   let price=a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')&&!state.others?.[a.split('-')[1]]?cityList[+a.split('-')[1]]?.permit||0:a.startsWith('project-')?projects[+a.split('-')[1]][1]:a.startsWith('level-')?cost(+a.slice(6)):a.startsWith('perk-')?perkPrice(zoneId,+a.slice(5)):0;
+   const price=a.startsWith('port-')||a.startsWith('plug-')||a==='purchase'?0:priceOf(a);
    if(!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
  });
 }
@@ -1208,7 +1196,7 @@ async function boot(){
  // Put the map and keys back before anything that follows a close moves the map.
  const close=sheet.close.bind(sheet);
  sheet.close=()=>{if(!sheet.open)return;const beside=besidePanel();close();lightKey();leaveDistrict();if(beside&&view.auto)recenter()};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open){sheet.close();playSound('close')}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){sheet.close();playSound('close')}});
  sheet.onchange=e=>{
    if(e.target.id==='buy-qty'){setQuantity(Number(e.target.value));return}
    if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
@@ -1247,11 +1235,7 @@ async function boot(){
    }
    const option=e.target.dataset.display;
    if(Object.hasOwn(mapDefaults,option)){
-     state.display[option]=e.target.type==='checkbox'?e.target.checked:e.target.value;
-     if(option==='performance')resize();
-     trafficDirty=true;
-     save();
-     return;
+     changeSetting(option,e.target.type==='checkbox'?e.target.checked:e.target.value);return;
    }
    if(e.target.dataset.ad){
      if(e.target.dataset.ad==='zone')adDraft.zone=Number(e.target.value);else adDraft.repeat=e.target.checked;
@@ -1268,7 +1252,8 @@ async function boot(){
     // The lit key puts its own panel away. From an inner page it leads back.
     const root=target.dataset.action==='garage'?['buy','garage','depots']:target.dataset.action==='expand'?['expand','demand']:[target.dataset.action];
     const away=target.closest('.keys')&&sheet.open&&root.includes(menu);
-    withSound(target.dataset.action,()=>away?sheet.close():act(target.dataset.action));
+    const action=target.dataset.action;
+    if(away)withSound(action,()=>sheet.close());else spendCheck(action,()=>withSound(action,()=>act(action)));
  };
  document.addEventListener('visibilitychange',async()=>{
    if(!ready)return;

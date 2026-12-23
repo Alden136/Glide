@@ -130,7 +130,7 @@ function placeMetroLabels(){
  for(const n of list){
    const all=spots(n),[w,h]=half(n),[hx,hy]=all[0],[rx,ry]=all[nameRest.at.get(n.city.id)]||all[0],e=nameEase(view.k);
    const x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
-   n.el.hidden=x<-w||x>width+w||y<-h||y>height+h;
+   n.el.hidden=noLabels()&&!shared||x<-w||x>width+w||y<-h||y>height+h;
    if(n.el.hidden)continue;
    n.el.style.left=x+'px';n.el.style.top=y+'px';boxes.push([x,y,w]);
  }

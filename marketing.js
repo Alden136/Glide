@@ -163,8 +163,8 @@ function openMarketingAction(a,id){
 function placeAdPins(boxes){
  for(const [i,z] of districts.entries()){
    const c=state.campaigns?.filter(c=>c.zone===i).sort((a,b)=>a.end-b.end)[0];
-   z.ad.hidden=!c;
-   if(!c)continue;
+   z.ad.hidden=!c||noLabels();
+   if(z.ad.hidden)continue;
    let [x,y]=screen(z.x,z.y);
    if(!z.el.hidden){x=parseFloat(z.el.style.left);y=parseFloat(z.el.style.top)-30}
    const hx=parseFloat(z.hub.style.left),hy=parseFloat(z.hub.style.top);

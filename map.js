@@ -146,11 +146,11 @@ function keepView(z){
 }
 function drawStreetLayers(k,line,fill,set=layers){
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
-   const water=night()?'#1a3645':'#24495a';
-   if(!farOut(k))fill(set.block,night()?'#141a1d':twilight()?'#211f20':'#1a2022');fill(set.green,night()?'#172622':'#1e3029');fill(set.water,water);
+   const water=darkMap()?'#1a3645':'#24495a';
+   if(!farOut(k))fill(set.block,darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022');fill(set.green,darkMap()?'#172622':'#1e3029');fill(set.water,water);
    line(set.rail,'#232a2c',.86*a);
    if(!farOut(k))line(set.creek,water,3.7*a);line(set.river,water,9*a);
-   const palette=night()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:twilight()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
+   const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
      if(i<2&&farOut(k))return;
      if(i>3)line(set[id],'#0d1112',[0,0,0,0,3,4.4,4.8][i]*a);
@@ -158,7 +158,7 @@ function drawStreetLayers(k,line,fill,set=layers){
    });
    return a;
 }
-const groundColor=()=>night()?'#0e1315':twilight()?'#191617':'#13181a';
+const groundColor=()=>darkMap()?'#0e1315':duskMap()?'#191617':'#13181a';
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south}){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
@@ -192,7 +192,7 @@ function drawDistrictPreview(canvas,z){
  line(z.outline,'#ffc814',2.6);
 }
 // Stations disappear once the map is too small to hold them.
-const hubShown=z=>!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
+const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
 // Express routes stay in the background, behind riders and borders.
 const expressColor='#8fb3a9';
 function drawMap(preview=false){
@@ -224,7 +224,7 @@ function drawMap(preview=false){
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const key=[tx,ty,k,view.auto,corridor,colfax,metroOn(),ground.map(n=>n.key).join(),night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
+ const key=[tx,ty,k,view.auto,corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),darkMap(),duskMap(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
  const canvas=c.canvas;
  let redraw=painted?.key!==key;
  if(preview&&painted&&redraw){
@@ -318,7 +318,7 @@ function drawMap(preview=false){
      x=width-64-w;
    }
    z.el.style.fontSize=i===0&&compact?'17px':'';
-   if(i>0 && open && k<.066){z.el.hidden=true;continue}
+   if(i>0 && open && k<.066||nameHidden(i,k)){z.el.hidden=true;continue}
    let hidden=((i?x<w+4||x>width-w-4:x<-w||x>width+w)||y<0||y>height-12||
       (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<(i===0&&metroOn()?32:60));
    z.el.hidden=hidden||((corridor||metroOn())&&k<.025&&i!==0);
@@ -342,6 +342,7 @@ function drawMap(preview=false){
  if(!redraw)return;
  boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
+ if(noLabels())return;
  c.textAlign='center';c.textBaseline='middle';
  c.font='600 11.5px Saira';
  for(const {points,name,align} of express){
@@ -363,7 +364,7 @@ function drawMap(preview=false){
     c.font='bold 10px Saira';c.fillStyle='#f3f1e6';c.fillText(n,0,2);c.restore();
     boxes.push([x,y,10]);
  }
- if(k>.105)for(let [sx,sy,name,angle=0] of city().streetLabels){
+ if(k>.105&&!fewLabels())for(let [sx,sy,name,angle=0] of city().streetLabels){
     const [x,y]=screen(sx,sy);
     if(blocked(x,y,angle?12:37)||x<-marginX-50||x>width+marginX+50||y<-marginY-50||y>height+marginY+50)continue;
     boxes.push([x,y,angle?12:38]);
@@ -430,7 +431,7 @@ function drawCommuters(c,k){
  const density=state.display.traffic;
  if(density==='Off'||k<.058)return;
  const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
- const dark=night(),scale=Math.min(1.5,k/.15+.14);
+ const dark=darkMap(),scale=Math.min(1.5,k/.15+.14);
  for(const {id,j,path} of commuters){
    const level=trafficLevel(id);
    if(j>=counts[level])continue;
@@ -459,7 +460,7 @@ function carSprite(type,size){
  const c=img.getContext('2d'),scale=img.width/(2*size);
  c.setTransform(scale,0,0,scale,img.width/2,img.height/2);
    let light=c.createLinearGradient(size*.4,0,size,0);
-   light.addColorStop(0,night()?'#fffbccee':'#ffffff30');light.addColorStop(1,'#ffffff00');
+   light.addColorStop(0,darkMap()?'#fffbccee':'#ffffff30');light.addColorStop(1,'#ffffff00');
    c.fillStyle=light;c.beginPath();c.moveTo(size*.4,-size*.16);c.lineTo(size,-size*.37);c.lineTo(size,size*.37);c.lineTo(size*.4,size*.16);c.fill();
    c.shadowColor='#030d17';c.shadowBlur=4*pixel;c.shadowOffsetY=2*pixel;
    const art=vehicles[type];
@@ -535,7 +536,7 @@ function renderTraffic(){
  const icons=visibleCars(k),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
- const key=size+':'+pixel+':'+night();
+ const key=size+':'+pixel+':'+darkMap();
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
  drawFocus(c,k);
@@ -608,7 +609,7 @@ function bindMap(){
      if(!ready)return;
      // The rest of this touch belongs to the hold, not to the map or a button.
      pts.clear();moved=true;
-     if(finger)navigator.vibrate?.(12);
+     if(finger)buzz('hold');
      const type=next?'company':state.zones.includes(zone)?'district':'zone';
      withSound(type,()=>next?show(type):show(type,zone));
    },holdTime);

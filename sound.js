@@ -131,6 +131,7 @@ function wakeAudio(){
  }catch{audio=desk=null}
 }
 function playSound(name,n=1){
+ buzz(name);
  const volume=volumes[state.display?.sound];
  if(!desk||!volume||document.hidden)return;
  // Without a tap nothing can be heard, and it must not pile up for later.
