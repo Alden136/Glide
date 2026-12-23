@@ -97,7 +97,7 @@ function sideCar(t){
   // Skirt light, roof sign and sensors
   '<path d="M'+(backX+34)+' 117H'+(frontX-34)+'" stroke="#1dffb1" stroke-width="2.2" stroke-linecap="round"/>'+
   '<g transform="translate('+b.pod+')"><path d="M-5 1L-2 -7H12L16 1Z" fill="#0e1416"/><rect x="-3" y="-11" width="16" height="5.5" rx="2.4" fill="#1b2326" stroke="#4b575c" stroke-width=".6"/><path d="M0 -8.2H10" stroke="#1dffb1" stroke-width="1.7" stroke-linecap="round"/></g>'+
-  '<g transform="translate('+b.sign+')"><path d="M4 13H36L34 9H6Z" fill="#0b0f11"/><rect x="-3" y="-3" width="46" height="13" rx="4.5" fill="#101618" stroke="#ffc814" stroke-width="1.1"/><text x="20" y="6.9" text-anchor="middle" font-size="9.4" font-weight="800" letter-spacing=".8" fill="#ffe58a">TAXI</text></g>'+
+  '<g transform="translate('+b.sign+')"><path d="M4 13H36L34 9H6Z" fill="#0b0f11"/><rect x="-3" y="-3" width="46" height="13" rx="4.5" fill="#101618" stroke="#ffc814" stroke-width="1.1"/><text x="20" y="6.9" text-anchor="middle" font-size="10.6" font-weight="800" letter-spacing=".5" fill="#ffe58a">Glide</text></g>'+
   carWheel(b,t,backX)+carWheel(b,t,frontX);
  return '<svg class="side-car" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><defs>'+
   '<linearGradient id="'+id('paint')+'" gradientUnits="userSpaceOnUse" x2="0" y1="28" y2="120">'+stop(0,light)+stop(.2,main)+stop(.55,main)+stop(1,dark)+'</linearGradient>'+
