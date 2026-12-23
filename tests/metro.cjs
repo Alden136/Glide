@@ -32,7 +32,7 @@ const checks={
   await both();
   assert.deepEqual(await ev(seen),{here:true,there:true});
   assert.equal(await p.locator('#metro').getAttribute('aria-pressed'),'true');
-  assert.match(await p.locator('.city-marker').innerText(),/Aurora\s+9 cars · \+\$640\/min/i);
+  assert.match(await p.locator('.city-marker',{hasText:'Aurora'}).innerText(),/Aurora\s+9 cars · \+\$640\/min/i);
   // The street image itself must hold the other city's service area.
   const paint=await ev(()=>{
    const n=metroCities[0],z=n.districts[0],[x,y]=screen(z.x+n.dx,z.y+n.dy),at=()=>[...road.getImageData((x+marginX)*pixel-20,(y+marginY)*pixel-20,40,40).data].filter((_,i)=>i%4===1).reduce((a,v)=>a+v,0);
@@ -65,17 +65,17 @@ const checks={
   await ev(company);await both();await ev(()=>save());
   await p.reload();await ready();await p.waitForFunction(()=>metroCities.length);
   assert.deepEqual(await ev(seen),{here:true,there:true});
-  await p.locator('.city-marker').click();
+  await p.locator('.city-marker',{hasText:'Aurora'}).click();
   await p.locator('#panel [data-action=switchcity-1]').click();
   await p.waitForFunction(()=>city().id===1&&metroCities.length);
-  assert.match(await p.locator('.city-marker').innerText(),/Denver\s+19 cars/i);
+  assert.match(await p.locator('.city-marker',{hasText:'Denver'}).innerText(),/Denver\s+19 cars/i);
   assert.deepEqual(await ev(seen),{here:true,there:true});
  },
  async 'a city you have not opened shows its price'({p,ev,both}){
   await ev(()=>{state.paused=true;hud()});await both();
-  assert.match(await p.locator('.city-marker').innerText(),/Aurora\s+\$12,000/i);
+  assert.match(await p.locator('.city-marker',{hasText:'Aurora'}).innerText(),/Aurora\s+\$12,000/i);
   assert.equal(await ev(()=>metroCities[0].cars.length),0);
-  await p.locator('.city-marker').click();
+  await p.locator('.city-marker',{hasText:'Aurora'}).click();
   assert.match(await p.locator('#panel').innerText(),/Aurora/);
  },
  async 'the company page opens the shared map'({p,ev}){
@@ -85,14 +85,14 @@ const checks={
   // The airport route and the express line share the map with both cities.
   assert.deepEqual(await ev(seen),{here:true,there:true});
  },
- async 'the map stops at the edge of the two cities'({ev,both}){
+ async 'the map stops at the edge of the farthest cities'({ev,both}){
   await ev(company);await both();
   const edge=await ev(()=>{
    const out=[];
    for(const [x,y] of [[-1e6,0],[1e6,0],[0,-1e6],[0,1e6]]){view.auto=false;view.k=.05;view.x=x;view.y=y;drawMap();out.push([view.x-width/2/view.k,view.x+width/2/view.k].map(Math.round))}
    return out;
   });
-  assert.ok(edge[0][0]>=-8501&&edge[1][1]>14200&&edge[1][1]<=19550,'Edges '+edge);
+  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>14200&&edge[1][1]<=19550,'Edges '+edge);
  },
  async 'the streets have no blank patch between the cities'({p,ev,both}){
   await ev(company);await p.setViewportSize({width:1280,height:800});await both();
@@ -105,6 +105,25 @@ const checks={
    return seen.size;
   });
   assert.ok(colors>20,'Only '+colors+' colors in the corner');
+ },
+ async 'a distant city joins the view once it is open'({ev,both}){
+  await ev(company);await both();
+  const far=()=>ev(()=>{const n=metroCities.find(n=>n.city.id===2),[x,y]=screen((n.box[0]+n.box[2])/2,(n.box[1]+n.box[3])/2);return x>0&&y>0&&x<width&&y<height});
+  assert.equal(await far(),false,'An unopened city far away shrinks the map');
+  await ev(async()=>{const b=structuredClone(state.others[1]);Object.assign(b,{city:2,zones:[0,1,2]});state.others[2]=b;await showMetro(false);metroFiles=null;metroCities.forEach(n=>n.el.remove());metroCities=[];await showMetro(true);
+   for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  assert.equal(await far(),true);
+  // On a phone, no city name covers another or hides behind the buttons.
+  const clash=await ev(()=>{drawMap();const r=[...document.querySelectorAll('.city-marker'),$('metro').parentElement].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
+   return [r.length,r.some((a,i)=>r.some((b,j)=>j<i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1))]});
+  assert.deepEqual(clash,[3,false]);
+  // Roads cover the ground halfway between Denver and Boulder.
+  const colors=await ev(()=>{
+   drawMap();const n=metroCities.find(n=>n.city.id===2),[x,y]=screen(n.dx*.52,n.dy*.52),seen=new Set();
+   const d=road.getImageData((x+marginX)*pixel-20,(y+marginY)*pixel-20,40,40).data;
+   for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;
+  });
+  assert.ok(colors>8,'Only '+colors+' colors between the cities');
  },
  async 'a failed download leaves the usual map'({p,ev,tap}){
   await ev(company);

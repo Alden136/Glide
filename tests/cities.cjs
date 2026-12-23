@@ -7,7 +7,8 @@ const cityList=require('./cityData.cjs')();
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
  0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a']],
- 1:[[6,255,'b18cfd16f237']]
+ 1:[[6,255,'b18cfd16f237']],
+ 2:[[16,641,'61c26a0d789b']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -19,6 +20,7 @@ function checkData(){
   for(const z of [...Object.keys(c.peaks),...c.hubs,...c.central,...c.nightlife])assert.ok(+z<n,c.name+' district '+z);
   assert.ok(c.firstCharger<zones[0].stops.length,c.name+' first charger');
   for(const [stop,name] of c.landmarks)assert.ok(stops[stop],name);
+  if(c.event)assert.ok(c.event.stops.every(s=>zones.findIndex((_,z)=>zones.slice(0,z+1).reduce((k,q)=>k+q.stops.length,0)>s)===c.event.zone),c.name+' event stops');
   if(c.express){
    const far=cityList[c.express.to];
    assert.equal(far.express.to,id);assert.equal(far.express.zone,c.express.farZone);
@@ -34,6 +36,7 @@ function checkData(){
    for(const s of ok)for(const i of back.get(s)||[])ok.add(i);
    assert.ok(zones[a].stops.every((_,k)=>ok.has(from[a]+k)),c.name+': no way from '+zones[a].name+' to '+zones[b].name);
   }));
+  stops.forEach((s,i)=>assert.ok(s[2].some(([to])=>home[to]===home[i]),c.name+': no ride at home from stop '+i));
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
@@ -42,8 +45,6 @@ function checkData(){
   }
  }
 }
-const third=`
-addCity({...cityList[1],id:2,name:'Testville',summary:'Six test districts',permit:20000,express:null,crossings:[],landmarks:[]});`;
 const checks={
  async 'an older two-city save keeps both cities'({ev,p,reload}){
   await company(ev);
@@ -60,20 +61,20 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+6 districts\s+Open · \$12,000/);assert.match(text,/Testville[^$]*Open · \$20,000/);
+  assert.match(text,/Aurora\s+6 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
   await ev(()=>{state.zones=[0,1];initDemand();planCharging();deployCars(3,1)});
   await travel(2);
-  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.balance]),['Testville',1,cash-32000]);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.balance]),['Boulder',1,cash-37000]);
   assert.deepEqual(await ev(()=>[totalCars(),totalZones(),Object.keys(state.others)]),[25,6,['0','1']]);
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
   assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),2);
   await travel(0);
-  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-32000]);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-37000]);
   await travel(1);
   assert.deepEqual(await ev(()=>[state.cars,state.zones]),[4,[0,1]]);
  },
@@ -96,7 +97,7 @@ const checks={
   await travel(0);
   assert.equal(await page(),total+' square miles '+mi(sum(0,here))+' in Denver '+mi(sum(1,[0,1]))+' in Aurora');
   await travel(2);
-  assert.match(await page(),/ in Testville [\d.]+ in 2 other cities$/);
+  assert.match(await page(),/ in Boulder [\d.]+ in 2 other cities$/);
  },
  async 'managed cities all pay in'({ev,travel}){
   await company(ev);await travel(1);await travel(2);
@@ -118,7 +119,7 @@ const checks={
  async 'a city opens only with the rank and the money'({ev}){
   assert.equal(await ev(()=>{state.balance=1e6;switchCity(1);return ready}),true);
   await company(ev);
-  assert.equal(await ev(()=>{state.balance=19999;switchCity(2);return ready}),true);
+  assert.equal(await ev(()=>{state.balance=24999;switchCity(2);return ready}),true);
   assert.equal(await ev(()=>{switchCity(9);switchCity(0);return ready}),true);
  },
  async 'every city moves in a saved file'({ev,travel}){
@@ -128,7 +129,7 @@ const checks={
   const refuse=change=>ev(change=>{const s=JSON.parse(JSON.stringify(snapshot()));new Function('s',change)(s);
    try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'accepted'}catch(e){return e.message}},change);
   assert.match(await refuse('s.others[0].zones=[99]'),/damaged/);
-  assert.match(await refuse('s.others[2]=s.others[1]'),/damaged/);
+  assert.match(await refuse('s.others[2]={...s.others[1],roadVersion:1}'),/damaged/);
   assert.match(await refuse('s.others=[]; s.others[0]=5'),/damaged/);
   assert.match(await refuse('s.others[7]=s.others[1]'),/newer version/);
   assert.match(await refuse('s.others[0].roadVersion=99'),/newer version/);
@@ -172,7 +173,6 @@ const company=ev=>ev(()=>{
    try{
     const p=await context.newPage(),errors=[];
     p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
-    await p.route('**/cities/aurora.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'cities/aurora.js'),'utf8')+third}));
     const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:15000});
     await p.goto(url);await ready();
     await check({p,ev,ready,reload:async()=>{await p.reload();await ready()},

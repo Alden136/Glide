@@ -1,16 +1,22 @@
 // Show every city on one map, each in its real position. A managed city keeps
 // its statistical income. Its cars here follow real streets for show and
 // never touch the save.
-let metroCities=[],metroFiles;
+let metroCities=[],metroFiles,region;
 // Each base map covers a tall and a wide rectangle around its zero point.
 const cityFrames=[[7500,15500],[11500,9000]]; // half sizes in meters
 const metroOn=()=>!!state.display.both&&metroCities.length>0;
+// A distant city stays out of the first view until it is open.
+const distant=n=>Math.hypot(n.dx,n.dy)>20000;
+const inFrame=n=>!!n.branch||!distant(n);
+// From far enough to see two distant cities, small streets are only noise.
+const farOut=k=>k<.02&&metroCities.some(n=>n.branch&&distant(n))&&metroOn();
 const metroKey=()=>metroOn()?metroCities.map(n=>n.key).join():'';
 function cityOffset(c){
  const [lat,lon]=city().origin;
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
 function loadMetro(){
+ if(!region)fetch('assets/region.json').then(r=>r.ok?r.json():Promise.reject(Error('region'))).then(data=>{region=mapLayers(data);if(metroOn())repaintMap()}).catch(()=>{});
  metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>metroCity(c,await loadWorld(c))));
  return metroFiles;
 }
@@ -61,17 +67,19 @@ function moveMetro(n){
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
 function drawMetro(c,k,line,fill,detail){
  const frames=[[0,0,city().east]];
- for(const n of metroCities){
+ const paint=(dx,dy,set)=>{
    c.save();
    for(const [x,y,east] of frames)for(const [i,[w,h]] of cityFrames.entries()){
      const rest=new Path2D();
      rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,w+(i&&east||w),2*h);c.clip(rest,'evenodd');
    }
-   c.translate(n.dx,n.dy);
-   drawStreetLayers(k,line,fill,n.layers);
+   c.translate(dx,dy);
+   drawStreetLayers(k,line,fill,set);
    c.restore();
-   frames.push([n.dx,n.dy,n.city.east]);
- }
+ };
+ for(const n of metroCities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city.east])}
+ // Main roads and parks fill the ground between them, on Denver's grid.
+ if(region)paint(...cityOffset(cityList[0]),region);
  for(const n of metroCities){
    c.save();c.translate(n.dx,n.dy);
    fill(n.area,n.branch?'rgba(255,200,20,.07)':'rgba(255,249,233,.05)');
@@ -87,7 +95,7 @@ function placeMetroLabels(){
  // A label must not cover a charging station next door or the map buttons.
  const map=$('map').getBoundingClientRect(),nav=$('metro').parentElement.getBoundingClientRect();
  const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
- busy.push([nav.left-map.left,nav.top-map.top,nav.right-map.left,nav.bottom-map.top]);
+ for(const r of [nav,$('paused').getBoundingClientRect()])if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top]);
  for(const n of metroCities){
    const [l,t,r,b]=n.box;
    n.el.hidden=false;
@@ -95,12 +103,12 @@ function placeMetroLabels(){
    const [x1,y1]=screen(l,t),[x2,y2]=screen(r,b),mid=(x1+x2)/2;
    const free=([x,y])=>x-w>=4&&x+w<=width-4&&!busy.some(([a,c,d,e])=>x-w<d&&x+w>a&&y-h<e&&y+h>c);
    // Sit around an open city, so its cars stay visible.
-   const spots=n.branch?[[x2-w,y1-24],[x2-w,y1-36],[x2+w+8,(y1+y2)/2],[mid,y2+24],[x2-w,y2+24]]:[[mid,(y1+y2)/2]];
-   const [x,y]=n.branch&&spots.find(free)||spots[0];
+   const spots=n.branch?[[x2-w,y1-24],[x2-w,y1-36],[x2+w+8,(y1+y2)/2],[mid,y2+24],[x2-w,y2+24],[mid,y2+36],[mid,y1-60]]:[[mid,(y1+y2)/2],[mid,y2+h+4],[mid,y1-h-4]];
+   const [x,y]=spots.find(free)||spots[0];
    n.el.hidden=x<-w||x>width+w||y<0||y>height;
    if(n.el.hidden)continue;
    const left=Math.max(w+4,Math.min(width-w-4,x));
-   n.el.style.left=left+'px';n.el.style.top=y+'px';boxes.push([left,y,w]);
+   n.el.style.left=left+'px';n.el.style.top=y+'px';boxes.push([left,y,w]);busy.push([left-w,y-h,left+w,y+h]);
  }
  return boxes;
 }

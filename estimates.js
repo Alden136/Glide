@@ -87,7 +87,7 @@ function dayBase(){
 function estimate(id){
  if(id===28&&state.zones.length===districts.length)return 'All districts open';
  if(id===28)return 'Saves '+money(zonePrice()-zonePrice(level(28)+1))+' on the next district';
- if([23,27].includes(id)&&!city()[id===23?'airport':'event'])return 'Applies in Denver';
+ if([23,27].includes(id)&&!city()[id===23?'airport':'event'])return 'Applies in '+cityList.filter(c=>c[id===23?'airport':'event']).map(c=>c.name).join(' and ');
  if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
  if(id===30&&state.zones.length<2)return 'Needs two districts';
  if(id===34)return 'Up to six cars at once';

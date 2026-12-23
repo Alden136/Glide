@@ -5,7 +5,7 @@ const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
 const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
 const ranks=[
  ['Startup',1,1,1,'Build your first local fleet'],
- ['Local Operator',10,3,1,'Aurora permit and group insurance'],
+ ['Local Operator',10,3,1,'City permits and group insurance'],
  ['City Operator',50,10,1,'Factory contracts'],
  ['Regional Operator',150,20,2,'Regional Fleet Headquarters'],
  ['Metro Network',200,36,2,'Colorado network complete']

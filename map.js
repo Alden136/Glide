@@ -64,9 +64,10 @@ function squareMiles(ring){
  }
  return Math.abs(twiceArea)/(2*1609.344**2);
 }
+const mapLayers=data=>Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
 function prepareMap(data,zones){
  const pins=[],reachBox=[0,0,0,0];
- const layers=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
+ const layers=mapLayers(data);
  for(const [id,z] of zones.entries()){
    z.area=squareMiles(z.shape);
    for(const [x,y] of z.shape)[x-300,y-300,x+300,y+300].forEach((v,i)=>{reachBox[i]=i<2?Math.min(reachBox[i],v):Math.max(reachBox[i],v)});
@@ -123,21 +124,22 @@ function recenter(){
  following=false;
  let points=state.zones.flatMap(i=>districts[i].shape);
  let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- if(metroOn())for(const {box:[l,t,r,b]} of metroCities){xs.push(l,r);ys.push(t,b)}
+ if(metroOn())for(const n of metroCities)if(inFrame(n)){const [l,t,r,b]=n.box;xs.push(l,r);ys.push(t,b)}
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
- const behind=besidePanel();
- view.k=overviewScale=Math.min(fit,(width-behind)*.83/(r-l),available*.81/(b-t));view.auto=true;
- view.x=(l+r)/2+behind/2/view.k;view.y=(t+b)/2;
+ const behind=besidePanel(),keys=metroOn()&&width<600?width-$('metro').parentElement.offsetLeft:0; // clear of the map buttons
+ view.k=overviewScale=Math.min(fit,(width-behind-keys)*(keys?.94:.83)/(r-l),available*.81/(b-t));view.auto=true;
+ view.x=(l+r)/2+(behind+keys)/2/view.k;view.y=(t+b)/2;
  drawMap();
 }
 function drawStreetLayers(k,line,fill,set=layers){
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
    const water=night()?'#1a3645':'#24495a';
-   fill(set.block,night()?'#141a1d':twilight()?'#211f20':'#1a2022');fill(set.green,night()?'#172622':'#1e3029');fill(set.water,water);
+   if(!farOut(k))fill(set.block,night()?'#141a1d':twilight()?'#211f20':'#1a2022');fill(set.green,night()?'#172622':'#1e3029');fill(set.water,water);
    line(set.rail,'#232a2c',.86*a);
-   line(set.creek,water,3.7*a);line(set.river,water,9*a);
+   if(!farOut(k))line(set.creek,water,3.7*a);line(set.river,water,9*a);
    const palette=night()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:twilight()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
+     if(i<2&&farOut(k))return;
      if(i>3)line(set[id],'#0d1112',[0,0,0,0,3,4.4,4.8][i]*a);
      line(set[id],palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
    });
@@ -297,6 +299,8 @@ function drawMap(preview=false){
    const text=i===0?cityName():z.name;
    const w=i===0?Math.max(33,Math.min(54,width*.032)):(width<=700?7.4:9.5)*text.length/2;
    const compact=k<.082;
+   // Your own city keeps its name when it sits at the edge of the shared map.
+   if(i===0&&far&&x>0&&x<width)x=Math.max(w+5,Math.min(width-w-5,x));
    if(phone && i>0 && i<=4 && view.auto){
      y=Math.min(midY+available*.5-37,Math.max(y,midY-available*.5+31));
    }

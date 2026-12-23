@@ -42,7 +42,7 @@ const upgrades=[
  ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in riders.'],
  ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Happy riders book again.'],
  ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','More people trust the ride.'],
- ['Event Partnerships',4000,1,[25],null,'Triple Downtown requests on game nights, 6–10 PM.'],
+ ['Event Partnerships',4000,1,[25],null,'Triple stadium district requests on game nights, 6–10 PM.'],
  ['City Partnerships',5400,4,[26],n=>'-'+10*n+'% expansion cost','Cheaper new districts.'],
  ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','More riders all over the city.'],
  ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','Take the next rider from the same curb.'],

@@ -45,7 +45,8 @@ const checks={
   await p.waitForFunction(()=>worldReady(cityList[1]));
   const asked=[];p.on('request',r=>/\.(json|js|html)$|\/$/.test(r.url())&&asked.push(r.url()));
   await go(1);await go(0);await go(1);
-  assert.deepEqual(asked,[]);
+  // The Company page may fetch a city you could open next.
+  assert.deepEqual(asked.filter(u=>!/boulder/.test(u)),[]);
   assert.equal(await p.locator('#loading').count(),0);
  },
  async 'a city you have not opened waits until you look'({p,ev}){
@@ -80,8 +81,8 @@ const checks={
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
   for(const [to,other] of [[1,'Denver'],[0,'Aurora'],[1,'Denver']]){
    await go(to);await p.waitForFunction(()=>metroCities.length);
-   assert.equal(await p.locator('.city-marker').count(),1);
-   assert.match(await p.locator('.city-marker').innerText(),new RegExp(other));
+   assert.equal(await p.locator('.city-marker').count(),2);
+   assert.match(await p.locator('.city-marker.open').innerText(),new RegExp(other));
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
   // The street map is the slow part, so a move paints it once.
@@ -91,8 +92,8 @@ const checks={
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
   await ev(company);await ev(()=>{act('metro');return switchCity(1)});
   await p.waitForFunction(()=>city().id===1&&metroCities.length);await p.waitForTimeout(300);
-  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver']);
-  assert.equal(await p.locator('.city-marker').count(),1);
+  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder']);
+  assert.equal(await p.locator('.city-marker').count(),2);
  },
  async 'play goes on after many moves'({ev,go}){
   await ev(company);

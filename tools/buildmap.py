@@ -1,7 +1,9 @@
 """Add districts and rebuild a city's road graph from open street data.
 
     pip install pyarrow requests shapely
-    python tools/buildmap.py denver
+    python tools/buildmap.py denver            districts, stops and roads
+    python tools/buildmap.py boulder --base    the drawn map behind them
+    python tools/buildmap.py region --base     main roads between far cities
 
 Streets come from the Overture Maps transportation theme, which is derived
 from OpenStreetMap. The download is cached beside this script. Districts in
@@ -14,19 +16,23 @@ from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
 import pyarrow as pa,pyarrow.parquet as pq,requests
 from shapely import (LineString,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
-                     polygonize,prepare,unary_union)
+                     polygonize,prepare,transform,unary_union)
 
 here=Path(__file__).resolve().parent
 assets=here.parent/'assets'
 release='release/2026-12-16.0/'
 bucket='https://overturemaps-us-west-2.s3.amazonaws.com/'
-# Origin of the local meter grid, then the area to download.
+# Districts, roads and base map files, origin of the local meter grid, then
+# the area to download.
 cities={
  'denver':('zones','denverroads',39.746,-104.994,(-105.12,39.60,-104.60,39.83)),
+ 'boulder':('boulderzones','boulderroads',40.017,-105.262,(-105.42,39.87,-105.12,40.17)),
  'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.60,-104.60,39.83)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
+# Trunk roads that are ordinary main streets, with lights and driveways.
+main_streets={'boulder'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -56,8 +62,8 @@ def listing(prefix):
         token=re.search(r'<NextContinuationToken>(.*?)<',r.text)
         if not token:return
         token=token[1]
-def download(box,out):
-    columns=['id','geometry','bbox','subtype','class','subclass','names','connectors','access_restrictions']
+street_columns=['id','geometry','bbox','subtype','class','subclass','names','connectors','access_restrictions']
+def download(box,out,source='theme=transportation/type=segment/',columns=street_columns):
     def scan(entry):
         f=pq.ParquetFile(Remote(*entry));meta=f.metadata
         at={meta.schema.column(i).path:i for i in range(meta.num_columns)}
@@ -68,7 +74,7 @@ def download(box,out):
         groups=[g for g in range(meta.num_row_groups) if near(g)]
         return f.read_row_groups(groups,columns=columns) if groups else None
     with ThreadPoolExecutor(16) as pool:
-        tables=[t for t in pool.map(scan,listing(release+'theme=transportation/type=segment/')) if t]
+        tables=[t for t in pool.map(scan,listing(release+source)) if t]
     pq.write_table(pa.concat_tables(tables,promote_options='default'),out)
 
 
@@ -103,6 +109,7 @@ def segments(path,lat,lon,box):
             here=(a+c)/2/(along[-1] or 1);banned={way for way,start,end in bans if start<=here<=end}
             ways.append((not banned&{None,'forward'},not banned&{None,'backward'}))
         kind=kinds[r['class']]
+        if r['class']=='trunk' and path.stem in main_streets:kind=0
         if kind==2 and r['subclass']=='link':kind=1
         yield kind,(r['names'] or {}).get('primary') or '',ids,points,ways
 
@@ -217,16 +224,17 @@ def ring(faces):
             if not after[at]:del after[at]
             at=nxt
     return max(loops,key=lambda l:Polygon(l).area)
-def add_shapes(zones,outlines,streets,taken=()):
+def add_shapes(zones,outlines,streets,taken=(),edges=()):
     """Cut every district, old and new, from one set of blocks.
 
     Taken shapes belong to a city next door. New districts can touch them.
+    Edges are straight borders for ground where no street runs.
 
     Shared borders then have the same points on both sides. Outlines of the
     existing districts move by less than a meter."""
     old=[Polygon(z['shape']) for z in zones]
     lines=[LineString([a,b]) for _,_,_,pts,_ in streets for a,b in zip(pts,pts[1:]) if a!=b]
-    lines+=[LineString(p.exterior.coords) for p in [*old,*taken]]
+    lines+=[LineString(p.exterior.coords) for p in [*old,*taken]]+[LineString(e) for e in edges]
     # Work on whole meters, like the stored shapes.
     net=unary_union(lines,grid_size=1);blocks=list(polygonize(list(net.geoms)).geoms)
     tree=STRtree(blocks);owner={}
@@ -247,6 +255,10 @@ def add_shapes(zones,outlines,streets,taken=()):
     whole=unary_union([blocks[i] for i in owner]);whole=max(getattr(whole,'geoms',[whole]),key=lambda p:p.area)
     outer=Polygon(whole.exterior);prepare(outer)
     gaps={int(i) for i in tree.query(outer,'intersects') if int(i) not in owner and outer.contains(blocks[i].representative_point())}
+    # So does ground between a straight border and the first street inside it.
+    hem=unary_union([LineString(e) for e in edges]).buffer(1);inside=unary_union([Polygon(o) for _,o in outlines])
+    gaps|={int(i) for i in tree.query(hem,'intersects') if int(i) not in owner and blocks[i].boundary.intersection(hem).length>30
+           and blocks[i].intersection(inside).area>blocks[i].area*.7}
     while gaps:
         joined=False
         for i in sorted(gaps):
@@ -324,7 +336,10 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
                     outside=piece.length-cut-sum(piece.exterior.intersection(p.buffer(1)).length for i,p in enumerate(shapes) if i!=z)
                     # Ground along the next city stays, so the two keep touching.
                     if taken and piece.exterior.intersection(next_door.buffer(2)).length>30:continue
-                    if to is None or length<=outside:to=None
+                    if to is None or length<=outside:
+                        # A sharp corner against a neighbor is no stub. Cutting it leaves a wedge.
+                        if length>outside*.4:continue
+                        to=None
                     # A needed street has to stay inside or along its own districts.
                     if any(z in pair and to not in pair and not unary_union([rest,*(shapes[i] for i in pair if i!=z)]).buffer(3).covers(line.intersection(piece.buffer(4))) for pair,line in protect):continue
                     if to is not None:
@@ -440,13 +455,15 @@ def add_links(zones,first,net):
         full=LineString([net.xy[nodes[z][k]],*via[::-1],net.xy[node]]) if via else None
         bends=[[round(x),round(y)] for x,y in full.simplify(1.5).coords[1:-1]] if via else []
         zones[z]['stops'][k][2].append([base[to]+m,round(dist[node]),bends])
-    def nearby(z,k,to,graph):
-        dist,parent=walk(graph,nodes[z][k],reach)
+    def nearby(z,k,to,graph,limit=reach):
+        dist,parent=walk(graph,nodes[z][k],limit)
         return dist,parent,sorted((m for m,node in enumerate(nodes[to]) if 425<=dist.get(node,0)),key=lambda m:dist[nodes[to][m]])
     for z in range(first,len(zones)):
         graph=net.within({z})
         for k in range(len(nodes[z])):
             dist,parent,found=nearby(z,k,z,graph)
+            if not found:   # a remote stop still needs rides at home
+                dist,parent,found=nearby(z,k,z,graph,math.inf);found=found[:2]
             far=found[6:];step=max(1,len(far)/8)
             for m in found[:6]+[far[int(i*step)] for i in range(min(8,len(far)))]:link(z,k,z,dist,parent,m)
     for z in range(first,len(zones)):
@@ -481,27 +498,29 @@ def next_door(name,streets,lat,lon,box):
         same={p:here_at[i] for _,_,ids,pts,_ in segments(here/f'{name}.parquet',olat,olon,box) for i,p in zip(ids,pts) if i in here_at}
         move=lambda p:same.get(tuple(p),(round(p[0]+(olon-lon)*85650),round(p[1]+(lat-olat)*111100)))
         for z in json.loads((assets/f'{zone_file}.json').read_text()):shapes.append(Polygon([move(p) for p in z['shape']]).buffer(0))
-    return shapes
+    # A city out of reach has no border here.
+    w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
 
 def main(name):
     zone_file,road_file,lat,lon,box=cities[name]
     cache=here/f'{name}.parquet'
     if not cache.exists():download(box,cache)
     streets=list(segments(cache,lat,lon,box))
-    zones=json.loads((assets/f'{zone_file}.json').read_text());first=len(zones)
+    zone_path,road_path=assets/f'{zone_file}.json',assets/f'{road_file}.json'
+    zones=json.loads(zone_path.read_text()) if zone_path.exists() else [];first=len(zones)
     have={z['name'] for z in zones}
-    outlines=[o for o in json.loads((here/'outlines.json').read_text()).get(name,[]) if o[0] not in have]
+    drawn_by_hand=json.loads((here/'outlines.json').read_text())
+    outlines=[o for o in drawn_by_hand.get(name,[]) if o[0] not in have]
     taken=next_door(name,streets,lat,lon,box)
-    if outlines:zones+=add_shapes(zones,outlines,streets,taken)
+    if outlines:zones+=add_shapes(zones,outlines,streets,taken,drawn_by_hand.get(name+' edges',[]))
     zones,moved,net=tidy(zones,streets,taken,first if outlines else 0)
     refresh_links(zones,moved,net)
     if outlines:
         add_stops(zones,first,net)
         for a,b,count in add_links(zones,first,net):print('neighbors',a,b,zones[a]['name'],'/',zones[b]['name'],count)
-    (assets/f'{zone_file}.json').write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
+    zone_path.write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
     rows=build_roads(net,[s[0] for z in zones for s in z['stops']])
-    road_path=assets/f'{road_file}.json'
-    corridor=json.loads(road_path.read_text())[1]   # the express route stays as it is
+    corridor=json.loads(road_path.read_text())[1] if road_path.exists() else []   # the express route stays as it is
     road_path.write_text(json.dumps([rows,corridor],separators=(',',':')))
 
 # --- Streets that carry riders between two cities whose districts touch
@@ -570,4 +589,54 @@ def widen(name,other,right):
         base[layer]+=''.join(parts)
     at.write_text(json.dumps(base,separators=(',',':')))
 
-if __name__=='__main__':(crossings if len(sys.argv)>2 else main)(*sys.argv[1:])
+# --- The drawn map of a new city: streets by size, rail, water and parks
+frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
+drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
+greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
+blocks_of={'retail','commercial','industrial','university','school'}
+# Everything around the cities, on Denver's grid. It shows from far away, so
+# it holds only main roads, large water and large parks.
+region=(None,None,*cities['denver'][2:4],(-105.75,39.45,-104.35,40.32))
+def basemap(name):
+    wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
+    w,s,e,n=box
+    inside=Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames])
+    def rows(kind):
+        cache=here/(f'{name}.parquet' if kind=='segment' else f'{name}-{kind}.parquet')
+        if not cache.exists():download(box,cache,*([] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]))
+        for r in pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else [])).to_pylist():
+            b=r['bbox']
+            if b['xmin']<box[2] and b['xmax']>box[0] and b['ymin']<box[3] and b['ymax']>box[1]:yield r
+    solid=defaultdict(list)
+    def add(layer,r,detail,smallest=0):
+        shape=transform(from_wkb(r['geometry']),lambda p:p*[85650,-111100]+[-lon*85650,lat*111100])
+        # The game fills even-odd, so overlapping parks must become one shape.
+        if shape.geom_type.endswith('Polygon'):solid[layer,detail,smallest].append(shape.buffer(0))
+        else:draw(layer,shape,detail,smallest)
+    def draw(layer,shape,detail,smallest):
+        if wide:detail,smallest=25,250000
+        shape=shape.intersection(inside).simplify(detail)
+        for g in getattr(shape,'geoms',[shape]):
+            if g.is_empty or g.geom_type not in ('Polygon','LineString') or g.geom_type=='Polygon' and g.area<smallest:continue
+            rings=[g.exterior,*(i for i in g.interiors if Polygon(i).area>smallest)] if g.geom_type=='Polygon' else [g]
+            for line in rings:
+                closed=g.geom_type=='Polygon';pts=[f'{round(x)},{round(y)}' for x,y in line.coords]
+                pts=[p for p,q in zip(pts,[None,*pts]) if p!=q][:-1 if closed else None]
+                if len(pts)>1+closed:layers[layer].append('M'+' '.join(pts)+('Z' if closed else ''))
+    for r in rows('segment'):
+        if wide and (r['class'] not in ('secondary','primary','trunk','motorway') or r['subclass']=='link'):continue
+        if r['subtype']=='rail':add('rail',r,3)
+        elif r['subtype']=='road' and r['class'] in drawn:add('4' if r['subclass']=='link' else str(drawn[r['class']]),r,2)
+    for r in rows('water'):
+        flat=from_wkb(r['geometry']).geom_type.endswith('Polygon')
+        if flat and r['class']!='swimming_pool':add('water',r,4,1500)
+        elif not flat and r['class'] in (('river',) if wide else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
+    for r in rows('land_use'):
+        if r['class'] in greens:add('green',r,5,4000)
+        elif r['class'] in blocks_of and not wide:add('block',r,5,4000)
+    for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)
+    out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block']}
+    (assets/f'{name}.json').write_text(json.dumps(out,separators=(',',':')))
+    print({k:len(v) for k,v in out.items()})
+
+if __name__=='__main__':(basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))
