@@ -44,15 +44,23 @@ const pages=(active,list)=>'<div class="switch">'+list.map(([a,name])=>button(a,
 const garagePages=active=>pages(active,[['buy','Buy'],['cars','My cars'],['depots','Depots']]);
 const spec=(id,value,label)=>'<div><b'+(id?' id="'+id+'"':'')+'>'+value+'</b><span>'+label+'</span></div>';
 
+// One car in the strip of models, with what it costs now.
+function modelButton(action,i,chosen){
+ const [name,,rides]=models[i],locked=state.rides<rides;
+ return '<button data-action="'+action+'-'+i+'" class="model'+(chosen?' chosen':'')+(locked?' locked':'')+'" aria-label="'+name+', '+money(carPrice(i))+(locked?', locked':'')+'" aria-pressed="'+chosen+'">'+miniCar(i)+'<small>'+tight(carPrice(i))+'</small>'+(locked?icon('lock-keyhole'):'')+'</button>';
+}
+// Short enough for a narrow button: $850, $12.5K, $1.2M.
+const tight=n=>n<1000?'$'+n:n<1e6?'$'+(n<1e4?+(n/1e3).toFixed(1):Math.round(n/1e3))+'K':'$'+(n/1e6).toFixed(n<1e7?1:0)+'M';
+
 // Showroom: choose a car, choose how many, buy.
 let buyQty=1;
 const spaces=()=>capacity()-fleet.length;
 const buying=()=>({source:-1,target:selectedModel,qty:buyQty});
 function mostCars(){
- const room=spaces(),owned=fleet.filter(c=>(c.model||0)===selectedModel).length-(selectedModel?0:state.startingCars??1);
+ const room=spaces();
  let best=0,sum=0;
  for(let n=1;n<=room;n++){
-   sum+=vehiclePrice(selectedModel,Math.max(0,owned+n-1));
+   sum+=carPrice(selectedModel,n-1);
    const total=n>=5&&ownedProject(1)?sum-Math.round(sum*.1):sum;
    if(total<=state.balance)best=n;else if(sum*.9>state.balance)break;
  }
@@ -61,9 +69,9 @@ function mostCars(){
 function showroom(){
  const t=selectedModel,m=models[t],locked=state.rides<m[2],full=spaces()<1;
  buyQty=Math.max(1,Math.min(buyQty,Math.max(1,spaces())));
- return garagePages('buy')+'<section class="stage" style="--paint:'+paints[t][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3><span>'+m[6]+'</span></div><span class="owned-count">'+fmt(fleet.filter(c=>(c.model||0)===t).length)+' owned</span>'+sideCar(t)+'</section>'+
- '<div class="models">'+models.map(([name,,rides],i)=>'<button data-action="model-'+i+'" class="model'+(i===t?' chosen':'')+(state.rides<rides?' locked':'')+'" aria-label="'+name+(state.rides<rides?', locked':'')+'" aria-pressed="'+(i===t)+'">'+miniCar(i)+(state.rides<rides?icon('lock-keyhole'):'')+'</button>').join('')+'</div>'+
- '<div class="specs">'+spec('',money(price(typicalMiles(),false)*m[4]),'a ride')+spec('',rangeMiles({model:t}).toFixed(0)+' mi','a charge')+spec('',t>=4?3:level(15)?2:1,t>=4||level(15)?'riders':'rider')+spec('',m[5]+'×','speed')+'</div>'+
+ return garagePages('buy')+'<section class="stage" style="--paint:'+paints[t][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">'+fmt(fleet.filter(c=>(c.model||0)===t).length)+' owned</span>'+sideCar(t)+'</section>'+
+ '<div class="models">'+models.map((_,i)=>modelButton('model',i,i===t)).join('')+'</div>'+jobLine(t)+
+ '<div class="specs">'+spec('',money(price(typicalMiles(),false)*m[4]),'a ride')+spec('',rangeMiles({model:t}).toFixed(0)+' mi','a charge')+spec('',m[5]+'×','speed')+spec('','$'+m[7],'a min to run')+'</div>'+
  '<div class="foot">'+(locked?'':fleetGuide(buyQty))+
  (locked?'<p class="lock-note" id="unlock-model"></p>':full?button('depots','Garage full · Manage depots'):
   '<div class="stepper">'+button('fewer',icon('minus'),'round')+'<input id="buy-qty" type="number" inputmode="numeric" aria-label="How many" min="1" max="'+spaces()+'" value="'+buyQty+'">'+button('most','Max','round')+button('more',icon('plus'),'round')+'</div>'+button('purchase',''))+'</div>';

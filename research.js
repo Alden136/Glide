@@ -5,14 +5,16 @@ const branches=[
  ['Trips','map-pin',[30,31,32,33,34]]
 ];
 const models=[
- ['Compact',500,0,22,1,1,'Starter EV'],
- ['Standard',2500,25,28,1.18,1.12,'Balanced'],
- ['Long Range',8000,100,48,1.25,1.14,'Airport specialist'],
- ['Luxury',20000,250,32,2,1,'Double fares'],
- ['RoboVan',45000,500,38,1.35,1.12,'Shared rides'],
- ['Next-Gen Robotaxi',150000,1000,64,2.25,1.6,'Fastest car']
+ // name, price, rides to unlock, range, fare, speed, in a few words, cost to run a minute
+ ['Compact',500,0,22,1,1,'Cheapest to buy and run',1],
+ ['Standard',1000,25,28,1.18,1.12,'Takes any ride',2],
+ ['Long Range',2500,100,48,1.25,1.14,'Long trips',2],
+ ['Luxury',7500,250,32,2,1,'Premium riders',3],
+ ['RoboVan',18000,500,38,1.35,1.12,'Groups',4],
+ ['Next-Gen Robotaxi',60000,1000,64,2.25,1.6,'Fastest on every ride',4]
 ];
 const model=c=>models[c?.model||0];
+const nextModel=t=>t<models.length-1?t+1:t-1;
 const level=id=>state.levels[id]||0;
 const upgrades=[
  ['Smart Routing',350,8,[],null,'Faster trips on every street.',n=>(cruiseSeconds*.9**n).toFixed(1)+'s a mile'],
@@ -115,10 +117,10 @@ function express(car,from,inbound){
  Object.assign(car,{from,pickup:inbound?terminal:33,drop:inbound?33:terminal,airport:true,
    miles:airportRoads[+inbound][0]/1609.344,rider:pick(riders),busy:false,waiting:false,p:0,needsRoute:true});
  car.emptyMiles=pickupMiles(car);
- car.fare=Math.round(price(car.miles,false)*model(car)[4]+3*level(14));
+ car.fare=Math.round(price(car.miles,false)*model(car)[4]*(car.model===2?jobs[0][2]:1)+3*level(14)); // always a long trip
 }
 function pool(car){
- if(!(level(15)||car.model>=4)||car.intercity||car.airport)return;
+ if(!(level(15)||car.model>=4)||car.intercity||car.airport||car.call>1)return;
  // Use a real curb on the existing route. Never stop on a ramp or freeway.
  let best,meters=0;
  for(let i=0;i<car.roadIds.length-1;i++){
@@ -134,7 +136,7 @@ function pool(car){
  const z=best.zone;
  best.extra=Math.min(Math.floor(state.queue[z]),car.model>=4?2:1);
  state.queue[z]-=best.extra;served(best.extra);car.pool=best;
- const full=passengerFare(car,car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
+ const full=passengerFare({model:car.model},car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
  creditAds(z,best.extra,adRiders(z,best.extra),full,paid);
  car.fare+=best.extra*paid;
 }
@@ -180,16 +182,17 @@ function dailyEvents(){
 }
 
 // A trade changes the existing vehicle in place. No new slot or trip is created.
+// Going down returns half the difference, like selling does.
 let garageCar=0,tradeTarget=1,garageScroll=0;
-const tradeCost=(c,t)=>carPrice(t)-model(c)[1];
+const swapCost=(from,to)=>models[to][1]>models[from][1]?carPrice(to)-carPrice(from):-Math.floor((models[from][1]-models[to][1])/2);
+const tradeCost=(c,t)=>swapCost(c.model||0,t);
+const swapText=(n,cost)=>cost<0?'Switch'+n+' and get '+money(-cost):(n?'Switch'+n:'Switch')+' for '+money(cost);
 function garage(){
- let html=garagePages('cars')+'<div class="pair">'+button('several',icon('chevrons-up')+'Upgrade several','plain')+(fleet.length>1?button('sale',icon('coins')+'Sell idle cars','plain'):'')+'</div>';
- const costs=models.map((_,t)=>carPrice(t));
- return html+rosterPager()+pageCars((c,i)=>{
-   const t=c.model||0,next=models[t+1];
-   const from=!next||state.rides<next[2]?0:Math.min(...costs.slice(t+1).filter((_,i)=>state.rides>=models[t+1+i][2]))-models[t][1];
-   return button(next?'trade-'+i:'locate-'+i,miniCar(t)+'<span class="detail"><b>'+models[t][0]+' #'+(i+1)+'</b><small id="garage-car-'+i+'"></small></span>'+
-     (from?'<span class="price" data-price="'+from+'">'+money(from)+'</span>':icon(next?'lock-keyhole':'locate-fixed')),'row garage-car');
+ let html=garagePages('cars')+'<div class="pair">'+button('several',icon('chevrons-up')+'Switch several','plain')+(fleet.length>1?button('sale',icon('coins')+'Sell idle cars','plain'):'')+'</div>';
+  return html+rosterPager()+pageCars((c,i)=>{
+   const t=c.model||0;
+   return button('trade-'+i,miniCar(t)+'<span class="detail"><b>'+models[t][0]+' #'+(i+1)+'</b><small id="garage-car-'+i+'"></small></span>'+
+     icon('chevron-right'),'row garage-car');
  }).join('');
 }
 function tradePanel(){
@@ -199,10 +202,10 @@ function tradePanel(){
  const stats=t=>[rangeMiles({model:t}).toFixed(1),models[t][4],models[t][5],t>=4?3:level(15)?2:1];
  const a=stats(from),b=stats(to);
  return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">From '+models[from][0]+' #'+(garageCar+1)+'</span>'+sideCar(to)+'</section>'+
- '<div class="models">'+models.map(([name,,rides],i)=>i<=from?'':'<button data-action="target-'+i+'" class="model'+(i===to?' chosen':'')+(state.rides<rides?' locked':'')+'" aria-label="'+name+'" aria-pressed="'+(i===to)+'">'+miniCar(i)+(state.rides<rides?icon('lock-keyhole'):'')+'</button>').join('')+'</div>'+
- '<div class="comparison">'+['Range','Fare','Speed','Riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
+ '<div class="models">'+models.map((_,i)=>i===from?'':modelButton('target',i,i===to)).join('')+'</div>'+jobLine(to)+
+ '<div class="comparison">'+['Range','Usual fare','Speed','Shared riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
  '<div class="foot">'+(state.rides<m[2]?'<p class="lock-note" id="trade-locked">'+fmt(m[2]-state.rides)+' more rides to unlock</p>':
- '<small id="trade-short"></small>'+button('convert-'+garageCar+'-'+to,'Upgrade for '+money(price)))+'</div>';
+ '<small id="trade-short"></small>'+button('convert-'+garageCar+'-'+to,swapText('',price)))+'</div>';
 }
 function updateGarage(){
  if(menu==='garage'){

@@ -39,9 +39,9 @@ Upgrade directly to any higher tier for the difference in price. An upgrade repl
 
 Depot Expansion adds 10% of each site’s base spaces per level, rounded down with a minimum of one extra space per level. The Regional Fleet Headquarters company project adds 25 spaces to the original site in each city and reduces construction and upgrade prices by 25%. Saves from before depots keep existing cars, research and at least their previous capacity through a permanent garage extension. The first return from an older save incurs no retroactive vehicle ownership costs.
 
-Garage → Buy sells one car or many: use the plus and minus buttons, type a number, or tap Max. Garage → My cars → Upgrade several upgrades cars of one model together. Totals include successive price changes and trade credits. Duplicate model prices grow by 14% for ten steps, then 6% for ten, then by a fixed amount through step 100. Later copies of that model cost the same. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
+Garage → Buy sells one car or many: use the plus and minus buttons, type a number, or tap Max. Garage → My cars → Switch several changes cars of one model together. Every car in the city's garage adds 12% of the starting price to all models, up to 300 cars, so the models always stay as far apart as they start. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
 
-Every vehicle costs $2 per minute at 1×, including idle vehicles. Each company car above eight adds one percentage point to fare expenses, up to 25% before insurance savings. The report lists power, maintenance, insurance, station upkeep, licensing and vehicle ownership. Expenses can push the balance below zero. Bookings continue. Use Garage → My cars → Sell idle cars to recover half the model’s base price and reduce ongoing costs. A sale keeps at least one car per city, checks availability again and renumbers remaining cars. Pause before selling to hold the selection.
+Every vehicle costs money to run, including idle vehicles: $1 per minute at 1× for a Compact, $2 for a Standard or Long Range, $3 for a Luxury and $4 for a RoboVan or Next-Gen. Each company car above eight adds one percentage point to fare expenses, up to 25% before insurance savings. The report lists power, maintenance, insurance, station upkeep, licensing and vehicle ownership. Expenses can push the balance below zero. Bookings continue. Use Garage → My cars → Sell idle cars to recover half the model’s base price and reduce ongoing costs. A sale keeps at least one car per city, checks availability again and renumbers remaining cars. Pause before selling to hold the selection.
 
 ## Fleet analytics and dispatch
 
@@ -132,11 +132,22 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 Denver and Aurora share a border with fourteen crossings. Once both districts on either side of one are open, riders can travel to the other city with no research needed. They can start in any district that connects to the crossing through your own, and go to any district that connects to it on the other side. About one in five riders at the border do, and fewer further away. The car drives the real streets of both cities, and the map goes on into the next one so you can follow it. It then picks up a rider where it stopped and brings them back to a district in your active city. A street takes three cars at a time, or 3% of the fleet if that is more. Together the streets take at most 15% of the fleet, and at least three cars. A district’s page lists the cities its riders travel to. The Colfax express has six places of its own and ends at its own stop. Dispatch reserves enough charge for both rides and the drive to a local station. The two branches keep separate fleets. Express corridors do not add square mileage to ordinary service coverage.
 
-Open Garage → My cars and select an existing car to upgrade it to any unlocked higher tier, even at full capacity. The price is the target model’s current showroom price minus the old model’s base price. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy adds another vehicle.
+Open Garage → My cars and select an existing car to switch it to any unlocked model, even at full capacity. A dearer model costs the difference between the two current prices. A cheaper one pays back half the difference between the two starting prices. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy adds another vehicle.
 
 Each model has its own body, wheels and lights, drawn as SVG in `cars.js`: from the side for the garage and from above for the map.
 
-The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Prices increase separately by model. Research applies to future purchases.
+The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Research applies to future purchases.
+
+| Model | Starting price | Best at |
+| --- | ---: | --- |
+| Compact | $500 | Cheapest to buy and run |
+| Standard | $1,000 | Takes any ride |
+| Long Range | $2,500 | Long trips, 3× |
+| Luxury | $7,500 | Premium riders, 4× |
+| RoboVan | $18,000 | Groups, 6× |
+| Next-Gen Robotaxi | $60,000 | Fastest on every ride |
+
+Some waiting riders suit one model, and that model earns the multiple shown on top of its usual fare. Long trips need districts further apart. Premium riders are most common in the evening, downtown and in nightlife districts, and groups at rush hour and events. The nearest suitable car picks them up on its own. The showroom shows how many of each model there is work for. `jobs.js` holds these rules.
 
 Airport Permit adds one express car at a time. Eligible cars need 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Open Live rides to view the corridor. Only the express roads are shown outside the Denver base map. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
 

@@ -44,7 +44,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await shot('analytics');
   await ev(()=>{
     if(!sheet.textContent.includes('Missed today'))throw Error('No live utilization');
-    if(currentDay().ownership!==Math.floor(70*80*2/60))throw Error('Ownership on idle cars');
+    if(currentDay().ownership!==Math.floor(70*80*1/60))throw Error('Ownership on idle cars');
     const f=fleetStats();
     if(f.idle===0||f.idle+f.loaded+f.pickup+f.service+f.charge+f.moving!==80)throw Error('Fleet breakdown');
     if(earned(currentDay())!==state.earned)throw Error('Income does not reconcile');

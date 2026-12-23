@@ -134,15 +134,15 @@ const checks={
  },
  async 'every car model has its own look in the showroom'({ev,p}){
   await ev(company);const shapes=new Set(),small=new Set();
-  for(const [w,h] of [[390,844],[354,667],[1440,900]])for(let i=0;i<6;i++){
+  for(const [w,h] of [[390,844],[354,667],[1280,800],[1440,900]])for(let i=0;i<6;i++){
    await p.setViewportSize({width:w,height:h});
    await ev(i=>{act('garage');act('model-'+i)},i);
    const r=await ev(i=>{
     const car=sheet.querySelector('.side-car'),stage=sheet.querySelector('.stage').getBoundingClientRect(),c=car.getBoundingClientRect(),ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
     const links=[...car.innerHTML.matchAll(/url\(#(\w+)\)|href="#(\w+)"/g)].map(m=>m[1]||m[2]);
-    const tag=document.createRange();tag.selectNodeContents(sheet.querySelector('.stage-name span'));
+    const tag=document.createRange();tag.selectNodeContents(sheet.querySelector('.stage-name h3'));
     const words=tag.getBoundingClientRect(),sign=car.querySelector('text').getBoundingClientRect(),at=new DOMPoint(words.right,words.bottom).matrixTransform(car.getScreenCTM().inverse());
-    const clash=words.width>0&&(words.right>sign.left-8&&words.bottom>sign.top-4||car.querySelector('clipPath path').isPointInFill(at));
+    const clash=words.right>sign.left-8&&words.bottom>sign.top-4||car.querySelector('clipPath path').isPointInFill(at);
     return {body:car.querySelector('clipPath path').getAttribute('d'),icon:sheet.querySelectorAll('.model .mini')[i].querySelector('path').getAttribute('d'),
      clash,inside:c.left>=stage.left-1&&c.right<=stage.right+1&&c.top>=stage.top-1,wide:car.getScreenCTM().a*400/stage.width,twice:ids.filter((v,j)=>ids.indexOf(v)!==j),missing:links.filter(v=>!document.getElementById(v))};
    },i);
@@ -177,11 +177,11 @@ const checks={
  },
  async 'car stats can be read without scrolling'({ev,p}){
   await ev(company);
-  for(const [w,h] of [[354,667],[360,640],[390,844],[412,732],[768,1024],[1440,900]]){
+  for(const [w,h] of [[354,667],[360,640],[390,844],[412,732],[768,1024],[1280,800],[1440,900]]){
    await p.setViewportSize({width:w,height:h});await p.waitForTimeout(60);
    for(const page of ['garage','trade-0']){
     await ev(a=>{sheet.close();act(a)},page);
-    const r=await ev(()=>({stats:Math.max(...[...sheet.querySelectorAll('.specs span,.comparison')].map(e=>e.getBoundingClientRect().bottom)),foot:sheet.querySelector('.foot').getBoundingClientRect().top}));
+    const r=await ev(()=>({stats:Math.max(...[...sheet.querySelectorAll('.specs span,.comparison,.job')].map(e=>e.getBoundingClientRect().bottom)),foot:sheet.querySelector('.foot').getBoundingClientRect().top}));
     assert.ok(r.stats<=r.foot,page+' at '+w+' x '+h+': '+JSON.stringify(r));
    }
   }

@@ -172,7 +172,7 @@ function rideShape(c){
 function clearJourney(c){
  c.roadIds=null;c.parts=null;c.intercity=0;c.returning=false;c.corporate=false;
  c.highway=false;c.place='';c.pool=null;c.kind=null;c.airport=false;
- delete c.crossing;delete c.far;delete c.farIds;delete c.farBack;
+ delete c.call;delete c.crossing;delete c.far;delete c.farIds;delete c.farBack;
  c.boardLevel=level(20);
 }
 // Distances for fares and battery use include every curve. Only the clock
@@ -314,6 +314,7 @@ function destination(c,attempt){
  const origin=stops[c.pickup].zone,market=destinationMarket(origin,c.corporate);
  let kind=attempt>=4?0:pick(market.available);
  if(!kind&&c.returning&&attempt<3)kind=pick(market.available);
+ if(c.call===1&&attempt<4)kind=pick(market.available.filter(k=>k>1))??kind;
  let options=market.groups[kind];
  if(c.corporate&&attempt<3){
    const offices=options.filter(o=>o.targets.length);
@@ -390,7 +391,7 @@ function refreshTicket(){
  $('ticket-trip').hidden=!active;$('ticket-idle').hidden=active;
  set('ticket-kind',active?labelTrip(c):phases[c.phase]);
  if(!active){set('ticket-idle',rideSummary(c));return}
- set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',c.busy?'Busy':''].filter(Boolean).join(' · '));
+ set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',callName(c),c.busy?'Busy':''].filter(Boolean).join(' · '));
  set('origin',byName(stopZone(c.pickup,c)));
  set('curb-start',curbOf(c,c.pickup).street);
  set('destination',byName(stopZone(c.drop,c)));

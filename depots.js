@@ -12,7 +12,7 @@ const capacity=()=>state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>portLimit()+sitePorts(z);
 const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21));
-const runningRate=(n=state.cars)=>2*n;
+const runningRate=(cars=fleet)=>cars.reduce((sum,c)=>sum+model(c)[7],0);
 const fmt=n=>n.toLocaleString('en-US');
 function initDepots(branch,oldSave=false){
  if(!branch||branch.depots)return;
@@ -136,6 +136,7 @@ function openDepotAction(a,id){
 // Ordinary requests have a finite waiting queue. Record missed and matched
 // requests only when resolved, so an open request isn't counted as a loss.
 function arrivals(d,z,rate,seconds){
+ jobArrivals(z,rate,seconds);
  const carry=state.arrivalCarry??={};
  const pending=(carry[z]||0)+seconds*rate/60;
  const added=Math.floor(pending+1e-9);
@@ -231,7 +232,9 @@ function dispatchStandby(idx,available){
    // Try one nearby or scheduled booking as well. This keeps very large
    // queues from all driving toward a single open pickup.
    if(priority!=null||city().neighbors[z].some(i=>state.queue[i]>=1)||level(3)&&state.clock%5===0)remaining++;
-   for(const c of q){
+   const ready=[...q];
+   if(jobs.some((_,job)=>jobWaiting(job,z)))ready.sort((a,b)=>jobWaiting(jobOf(b),z)-jobWaiting(jobOf(a),z));
+   for(const c of ready){
      if(remaining--<=0)break;
      q.delete(c);idx.active.add(c);available.push(c);
    }
@@ -313,7 +316,7 @@ function salePanel(){
  const max=saleLimit();
  return '<label class="op-select">Model<select id="sale-model">'+choices.join('')+'</select></label>'+
  '<label class="op-select">How many, up to '+fmt(max)+'<input type="number" id="sale-qty" value="'+sale.qty+'" min="1" max="'+max+'"></label>'+
- summaryRow('Saves',short(runningRate(sale.qty))+' a minute')+
+ summaryRow('Saves',short(models[sale.model][7]*sale.qty)+' a minute')+
  '<div class="foot">'+button('sell','Sell '+fmt(sale.qty)+' for '+money(resale()))+'</div>';
 }
 function sellParked(){

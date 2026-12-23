@@ -94,32 +94,35 @@ function acquireProject(i){
  if(!projects[i]||rankIndex()<i+1||ownedProject(i)||state.balance<projects[i][1])return;
  state.balance-=projects[i][1];(state.projects??=[])[i]=true;markChange('company projects');fillWorkshops(fleet);show('company');
 }
-const vehiclePrice=(t,n)=>Math.round(models[t][1]*1.14**Math.min(10,n)*1.06**Math.min(10,Math.max(0,n-10))*(1+.035*Math.min(80,Math.max(0,n-20)))/5)*5;
+// Every car in the garage adds 12% to all prices, so the models stay as far
+// apart as they start.
+const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,Math.min(300,n)))/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;
  const buying=source===-1;
  const ids=buying?[]:fleet.flatMap((c,i)=>(c.model||0)===source?[i]:[]);
  const free=buying?capacity()-fleet.length:ids.length;
- const ok=target>source&&models[target]&&state.rides>=models[target][2]&&Number.isSafeInteger(qty)&&qty>=1&&qty<=free;
+ const ok=target!==source&&models[target]&&state.rides>=models[target][2]&&Number.isSafeInteger(qty)&&qty>=1&&qty<=free;
  let cost=0;
- const owned=fleet.filter(c=>(c.model||0)===target).length-(target?0:state.startingCars??1);
- if(Number.isSafeInteger(qty)&&qty<=free&&models[target])
-   for(let i=0;i<qty;i++)cost+=vehiclePrice(target,Math.max(0,owned+i))-(buying?0:models[source][1]);
+ if(Number.isSafeInteger(qty)&&qty<=free&&models[target]){
+   if(buying)for(let i=0;i<qty;i++)cost+=carPrice(target,i);
+   else cost=qty*swapCost(source,target);
+ }
  const discount=buying&&qty>=5&&ownedProject(1)?Math.round(cost*.1):0;
  return {ids:ids.slice(0,qty),ok,cost:cost-discount,discount,free};
 }
 function batchPanel(){
  const select=(key,label,list)=>'<label class="op-select">'+label+'<select data-batch="'+key+'">'+list.map(([i,name])=>'<option value="'+i+'" '+(i===batch[key]?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
- const sources=[[-1,'Buy new cars'],...models.slice(0,-1).flatMap(([name],i)=>{
+ const sources=[[-1,'Buy new cars'],...models.flatMap(([name],i)=>{
   const n=fleet.filter(c=>(c.model||0)===i).length;return n?[[i,name+' × '+n]]:[];
  })];
- const targets=models.flatMap(([name,,rides],i)=>i>batch.source?[[i,name+(rides>state.rides?' · '+rides+' rides':'')]]:[]);
+ const targets=models.flatMap(([name,,rides],i)=>i!==batch.source?[[i,name+(rides>state.rides?' · '+rides+' rides':'')]]:[]);
  const q=batchQuote(),buy=batch.source===-1;
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
- '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(q.cost)+'</strong><small>'+
- (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':'After trade-in')+'</small></div>'+
- '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+fmt(Math.max(0,models[batch.target][2]-state.rides))+' more rides to unlock</p>':button('applybatch',(buy?'Buy ':'Upgrade ')+fmt(batch.qty)+' for '+money(q.cost)))+'</div>';
+ '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
+ (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small></div>'+
+ '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+fmt(Math.max(0,models[batch.target][2]-state.rides))+' more rides to unlock</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+money(q.cost):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
 }
 function applyBatch(){
  const q=batchQuote();
