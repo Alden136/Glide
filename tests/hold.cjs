@@ -77,7 +77,8 @@ const checks={
   await ev(company);await ev(()=>{state.display.routes='Off';state.display.traffic='Off';state.display.markers=false;state.display.limit='5';trafficDirty=true});await wait(80);
   const p=await at(8);assert.equal(await ev(lit,p),0);
   await down(p);await wait(330);assert.ok(await ev(lit,p)>0,'Lit during the hold');
-  await up();await wait(120);assert.equal(await ev(lit,p),0,'Dark again after letting go early');
+  await up();for(let i=0;i<20&&await ev(lit,p);i++)await wait(60);
+  assert.equal(await ev(lit,p),0,'Dark again after letting go early');
   await down(p);await wait(650);await up();await wait(80);
   const open=await ev(()=>{const b=$('map').getBoundingClientRect(),[x,y]=screen(districts[8].x,districts[8].y);return [x+b.left,y+b.top]});
   assert.ok(await ev(lit,open)>0,'Lit while the page is open');

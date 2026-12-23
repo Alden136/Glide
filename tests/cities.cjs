@@ -8,7 +8,8 @@ const cityList=require('./cityData.cjs')();
 const published={
  0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a'],[71,3092,'f8532aa11d75']],
  1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039'],[27,1113,'b9cbac5986c6']],
- 2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d'],[22,763,'19f3df56c82e']]
+ 2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d'],[22,763,'19f3df56c82e']],
+ 3:[[35,1982,'6121cb925031']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -20,6 +21,8 @@ function checkData(){
   for(const z of [...Object.keys(c.peaks),...c.hubs,...c.central,...c.nightlife])assert.ok(+z<n,c.name+' district '+z);
   assert.ok(c.firstCharger<zones[0].stops.length,c.name+' first charger');
   for(const [stop,name] of c.landmarks)assert.ok(stops[stop],name);
+  // Bookings keep these names, and a save file with markup in it is refused.
+  for(const name of [c.name,...c.landmarks.map(l=>l[1]),...zones.map(z=>z.name),...stops.map(s=>s[1])])assert.ok(!/[<>&"]/.test(name),c.name+': a save cannot hold the name '+name);
   if(c.event)assert.ok(c.event.stops.every(s=>zones.findIndex((_,z)=>zones.slice(0,z+1).reduce((k,q)=>k+q.stops.length,0)>s)===c.event.zone),c.name+' event stops');
   if(c.express){
    const far=cityList[c.express.to];
@@ -67,7 +70,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+27 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
+  assert.match(text,/Aurora\s+27 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);assert.match(text,/Colorado Springs\s+35 districts\s+Open · \$50,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
@@ -78,7 +81,7 @@ const checks={
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
-  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),2);
+  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),3);
   await travel(0);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-37000]);
   await travel(1);
@@ -129,9 +132,12 @@ const checks={
   assert.equal(await ev(()=>{switchCity(9);switchCity(0);return ready}),true);
  },
  async 'every city moves in a saved file'({ev,travel}){
-  await company(ev);await travel(1);await travel(2);
+  await company(ev);await ev(()=>{state.balance=2e5});await travel(1);await travel(3);
+  await ev(()=>{state.zones=districts.map((_,i)=>i);initDemand();planCharging();deployCars(60,2);advance(200,false,true)});
+  assert.deepEqual(await ev(()=>Object.keys(readSave(JSON.stringify({game:'glide',format:1,save:snapshot()})).others)),['0','1']);
+  await travel(2);
   const ok=await ev(()=>{const text=JSON.stringify({game:'glide',format:1,save:snapshot()});return Object.keys(readSave(text).others)});
-  assert.deepEqual(ok,['0','1']);
+  assert.deepEqual(ok,['0','1','3']);
   const refuse=change=>ev(change=>{const s=JSON.parse(JSON.stringify(snapshot()));new Function('s',change)(s);
    try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'accepted'}catch(e){return e.message}},change);
   assert.match(await refuse('s.others[0].zones=[99]'),/damaged/);

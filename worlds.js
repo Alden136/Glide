@@ -27,7 +27,7 @@ function enterWorld(w){
  routeCache.clear();streetKey=null;coverageKey='';painted=null;lastClock=-1;
  convertRoads();
  const place=document.querySelector('.city');
- place.dataset.city=cityName();place.innerHTML=icon('map-pin')+'<span>'+cityName()+'</span>';
+ place.dataset.city=cityName();place.classList.toggle('long',cityName().length>10);place.innerHTML=icon('map-pin')+'<span>'+cityName()+'</span>';
  document.title='Glide · '+cityName();
  $('map').setAttribute('aria-label',cityName()+' service map');
 }

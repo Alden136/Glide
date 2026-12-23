@@ -101,6 +101,8 @@ function drawMetro(cities,c,k,line,fill,detail){
 // A name's place is chosen while the map is at rest, then moves with the ground.
 // Zooming in brings it to the city's first district.
 let nameRest={key:'',k:1,at:new Map()};
+// Half the width of the name of the city you are in.
+const homeWidth=()=>Math.max(33,Math.min(54,width*.032),cityName().length*5.6);
 const nameEase=k=>Math.max(0,Math.min(1,k/nameRest.k-1));
 // Returns the boxes so district names keep clear of city names.
 function placeMetroLabels(){
@@ -116,7 +118,8 @@ function placeMetroLabels(){
    // Keep clear of the stations, the map buttons and the city you are in.
    const map=$('map').getBoundingClientRect(),[hx,hy]=screen(districts[0].x,districts[0].y);
    const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
-   busy.push([hx-42,hy-14,hx+42,hy+14]);
+   const own=Math.max(42,homeWidth()+5),ox=Math.max(own,Math.min(width-own,hx));
+   busy.push([ox-own,hy-14,ox+own,hy+14]);
    for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
    for(const n of list){
      const [w,h]=half(n),all=spots(n);

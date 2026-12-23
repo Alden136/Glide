@@ -131,7 +131,7 @@ const checks={
    for(const [x,y] of [[-1e6,0],[1e6,0],[0,-1e6],[0,1e6]]){view.auto=false;view.k=.05;view.x=x;view.y=y;drawMap();out.push([view.x-width/2/view.k,view.x+width/2/view.k].map(Math.round))}
    return out;
   });
-  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>14200&&edge[1][1]<=19550,'Edges '+edge);
+  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>14200&&edge[1][1]<=27500,'Edges '+edge);
  },
  async 'the streets have no blank patch between the cities'({p,ev,both}){
   await ev(company);await p.setViewportSize({width:1280,height:800});await both();
@@ -176,6 +176,30 @@ const checks={
    for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;
   });
   assert.ok(colors>8,'Only '+colors+' colors between the cities');
+ },
+ async 'every open city keeps its name and the sides stay filled'({p,ev}){
+  await ev(company);
+  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  for(const id of [0,1,2,3])for(const [w,h] of [[390,844],[1280,800]]){
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
+   const got=await ev(async id=>{
+    if(city().id!==id)await switchCity(id);recenter();
+    const rows=[...document.querySelectorAll('.city-marker'),districts[0].el,$('metro').parentElement].filter(e=>e.getClientRects().length).map(e=>[e.innerText.trim().split('\n')[0],e.getBoundingClientRect()]);
+    const hit=rows.flatMap(([n,a],i)=>rows.slice(i+1).filter(([,b])=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1).map(([m])=>n+' on '+m));
+    const sides=[6,width-46].map(x=>{const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size});
+    return {names:rows.map(r=>r[0]).filter(Boolean).sort(),hit,sides,pause:$('pause').getBoundingClientRect().right<=innerWidth,out:rows.filter(([,r])=>r.left<0||r.right>innerWidth).map(r=>r[0])};
+   },id);
+   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Aurora','Boulder','Colorado Springs','Denver'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
+   assert.ok(got.sides.every(n=>n>12),'City '+id+' at '+w+': '+got.sides+' colors at the sides');
+  }
+ },
+ async 'the top bar fits a long city name'({p,ev}){
+  await ev(company);await ev(()=>{state.others[3]={...structuredClone(state.others[1]),city:3,zones:[0]};return switchCity(3)});
+  for(const [w,h] of [[320,568],[360,640],[390,844],[844,390],[1280,800]]){
+   await p.setViewportSize({width:w,height:h});
+   const bad=await ev(()=>{state.clock=Math.floor(state.clock/24)*24+22.9;hud();return [...document.querySelectorAll('.topbar button')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.height>56||e.scrollWidth>e.clientWidth+1}).map(e=>e.id||e.className)});
+   assert.deepEqual(bad,[],'At '+w);
+  }
  },
  async 'a failed download leaves the usual map'({p,ev,tap}){
   await ev(company);

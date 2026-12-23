@@ -415,6 +415,9 @@ details h3{margin-top:18px}
 @media(max-width:899px) and (max-height:660px) and (min-height:501px){
  .stage{height:150px}[data-menu=buy] .body,[data-menu=trade] .body{gap:9px;padding-top:9px}[data-menu=buy] .switch+.stage{margin-top:0}[data-menu=trade] .stage{margin-top:-9px}
 }
+@media(max-width:480px){
+ .city.long{font-size:13px;line-height:1.1;text-align:left;white-space:normal}.city.long span{width:min-content}
+}
 @media(max-width:380px){
  .city>svg,#time i{display:none}.city{padding:0 6px 0 14px}#time{padding-right:12px}
  .cluster button{min-width:44px}

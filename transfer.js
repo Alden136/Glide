@@ -6,7 +6,7 @@ function downloadGame(){
  const text=JSON.stringify({game:'glide',format:saveFormat,save:snapshot()});
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
- link.download='glide-'+cityName().toLowerCase()+'-'+[now.getFullYear(),two(now.getMonth()+1),two(now.getDate())].join('-')+'.json';
+ link.download='glide-'+cityName().toLowerCase().replaceAll(' ','-')+'-'+[now.getFullYear(),two(now.getMonth()+1),two(now.getDate())].join('-')+'.json';
  document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 }

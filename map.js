@@ -304,7 +304,7 @@ function drawMap(preview=false){
    }
    const open=state.zones.includes(i);
    const text=i===0?cityName():z.name;
-   const w=i===0?Math.max(33,Math.min(54,width*.032)):(width<=700?7.4:9.5)*text.length/2;
+   const w=i===0?homeWidth():(width<=700?7.4:9.5)*text.length/2;
    const compact=k<.082;
    // Your own city keeps its name when the whole map just fits.
    if(i===0&&metroOn()){
@@ -320,7 +320,7 @@ function drawMap(preview=false){
    z.el.style.fontSize=i===0&&compact?'17px':'';
    if(i>0 && open && k<.066){z.el.hidden=true;continue}
    let hidden=((i?x<w+4||x>width-w-4:x<-w||x>width+w)||y<0||y>height-12||
-      (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<60);
+      (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<(i===0&&metroOn()?32:60));
    z.el.hidden=hidden||((corridor||metroOn())&&k<.025&&i!==0);
    if(hidden){
      // Keep street names clear of district names just past the edge.

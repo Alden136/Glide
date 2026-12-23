@@ -16,7 +16,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
 import pyarrow as pa,pyarrow.compute as pc,pyarrow.parquet as pq,requests
-from shapely import (LineString,box,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
+from shapely import (LineString,box,box as rectangle,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
                      polygonize,prepare,transform,unary_union)
 
 here=Path(__file__).resolve().parent
@@ -29,11 +29,12 @@ cities={
  'denver':('zones','denverroads',39.746,-104.994,(-105.12,39.60,-104.60,39.83)),
  'boulder':('boulderzones','boulderroads',40.017,-105.262,(-105.42,39.87,-105.12,40.17)),
  'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.60,-104.60,39.83)),
+ 'springs':('springszones','springsroads',38.875,-104.795,(-105.02,38.68,-104.57,39.07)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'boulder'}
+main_streets={'boulder','springs'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -355,9 +356,12 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
     else:print('borders still changing after 8 rounds')
     # Share every border point again, on whole meters.
     net=unary_union([LineString(p.exterior.coords) for p in shapes],grid_size=1);groups=defaultdict(list)
+    filled=clean(unary_union(shapes))
     for b in polygonize(list(net.geoms)).geoms:
         best=max(range(len(shapes)),key=lambda z:shapes[z].intersection(b).area)
         if shapes[best].intersection(b).area>b.area*.5 or b.area<b.length*3:groups[best].append(b)
+        # Trimming can leave a patch in the middle of town that nobody holds.
+        elif filled.contains(b.representative_point()) and not next_door.contains(b.representative_point()):groups[border(b)[0]].append(b)
     for z,zone in enumerate(zones):
         shape=ring(groups[z]);assert Polygon(shape).is_valid,zone['name'];zone['shape']=[list(p) for p in shape]
     print(len(moved),'notches and stubs tidied')
@@ -618,11 +622,13 @@ greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','ce
 blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
-region=(None,None,*cities['denver'][2:4],(-105.75,39.45,-104.35,40.32))
+region=(None,None,*cities['denver'][2:4],(-107.60,38.20,-102.40,40.80))
+# Far from every city it is coarser still, to keep the file small.
+middle=(-105.75,38.55,-104.20,40.32)
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':15500,'denver':15500}
+south={'aurora':15500,'denver':15500,'springs':15500}
 east={'denver':12800}     # as in the city's file, where it goes past the wide map
-north={'denver':15500}    # the same for the north
+north={'denver':15500,'springs':15500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     w,s,e,n=box
@@ -638,16 +644,21 @@ def basemap(name,part=None,source=None):
         a,b,c,d=near;at=lambda k:pc.field('bbox',k)
         yield from pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
             filters=(at('xmin')<c)&(at('xmax')>a)&(at('ymin')<d)&(at('ymax')>b)).to_pylist()
+    if wide:
+        a,b,c,d=middle;core=rectangle((a-lon)*85650,(lat-d)*111100,(c-lon)*85650,(lat-b)*111100)
     solid=defaultdict(list)
     def add(layer,r,detail,smallest=0):
         shape=transform(from_wkb(r['geometry']),lambda p:p*[85650,-111100]+[-lon*85650,lat*111100])
         # The game fills even-odd, so overlapping parks must become one shape.
+        if wide and shape.geom_type.endswith('Polygon') and shape.area<20000:return   # a speck from this far
         if shape.geom_type.endswith('Polygon'):solid[layer,detail,smallest].append(shape.buffer(0))
         else:draw(layer,shape,detail,smallest)
     def draw(layer,shape,detail,smallest):
-        if wide:detail,smallest=25,250000
-        shape=shape.intersection(inside).simplify(detail)
-        for g in getattr(shape,'geoms',[shape]):
+        if wide:
+            pieces=[(shape.intersection(core),25,250000)]
+            if layer!='2':pieces.append((shape.intersection(inside).difference(core),150,4e6))
+        else:pieces=[(shape.intersection(inside),detail,smallest)]
+        for g,smallest in [(g,m) for s,d,m in pieces for s in [s.simplify(d)] for g in getattr(s,'geoms',[s])]:
             if g.is_empty or g.geom_type not in ('Polygon','LineString') or g.geom_type=='Polygon' and g.area<smallest:continue
             rings=[g.exterior,*(i for i in g.interiors if Polygon(i).area>smallest)] if g.geom_type=='Polygon' else [g]
             for line in rings:
