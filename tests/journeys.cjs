@@ -112,7 +112,8 @@ const assert=require('node:assert/strict');
    selectedCar=fleet[index];show('dispatch');save();
    return {tally,named,index};
   });
-  const snapshot=()=>ev(()=>fleet.map(c=>[c.fare,c.battery,c.p,c.drop,c.roadIds,c.ride?.len||0].slice(0,c.power||c.waiting?5:6)));
+  // A car on its way to a charger saves that drive, not the route of its last ride.
+  const snapshot=()=>ev(()=>fleet.map(c=>[c.fare,c.battery,c.p,c.drop,c.power==='heading'?stationRoute(c).len:c.roadIds,c.ride?.len||0].slice(0,c.power||c.waiting?5:6)));
   const booked=await snapshot();
   for(const w of [320,390,430]){
     await page.setViewportSize({width:w,height:780});

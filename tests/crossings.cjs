@@ -47,9 +47,9 @@ const company=()=>{
 const checks={
  async 'owning both sides opens a crossing, without research'({ev}){
   await ev(company);
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(8).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(12).fill(false)]);
   await ev(()=>{state.zones.push(50,48)});
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(6).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(10).fill(false)]);
   // A district added later joins its own street, and leaves the others alone.
   await ev(()=>{state.others[1].zones.push(10)});
   assert.deepEqual(await ev(()=>crossings.flatMap((x,i)=>crossingOpen(i)?[x.farName]:[])),['Northwest Aurora','Northwest Aurora','Northwest Aurora','Delmar Parkway','Morris Heights']);

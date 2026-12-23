@@ -6,7 +6,7 @@ const cityList=require('./cityData.cjs')();
 // Saves point at stops by number. New districts must go after these, with
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
- 0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a']],
+ 0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a'],[71,3092,'f8532aa11d75']],
  1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039'],[27,1113,'b9cbac5986c6']],
  2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d']]
 };
@@ -41,6 +41,8 @@ function checkData(){
   const low=Math.max(...zones.flatMap(z=>z.shape.map(p=>p[1]))),drawn=[...Object.values(JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[0]+'.json')))).join('').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
   assert.ok(low<(c.south||9000),c.name+' districts run off the drawn map');
   if(c.south)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y>c.south-500),c.name+' ground beside its southern districts');
+  if(c.north)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y<500-c.north),c.name+' ground in its north corners');
+  if(c.east)assert.ok(Math.max(...zones.flatMap(z=>z.shape.map(p=>p[0])))<c.east,c.name+' districts run off the east side');
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));

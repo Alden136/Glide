@@ -67,7 +67,11 @@ addCity({
   {to:0,zone:5,farZone:53,farName:'Dayton Triangle',gateway:245,street:'East Mississippi Avenue'},
   {to:0,zone:10,farZone:48,farName:'Eastbridge',gateway:467,street:'East 26th Avenue'},
   {to:0,zone:11,farZone:53,farName:'Dayton Triangle',gateway:526,street:'East Florida Avenue'},
-  {to:0,zone:12,farZone:53,farName:'Dayton Triangle',gateway:556,street:'East Mississippi Avenue'}
+  {to:0,zone:12,farZone:53,farName:'Dayton Triangle',gateway:556,street:'East Mississippi Avenue'},
+  {to:0,zone:12,farZone:67,farName:'Hampden Heights',gateway:568,street:'East Harvard Avenue'},
+  {to:0,zone:16,farZone:67,farName:'Hampden Heights',gateway:751,street:'East Vassar Drive'},
+  {to:0,zone:18,farZone:67,farName:'Hampden Heights',gateway:807,street:'East Harvard Avenue'},
+  {to:0,zone:18,farZone:69,farName:'Kennedy',gateway:795,street:'East Dartmouth Avenue'}
  ],
  streetLabels:[
   [900,-20,'Colfax Ave'],[4000,1600,'6th Ave'],[900,3240,'Alameda Ave'],[2300,4830,'Mississippi Ave'],[700,7240,'Iliff Ave'],

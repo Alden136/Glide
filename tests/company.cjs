@@ -46,6 +46,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await ev("act('bulk');batch.qty=10;act('applybatch');hud();save()");
  assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===70'));
  await tap('company');await shot('metro');
- assert.deepEqual(errors,[]);console.log('Two cities, expenses, purchases, conversions and 54 districts passed');
+ assert.deepEqual(errors,[]);console.log('Two cities, expenses, purchases, conversions and 71 districts passed');
  }finally{await b.close()}
 })()

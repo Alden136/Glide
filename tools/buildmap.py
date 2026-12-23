@@ -15,7 +15,7 @@ from pathlib import Path
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
-import pyarrow as pa,pyarrow.parquet as pq,requests
+import pyarrow as pa,pyarrow.compute as pc,pyarrow.parquet as pq,requests
 from shapely import (LineString,box,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
                      polygonize,prepare,transform,unary_union)
 
@@ -612,17 +612,24 @@ blocks_of={'retail','commercial','industrial','university','school'}
 # it holds only main roads, large water and large parks.
 region=(None,None,*cities['denver'][2:4],(-105.75,39.45,-104.35,40.32))
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':15500}
-def basemap(name,part=None):
+south={'aurora':15500,'denver':15500}
+east={'denver':12800}     # as in the city's file, where it goes past the wide map
+north={'denver':15500}    # the same for the north
+def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     w,s,e,n=box
+    # Another download can stand in where the one of the city ends too early.
+    source=source or name
+    if source=='region':box=region[4]
     inside=part or (Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
+    x0,y0,x1,y1=inside.bounds   # a little wider, as degrees are rounded to float32
+    near=[max(box[0],lon+x0/85650-.001),max(box[1],lat-y1/111100-.001),min(box[2],lon+x1/85650+.001),min(box[3],lat-y0/111100+.001)]
     def rows(kind):
-        cache=here/(f'{name}.parquet' if kind=='segment' else f'{name}-{kind}.parquet')
+        cache=here/(f'{source}.parquet' if kind=='segment' else f'{source}-{kind}.parquet')
         if not cache.exists():download(box,cache,*([] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]))
-        for r in pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else [])).to_pylist():
-            b=r['bbox']
-            if b['xmin']<box[2] and b['xmax']>box[0] and b['ymin']<box[3] and b['ymax']>box[1]:yield r
+        a,b,c,d=near;at=lambda k:pc.field('bbox',k)
+        yield from pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
+            filters=(at('xmin')<c)&(at('xmax')>a)&(at('ymin')<d)&(at('ymax')>b)).to_pylist()
     solid=defaultdict(list)
     def add(layer,r,detail,smallest=0):
         shape=transform(from_wkb(r['geometry']),lambda p:p*[85650,-111100]+[-lon*85650,lat*111100])
@@ -657,17 +664,21 @@ def basemap(name,part=None):
     print({k:len(v) for k,v in out.items()})
 ragged={'aurora':8750}   # the first extract behind this map ends here
 def deepen(name):
-    """Fill both sides of the tall map down to the south edge. Run it once, on a finished map.
+    """Fill both sides of the tall map down to the south edge, and up to a north edge. Run it once, on a finished map.
 
     Where the first extract stopped short of the east edge, draw that strip again too."""
     (tall,_),(wide,h)=frames;end=south[name];at=assets/f'{name}.json';base=json.loads(at.read_text())
     ends=[(abs(float(x)),float(y)) for path in base.values() for x,y in re.findall(r'(-?[\d.]+),(-?[\d.]+)',path)]
     assert not any(x>tall+100 and y>(h+end)/2 for x,y in ends),name+' already reaches south'
-    parts=[box(-wide,h,-tall,end),box(tall,h,wide,end)]
+    parts=[box(-wide,h,-tall,end),box(tall,h,east.get(name,wide),end)]
     if name in ragged:
         parts.append(box(ragged[name],-h,wide,h))
         for layer,path in base.items():base[layer]=clipped(path,(-2*wide,-2*end,ragged[name],2*end),'Z' in path)
-    for layer,path in basemap(name,unary_union(parts)).items():base[layer]=base.get(layer,'')+path
+    fills=[basemap(name,unary_union(parts))]
+    # Phones can look at the north corners, past the download of the city.
+    if name in north:fills.append(basemap(name,unary_union([box(-wide,-north[name],-tall,-h),box(tall,-north[name],east.get(name,wide),-h)]),'region'))
+    for more in fills:
+        for layer,path in more.items():base[layer]=base.get(layer,'')+path
     at.write_text(json.dumps(base,separators=(',',':')))
 
 if __name__=='__main__':(deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))

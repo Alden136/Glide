@@ -69,9 +69,9 @@ function drawMetro(c,k,line,fill,detail){
  const frames=[[0,0,city()]];
  const paint=(dx,dy,set)=>{
    c.save();
-   for(const [x,y,{east,south}] of frames)for(const [i,[w,h]] of cityFrames.entries()){
+   for(const [x,y,{north,east,south}] of frames)for(const [i,[w,h]] of cityFrames.entries()){
      const rest=new Path2D();
-     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,w+(i&&east||w),h+(i&&south||h));c.clip(rest,'evenodd');
+     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-(i&&north||h),w+(i&&east||w),(i&&north||h)+(i&&south||h));c.clip(rest,'evenodd');
    }
    c.translate(dx,dy);
    drawStreetLayers(k,line,fill,set);
