@@ -43,6 +43,43 @@ const checks={
   assert.equal(await p.locator('.city-marker:visible').count(),0);
   assert.equal(await p.locator('#metro').getAttribute('aria-pressed'),'false');
  },
+ async 'city names stay on their cities'({p,ev,both}){
+  await ev(company);await ev(async()=>{for(const c of cityList)await loadWorld(c);state.zones=[0,1,2,3,8,19,44,49];initDemand();planCharging();save()});
+  // Dragging carries each name with the ground, and close up it is on the first district.
+  const odd=()=>ev(()=>{
+   const out=[],list=()=>metroOn()?metroCities:nextDoor;recenter();
+   const own={city:city(),el:districts[0].el,districts,dx:0,dy:0},rest=view.k;
+   for(const n of [list().find(n=>n.branch),own])for(const k of n===own?[rest,rest*2]:[rest*.7,rest,rest*1.4,rest*2,Math.max(.1,rest*2)])for(const [dx,dy] of [[1,0],[0,1]]){
+    const z=n.districts[0],gx=z.x+n.dx,gy=z.y+n.dy;let last=null;
+    for(let i=-14;i<=14;i+=n===own?4:1){
+     Object.assign(view,{x:gx+dx*i*30/k,y:gy+dy*i*30/k,k,auto:false});if(n===own)drawMap();else placeMetroLabels();
+     if(n.el.hidden){if(n!==own&&Math.abs(i)<2&&k>=rest*2)out.push(n.city.name+' hidden');last=null;continue}
+     const [x,y]=screen(gx,gy),at=[parseFloat(n.el.style.left)-x,parseFloat(n.el.style.top)-y];
+     if(last&&Math.hypot(at[0]-last[0],at[1]-last[1])>1)out.push(n.city.name+' jumped at '+k.toFixed(3));
+     if(k>=rest*2&&Math.hypot(...at)>1)out.push(n.city.name+' is off its city at '+k.toFixed(3));last=at;
+    }
+   }
+   // Zooming moves a name smoothly.
+   const n=list().find(n=>n.branch);let last=null;
+   for(let k=rest;k<rest*2.5;k*=1.01){
+    const z=n.districts[0];Object.assign(view,{x:z.x+n.dx,y:z.y+n.dy,k,auto:false});placeMetroLabels();
+    const at=n.el.hidden?null:[parseFloat(n.el.style.left),parseFloat(n.el.style.top)];
+    if(at&&last&&Math.hypot(at[0]-last[0],at[1]-last[1])>6)out.push('zoom jump at '+k.toFixed(3));last=at;
+   }
+   recenter();return [...new Set(out)].slice(0,6);
+  });
+  for(const at of [0,1]){
+   if(at)await ev(()=>switchCity(1));
+   for(const [w,h] of [[390,844],[1280,800]]){
+    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
+    for(const both of [false,true]){
+     await ev(on=>showMetro(on),both);assert.deepEqual(await odd(),[],['Denver','Aurora'][at]+(both?' shared ':' alone ')+w);
+     assert.equal(await ev(()=>(metroOn()?metroCities:nextDoor).some(n=>n.branch)),true);
+    }
+   }
+  }
+  assert.equal(await p.locator('.city-marker').evaluateAll(l=>l.filter(e=>e.textContent.startsWith('Denver')).length),1);
+ },
  async 'cars drive in the other city while time runs'({ev,both}){
   await ev(company);await both();
   const cars=()=>ev(()=>metroCities[0].cars.map(c=>metroPosition(c).slice(0,2)));

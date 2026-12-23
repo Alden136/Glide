@@ -30,17 +30,21 @@ function placeMetro(cities){
 function cityGround(c,{layers,districts:zones}){
  const branch=state.others?.[c.id],[dx,dy]=cityOffset(c),open=branch?branch.zones:zones.map((_,i)=>i);
  const shapes=open.flatMap(i=>zones[i].shape),xs=shapes.map(p=>p[0]),ys=shapes.map(p=>p[1]);
- return {city:c,branch,dx,dy,open,key:c.id+':'+open,layers,area:traceArea(zones,open),
+ return {city:c,branch,dx,dy,open,districts:zones,key:c.id+':'+open,layers,area:traceArea(zones,open),
   box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy]};
+}
+// The company page opens from the name. The shared map adds what a city earns.
+function cityMarker(c,branch,detail){
+ const el=document.createElement('button');
+ el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
+ el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+(detail?'<small>'+detail+'</small>':'')+'</span>';
+ el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+(detail?', '+detail:''));
+ return el;
 }
 function metroCity(c,world){
  const {districts:zones,stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
- const el=document.createElement('button');
- el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
  const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(branch.dividend>=0?'+':'')+short(branch.dividend)+'/min':money(c.permit||0);
- el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+'<small>'+detail+'</small></span>';
- el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+', '+detail);
- const n={...ground,el,districts:zones,stops:points,cars:[]};
+ const n={...ground,el:cityMarker(c,branch,detail),stops:points,cars:[]};
  if(branch){
    const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);
    for(let i=0;i<Math.min(branch.cars,60)&&starts.length;i++){
@@ -94,27 +98,38 @@ function drawMetro(cities,c,k,line,fill,detail){
    c.restore();
  }
 }
-// Returns the label's box so district names keep clear of it.
+// A name's place is chosen while the map is at rest, then moves with the ground.
+// Zooming in brings it to the city's first district.
+let nameRest={key:'',k:1,at:new Map()};
+const nameEase=k=>Math.max(0,Math.min(1,k/nameRest.k-1));
+// Returns the boxes so district names keep clear of city names.
 function placeMetroLabels(){
- const boxes=[];
- if(!metroOn()){for(const n of metroCities)n.el.hidden=true;return boxes}
- // A label must not cover a charging station next door or the map buttons.
- const map=$('map').getBoundingClientRect(),nav=$('metro').parentElement.getBoundingClientRect();
- const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
- for(const r of [nav,$('paused').getBoundingClientRect()])if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top]);
- for(const n of metroCities){
-   const [l,t,r,b]=n.box;
-   n.el.hidden=false;
-   const w=n.el.offsetWidth/2||60,h=n.el.offsetHeight/2||20;
-   const [x1,y1]=screen(l,t),[x2,y2]=screen(r,b),mid=(x1+x2)/2;
-   const free=([x,y])=>x-w>=4&&x+w<=width-4&&!busy.some(([a,c,d,e])=>x-w<d&&x+w>a&&y-h<e&&y+h>c);
-   // Sit around an open city, so its cars stay visible.
-   const spots=n.branch?[[x2-w,y1-24],[x2-w,y1-36],[x2+w+8,(y1+y2)/2],[mid,y2+24],[x2-w,y2+24],[mid,y2+36],[mid,y1-60]]:[[mid,(y1+y2)/2],[mid,y2+h+4],[mid,y1-h-4]];
-   const [x,y]=spots.find(free)||spots[0];
-   n.el.hidden=x<-w||x>width+w||y<0||y>height;
+ const boxes=[],list=groundBeyond(),shared=metroOn(),half=n=>[n.el.offsetWidth/2||60,n.el.offsetHeight/2||20];
+ const spots=n=>{
+   const [l,t,r,b]=n.box,[x1,y1]=screen(l,t),[x2,y2]=screen(r,b),x=(x1+x2)/2,z=n.districts[0],[w,h]=half(n);
+   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,(y1+y2)/2],[x,y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[x,y2+h+4],[x2-w,y2+h+4],[x,y2+h+16],[x,y1-h-40]]:[])];
+ };
+ for(const n of list)n.el.hidden=false;
+ const key=[city().id,shared,view.x,view.y,view.k,width,height,...list.map(n=>n.city.id+':'+n.open)].join();
+ if(view.auto&&key!==nameRest.key){
+   nameRest={key,k:view.k,at:new Map()};
+   // Keep clear of the stations, the map buttons and the city you are in.
+   const map=$('map').getBoundingClientRect(),[hx,hy]=screen(districts[0].x,districts[0].y);
+   const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
+   busy.push([hx-42,hy-14,hx+42,hy+14]);
+   for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
+   for(const n of list){
+     const [w,h]=half(n),all=spots(n);
+     const i=Math.max(0,all.findIndex(([x,y])=>x-w>=4&&x+w<=width-4&&y-h>50&&!busy.some(([l,t,r,b])=>x-w<r&&x+w>l&&y-h<b&&y+h>t)));
+     const [x,y]=all[i];nameRest.at.set(n.city.id,i);busy.push([x-w,y-h,x+w,y+h]);
+   }
+ }
+ for(const n of list){
+   const all=spots(n),[w,h]=half(n),[hx,hy]=all[0],[rx,ry]=all[nameRest.at.get(n.city.id)]||all[0],e=nameEase(view.k);
+   const x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
+   n.el.hidden=x<-w||x>width+w||y<-h||y>height+h;
    if(n.el.hidden)continue;
-   const left=Math.max(w+4,Math.min(width-w-4,x));
-   n.el.style.left=left+'px';n.el.style.top=y+'px';boxes.push([left,y,w]);busy.push([left-w,y-h,left+w,y+h]);
+   n.el.style.left=x+'px';n.el.style.top=y+'px';boxes.push([x,y,w]);
  }
  return boxes;
 }

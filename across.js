@@ -163,9 +163,14 @@ function loadFarSides(c,branch){
 // With a street open over the border, the map goes on into the next city.
 let nextDoor=[],nextDoorKey='';
 function groundBeyond(){
- if(metroOn())return metroCities;
- const near=cityList.filter(c=>c!==city()&&built[c.id]&&crossings.some((x,i)=>x.to===c.id&&crossingOpen(i)));
+ const near=metroOn()?[]:cityList.filter(c=>c!==city()&&built[c.id]&&crossings.some((x,i)=>x.to===c.id&&crossingOpen(i)));
  const key=city().id+'|'+near.map(c=>c.id+':'+state.others[c.id].zones).join('|');
- if(key!==nextDoorKey){nextDoorKey=key;nextDoor=near.map(c=>cityGround(c,built[c.id]));if(nextDoor.length)loadRegion()}
- return nextDoor;
+ if(key!==nextDoorKey){
+   nextDoorKey=key;for(const n of nextDoor)n.el.remove();
+   nextDoor=near.map(c=>({...cityGround(c,built[c.id]),el:cityMarker(c,true)}));
+   $('districts').append(...nextDoor.map(n=>n.el));
+   if(nextDoor.length)loadRegion();
+ }
+ for(const n of metroCities)if(!metroOn())n.el.hidden=true;
+ return metroOn()?metroCities:nextDoor;
 }
