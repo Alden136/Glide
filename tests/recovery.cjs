@@ -1,4 +1,4 @@
-// Sleep gaps, typed quantities, damaged saves and car limits.
+// Sleep gaps, typed quantities, damaged saves, second tabs and car limits.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/',hours=3600e3;
@@ -109,12 +109,12 @@ const checks={
   const damaged='{"balance":987654,"cars":';
   await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},damaged);
   await reload();
-  const kept=await ev(()=>Object.keys(localStorage).filter(k=>k!==saveKey).map(k=>localStorage.getItem(k)));
+  const kept=await ev(()=>Object.keys(localStorage).filter(k=>k!==saveKey&&k!==tabKey).map(k=>localStorage.getItem(k)));
   assert.deepEqual(kept,[damaged]);
   assert.match(await p.locator('#notice').innerText(),/could not be read/i);
   assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).cars),1);
   await reload();
-  assert.equal(await ev(()=>Object.keys(localStorage).length),2);
+  assert.equal(await ev(()=>Object.keys(localStorage).filter(k=>k.startsWith(damagedKey)).length),1);
  },
  async 'a damaged save survives when no copy can be made'({ev,p,reload}){
   const damaged='{"balance":987654,"cars":';
@@ -133,7 +133,33 @@ const checks={
   await ev(()=>{ready=false;localStorage.setItem(saveKey,'{"cars":')});
   await reload();
   await Promise.all([p.waitForNavigation(),ev(()=>act('erase'))]);await ready();
-  assert.deepEqual(await ev(()=>Object.keys(localStorage)),['glide-denver-v1']);
+  assert.deepEqual(await ev(()=>Object.keys(localStorage).sort()),['glide-denver-v1','glide-denver-v1-tab']);
+ },
+ async 'an older tab never saves over a newer one'({ev,p,ready}){
+  const saved=q=>q.evaluate(()=>{const s=JSON.parse(localStorage.getItem(saveKey));return [s.cars,s.zones.length]});
+  const wake=(q,hidden)=>q.evaluate(hidden=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});document.dispatchEvent(new Event('visibilitychange'))},hidden);
+  await wake(p,true);
+  const second=await open(p);
+  await second.evaluate(()=>{state.paused=true;state.balance=90000;act('buy');act('purchase');act('zone-'+nextZones()[0]);act('unlock')});
+  assert.deepEqual(await saved(second),[2,2]);
+  await p.locator('#elsewhere').waitFor();
+  await wake(p,false);await p.waitForTimeout(200);
+  assert.deepEqual(await ev(()=>[ready,!!save()]),[false,false]);
+  assert.deepEqual(await saved(second),[2,2]);
+  // The notice stays until the player picks this tab.
+  await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(150);
+  assert.ok(await p.locator('#elsewhere').isVisible());
+  await Promise.all([p.waitForNavigation(),p.locator('#elsewhere button').click()]);await ready();
+  assert.deepEqual(await ev(()=>[state.cars,state.zones.length,!!$('elsewhere')]),[2,2,false]);
+  await second.locator('#elsewhere').waitFor();
+ },
+ async 'a tab that missed the news checks before it saves'({ev,p}){
+  const second=await open(p);
+  await Promise.all([second.waitForNavigation(),second.evaluate(()=>act('erase'))]);await second.waitForSelector('#loading',{state:'detached'});
+  // A tab that slept or was still settling rides can carry on for a moment.
+  await ev(()=>{state.cars=9;ready=true;save()});
+  assert.equal(await second.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)).cars),1);
+  assert.equal(await ev(()=>ready),false);assert.equal(await p.locator('#elsewhere').count(),1);
  },
  async 'autosave status recovers after a storage error'({ev}){
   const label=()=>ev(()=>{act('settings');return sheet.innerText.match(/Autosave enabled|Storage unavailable/)[0]});
@@ -153,6 +179,11 @@ const checks={
   }
  }
 };
+async function open(p){
+ const q=await p.context().newPage();
+ if(process.env.GLIDE_HTML)await q.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+ await q.goto(url);await q.waitForSelector('#loading',{state:'detached',timeout:15000});return q;
+}
 // Pause so the idle count cannot change between typing and clicking.
 const stock=ev=>ev(()=>{
  act('pause');state.depots.push({zone:0,tier:5});state.balance=1e8;deployCars(300,0);hud();
@@ -186,5 +217,5 @@ const stock=ev=>ev(()=>{
  }
  try{await Promise.all([worker(),worker(),worker()])}finally{await browser.close()}
  if(failed){process.exitCode=1;console.error(failed+' of '+Object.keys(checks).length+' checks failed')}
- else console.log('Sleep gaps, typed quantities, damaged saves and car limits passed');
+ else console.log('Sleep gaps, typed quantities, damaged saves, second tabs and car limits passed');
 })().catch(error=>{console.error(error);process.exitCode=1});

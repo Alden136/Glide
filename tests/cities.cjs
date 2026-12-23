@@ -134,6 +134,21 @@ const checks={
   assert.match(await refuse('s.others[7]=s.others[1]'),/newer version/);
   assert.match(await refuse('s.others[0].roadVersion=99'),/newer version/);
  },
+ async 'Intercity Service sells from any city'({ev}){
+  await company(ev);
+  const seen=await ev(async()=>{
+   state.rides=2e4;state.balance=1e9;state.depots.push({zone:0,tier:4});state.zones=districts.map((_,i)=>i).filter(i=>i!==19);
+   initDemand();planCharging();deployCars(40,1);state.levels[4]=state.levels[5]=state.levels[32]=state.levels[33]=1;
+   const out=[],look=()=>out.push([cityName(),cost(34)<Infinity,missingFor(34).length]);
+   await switchCity(1);state.paused=true;look();await switchCity(2);state.paused=true;look();
+   await switchCity(0);state.paused=true;state.zones.push(19);initDemand();planCharging();look();
+   await switchCity(2);state.paused=true;look();
+   show('upgrades');act('tab-5');act('level-34');out.push(level(34),intercityOpen());
+   advance(60,false);for(const t of ['dispatch','upgrades','company'])act(t);
+   await switchCity(1);out.push(intercityOpen());return out;
+  });
+  assert.deepEqual(seen,[['Aurora',false,1],['Boulder',false,1],['Denver',true,0],['Boulder',true,0],1,false,true]);
+ },
  async 'bookings survive a rebuilt road map'({ev,reload}){
   await company(ev);
   await ev(()=>{state.zones=districts.map((_,i)=>i);state.depots.push({zone:0,tier:4});state.levels[3]=state.levels[33]=1;for(const z of state.zones)state.ports[z]=2;initDemand();planCharging();deployCars(80,1);

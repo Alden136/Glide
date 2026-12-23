@@ -25,7 +25,7 @@ const checks={
   await other.confirm();
   assert.deepEqual(await other.ev(summary),before);
   assert.match(await other.p.locator('#notice').innerText(),/loaded/i);
-  assert.deepEqual(await other.ev(()=>Object.keys(localStorage)),['glide-denver-v1']);
+  assert.deepEqual(await other.ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1']);
   await other.reload();
   assert.deepEqual(await other.ev(summary),before);
  },
@@ -108,7 +108,7 @@ const checks={
   await p.waitForFunction(()=>/previous game/i.test(document.getElementById('notice')?.textContent||''),null,{timeout:20000});
   expectErrors();
   assert.deepEqual(await ev(summary),before);
-  assert.deepEqual(await ev(()=>Object.keys(localStorage)),['glide-denver-v1']);
+  assert.deepEqual(await ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1']);
  },
  async 'a slow connection does not stop the old game coming back'({ev,p,download,choose,press,expectErrors}){
   await company(ev);

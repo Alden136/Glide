@@ -8,8 +8,10 @@ let junctions,streets,links,streetKey,trees,hops,markets,exchange;
 let crossings=[];
 const farSideOpen=x=>!!state.others?.[x.to]?.zones.includes(x.farZone);
 const joined=x=>!!x&&state.zones.includes(x.zone)&&farSideOpen(x);
-const linkedCities=()=>joined(city().express);
-const intercityOpen=()=>level(34)&&linkedCities();
+const owns=(id,z)=>!!(id===city().id?state:state.others?.[id])?.zones.includes(z);
+// The research can be bought from any city. Only the two it links use it.
+const linkedCities=()=>cityList.some(({id,express:x})=>x&&owns(id,x.zone)&&owns(x.to,x.farZone));
+const intercityOpen=()=>level(34)&&joined(city().express);
 const crossingOpen=i=>i?joined(crossings[i]):!!intercityOpen();
 const crossingOf=c=>crossings[c.crossing||0];
 const isExchange=id=>id>=exchange&&id<exchange+crossings.length;

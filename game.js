@@ -237,6 +237,21 @@ const damagedKey=saveKey+'-damaged-';
 // Loading a file keeps the replaced game here until the new one has started.
 const previousKey=saveKey+'-previous',restoredKey=saveKey+'-restored';
 let damagedSave=null;
+// The newest tab owns the save. An older one stops instead of writing over it.
+const tabKey=saveKey+'-tab',tabId=Date.now()+'-'+Math.random();
+const takenOver=()=>{const owner=localStorage.getItem(tabKey);return owner!=null&&owner!==tabId};
+function stepAside(){
+ ready=false;
+ if($('elsewhere'))return;
+ const box=document.createElement('dialog');
+ box.id='elsewhere';box.className='catchup';
+ box.innerHTML='<h2>Glide is open in another tab</h2><button class="primary">Play here</button>';
+ box.oncancel=e=>e.preventDefault();
+ box.onclose=()=>box.showModal(); // a second Escape closes it regardless
+ box.querySelector('button').onclick=()=>location.reload();
+ document.body.append(box);box.showModal();
+}
+window.addEventListener('storage',e=>{if(e.key===tabKey&&e.newValue&&e.newValue!==tabId)stepAside()});
 function snapshot(){
  // Record settled time. A timer can run before the first frame after sleep.
  state.saved=prev;
@@ -246,6 +261,7 @@ function snapshot(){
 function save(){
  if(!ready)return;
  try{
+   if(takenOver()){stepAside();return}
    if(damagedSave!=null){
      localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
    }
@@ -1160,6 +1176,7 @@ let mapMissing=false;
 async function boot(){
  document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
  let stored=null;
+ try{localStorage.setItem(tabKey,tabId)}catch{}
  try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
  try{state=upgradeSave(JSON.parse(stored)||initial())}catch{damagedSave=stored}
  const damaged=damagedSave!=null;
