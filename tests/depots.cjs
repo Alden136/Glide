@@ -105,7 +105,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.deepEqual(await ev(()=>[fleet.length,state.rides]),[10000,stats.rides]);
   await p.setViewportSize({width:320,height:660});
   for(const panel of ['garage','cars','depots','newdepot','bulk','power','report','dispatch']){
-    await ev(a=>act(a),panel);await shot(panel+'-small');
+    await ev(async a=>{act(a);for(const m of document.getAnimations())if(m.id==='tab'){m.finish();await m.finished}},panel);await shot(panel+'-small');
     assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1),'Overflow in '+panel);
   }
   await ev(()=>{

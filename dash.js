@@ -36,6 +36,7 @@ function panelHead(title){
 function lightKey(){
  const lit=sheet.open?keyFor[menu]:null;
  document.querySelectorAll('.keys button').forEach(b=>b.dataset.action===lit?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+ document.body.classList.toggle('calm',!!state.display?.performance);
  document.body.classList.toggle('panel-open',sheet.open);
  document.body.classList.toggle('panel-low',sheet.open&&menu==='district');
 }

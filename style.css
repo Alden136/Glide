@@ -118,6 +118,12 @@ b,strong{font-weight:700}
 .keys em{position:absolute;top:-5px;right:-3px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--ink);color:#fff;font:700 13px/24px Saira;text-align:center}
 .keys em:empty{display:none}
 
+/* A key that lights up gives its icon a small hop. */
+.keys button{transition:background-color .18s,color .18s}
+.panel-open .keys [aria-current] svg{animation:hop .32s ease-out}
+.calm .keys *{animation:none!important;transition:none}
+@keyframes hop{35%{translate:0 -4px;scale:1.12}70%{translate:0 1px}}
+
 /* Panels */
 #panel{position:fixed;z-index:3;inset:0 0 calc(var(--keys) + var(--safe));width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ground);color:var(--text);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4b575b transparent}
 #panel[open]{display:flex;flex-direction:column;animation:appear .16s ease-out}
@@ -153,6 +159,9 @@ a{color:inherit}
 .detail small{margin-top:3px}.detail small:empty{display:none}
 .switch{display:flex;padding:4px;border-radius:20px;background:var(--deep)}
 .switch button{flex:1;height:42px;border-radius:16px;font-size:15px;font-weight:600;color:var(--soft)}
+.switch,.tabs{position:relative;isolation:isolate}
+.pill{position:absolute;z-index:-1;border-radius:16px;background:var(--sun)}
+.switch .chosen.sliding,.tabs .chosen.sliding{background:none}
 .switch .chosen{background:var(--sun);color:var(--ink);font-weight:700}
 .row,.entry{width:100%;min-height:56px;padding:8px 14px;border-radius:19px;background:var(--row);display:flex;align-items:center;gap:12px;text-align:left}
 .row+.row,.row+.entry,.entry+.entry,.entry+.row{margin-top:-5px}

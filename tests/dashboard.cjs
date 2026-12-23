@@ -56,10 +56,11 @@ const checks={
   await ev(company);
   for(const [w,h] of sizes){
    await p.setViewportSize({width:w,height:h});await p.waitForTimeout(60);
-   const bad=await p.evaluate(src=>{
+   const bad=await p.evaluate(async src=>{
     const bad=[];
     for(const [name,go] of eval('('+src+')')()){
-     go();const s=sheet.getBoundingClientRect();
+     go();for(const m of document.getAnimations())if(m.id==='tab'){m.finish();await m.finished}
+     const s=sheet.getBoundingClientRect();
      if(sheet.scrollWidth>sheet.clientWidth+1)bad.push(name+' scrolls sideways');
      for(const b of sheet.querySelectorAll('button,select,input:not([type=file])')){
       const r=b.getBoundingClientRect();if(!r.width)continue;
@@ -91,7 +92,7 @@ const checks={
  },
  async 'text stands out from what is behind it'({ev,p}){
   await ev(company);
-  const bad=await p.evaluate(src=>{
+  const bad=await p.evaluate(async src=>{
    const rgb=s=>{const v=s.match(/[\d.]+/g).map(Number);return v.length<4?[...v,1]:v};
    const lum=c=>{const [r,g,b]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
    const behind=e=>{for(;e;e=e.parentElement){const s=getComputedStyle(e),c=rgb(s.backgroundColor);if(c[3]>.95)return c;if(c[3]>.02||s.backgroundImage!=='none')return null}return null};
@@ -106,7 +107,7 @@ const checks={
     }
    };
    look('home',$('board'));
-   for(const [name,go] of eval('('+src+')')()){go();look(name,sheet)}
+   for(const [name,go] of eval('('+src+')')()){go();for(const m of document.getAnimations())if(m.id==='tab'){m.finish();await m.finished}look(name,sheet)}
    return [...new Set(bad)];
   },panels.toString());
   assert.deepEqual(bad,[]);

@@ -891,7 +891,7 @@ function conditionsPanel(){
  return html;
 }
 function show(type,id=0){
- const was=sheet.open?menu:'',wasZone=zoneId;
+ const was=sheet.open?menu:'',wasZone=zoneId,left=panelView();
  if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
  if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
  const same=was===type&&(type!=='district'||id===wasZone);
@@ -973,6 +973,7 @@ function show(type,id=0){
  if(menu==='dispatch')dispatchHud();
  refreshOperations();
  sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'||same?scroll:0;
+ slidePanel(left);
 }
 const clampQuantity=(value,max,blank=1)=>value===''?blank:Math.max(1,Math.min(max,Math.floor(Number(value))||1));
 const isQuantity=el=>el.type==='number'&&(el.id==='sale-qty'||el.dataset.batch==='qty');
