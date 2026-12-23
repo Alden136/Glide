@@ -31,7 +31,7 @@ function dayIncome(trips,demands){
        const time=(c.parts?journeyPeriod(c,level(20)):tripPeriod(c))+
          chargeSeconds()*Math.max(0,energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)-curbCharge(c))+.5*(1-.3*level(21));
        const paid=passengerFare(c,c.miles,rates[z]>=20,!!c.intercity||z!==other,z)+
-         (extra?extra*passengerFare({model:c.model},c.miles*(1-c.pool.fraction),rates[second]>=20,second!==other,second):0);
+         (extra?extra*passengerFare({model:c.model,drop:c.drop},c.miles*(1-c.pool.fraction),rates[second]>=20,second!==other,second):0);
        supply+=(1+extra)/time;value+=paid/time;
      }
      const scale=60*fleet.length/trips.length,most=supply*scale,served=Math.min(most,riders*repeat);

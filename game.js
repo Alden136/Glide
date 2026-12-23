@@ -177,7 +177,7 @@ const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math
 const price=(miles,busy)=>Math.round((5+10*miles+4*state.legacyFare)*network()*(1+.2*state.levels[2])*(busy?1.2+.1*level(13):1));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;
@@ -210,7 +210,7 @@ function initDemand(){
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
- state.perks??={};state.campaigns??=[];state.adResults??=[];state.adBase??={};
+ state.perks??={};state.partners??={};state.campaigns??=[];state.adResults??=[];state.adBase??={};
  state.legacyFare??=level(1);
  while(state.levels.length<upgrades.length)state.levels.push(0);
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
@@ -1109,6 +1109,8 @@ function act(a){
     if(grant){funds(grant);currentDay().grant=grant}
     keepView(zoneId);
     toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');
+ }else if(a.startsWith('partner-')){
+    buyPartner(id);
  }else if(a.startsWith('perk-')){
     buyPerk(id);
  }else if(a.startsWith('level-')){

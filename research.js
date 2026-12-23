@@ -136,7 +136,7 @@ function pool(car){
  const z=best.zone;
  best.extra=Math.min(Math.floor(state.queue[z]),car.model>=4?2:1);
  state.queue[z]-=best.extra;served(best.extra);car.pool=best;
- const full=passengerFare({model:car.model},car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
+ const full=passengerFare({model:car.model,drop:car.drop},car.miles*(1-best.fraction),tier(z)===2,z!==stops[car.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
  creditAds(z,best.extra,adRiders(z,best.extra),full,paid);
  car.fare+=best.extra*paid;
 }

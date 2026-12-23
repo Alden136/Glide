@@ -127,7 +127,7 @@ function nextCrowd(p){
  return -1;
 }
 const placeOpen=p=>state.zones.includes(p.zone);
-const placeRow=p=>button('place-'+p.i,'<span class="symbol'+(placeOpen(p)?' lit':'')+'">'+icon(p.icon)+'</span><span class="detail"><b>'+p.name+'</b><small'+(placeOpen(p)?' data-place="'+p.i+'"></small>':'>In '+byName(p.zone)+'</small>')+'</span>'+icon(placeOpen(p)?'chevron-right':'lock-keyhole'),'row');
+const placeRow=p=>button('place-'+p.i,'<span class="symbol'+(placeOpen(p)?' lit':'')+'">'+icon(p.icon)+'</span><span class="detail"><b>'+p.name+'</b><small'+(placeOpen(p)?' data-place="'+p.i+'"></small>':'>In '+byName(p.zone)+'</small>')+'</span>'+(partnerLevel(p.i)?'<span class="gain">+'+partnerPercent(partnerLevel(p.i))+'%</span>':'')+icon(placeOpen(p)?'chevron-right':'lock-keyhole'),'row');
 function placesPanel(){
  const list=[...spots().list].sort((a,b)=>placeOpen(b)-placeOpen(a)||b.size-a.size);
  return districtPages('places')+list.map(placeRow).join('');
@@ -146,7 +146,7 @@ function placePanel(i){
  return '<p data-place="'+i+'"></p>'+(open?'<div class="specs">'+spec('place-out','','leaving a minute')+spec('place-rides','','rides today')+spec('place-fares','','fares today')+'</div>':'')+
  (Math.max(...hours)?'<div class="hours" role="img" aria-label="Crowds by hour today">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>':'')+
  '<div class="week">'+days.map((n,d)=>'<div class="'+(d===today?'now':'')+'"><i><i style="height:'+Math.round(100*n/most)+'%"></i></i><b>'+shortDay(d)+'</b>'+(p.games?'<small>'+(gameOn(p,d)==null?'':hourText(gameOn(p,d)))+'</small>':'')+'</div>').join('')+'</div>'+
- '<div class="offers">'+(open?offer('crowd-'+i,'navigation','Send cars',next<0?'For a few hours':next?'Crowd leaves at '+hourText((hour()+next)%24):'Crowd is leaving now')+
+ '<div class="offers">'+(open?partnerTile(i)+offer('crowd-'+i,'navigation','Send cars',next<0?'For a few hours':next?'Crowd leaves at '+hourText((hour()+next)%24):'Crowd is leaving now')+
   offer('district-'+p.zone,'map-pin',byName(p.zone),'See the district'):offer('zone-'+p.zone,'lock-keyhole',byName(p.zone),'Open this district to serve it'))+'</div>';
 }
 function updatePlaces(){
@@ -155,6 +155,7 @@ function updatePlaces(){
  const p=spots().list[zoneId],row=currentDay().places?.[zoneId]||[0,0];
  if($('place-out')){setText($('place-out'),fmt(Math.round(appeal(p.zone)*leaving(p))));setText($('place-rides'),fmt(row[0]));setText($('place-fares'),short(row[1]))}
  markHour();
+ sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
 }
 function sendToPlace(i){
  const p=spots().list[i];
@@ -178,7 +179,7 @@ function placePlacePins(boxes){
    if(p.el.hidden)continue;
    shown.push([x,y]);boxes.push([x,y,12]);
    const out=flow(p,'leave',weekday(),hour());
-   p.el.className='place-pin'+(placeOpen(p)?out>=.4?' busy':'':' closed');
+   p.el.className='place-pin'+(placeOpen(p)?out>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
    p.el.style.left=x+'px';p.el.style.top=y+'px';
    p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));
  }
