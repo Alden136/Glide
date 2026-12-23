@@ -15,12 +15,6 @@ const intercityOpen=()=>level(34)&&joined(city().express);
 const crossingOpen=i=>i?joined(crossings[i]):!!intercityOpen();
 const crossingOf=c=>crossings[c.crossing||0];
 const isExchange=id=>id>=exchange&&id<exchange+crossings.length;
-// The express takes six cars at a time and a border street takes three.
-function crossingFull(i){
- let n=0;
- for(const c of workingCars||fleet)if(c.intercity&&(c.crossing||0)===i&&++n===(i?3:6))return true;
- return false;
-}
 // Street numbers change whenever a road graph is rebuilt. Convert the saved
 // paths when the city knows how, or let restoreCar plan them again.
 let staleRoads=false;
@@ -40,7 +34,12 @@ function replan(c){
    if(c.power==='heading')c.p=p;
    return;
  }
- if(c.waiting||c.intercity===2)return;
+ if(c.waiting)return;
+ if(c.intercity===2){
+   const {gateway}=crossingOf(c),ids=c.drop===gateway?[]:roadPath(gateway,c.drop);
+   if(!ids)c.drop=gateway;
+   measureJourney(c,ids||[],2);return;
+ }
  const start=c.power?c.from:c.pickup,ids=roadPath(start,c.intercity?crossingOf(c).gateway:c.drop);
  if(!ids){for(const key of Object.keys(c))if(!['model','battery','tripsDone','packBase','pickup','drop'].includes(key))delete c[key];park(c,c.pickup??c.drop);return}
  if(!c.power&&!linked(c.from,c.pickup))c.from=c.pickup;
@@ -72,10 +71,15 @@ function planStreets(){
  if(key===streetKey)return;
  streetKey=key;
  const open=new Set(state.zones);
- links=junctions.map(()=>[]);trees=[];markets=new Map();
+ links=openStreets(streets,junctions.length,open,!!level(33));trees=[];markets=new Map();
+ hops=districts.map((_,z)=>hopsFrom(city(),z,state.zones));
+}
+// Streets that these open districts allow, listed by the junction they leave.
+function openStreets(streets,count,open,highways){
+ const links=Array.from({length:count},()=>[]);
  for(let i=1;i<streets.length;i++){
    const s=streets[i], rule=s.rule;
-   if(s.kind&&!level(33))continue;
+   if(s.kind&&!highways)continue;
    // Border streets can be served from either side. A segment spanning
    // multiple districts requires an open district for every section.
    if(typeof rule==='number'){
@@ -87,21 +91,24 @@ function planStreets(){
    }
    links[s.a].push(i);
  }
- hops=districts.map((_,z)=>{
-   const list=[z],depth=[];
-   depth[z]=0;
-   for(const from of list)for(const to of city().neighbors[from]){
-     if(!open.has(to)||depth[to]!=null)continue;
-     depth[to]=depth[from]+1;list.push(to);
-   }
-   return depth;
- });
+ return links;
+}
+// Open districts between one district and each of the others.
+function hopsFrom(c,z,zones){
+ const list=[z],depth=[];
+ depth[z]=0;
+ for(const from of list)for(const to of c.neighbors[from]){
+   if(!zones.includes(to)||depth[to]!=null)continue;
+   depth[to]=depth[from]+1;list.push(to);
+ }
+ return depth;
 }
 // Cache one compact predecessor edge per reachable junction and origin.
 // Only new coverage or highway permission invalidates these trees. Traffic
 // changes journey time during a ride without rewriting its booked path.
-function pathsFrom(start){
- if(trees[start])return trees[start];
+const pathsFrom=start=>trees[start]??=shortestPaths(links,streets,start);
+// Backwards, it finds the way from every junction to this one.
+function shortestPaths(links,streets,start,back){
  const n=links.length,prev=new Uint16Array(n),distance=new Float64Array(n);
  const heap=new Uint16Array(n+1),at=new Int32Array(n);
  let size=1;
@@ -121,7 +128,7 @@ function pathsFrom(start){
    }
    const outgoing=links[a];
    for(let k=0;k<outgoing.length;k++){
-     const index=outgoing[k],s=streets[index],b=s.b;
+     const index=outgoing[k],s=streets[index],b=back?s.a:s.b;
      const value=distance[a]+s.cost;
      if(value>=distance[b])continue;
      distance[b]=value;prev[b]=index;
@@ -132,7 +139,7 @@ function pathsFrom(start){
      at[heap[i]=b]=i;
    }
  }
- return trees[start]=prev;
+ return prev;
 }
 function roadPath(start,end){
  const prev=pathsFrom(start),ids=[];
@@ -144,24 +151,28 @@ function roadPath(start,end){
  return ids.reverse();
 }
 function rideShape(c){
- if(c.intercity===2)return crossingOf(c).back;
- const points=[stops[c.pickup].point];
+ const points=[curbPoint(c,c.pickup)];
  function add(p){
    const prev=points.at(-1);
    if(prev[0]!==p[0]||prev[1]!==p[1])points.push(p);
  }
- for(const id of c.roadIds){
-   const {edge,b}=streets[id];
-   for(let i=3;i<edge.length;i+=2)add([edge[i],edge[i+1]]);
-   add(junctions[b]);
- }
- if(c.intercity)for(const p of crossingOf(c).out.points)add(p);
+ const follow=(ids,{streets,junctions},dx=0,dy=0)=>{
+   for(const id of ids){
+     const {edge,b}=streets[id];
+     for(let i=3;i<edge.length;i+=2)add([edge[i]+dx,edge[i+1]+dy]);
+     add([junctions[b][0]+dx,junctions[b][1]+dy]);
+   }
+ };
+ const x=c.intercity&&crossingOf(c),beyond=()=>c.farIds&&follow(c.farIds,built[x.to],...cityOffset(cityList[x.to]));
+ if(c.intercity===2){beyond();x.back.points.forEach(add)}
+ follow(c.roadIds,{streets,junctions});
+ if(c.intercity===1){x.out.points.forEach(add);beyond()}
  return makeRoute(points);
 }
 function clearJourney(c){
  c.roadIds=null;c.parts=null;c.intercity=0;c.returning=false;c.corporate=false;
  c.highway=false;c.place='';c.pool=null;c.kind=null;c.airport=false;
- delete c.crossing;
+ delete c.crossing;delete c.far;delete c.farIds;delete c.farBack;
  c.boardLevel=level(20);
 }
 // Distances for fares and battery use include every curve. Only the clock
@@ -175,15 +186,24 @@ function measureJourney(c,ids,intercity=0){
    if(parts.at(-2)===zone)parts[parts.length-1]+=cost/mile;
    else parts.push(zone,cost/mile);
  }
- for(const id of ids){
+ const local=()=>{for(const id of ids){
    const e=streets[id];
    add(e.zone,e.meters,e.cost);
    if(e.kind===2)c.highway=true;
- }
- if(intercity){
+ }};
+ // Traffic past the border is that of the last district before it.
+ const across=()=>{
    const x=crossingOf(c),len=(intercity===1?x.out:x.back).len;
    add(x.zone,len,len);
- }
+   for(const id of c.farIds||[]){
+     const e=built[x.to].streets[id];
+     add(x.zone,e.meters,e.cost);
+     if(e.kind===2)c.highway=true;
+   }
+ };
+ if(intercity===2)across();
+ local();
+ if(intercity===1)across();
  c.miles=meters/mile;c.driveMiles=weighted/mile;c.parts=parts;
 }
 const longSavings=miles=>miles>=3?1-.12*level(31):1;
@@ -193,8 +213,9 @@ function energyMiles(c,before,after){
  return ((after-before)-paid*(1-longSavings(c.miles)))*(1-.08*level(8));
 }
 function safeJourney(c){
- const x=c.intercity&&crossingOf(c);
- const remaining=nearest[x?x.gateway:c.drop].meters/mile+(x?x.back.len/mile:0);
+ // Going out, keep enough for the way back to the border and a charger.
+ const x=c.intercity===1&&crossingOf(c);
+ const remaining=(nearest[x?x.gateway:c.drop].meters+(x?x.back.len+(c.farBack||0):0))/mile;
  const drive=energyMiles(c,0,c.emptyMiles+c.miles);
  return c.battery*batteryRange(c)>=drive+remaining+.15;
 }
@@ -327,34 +348,16 @@ function destination(c,attempt){
  return safeJourney(c);
 }
 function planJourney(c){
- const origin=stops[c.pickup].zone;
- const ways=[];
- if(crossings.some(x=>x.zone===origin)&&Math.random()<.2)
-   for(let i=0;i<crossings.length;i++)if(crossings[i].zone===origin&&crossingOpen(i)&&!crossingFull(i))ways.push(i);
- if(ways.length){
-   // The express goes first, because it is researched and pays the most.
-   const i=ways[0]&&pick(ways),x=crossings[i],ids=roadPath(c.pickup,x.gateway);
-   if(ids){
-     c.crossing=i;measureJourney(c,ids,1);c.drop=x.exchange;c.kind=5;
-     if(safeJourney(c))return true;
-   }
-   delete c.crossing;
- }
+ if(planCrossing(c))return true;
  for(let attempt=0;attempt<8;attempt++)if(destination(c,attempt))return true;
  clearJourney(c);
  return false;
 }
-// The other city stays managed. The gateway reservation includes a
-// second rider back, with enough charge for both legs and a local charger.
-function returnShuttle(c){
- const i=c.crossing||0,x=crossings[i];
- clearJourney(c);
- Object.assign(c,{crossing:i,from:x.exchange,pickup:x.exchange,drop:x.gateway,p:0,emptyMiles:0,
-   power:null,station:null,kind:5,rider:pick(riders),needsRoute:true,period:0});
- measureJourney(c,[],2);quote(c);schedule(c);
-}
-function stopZone(id){
- return id===terminal?-1:isExchange(id)?-2-(id-exchange):stops[id].zone;
+function stopZone(id,c){
+ if(id===terminal)return -1;
+ if(!isExchange(id))return stops[id].zone;
+ const curb=c&&farCurb(c);
+ return curb?farZoneKey(crossingOf(c).to,curb.zone):-2-(id-exchange);
 }
 function labelTrip(c){
  return tripNames[c.airport?4:c.kind??(stops[c.pickup].zone===stops[c.drop].zone?0:1)];
@@ -362,7 +365,7 @@ function labelTrip(c){
 function recordJourney(c,d){
  const i=c.airport?4:c.kind??(stops[c.pickup].zone===stops[c.drop].zone?0:1);
  increase(d.journeys??={},i,1);
- increase(d.destinations??={},stopZone(c.drop),1);
+ increase(d.destinations??={},stopZone(c.drop,c),1);
  d.tripMiles=(d.tripMiles||0)+c.miles;
  if(c.returning)d.matched=(d.matched||0)+1;
 }
@@ -388,10 +391,10 @@ function refreshTicket(){
  set('ticket-kind',active?labelTrip(c):phases[c.phase]);
  if(!active){set('ticket-idle',rideSummary(c));return}
  set('ticket-rider',[c.rider+(c.pool?' + '+c.pool.extra:''),phases[c.phase],c.returning?'Return match':'',c.highway?'Highway':'',c.corporate?'Corporate':'',c.busy?'Busy':''].filter(Boolean).join(' · '));
- set('origin',byName(stopZone(c.pickup)));
- set('curb-start',stops[c.pickup].street);
- set('destination',byName(stopZone(c.drop)));
- set('curb-end',(c.place?'Near '+c.place+' · ':'')+stops[c.drop].street);
+ set('origin',byName(stopZone(c.pickup,c)));
+ set('curb-start',curbOf(c,c.pickup).street);
+ set('destination',byName(stopZone(c.drop,c)));
+ set('curb-end',(c.place?'Near '+c.place+' · ':'')+curbOf(c,c.drop).street);
  set('ticket-miles',c.miles.toFixed(2)+' mi');
  set('ticket-fare',money(c.fare));
  set('ticket-charge',percent(c));

@@ -141,7 +141,7 @@ function powerPosition(c){
    c.progress=c.p;c.phase=c.power==='moving'?8:5;
  }else{
    c.phase=c.power==='workshop'?10:c.power==='service'?9:c.power==='queue'?6:7;
-   c.route={points:[stops[c.drop].point]};c.progress=0;
+   c.route={points:[curbPoint(c,c.drop)]};c.progress=0;
  }
  c.needsRoute=false;
 }
@@ -278,7 +278,7 @@ function receipt(car){
  if($('receipts').childElementCount>=(width<700?2:4))return;
  const el=document.createElement('span');
  el.className='receipt-pop';el.textContent='+'+short(car.fare-Math.round(car.fare*overhead()/100));
- const [x,y]=screen(...stops[car.drop].point);
+ const [x,y]=screen(...curbPoint(car,car.drop));
  if(x<32||x>width-32||Math.abs(y-midY)>available/2)return;
  el.style.left=x+'px';el.style.top=y+'px';
  $('receipts').append(el);el.onanimationend=()=>el.remove();fareSound();
@@ -356,8 +356,8 @@ function makeRoute(points){
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 function connect(car){
  car.emptyMiles=pickupMiles(car);
- car.approach=car.from===car.pickup?makeRoute([stops[car.from].point]):routeBetween(car.from,car.pickup);
  car.ride=car.airport?makeRoute(airportRoads[+(car.pickup===terminal)][1]):car.roadIds?rideShape(car):routeBetween(car.pickup,car.drop);
+ car.approach=car.from===car.pickup?makeRoute([car.ride.points[0]]):routeBetween(car.from,car.pickup);
  // Reserve one second at each curb at base speed. Both legs share a cruise speed.
  schedule(car);
  locateCar(car);
@@ -483,7 +483,10 @@ function restoreCar(saved,index){
    if(c.drop===33)c.from=c.pickup=terminal;
    else c.drop=terminal;
  }
+ const far=c.far!=null;
+ if(far)rejoinFar(c);
  if(staleRoads)replan(c);
+ else if(far&&c.intercity&&c.roadIds)measureJourney(c,c.roadIds,c.intercity);
  // Older saves can hold a car that was sent charging with no station to go to.
  if(c.power&&(!stops[c.drop]||c.station==null&&['heading','queue','charging'].includes(c.power))){
    c.drop=[c.drop,c.pathIds?.[0],c.from].find(id=>stops[id])??districts[0].stationIds[0];
@@ -499,7 +502,7 @@ const phases=['Picking up','Boarding','On board','Dropping off','Waiting','To ch
 function rideSummary(c){
  if(c.power)return phases[c.phase]+' · '+(c.drop===terminal?'DEN':districts[c.station].name)+' · '+percent(c);
  if(c.waiting)return 'Waiting for riders · '+districts[stops[c.drop].zone].name;
- const street=stops[c.phase<2?c.pickup:c.drop].street;
+ const street=curbOf(c,c.phase<2?c.pickup:c.drop).street;
  return phases[c.phase]+' · '+c.rider+' · '+street;
 }
 function dispatchHud(){
@@ -510,7 +513,7 @@ function dispatchHud(){
  lightStrip();
  const c=fleet[0],paying=single&&!c.waiting&&!c.power;
  const title=single&&paying&&c.airport?(c.pickup===terminal?'DEN → Downtown':'Downtown → DEN'):single&&paying&&c.pool?'Shared · '+(1+c.pool.extra)+' riders':single?(paying?['Picking up '+c.rider,'Boarding '+c.rider,c.rider+' on board','Dropping off '+c.rider][c.phase]:phases[c.phase]):fmt(busy)+' of '+fmt(fleet.length)+' cars busy';
- const sub=single?(paying?money(c.fare)+' · '+(c.phase<2?stops[c.pickup].street:(c.place||byName(stopZone(c.drop)))+', '+c.miles.toFixed(1)+' mi'):c.power?(c.drop===terminal?'DEN':districts[c.station].name)+' · '+percent(c):'Waiting for a rider'):'';
+ const sub=single?(paying?money(c.fare)+' · '+(c.phase<2?curbOf(c,c.pickup).street:(c.place||byName(stopZone(c.drop,c)))+', '+c.miles.toFixed(1)+' mi'):c.power?(c.drop===terminal?'DEN':districts[c.station].name)+' · '+percent(c):'Waiting for a rider'):'';
  const btn=$('dispatch');
  if(btn.dataset.label!==title+sub){
    btn.dataset.label=title+sub;
@@ -529,10 +532,10 @@ function dispatchHud(){
        line.lastChild.textContent=c.drop===terminal?'Airport':districts[c.station].name;
        return;
      }
-     const area=byName(stopZone(c.waiting?c.drop:c.pickup));
+     const area=byName(stopZone(c.waiting?c.drop:c.pickup,c));
      line.firstChild.textContent=model(c)[0]+' #'+(i+1);
      line.children[1].textContent=phases[c.phase]+(c.waiting?'':' · '+money(c.fare));
-     line.lastChild.textContent=c.waiting?area:area+' to '+byName(stopZone(c.drop));
+     line.lastChild.textContent=c.waiting?area:area+' to '+byName(stopZone(c.drop,c));
      line.parentElement.classList.toggle('blue',c.phase<2);
    });
  }
@@ -1184,7 +1187,7 @@ async function boot(){
  if(oldSave)state.version=2;
  initDepots(state,oldSave);
  for(const [,branch] of otherCities())initDepots(branch,oldSave);
- const world=await loadWorld(city()).catch(e=>{mapMissing=true;throw e});
+ const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state)]);
  initDemand();enterWorld(world);bindMap();resize();resetFleet();
  document.fonts.ready.then(repaintMap);
  await away(state.saved);

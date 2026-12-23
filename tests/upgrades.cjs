@@ -53,10 +53,11 @@ const checks={
  async 'the Colfax express takes several cars and pays double'({ev}){
   await ev(company,[[0,1,3,8,19,44,49],20]);
   const r=await ev(()=>{const x=crossings[0];if(!state.zones.includes(x.zone))state.zones.push(x.zone);state.others={[x.to]:{zones:[x.farZone],cars:1,dividend:0,ports:{},depots:[{zone:0,tier:0}],trips:[],balance:0}};state.levels[34]=1;initDemand();planCharging();
-   const full=[];for(let n=0;n<8;n++){full.push(crossingFull(0));Object.assign(fleet[n],{intercity:1,crossing:0})}
-   const border=[];for(let n=0;n<8;n++)fleet[n].intercity=0;for(let n=0;n<4;n++){border.push(crossingFull(1));Object.assign(fleet[n],{intercity:1,crossing:1})}
-   const c={...fleet[10],intercity:2,crossing:0,pickup:x.exchange,drop:x.gateway,corporate:false,miles:3};delete c.roadIds;c.roadIds=[];quote(c);const express=c.fare;c.crossing=1;quote(c);return {full,border,express,plain:c.fare,text:estimate(34)}});
-  assert.deepEqual(r.full,[false,false,false,false,false,false,true,true]);assert.deepEqual(r.border,[false,false,false,true]);
+   const full=[];for(let n=0;n<8;n++){full.push(!freeWays([0]).length);Object.assign(fleet[n],{intercity:1,crossing:0})}
+   const border=[];for(let n=0;n<8;n++)fleet[n].intercity=0;for(let n=0;n<4;n++){border.push(!freeWays([1]).length);Object.assign(fleet[n],{intercity:1,crossing:1})}
+   for(let n=0;n<20;n++)Object.assign(fleet[n],{intercity:1,crossing:1+n%4});const apart=freeWays([0,1,5]);for(const v of fleet)v.intercity=0;
+   const c={...fleet[10],intercity:2,crossing:0,pickup:x.exchange,drop:x.gateway,corporate:false,miles:3};delete c.roadIds;c.roadIds=[];quote(c);const express=c.fare;c.crossing=1;quote(c);return {full,border,apart,express,plain:c.fare,text:estimate(34)}});
+  assert.deepEqual(r.full,[false,false,false,false,false,false,true,true]);assert.deepEqual(r.border,[false,false,false,true]);assert.deepEqual(r.apart,[0],'Border rides leave the express its places');
   assert.ok(Math.abs(r.express-2*r.plain)<=1,r.express+' and '+r.plain);assert.match(r.text,/[Ss]ix cars/);
  },
  async 'the four dear upgrades cost less and do more'({ev}){

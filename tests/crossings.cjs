@@ -80,6 +80,73 @@ const checks={
   });
   assert.equal(done.left,false);assert.ok(done.battery&&done.trips>=2&&done.there>=1,JSON.stringify(done));
  },
+ async 'a downtown rider goes deep into the next city, and the car brings one back'({ev,reload}){
+  await ev(company);
+  const go=await ev(async()=>{
+   state.others[1].zones=[0,1,2,3,6,8];await loadWorld(cityList[1]);
+   const seen=new Set();let c;
+   for(let n=0;n<4000&&seen.size<4;n++){
+     const t={from:10,pickup:10,emptyMiles:0,model:2,battery:1};
+     if(planJourney(t)&&t.intercity){seen.add(stopZone(t.drop,t));c=t}
+   }
+   const names=[...seen].map(z=>byName(z)),all=built[1].districts.map(d=>d.name);
+   // Put one such ride on a real car.
+   const car=fleet[0];car.model=2;car.battery=1;
+   for(let n=0;n<4000&&!(car.intercity&&built[1].stops[car.far]?.zone===6);n++){for(const z of state.zones)state.queue[z]=15;car.battery=1;requestRide(car,10)}
+   connect(car);car.p=.6;locateCar(car);save();
+   const s=built[1].stops[car.far],[dx,dy]=cityOffset(cityList[1]);
+   show('dispatch');$('inspect').value='0';refreshTicket();const ticket=$('destination').textContent+' · '+$('curb-end').textContent;sheet.close();
+   return {names,known:names.every(n=>all.includes(n)),from:stops[car.pickup].zone,off:Math.abs(car.miles-car.ride.len/mile),end:car.ride.points.at(-1).map((v,i)=>v-s.point[i]-[dx,dy][i]),
+     jump:Math.max(...car.ride.steps.map(q=>q.d)),safe:safeJourney(car),far:car.far,miles:car.miles,ticket,street:s.street,area:all[6],fare:car.fare};
+  });
+  assert.ok(go.names.length>=4&&go.known,'Goes to '+go.names);
+  assert.ok(go.off<.01,'Miles differ by '+go.off);assert.ok(go.end.every(v=>Math.abs(v)<1),'Ends at '+go.end);assert.ok(go.jump<1500,'A jump of '+go.jump);
+  assert.ok(go.safe&&go.miles>6);assert.ok(go.ticket.startsWith(go.area)&&go.ticket.endsWith(go.street),go.ticket);
+  await reload();
+  const back=await ev(()=>{
+   const c=fleet[0],was=[c.far,c.fare,+c.p.toFixed(1),c.intercity,Math.abs(c.miles-c.ride.len/mile)<.01],end=c.ride.points.at(-1);
+   for(let i=0;i<900&&c.intercity===1;i++)advance(1,false);
+   connect(c);const start=c.ride.points[0],drop=c.drop,home=stops[drop].point,last=c.ride.points.at(-1);
+   const mid=[c.intercity,c.fare>0,Math.hypot(start[0]-end[0],start[1]-end[1])<1,Math.hypot(home[0]-last[0],home[1]-last[1])<1,Math.abs(c.miles-c.ride.len/mile)<.01];save();
+   return {was,mid,drop};
+  });
+  assert.deepEqual(back.was,[go.far,go.fare,.6,1,true]);assert.deepEqual(back.mid,[2,true,true,true,true]);
+  await reload();
+  const done=await ev(()=>{
+   const c=fleet[0],drop=c.drop;let low=1;
+   for(let i=0;i<900&&c.intercity===2;i++){advance(1,false);low=Math.min(low,c.battery)}
+   return {drop,left:c.intercity===2,low,far:c.far,there:Object.keys(currentDay().destinations).map(z=>byName(z))};
+  });
+  assert.equal(done.drop,back.drop);assert.equal(done.left,false);assert.ok(done.low>0,'Ran flat');assert.ok(done.there.includes(go.area),''+done.there);
+ },
+ async 'a trip survives when the next city cannot load'({ev,p,reload}){
+  await ev(company);
+  await ev(async()=>{
+   await loadWorld(cityList[1]);const c=fleet[0];
+   for(let n=0;n<4000&&c.far==null;n++){for(const z of state.zones)state.queue[z]=15;c.model=2;c.battery=1;requestRide(c,10)}
+   connect(c);save();
+  });
+  await p.route('**/aurora*.json',r=>r.abort());await reload();
+  const r=await ev(()=>{
+   const c=fleet[0],x=crossingOf(c),was=[c.far??null,c.intercity,c.ride.points.at(-1).join()===x.out.points.at(-1).join(),c.fare>0];
+   for(let i=0;i<900&&c.intercity;i++)advance(1,false);
+   return {was,home:!c.intercity,battery:c.battery>0};
+  });
+  assert.deepEqual(r,{was:[null,1,true,true],home:true,battery:true});
+ },
+ async 'only connected districts take part'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{
+   await loadWorld(cityList[1]);
+   const goes=pickup=>{const out=new Set();for(let n=0;n<3000;n++){const t={from:pickup,pickup,emptyMiles:0,model:2,battery:1};planStreets();if(planJourney(t)&&t.intercity)out.add(byName(stopZone(t.drop,t)))}return [...out].sort()};
+   // Sable Ridge is owned, but nothing links it to the border yet.
+   state.others[1].zones=[0,1,7];const island=goes(10);
+   state.zones=state.zones.filter(z=>z!==19);planStreets();const cut=goes(10);
+   state.zones.push(19);state.others={};planStreets();const alone=goes(10);
+   return {island,cut,alone,names:built[1].districts.slice(0,2).map(d=>d.name).sort()};
+  });
+  assert.deepEqual(r.island,r.names);assert.deepEqual(r.cut,[]);assert.deepEqual(r.alone,[]);
+ },
  async 'riders keep crossing on their own, a few at a time'({ev}){
   await ev(company);
   const r=await ev(()=>{
@@ -93,17 +160,22 @@ const checks={
   await ev(company);
   await ev(()=>switchCity(1));
   const r=await ev(()=>{
-   state.paused=true;const c=fleet[0],i=crossings.findIndex((_,i)=>crossingOpen(i));
+   state.paused=true;for(const v of fleet)v.intercity=0;const c=fleet[0],i=crossings.findIndex((_,i)=>crossingOpen(i));
    for(let n=0;n<200&&!c.intercity;n++){state.queue[0]=15;requestRide(c,crossings[i].gateway)}
-   return [cityName(),i,byName(stopZone(c.drop))];
+   return [cityName(),i,crossings[c.crossing].farName];
   });
   assert.deepEqual(r,['Aurora',2,'Yosemite']);
+  // Riders in Aurora reach downtown Denver as well.
+  assert.ok(await ev(()=>{for(let n=0;n<4000;n++){const t={from:5,pickup:5,emptyMiles:0,model:2,battery:1};if(planJourney(t)&&t.intercity&&byName(stopZone(t.drop,t))===built[0].districts[0].name)return true}return false}),'Nobody goes downtown');
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);
-  await ev(()=>act('district-49'));assert.match(await p.locator('#panel').innerText(),/Rides to\s+Northwest Aurora/);
-  await ev(()=>act('zone-50'));assert.match(await p.locator('#panel').innerText(),/Rides to\s+Northwest Aurora, Delmar Parkway/);
-  await ev(()=>act('district-44'));assert.doesNotMatch(await p.locator('#panel').innerText(),/Rides to/);
+  const page=async a=>{await ev(a=>act(a),a);return p.locator('#panel').innerText()};
+  assert.match(await page('district-49'),/Rides to\s+Aurora$/);assert.match(await page('district-0'),/Rides to\s+Aurora$/);
+  await ev(()=>{state.zones.push(48)});
+  assert.match(await page('district-48'),/Rides to\s+Aurora, Fitzsimons \(closed\), Morris Heights \(closed\)/);
+  assert.match(await page('zone-50'),/Rides to\s+Northwest Aurora, Delmar Parkway/);
+  await ev(()=>{state.others={}});assert.doesNotMatch(await page('district-0'),/Rides to/);
  },
  async 'the Aurora label keeps clear of the districts beside it'({ev,p}){
   await ev(company);await ev(()=>{state.zones.push(48,50,45,43);for(const z of state.zones)state.ports[z]=2;initDemand();planCharging();save()});
@@ -118,10 +190,20 @@ const checks={
   }
  },
  async 'the drawn map reaches past the border'({ev}){
-  await ev(company);
+  await ev(company);await ev(()=>{state.others={}});
   // Streets, not bare ground, in the strip east of the old edge.
   const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(layers[k],x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,right:view.x+width/2/view.k}});
   assert.ok(r.hits>3,'streets '+r.hits);assert.ok(r.right<=12810,'The view ends with the map: '+r.right);
+ },
+ async 'the map goes on into a joined city'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{
+   await loadWorld(cityList[1]);const at=()=>{Object.assign(view,{x:3e4,y:3e3,k:.08,auto:false});drawMap();return view.x+width/2/view.k};
+   const wide=at(),c=$('streets'),px=c.getContext('2d').getImageData(c.width/2-150,c.height/2-150,300,300).data,shades=new Set();
+   for(let i=0;i<px.length;i+=4)shades.add(px[i]+','+px[i+1]);
+   state.others={};return {wide,shades:shades.size,alone:at()};
+  });
+  assert.ok(r.wide>18e3,'Ends at '+r.wide);assert.ok(r.shades>20,'Bare ground '+r.shades);assert.ok(r.alone<=12810,'Alone '+r.alone);
  }
 };
 (async()=>{

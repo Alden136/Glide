@@ -3,7 +3,7 @@
 const worlds=[],built=[];
 const worldReady=c=>!!built[c.id];
 function loadWorld(c){
- return worlds[c.id]??=buildWorld(c).then(w=>built[c.id]=w,e=>{worlds[c.id]=null;throw e});
+ return worlds[c.id]??=buildWorld(c).then(w=>{built[c.id]=w;if(ready)drawMap();return w},e=>{worlds[c.id]=null;throw e});
 }
 async function buildWorld(c){
  const [base,districts,roads]=await Promise.all(c.files.map(async n=>{
@@ -49,7 +49,7 @@ async function switchCity(to){
    cover=document.createElement('div');cover.id='loading';cover.className='moving';cover.textContent='Driving to '+target.name+'…';
    $('board').append(cover);
  }
- try{world=await loadWorld(target)}
+ try{[world]=await Promise.all([loadWorld(target),loadFarSides(target,state.others?.[to])])}
  catch{toast(target.name+' could not load · Try again');return}
  finally{moving=false;cover?.remove()}
  // The game kept running during a download, so check again.

@@ -205,10 +205,11 @@ function drawMap(preview=false){
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
  // Opposite edges can differ: districts and other cities add to one side.
  const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1],-(city().north||0)),Math.max(extentX,Math.min(reachBox[2],city().east||1/0),portrait?0:city().east||0),Math.max(extentY,reachBox[3],city().south||0)];
- if(metroOn())for(const n of metroCities){
+ const ground=groundBeyond();
+ for(const n of ground){
    const [w,h]=cityFrames[portrait?0:1];
    edge[0]=Math.min(edge[0],n.dx-w);edge[1]=Math.min(edge[1],n.dy-(!portrait&&n.city.north||h));
-   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w));edge[3]=Math.max(edge[3],n.dy+(!portrait&&n.city.south||h));
+   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w),n.box[2]+300);edge[3]=Math.max(edge[3],n.dy+(!portrait&&n.city.south||h));
  }
  const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(edge[2]-edge[0]),height/(edge[3]-edge[1]))));
  const detail=Math.min(1,Math.max(.42,k/.105));
@@ -223,7 +224,7 @@ function drawMap(preview=false){
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const key=[tx,ty,k,view.auto,corridor,colfax,metroKey(),night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
+ const key=[tx,ty,k,view.auto,corridor,colfax,metroOn(),ground.map(n=>n.key).join(),night(),twilight(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
  const canvas=c.canvas;
  let redraw=painted?.key!==key;
  if(preview&&painted&&redraw){
@@ -244,7 +245,7 @@ function drawMap(preview=false){
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
    const a=drawStreetLayers(k,line,fill);
-   if(metroOn())drawMetro(c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
+   if(ground.length)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
    {
      const poly=serviceArea();
      fill(poly,'rgba(255,200,20,.055)');

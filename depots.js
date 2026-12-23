@@ -249,7 +249,7 @@ function forecastAllocation(){
 function saveVehicle(c){
  // The parked majority of a mature fleet needs no old booking geometry.
  if(c.waiting)return {idle:[c.drop,c.model||0,c.battery,c.tripsDone||0,c.waitingSince,c.packBase||0,c.heading||0,c.justMoved||false]};
- const {approach,ride,route,period,progress,needsRoute,startProgress,...saved}=c;
+ const {farIds,approach,ride,route,period,progress,needsRoute,startProgress,...saved}=c;
  if(c.power&&c.power!=='moving'&&!c.intercity&&!c.airport){
    delete saved.roadIds;delete saved.parts;delete saved.pool;
  }

@@ -10,13 +10,15 @@ const distant=n=>Math.hypot(n.dx,n.dy)>20000;
 const inFrame=n=>!!n.branch||!distant(n);
 // From far enough to see two distant cities, small streets are only noise.
 const farOut=k=>k<.02&&metroCities.some(n=>n.branch&&distant(n))&&metroOn();
-const metroKey=()=>metroOn()?metroCities.map(n=>n.key).join():'';
 function cityOffset(c){
  const [lat,lon]=city().origin;
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
+function loadRegion(){
+ if(!region)fetch('assets/region.json').then(r=>r.ok?r.json():Promise.reject(Error('region'))).then(data=>{region=mapLayers(data);repaintMap()}).catch(()=>{});
+}
 function loadMetro(){
- if(!region)fetch('assets/region.json').then(r=>r.ok?r.json():Promise.reject(Error('region'))).then(data=>{region=mapLayers(data);if(metroOn())repaintMap()}).catch(()=>{});
+ loadRegion();
  metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>metroCity(c,await loadWorld(c))));
  return metroFiles;
 }
@@ -24,17 +26,21 @@ function placeMetro(cities){
  metroCities=cities;metroFiles??=Promise.resolve(cities);
  $('districts').append(...cities.map(n=>n.el));
 }
-function metroCity(c,{layers,districts:zones,stops:points}){
- const branch=state.others?.[c.id],[dx,dy]=cityOffset(c);
- const open=branch?branch.zones:zones.map((_,i)=>i);
+// The part of another city that needs only its map.
+function cityGround(c,{layers,districts:zones}){
+ const branch=state.others?.[c.id],[dx,dy]=cityOffset(c),open=branch?branch.zones:zones.map((_,i)=>i);
+ const shapes=open.flatMap(i=>zones[i].shape),xs=shapes.map(p=>p[0]),ys=shapes.map(p=>p[1]);
+ return {city:c,branch,dx,dy,open,key:c.id+':'+open,layers,area:traceArea(zones,open),
+  box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy]};
+}
+function metroCity(c,world){
+ const {districts:zones,stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
  const el=document.createElement('button');
  el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
  const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(branch.dividend>=0?'+':'')+short(branch.dividend)+'/min':money(c.permit||0);
  el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+'<small>'+detail+'</small></span>';
  el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+', '+detail);
- const shapes=open.flatMap(i=>zones[i].shape),xs=shapes.map(p=>p[0]),ys=shapes.map(p=>p[1]);
- const n={city:c,branch,dx,dy,open,el,districts:zones,stops:points,key:c.id+':'+open,
-  layers,area:traceArea(zones,open),box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy],cars:[]};
+ const n={...ground,el,districts:zones,stops:points,cars:[]};
  if(branch){
    const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);
    for(let i=0;i<Math.min(branch.cars,60)&&starts.length;i++){
@@ -65,7 +71,7 @@ function moveMetro(n){
  }
 }
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
-function drawMetro(c,k,line,fill,detail){
+function drawMetro(cities,c,k,line,fill,detail){
  const frames=[[0,0,city()]];
  const paint=(dx,dy,set)=>{
    c.save();
@@ -77,10 +83,10 @@ function drawMetro(c,k,line,fill,detail){
    drawStreetLayers(k,line,fill,set);
    c.restore();
  };
- for(const n of metroCities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city])}
+ for(const n of cities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city])}
  // Main roads and parks fill the ground between them, on Denver's grid.
  if(region)paint(...cityOffset(cityList[0]),region);
- for(const n of metroCities){
+ for(const n of cities){
    c.save();c.translate(n.dx,n.dy);
    fill(n.area,n.branch?'rgba(255,200,20,.07)':'rgba(255,249,233,.05)');
    c.setLineDash([8*detail/k,6*detail/k]);

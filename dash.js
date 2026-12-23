@@ -111,9 +111,12 @@ function demandPanel(){
  return districtPages('demand')+'<div class="specs">'+spec('request-rate','','requests a minute')+spec('','+'+(20+10*level(13))+'%','fares when busy')+'</div>'+
  open.map(i=>button('district-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span><span class="missed" data-missed="'+i+'"></span>'+icon('chevron-right'),'row')).join('');
 }
-// Districts across the city border that riders here travel to.
+// Cities that riders here travel to, and districts that could open more streets.
 function ridesTo(z){
- const names=[...new Set((city().crossings||[]).filter(x=>x.zone===z).map(x=>x.farName+(farSideOpen(x)?'':' (closed)')))];
+ const open=i=>i&&state.zones.includes(z)&&crossingOpen(i)&&hopsFrom(city(),z,state.zones)[crossings[i].zone]!=null;
+ const cities=crossings.flatMap((x,i)=>open(i)?[cityList[x.to].name]:[]);
+ const beside=(city().crossings||[]).filter(x=>x.zone===z&&!(cities.length&&farSideOpen(x))).map(x=>x.farName+(farSideOpen(x)?'':' (closed)'));
+ const names=[...new Set([...cities,...beside])];
  return names.length?summaryRow('Rides to',names.join(', ')):'';
 }
 function districtPanel(z){
