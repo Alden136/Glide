@@ -1,0 +1,185 @@
+// The week, and the big places that draw crowds. Riders head to a place when
+// it opens and need a ride home later. Each city lists its own in `places`.
+// Their order is kept, because a day's report refers to them by number.
+const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+// Clock zero is 9 AM on a Thursday, and the day turns at midnight.
+const weekday=(clock=state.clock)=>(Math.floor((clock+135)/360)+3)%7;
+const shortDay=day=>dayNames[day].slice(0,3);
+const weekendDay=day=>day>4;
+// Local peaks that only happen on workdays.
+const workPeak=/commut|school|office|train riders|class|campus arrivals|high\b|tech shifts|workshop/i;
+const quietDay=[.96,.96,.98,1,1,1,1];
+// How a district's requests rise and fall through a day. An average day of
+// the week, for estimates, is numbered -1.
+function localDemand(id,h=hour(),day=wholeDay?-1:weekday()){
+ if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=localDemand(id,h,d);return sum/7}
+ const peak=city().peaks[id],off=weekendDay(day),fun=city().nightlife.includes(id),hub=city().hubs.includes(id);
+ if(peak&&inHours(h,peak[0])&&!(off&&(peak[3]??=workPeak.test(peak[2]))))return peak[1]*quietDay[day];
+ if(h>=20)return day===4||day===5?(fun?1.7:.72):fun?1.38:.55; // Friday and Saturday nights
+ if(h<6)return off&&h<3?(fun?1.2:.7):off?.5:.55;
+ if(!off)return quietDay[day]*([7,8,16,17,18].includes(h)?hub?1.48:1.22:1);
+ return h<9?.75:h<10?1:h<16?1.28:hub?1.5:1.26;
+}
+
+// Hours of the day and how full they are, then the days from Monday.
+const crowdKinds={
+ trip:{open:[9,18],go:{9:.7,10:1,11:1,12:.8,13:.6,14:.3},leave:{11:.2,12:.4,13:.5,14:.7,15:1,16:1,17:.7},days:[.45,.45,.5,.5,.6,1,1]},
+ shops:{open:[10,21],go:{10:.5,11:.8,12:.9,13:1,14:1,15:.8,16:.7,17:.7,18:.5,19:.3},leave:{12:.5,13:.6,14:.8,15:.9,16:1,17:1,18:.9,19:.7,20:.6},days:[.5,.5,.5,.55,.75,1,.8]},
+ outdoors:{open:[6,20],go:{6:.6,7:.9,8:1,9:1,10:.7,11:.4,15:.4,16:.4},leave:{9:.5,10:.9,11:1,12:1,13:.7,14:.5,18:.5,19:.4},days:[.3,.3,.3,.3,.45,1,1]}
+};
+// Hours counted from the start of a game.
+const gameFlow={go:{'-2':.6,'-1':1,0:.4},leave:{2:.25,3:1,4:.4}};
+const gameOn=(p,day)=>p.games?.find(g=>g[0]===day)?.[1];
+function flow(p,way,day,h){
+ if(p.games){const start=gameOn(p,day);return start==null?0:gameFlow[way][h-start]||0}
+ const kind=crowdKinds[p.kind];
+ return (kind[way][h]||0)*kind.days[day];
+}
+// Riders a minute on their way there, and waiting there for a ride home.
+const arriving=(p,day=weekday(),h=hour())=>p.size*flow(p,'go',day,h);
+const leaving=(p,day=weekday(),h=hour())=>p.size*flow(p,'leave',day,h);
+
+// The places of this city with the curbs that serve them. The nearest curb is
+// in the data, and up to three more close to it share the crowd.
+let spotsFor=null,spotData=null;
+function spots(){
+ if(spotsFor===stops&&spotData)return spotData;
+ const list=[],byZone=[],byStop=new Map();
+ for(const [i,place] of (city().places||[]).entries()){
+   if(!stops[place.stop])return {list:[],byZone:[],byStop,usual:{}}; // the map is not here yet
+   const zone=stops[place.stop].zone,[x,y]=stops[place.stop].point,away=id=>Math.hypot(stops[id].point[0]-x,stops[id].point[1]-y);
+   const curbs=districts[zone].stationIds.filter(id=>!byStop.has(id)&&away(id)<450).sort((a,b)=>away(a)-away(b)).slice(0,4);
+   const p={...place,i,zone,curbs};
+   curbs.forEach(id=>byStop.set(id,i));
+   list.push(p);(byZone[zone]??=[]).push(p);
+ }
+ spotsFor=stops;
+ return spotData={list,byZone,byStop,usual:{}};
+}
+function crowdIn(z,day,h){
+ const here=spots().byZone[z];
+ if(!here)return 0;
+ if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=crowdIn(z,d,h);return sum/7}
+ return here.reduce((sum,p)=>sum+leaving(p,day,h),0);
+}
+// Visitors were always part of their district's riders. They only gather
+// at certain hours and days now, so its other riders are that many fewer.
+function usualVisitors(z){
+ const {byZone,usual}=spots();
+ if(!byZone[z])return 0;
+ if(usual[z]==null){let sum=0;for(let h=0;h<24;h++)sum+=crowdIn(z,-1,h);usual[z]=Math.min(city().demand[z]*.6,sum/24)}
+ return usual[z];
+}
+// How much a car should favor a curb because a crowd is waiting there.
+function crowdPull(stop){
+ const {byZone,byStop,list}=spots(),z=stops[stop].zone;
+ if(!byZone[z])return 0;
+ const i=byStop.get(stop),out=i==null?0:leaving(list[i]);
+ return out?2600*Math.min(1,out/Math.max(1,crowdIn(z,weekday(),hour())))*Math.min(1,2*out/Math.max(1,demand(z))):0;
+}
+// Some riders in any open district are off to one of these places.
+function chooseVisit(origin,from){
+ const at=spots().byStop.get(from);
+ let sum=0;const going=[];
+ for(const p of spots().list){
+   if(p.i===at||hops[origin]?.[p.zone]==null||!state.zones.includes(p.zone))continue;
+   const n=arriving(p);
+   // Someone nearby is likelier to go.
+   if(n){going.push([p,n/(1+hops[origin][p.zone])]);sum+=n}
+ }
+ // They come from all over town, so a few districts send only some of them.
+ const town=Math.sqrt(totalDemand()*city().demand.reduce((a,b)=>a+b));
+ if(!sum||Math.random()>=Math.min(.3,sum/Math.max(1,town)))return null;
+ let r=Math.random()*going.reduce((n,[,w])=>n+w,0);
+ return (going.find(([,n])=>(r-=n)<0)||going.at(-1))[0];
+}
+function recordVisits(c,d,riders){
+ const {byStop}=spots(),a=byStop.get(c.pickup),b=byStop.get(c.drop);
+ for(const i of a===b?[a]:[a,b])if(i!=null){
+   const row=(d.places??={})[i]??=[0,0];
+   row[0]+=riders;row[1]+=c.fare;
+ }
+}
+// While playing: say when a stadium empties.
+function announceCrowds(){
+ for(const p of spots().list)if(p.games&&state.zones.includes(p.zone)&&gameOn(p,weekday())===hour()-3){
+   toast('Game over at '+p.name+' · Crowd heading home');playSound('call');return;
+ }
+}
+
+// Pages and pins.
+function placeStatus(p){
+ const day=weekday(),h=hour(),out=flow(p,'leave',day,h),into=flow(p,'go',day,h);
+ if(p.games){
+   const start=gameOn(p,day);
+   if(start!=null&&h<start+5)return out>=.4?'Crowd heading home':h>=start?'Game on now':into?'Fans arriving':'Game today, '+hourText(start);
+   for(let d=1;d<8;d++){const next=gameOn(p,(day+d)%7);if(next!=null)return 'Next game '+(d===1?'tomorrow':dayNames[(day+d)%7])+', '+hourText(next)}
+ }
+ const {open,go,leave}=crowdKinds[p.kind];
+ if(h<open[0]||h>=open[1])return 'Opens '+hourText(open[0]);
+ return leave[h]>=.9?'Crowd heading home':go[h]>=.9?'Crowd arriving':'Open until '+hourText(open[1]);
+}
+// Hours until the next big crowd wants to go home, within a day.
+function nextCrowd(p){
+ const big=i=>{const clock=state.clock+15*i,day=weekday(clock),h=(hour()+i)%24;return p.games?flow(p,'leave',day,h)===1:crowdKinds[p.kind].leave[h]>=.9};
+ if(big(0))return 0;
+ for(let i=1;i<24;i++)if(big(i))return i;
+ return -1;
+}
+const placeOpen=p=>state.zones.includes(p.zone);
+const placeRow=p=>button('place-'+p.i,'<span class="symbol'+(placeOpen(p)?' lit':'')+'">'+icon(p.icon)+'</span><span class="detail"><b>'+p.name+'</b><small'+(placeOpen(p)?' data-place="'+p.i+'"></small>':'>In '+byName(p.zone)+'</small>')+'</span>'+icon(placeOpen(p)?'chevron-right':'lock-keyhole'),'row');
+function placesPanel(){
+ const list=[...spots().list].sort((a,b)=>placeOpen(b)-placeOpen(a)||b.size-a.size);
+ return districtPages('places')+list.map(placeRow).join('');
+}
+const placeOffers=z=>{
+ const here=spots().byZone[z];
+ return here?'<div class="offers spots">'+here.map(p=>button('place-'+p.i,icon(p.icon)+'<b>'+p.name+'</b><span data-place="'+p.i+'"></span>','offer')).join('')+'</div>':'';
+};
+const placeIcons=z=>spots().byZone[z]?'<span class="has">'+spots().byZone[z].map(p=>icon(p.icon)).join('')+'</span>':'';
+function placePanel(i){
+ const p=spots().list[i],today=weekday(),open=placeOpen(p);
+ const hours=Array.from({length:24},(_,h)=>arriving(p,today,h)+leaving(p,today,h)),top=Math.max(1,...hours);
+ const days=dayNames.map((_,d)=>{let n=0;for(let h=0;h<24;h++)n+=leaving(p,d,h);return n}),most=Math.max(...days);
+ const offer=(action,ic,name,line)=>button(action,icon(ic)+'<b>'+name+'</b><span>'+line+'</span>','offer');
+ const next=nextCrowd(p);
+ return '<p data-place="'+i+'"></p>'+(open?'<div class="specs">'+spec('place-out','','leaving a minute')+spec('place-rides','','rides today')+spec('place-fares','','fares today')+'</div>':'')+
+ (Math.max(...hours)?'<div class="hours" role="img" aria-label="Crowds by hour today">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>':'')+
+ '<div class="week">'+days.map((n,d)=>'<div class="'+(d===today?'now':'')+'"><i><i style="height:'+Math.round(100*n/most)+'%"></i></i><b>'+shortDay(d)+'</b>'+(p.games?'<small>'+(gameOn(p,d)==null?'':hourText(gameOn(p,d)))+'</small>':'')+'</div>').join('')+'</div>'+
+ '<div class="offers">'+(open?offer('crowd-'+i,'navigation','Send cars',next<0?'For a few hours':next?'Crowd leaves at '+hourText((hour()+next)%24):'Crowd is leaving now')+
+  offer('district-'+p.zone,'map-pin',byName(p.zone),'See the district'):offer('zone-'+p.zone,'lock-keyhole',byName(p.zone),'Open this district to serve it'))+'</div>';
+}
+function updatePlaces(){
+ sheet.querySelectorAll('[data-place]').forEach(el=>setText(el,placeStatus(spots().list[el.dataset.place])));
+ if(menu!=='place'||!sheet.open)return;
+ const p=spots().list[zoneId],row=currentDay().places?.[zoneId]||[0,0];
+ if($('place-out')){setText($('place-out'),fmt(Math.round(appeal(p.zone)*leaving(p))));setText($('place-rides'),fmt(row[0]));setText($('place-fares'),short(row[1]))}
+ markHour();
+}
+function sendToPlace(i){
+ const p=spots().list[i];
+ if(!p||!placeOpen(p))return;
+ const next=nextCrowd(p);
+ openStrategy(p.zone,next>0?(hour()+next)%24:-1,next<0?1:2);
+}
+function placePlacePins(boxes){
+ const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06,shown=[];
+ for(const p of [...spots().list].sort((a,b)=>placeOpen(b)-placeOpen(a)||b.size-a.size)){
+   if(!p.el?.isConnected){
+     p.el=document.createElement('button');p.el.dataset.action='place-'+p.i;p.el.innerHTML=icon(p.icon);
+     $('districts').append(p.el);
+   }
+   let [x,y]=screen(...p.at);
+   const hub=districts[p.zone].hub;
+   if(!hub.hidden&&Math.hypot(parseFloat(hub.style.left)-x,parseFloat(hub.style.top)-y)<32)y=parseFloat(hub.style.top)-32;
+   const name=boxes.find(([bx,by,bw])=>Math.abs(bx-x)<bw+32&&Math.abs(by-y)<24);
+   if(name)y=name[1]+(y<name[1]?-26:26);
+   p.el.hidden=off||x<16||x>width-16||y<16||y>height-16||shown.some(([a,b])=>Math.hypot(a-x,b-y)<30);
+   if(p.el.hidden)continue;
+   shown.push([x,y]);boxes.push([x,y,12]);
+   const out=flow(p,'leave',weekday(),hour());
+   p.el.className='place-pin'+(placeOpen(p)?out>=.4?' busy':'':' closed');
+   p.el.style.left=x+'px';p.el.style.top=y+'px';
+   p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));
+ }
+}

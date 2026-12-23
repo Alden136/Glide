@@ -81,6 +81,18 @@ addCity({
   70:[[[7,10],[16,19]],2,'Office towers · 7–10 AM and 4–7 PM']
  },
  hubs:[0,1,2,3,8],central:[0,2,3,8],nightlife:[0,2,7],
+ // Big places that draw crowds, where they stand, and the nearest curb.
+ // Games are a weekday from Monday, 0, and the hour they start.
+ places:[
+  {name:'Denver Zoo',kind:'trip',icon:'paw-print',at:[3794,-450],stop:359,size:30},
+  {name:'Museum of Nature and Science',kind:'trip',icon:'landmark',at:[4411,-167],stop:381,size:22},
+  {name:'Botanic Gardens',kind:'trip',icon:'flower-2',at:[2826,1544],stop:226,size:18},
+  {name:'Cherry Creek Shopping Center',kind:'shops',icon:'shopping-bag',at:[3512,3244],stop:505,size:28},
+  {name:'Coors Field',kind:'stadium',icon:'ticket',at:[-17,-1100],stop:14,size:50,games:[[1,18],[4,18]]},
+  {name:'Ball Arena',kind:'stadium',icon:'ticket',at:[-1173,-300],stop:10,size:45,games:[[3,19],[5,19]]},
+  {name:'Empower Field',kind:'stadium',icon:'ticket',at:[-2235,233],stop:339,size:70,games:[[6,13]]},
+  {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',at:[-1388,-467],stop:343,size:24}
+ ],
  // Nearest curb, name, and when people go: work, lunch, home, evening, night.
  landmarks:[
   [49,'Union Station','wlne'],[14,'Coors Field','e'],[10,'Ball Arena','e'],[26,'Convention Center','w'],

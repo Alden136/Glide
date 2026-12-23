@@ -37,6 +37,14 @@ addCity({
   21:[[[8,12]],1.6,'Trailhead mornings · 8 AM–noon']
  },
  hubs:[0,2,3,9],central:[0,2,3],nightlife:[0,1],
+ // Big places that draw crowds, where they stand, and the nearest curb.
+ // Games are a weekday from Monday, 0, and the hour they start.
+ places:[
+  {name:'Pearl Street Mall',kind:'shops',icon:'shopping-bag',at:[-1456,-111],stop:1,size:26},
+  {name:'Chautauqua Park',kind:'outdoors',icon:'mountain',at:[-1670,2000],stop:74,size:20},
+  {name:'Folsom Field',kind:'stadium',icon:'ticket',at:[-420,833],stop:112,size:50,games:[[5,13]]},
+  {name:'Boulder Reservoir',kind:'outdoors',icon:'waves',at:[2484,-6110],stop:693,size:18}
+ ],
  landmarks:[
   [1,'Pearl Street Mall','lne'],[0,'Boulder Theater','en'],[4,'Museum of Boulder','l'],[10,'Dushanbe Teahouse','le'],[27,'Boulder Public Library','l'],
   [78,'Fox Theatre','en'],[74,'Chautauqua Park','le'],[97,'New Vista High School','w'],

@@ -1,8 +1,8 @@
 // How soon an upgrade earns back its price. Recent trips stand in for the next
 // ones and are priced through a whole day, so rush hour and night both count.
 const sampleSize=40;
-// While this is on, a storm is spread over the month and speeds are kept for
-// the hour being worked out.
+// While this is on, every day is the average of a week, a storm is spread over
+// the month and speeds are kept for the hour being worked out.
 let wholeDay=false,daySpeeds=null;
 function sampleTrips(){
  const trips=fleet.filter(c=>!c.waiting&&!c.power&&!c.airport&&c.intercity!==2);
@@ -11,8 +11,9 @@ function sampleTrips(){
 }
 function hourlyDemand(){
  const now=state.clock;
+ wholeDay=true;
  try{return Array.from({length:24},(_,h)=>{state.clock=now+15*h;const rates=[];for(const z of state.zones)rates[z]=demand(z);return rates})}
- finally{state.clock=now}
+ finally{state.clock=now;wholeDay=false}
 }
 // Income a minute over a day. Either the cars or the riders run out first.
 function dayIncome(trips,demands){

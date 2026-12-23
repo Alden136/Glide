@@ -29,7 +29,9 @@ function jobArrivals(z,rate,seconds){
 // How many cars a job keeps busy through a usual day.
 function jobRoom(job){
  let calls=0;
- for(const z of state.zones)for(let h=0;h<24;h++)calls+=marketDemand(z,state.clock,h)*jobShare(job,z,h)/24;
+ wholeDay=true;
+ try{for(const z of state.zones)for(let h=0;h<24;h++)calls+=marketDemand(z,state.clock,h)*jobShare(job,z,h)/24}
+ finally{wholeDay=false}
  const miles=job?typicalMiles():Math.max(3,typicalMiles());
  return Math.max(calls?1:0,Math.round(calls*(typicalPeriod(miles)/models[jobs[job][1]][5])/60/.7));
 }

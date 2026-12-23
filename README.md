@@ -116,11 +116,25 @@ Compacts start with 22 simulated miles of range. Battery Density adds 15% of bas
 
 ## Time and traffic
 
-Tap the clock to see district traffic. A day takes six minutes at 1×. The game starts at 9 AM. Traffic changes each simulated hour. Morning (7–9 AM) and evening (4–7 PM) peaks increase demand and slow trips. Late-night demand falls except in nightlife districts. A Compact starts at 13.5 simulation seconds per street mile in normal traffic. For citywide trips, travel time combines traffic across the districts on the route, the unpaid pickup drive, boarding and drop-off. Traffic updates can change the ETA during the ride. Drives to chargers use the charging district. The scripted introduction and previously saved single-link rides retain their original timing. Light, moderate and heavy traffic apply time factors of 0.88, 1 and 1.45. Traffic Prediction and Vehicle Communication bring every street closer to light traffic. Small vehicles illustrate traffic density. They do not cause collisions.
+Tap the clock to see district traffic. A day takes six minutes at 1× and a week 42. The game starts on a Thursday at 9 AM, and the day changes at midnight. Traffic changes each simulated hour. Morning (7–9 AM) and evening (4–7 PM) peaks increase demand and slow trips. Late-night demand falls except in nightlife districts. Weekends have no morning rush, lighter traffic, busier afternoons and later nights. Peaks for commuters, offices and schools only happen on workdays. A Compact starts at 13.5 simulation seconds per street mile in normal traffic. For citywide trips, travel time combines traffic across the districts on the route, the unpaid pickup drive, boarding and drop-off. Traffic updates can change the ETA during the ride. Drives to chargers use the charging district. The scripted introduction and previously saved single-link rides retain their original timing. Light, moderate and heavy traffic apply time factors of 0.88, 1 and 1.45. Traffic Prediction and Vehicle Communication bring every street closer to light traffic. Small vehicles illustrate traffic density. They do not cause collisions.
+
+### Major places
+
+Zoos, museums, stadiums, malls and parks draw crowds. A place comes with its district. Riders head there when it opens, and more of them need a ride home later. Zoos and parks are busiest on weekends, shops on Saturday, and stadiums on their game days:
+
+| Stadium | Games |
+| --- | --- |
+| Coors Field | Tuesday and Friday, 6 PM |
+| Ball Arena | Thursday and Saturday, 7 PM |
+| Empower Field | Sunday, 1 PM |
+| Folsom Field | Saturday, 1 PM |
+| Weidner Field | Wednesday, 7 PM and Saturday, 6 PM |
+
+Tap a place on the map, on its district's page or in Districts → Places. Its page shows the busy hours and days, and the rides and fares to or from it since 9 AM. Send cars books them for the next time the crowd leaves. A place's usual visitors are taken out of its district's other requests, so it changes when people travel more than how many do. Hours and schedules are simulated.
 
 ## Research and vehicles
 
-The Upgrades tabs contain 35 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, so they do not change with the hour. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The Upgrades tabs contain 35 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
 
 ### Marketing campaigns
 
@@ -179,13 +193,13 @@ The runtime uses the included road graphs. To rebuild one, install `pyarrow`, `r
 
 ## Add districts or a city
 
-Each file in `cities/` holds everything specific to one city: map files, neighbors, demand, rush hours, landmarks, prices and labels. A save can hold any number of cities.
+Each file in `cities/` holds everything specific to one city: map files, neighbors, demand, rush hours, landmarks, major places, prices and labels. A save can hold any number of cities.
 
 To add districts to a city:
 
 1. Add a name and a rough outline in local meters to `tools/outlines.json`, after the existing ones. Follow big streets and leave no gaps.
 2. Run `python tools/buildmap.py denver`. It treats districts of the other cities as taken, so new ones can meet them exactly. It cuts the districts from whole blocks, closes notches and trims stubs along the borders, picks stops, links them, rebuilds the road graph and prints the new neighbors. Existing districts and stops keep their numbers, because saves refer to them.
-3. In the city file, add `neighbors` both ways and a `demand` and an `areas` entry (square miles) for each district, plus `peaks` and `landmarks`, and raise `roadVersion`. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
+3. In the city file, add `neighbors` both ways and a `demand` and an `areas` entry (square miles) for each district, plus `peaks`, `landmarks` and `places`, and raise `roadVersion`. Add new places at the end of their list, because saved reports refer to them by number. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
 4. Add a line to `published` in `tests/cities.cjs`, keeping the earlier lines.
 5. If the new districts touch another city, run `python tools/buildmap.py denver aurora`. It routes one round trip over every shared border into both road files and prints the stops. List them as `crossings` in both city files, in the same order.
 

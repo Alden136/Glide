@@ -44,7 +44,7 @@ const upgrades=[
  ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in riders.'],
  ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Happy riders book again.'],
  ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','More people trust the ride.'],
- ['Event Partnerships',4000,1,[25],null,'Triple stadium district requests on game nights, 6–10 PM.'],
+ ['Event Partnerships',4000,1,[25],null,'Concerts every night in the stadium district. Triple requests, 6–10 PM.'],
  ['City Partnerships',5400,4,[26],n=>'-'+10*n+'% expansion cost','Cheaper new districts.'],
  ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','More riders all over the city.'],
  ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','Take the next rider from the same curb.'],
@@ -67,7 +67,7 @@ const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
 // Traffic Prediction and Vehicle Communication bring streets closer to the
 // speed of an empty road.
 function roadSpeed(id){
- const clear=delays[0],delay=clear+(delays[trafficLevel(id)]-clear)*(1-.15*level(4))*(level(5)?.7:1);
+ const clear=delays[0],usual=wholeDay?(5*delays[trafficLevel(id,2)]+2*delays[trafficLevel(id,5)])/7:delays[trafficLevel(id)],delay=clear+(usual-clear)*(1-.15*level(4))*(level(5)?.7:1);
  return delay*(level(6)?1:1+(night()?.12:0)+(wholeDay?.25/31:storm()?.25:0))/
    (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2);
 }

@@ -3,11 +3,10 @@
 // paid for the ones before at the same average.
 const dayLength=360;
 // Days worth playing in full. A bigger fleet shows its average sooner. Below
-// nine, the report would have gaps. Six fits every campaign length evenly.
-function fullDays(){
- const days=Math.max(9,Math.ceil(5e5/dayLength/fleet.length));
- return state.campaigns.length?Math.ceil(days/6)*6:days;
-}
+// nine, the report would have gaps. Campaigns even out over two weeks.
+function fullDays(){return Math.max(state.campaigns.length?14:9,Math.ceil(5e5/dayLength/fleet.length))}
+// Weekends differ from workdays, so only whole weeks make a fair average.
+const averageDays=()=>7*Math.floor(fullDays()/7);
 // Things that happen once have to end before their days can stand for others.
 const oneOff=()=>state.plan&&!state.plan.repeat||state.campaigns.some(c=>!c.repeat||state.balance<20*c.cost);
 // Move the clock over whole days, along with everything that is timed by it.
@@ -47,7 +46,7 @@ async function settle(seconds,progress){
  if(days>2){
    skipDays(days);left-=days*dayLength;
    // Start counting so that only whole days are averaged.
-   await play(left-fullDays()*dayLength);
+   await play(left-averageDays()*dayLength);
    const since=mark();
    await play(left);
    payDays(days,since);

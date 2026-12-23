@@ -52,6 +52,14 @@ addCity({
   34:[[[6,9],[14,16]],1.6,'Hospital shifts · 6–9 AM and 2–4 PM']
  },
  hubs:[0,7,21,29],central:[0,1,2],nightlife:[0,3],
+ // Big places that draw crowds, where they stand, and the nearest curb.
+ // Games are a weekday from Monday, 0, and the hour they start.
+ places:[
+  {name:'Cheyenne Mountain Zoo',kind:'trip',icon:'paw-print',at:[-5096,11554],stop:1726,size:22},
+  {name:'Garden of the Gods',kind:'outdoors',icon:'mountain',at:[-6398,-378],stop:1051,size:26},
+  {name:'Weidner Field',kind:'stadium',icon:'ticket',at:[-3255,5111],stop:18,size:32,games:[[2,19],[5,18]]},
+  {name:'Olympic and Paralympic Museum',kind:'trip',icon:'medal',at:[-3083,5077],stop:4,size:14}
+ ],
  landmarks:[
   [0,'Pikes Peak Center','en'],[22,'Acacia Park','l'],[1,'Pioneers Museum','l'],[4,'Olympic and Paralympic Museum','le'],
   [24,'Weidner Field','e'],[80,'Colorado College','wl'],[85,'Ed Robson Arena','en'],[68,'Penrose Hospital','w'],

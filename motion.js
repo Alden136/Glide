@@ -8,7 +8,7 @@ const calm=()=>state.display.performance||state.display.motion||stillPhone();
 function panelView(){
  if(!sheet.open)return null;
  const strip=sheet.querySelector('.body>.switch,.body>.tabs'),chosen=strip?.querySelector('.chosen');
- return {menu,back:backTo,title:$('title')?.textContent,page:menu+(menu==='district'||menu==='zone'?zoneId:''),strip:strip&&[...strip.children].filter(e=>e.dataset.action).map(e=>e.dataset.action).join(),
+ return {menu,back:backTo,title:$('title')?.textContent,page:menu+(lowPanel(menu)||menu==='zone'?zoneId:''),strip:strip&&[...strip.children].filter(e=>e.dataset.action).map(e=>e.dataset.action).join(),
   at:chosen?[...strip.children].indexOf(chosen):-1,box:chosen&&[chosen.offsetLeft,chosen.offsetTop,chosen.offsetWidth,chosen.offsetHeight]};
 }
 function slidePanel(old){

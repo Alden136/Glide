@@ -283,8 +283,9 @@ function tripType(z,to){
  return steps<2?steps:steps<=3?2:3;
 }
 function marketTime(h=hour()){
- if(h>=6&&h<9)return 'w';
- if(h>=11&&h<14)return 'l';
+ const off=weekendDay(weekday());
+ if(h>=6&&h<9)return off?'a':'w';
+ if(h>=(off?10:11)&&h<(off?16:14))return 'l';
  if(h>=16&&h<19)return 'h';
  if(h>=19&&h<23)return 'e';
  if(h>=23||h<3)return 'n';
@@ -343,11 +344,12 @@ function destination(c,attempt){
    const other=chooseArea(options);
    if(futureDemand(origin,other.z)>futureDemand(origin,target.z))target=other;
  }
+ const visit=attempt<3&&!c.corporate&&!c.returning&&c.call!==1?chooseVisit(origin,c.pickup):null;
  const {z,targets,all,special}=target;
  const prefer=(c.corporate||special) ? .9 : market.time==='h' ? .16 : .7;
  const place=targets.length&&Math.random()<prefer?pick(targets):
    all.length&&Math.random()<.18?pick(all):null;
- let drop=place?.[0]??pick(districts[z].stationIds);
+ let drop=visit?pick(visit.curbs):place?.[0]??pick(districts[z].stationIds);
  // Avoid zero-length fares and immediate backtracking. Last tries use
  // nearby, in-district stops when the battery cannot support a long ride.
  if(attempt>=4){
@@ -359,7 +361,7 @@ function destination(c,attempt){
  if(!ids)return false;
  measureJourney(c,ids);
  if(c.miles<.19&&attempt<4)return false;
- c.drop=drop;c.place=place?.[0]===drop?place[1]:'';
+ c.drop=drop;c.place=visit?visit.name:place?.[0]===drop?place[1]:'';
  c.kind=tripType(origin,stops[drop].zone);
  return safeJourney(c);
 }

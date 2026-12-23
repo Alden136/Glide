@@ -339,7 +339,7 @@ function drawMap(preview=false){
      z.el.disabled=false;
    }
  }
- placeAdPins(boxes);placeMissedPin(boxes);
+ placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
  if(!redraw)return;
  boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
@@ -495,7 +495,7 @@ function visibleCars(k){
 }
 // The district under a finger, or the one whose page is open, stands out.
 let held=null,shownFocus=-1;
-const focusZone=()=>held?held.zone:sheet.open&&(menu==='district'||menu==='zone')?zoneId:-1;
+const focusZone=()=>held?held.zone:sheet.open&&menu==='place'?spots().list[zoneId].zone:sheet.open&&(menu==='district'||menu==='zone')?zoneId:-1;
 const holdTime=450;
 function districtAt(x,y,shapes=districts){
  return shapes.findIndex(({shape})=>{
@@ -624,7 +624,7 @@ function bindMap(){
    }
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
-   const target=e.target.closest('[data-zone],.hub,.city-marker,.ad-pin')||el;
+   const target=e.target.closest('[data-zone],.hub,.city-marker,.ad-pin,.place-pin')||el;
    target.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{

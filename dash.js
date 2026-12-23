@@ -22,12 +22,12 @@ function lightStrip(){
 }
 
 // Each panel belongs to one of the four keys. Inner pages lead back.
-const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',upgrades:'upgrades',report:'report'};
-const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',transfer:'settings',reset:'settings'};
+const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',report:'report'};
+const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',transfer:'settings',reset:'settings'};
 let backTo=null;
 function setBack(type,prev,prevZone){
  if(type===prev)return;
- backTo=prev==='district'&&['marketing','strategy','construction','power','site'].includes(type)?'district-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
+ backTo=prev==='district'&&['marketing','strategy','construction','power','site','place'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -38,8 +38,10 @@ function lightKey(){
  document.querySelectorAll('.keys button').forEach(b=>b.dataset.action===lit?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
  showMotion();
  document.body.classList.toggle('panel-open',sheet.open);
- document.body.classList.toggle('panel-low',sheet.open&&menu==='district');
+ document.body.classList.toggle('panel-low',sheet.open&&lowPanel(menu));
 }
+// These leave the map in view above them.
+const lowPanel=type=>type==='district'||type==='place';
 const pages=(active,list)=>'<div class="switch">'+list.map(([a,name])=>button(a,name,a===active?'chosen':'')).join('')+'</div>';
 const garagePages=active=>pages(active,[['buy','Buy'],['cars','My cars'],['depots','Depots']]);
 const spec=(id,value,label)=>'<div><b'+(id?' id="'+id+'"':'')+'>'+value+'</b><span>'+label+'</span></div>';
@@ -97,7 +99,7 @@ function updateShowroom(){
 
 // Districts: what to open next, and how the open ones are doing.
 const missedIn=(z,d=currentDay())=>Math.round(d.missedIn?.[z]||0);
-const districtPages=active=>pages(active,[['expand','Open next'],['demand','My districts']]);
+const districtPages=active=>pages(active,[['expand','Open next'],['demand','My districts'],['places','Places']]);
 function coverageStrip(){
  const others=otherCities(),here=coverageIn(city(),state.zones),total=coverage(),all=coverageIn(city(),districts.map((_,i)=>i));
  return '<div class="specs coverage">'+spec('',total.toFixed(1),'square miles'+(others.length?'':' covered'))+
@@ -109,7 +111,7 @@ function expandPanel(){
  let html=districtPages('expand')+coverageStrip();
  if(next.length){
    if(expansionGrant())html+='<p>Your first new district pays back '+money(expansionGrant())+'.</p>';
-   html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span><span class="price" data-price="'+cost+'">'+money(cost)+'</span>','row')).join('');
+   html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span>'+placeIcons(i)+'<span class="price" data-price="'+cost+'">'+money(cost)+'</span>','row')).join('');
  }else html+='<div class="empty">'+icon('trophy')+'<b>All of '+cityName()+' is open</b></div>';
  return html+button('company',icon('map-pin')+'<span class="detail">Other cities</span>'+icon('chevron-right'),'row quiet');
 }
@@ -137,13 +139,13 @@ function districtPanel(z){
  offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
  (site>0?offer('site-'+site,'car-front','Your depot',(state.depots[site].addons||[]).length+' of '+addonRoom(state.depots[site])+' add-ons'):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
  offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+
- (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+ridesTo(z);
+ (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+placeOffers(z)+ridesTo(z);
 }
 function updateDistrict(){
  sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed':'')});
  sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
  if(menu!=='district')return;
- const z=zoneId,n=missedIn(z),h=hour();
+ const z=zoneId,n=missedIn(z);
  let here=0,used=0;
  for(const c of fleet){
    if(c.power==='charging'&&c.station===z)used++;
@@ -151,7 +153,12 @@ function updateDistrict(){
  }
  setText($('here-missed'),n?fmt(n)+(n===1?' rider':' riders')+' missed today':'No riders missed today');
  setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),used+' of '+(state.ports[z]||0));
- const now=$('hour-now');
+ markHour();
+}
+// Point out the current hour below a chart of the day.
+function markHour(){
+ const now=$('hour-now'),h=hour();
+ if(!now)return;
  if(now.dataset.hour===String(h))return;
  now.dataset.hour=h;now.textContent='Now, '+hourText(h);now.style.left=Math.max(12,Math.min(88,(h+.5)/.24))+'%';
  sheet.querySelectorAll('.hours i').forEach((bar,i)=>bar.classList.toggle('now',i===h));
@@ -178,7 +185,7 @@ function lookAt(z){
 // After the screen turns, unless the player has moved the map since.
 function lookAgain(){
  const v=lookedAt;
- if(!v||!sheet.open||menu!=='district'||v.x!==view.x||v.y!==view.y||v.k!==view.k)return false;
+ if(!v||!sheet.open||!lowPanel(menu)||v.x!==view.x||v.y!==view.y||v.k!==view.k)return false;
  lookAt(v.z);return true;
 }
 function leaveDistrict(){
@@ -194,7 +201,7 @@ function placeMissedPin(boxes){
  const el=$('missed-pin'),d=currentDay();
  let worst=-1;
  for(const z of state.zones)if(missedIn(z,d)>=5&&(worst<0||missedIn(z,d)>missedIn(worst,d)))worst=z;
- el.hidden=worst<0||noLabels()||(sheet.open&&menu==='district')||(metroOn()&&view.k<.025);
+ el.hidden=worst<0||noLabels()||(sheet.open&&lowPanel(menu))||(metroOn()&&view.k<.025);
  if(el.hidden)return;
  const z=districts[worst];
  let [x,y]=screen(z.x,z.y);

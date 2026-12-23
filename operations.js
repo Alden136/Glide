@@ -141,6 +141,8 @@ function dayContent(d){
  }
  const ranks=Object.entries(d.pickups).sort((a,b)=>b[1]-a[1]);
  if(ranks.length)trips+='<h3>Top pickups</h3>'+ranks.slice(0,5).map(([z,n])=>summaryRow(byName(z),fmt(n))).join('');
+ const visits=Object.entries(d.places||{}).filter(([i])=>spots().list[i]).sort((a,b)=>b[1][1]-a[1][1]);
+ if(visits.length)trips+='<h3>Top places</h3>'+visits.slice(0,5).map(([i,[n,fares]])=>summaryRow(spots().list[i].name,fmt(n)+' rides, '+short(fares))).join('');
  return html+fold('Trips',trips)+(d.expenses?fold('Company costs',costReport(d)):'');
 }
 function awayCard(){
@@ -155,7 +157,7 @@ function refreshReport(){
  const list=$('report-day'),log=state.reports;
  if(list.dataset.day!==String(log[0].day)){
    list.dataset.day=log[0].day;
-   list.innerHTML=log.map((d,i)=>'<option value="'+(i?d.day:'live')+'">'+(i?'Day '+(d.day+1)+(i===1?', yesterday':''):'Day '+(d.day+1)+', today')+'</option>').join('');
+   list.innerHTML=log.map((d,i)=>'<option value="'+(i?d.day:'live')+'">'+dayNames[weekday(d.day*360)]+(i?i===1?', yesterday':'':', today')+' · Day '+(d.day+1)+'</option>').join('');
    if(!log.some(d=>d.day===reportDay))reportDay=null;
    list.value=reportDay??'live';
  }
@@ -240,8 +242,8 @@ function refreshOperations(){
    }else previewPlan();
  }
 }
-function openStrategy(z){
- draft={z:state.zones.includes(z)?z:state.zones[0],cap:Math.min(2,fleet.length),when:-1,length:1,repeat:false};
+function openStrategy(z,when=-1,length=1){
+ draft={z:state.zones.includes(z)?z:state.zones[0],cap:Math.min(2,fleet.length),when,length,repeat:false};
  show('strategy');
 }
 function startPriority(){

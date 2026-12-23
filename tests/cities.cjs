@@ -23,6 +23,11 @@ function checkData(){
   for(const [stop,name] of c.landmarks)assert.ok(stops[stop],name);
   // Bookings keep these names, and a save file with markup in it is refused.
   for(const name of [c.name,...c.landmarks.map(l=>l[1]),...zones.map(z=>z.name),...stops.map(s=>s[1])])assert.ok(!/[<>&"]/.test(name),c.name+': a save cannot hold the name '+name);
+  // Places keep their order too: a day's report refers to them by number.
+  for(const p of c.places){const z=zones.findIndex((_,k)=>zones.slice(0,k+1).reduce((n,q)=>n+q.stops.length,0)>p.stop);
+   assert.ok(stops[p.stop]&&p.size>0&&['trip','shops','outdoors','stadium'].includes(p.kind),p.name);assert.ok(!/[<>&"]/.test(p.name),p.name);
+   assert.ok(Math.hypot(stops[p.stop][0][0]-p.at[0],stops[p.stop][0][1]-p.at[1])<1300,p.name+' is far from its curb in '+zones[z].name);
+   assert.equal(p.kind==='stadium',!!p.games?.every(([d,h])=>d>=0&&d<7&&h>=10&&h<=19),p.name+' games')}
   if(c.event)assert.ok(c.event.stops.every(s=>zones.findIndex((_,z)=>zones.slice(0,z+1).reduce((k,q)=>k+q.stops.length,0)>s)===c.event.zone),c.name+' event stops');
   if(c.express){
    const far=cityList[c.express.to];
