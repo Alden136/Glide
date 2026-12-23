@@ -245,7 +245,10 @@ function drawMap(preview=false){
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
    const a=drawStreetLayers(k,line,fill);
-   if(ground.length)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
+   // A whole city can be wider than its own map. The region goes on from there.
+   const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
+   if(past)loadRegion();
+   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
    {
      const poly=serviceArea();
      fill(poly,'rgba(255,200,20,.055)');

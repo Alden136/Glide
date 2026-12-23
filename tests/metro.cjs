@@ -47,6 +47,8 @@ const checks={
   await ev(company);await ev(async()=>{for(const c of cityList)await loadWorld(c);state.zones=[0,1,2,3,8,19,44,49];initDemand();planCharging();save()});
   // Dragging carries each name with the ground, and close up it is on the first district.
   const odd=()=>ev(()=>{
+   // Painting the streets is slow, and names do not depend on it.
+   drawStreetLayers=()=>1;
    const out=[],list=()=>metroOn()?metroCities:nextDoor;recenter();
    const own={city:city(),el:districts[0].el,districts,dx:0,dy:0},rest=view.k;
    for(const n of [list().find(n=>n.branch),own])for(const k of n===own?[rest,rest*2]:[rest*.7,rest,rest*1.4,rest*2,Math.max(.1,rest*2)])for(const [dx,dy] of [[1,0],[0,1]]){
@@ -142,6 +144,19 @@ const checks={
    return seen.size;
   });
   assert.ok(colors>20,'Only '+colors+' colors in the corner');
+ },
+ async 'a whole city in view has no blank sides'({p,ev}){
+  await ev(company);await ev(async()=>{const b=structuredClone(state.others[1]);Object.assign(b,{city:2,zones:[0,1,2]});state.others={2:b};await switchCity(2);state.zones=districts.map((_,i)=>i);initDemand();planCharging();save()});
+  for(const [w,h] of [[1280,800],[844,390]]){
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
+   await ev(async()=>{recenter();for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50));drawMap()});
+   // Colors in a strip along each side of the screen.
+   const sides=await ev(()=>[6,width-46].map(x=>{
+    const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;
+    for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;
+   }));
+   assert.ok(sides.every(n=>n>12),w+': '+sides+' colors at the sides');
+  }
  },
  async 'a distant city joins the view once it is open'({ev,both}){
   await ev(company);await both();

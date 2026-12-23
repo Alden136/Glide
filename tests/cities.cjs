@@ -8,7 +8,7 @@ const cityList=require('./cityData.cjs')();
 const published={
  0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a'],[71,3092,'f8532aa11d75']],
  1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039'],[27,1113,'b9cbac5986c6']],
- 2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d']]
+ 2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d'],[22,763,'19f3df56c82e']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){

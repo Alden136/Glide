@@ -37,6 +37,7 @@ main_streets={'boulder'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
+few=24         # below this, stops also go between corners
 
 
 # --- Download. Only the row groups that touch the city are read.
@@ -441,6 +442,13 @@ def add_stops(zones,first,net):
                 if all(math.dist(net.xy[i],net.xy[j])>=gap for j in chosen):chosen.append(i)
             if len(chosen)<=most:break
             gap+=5
+        # In open country homes stand along the road, far from any corner.
+        if len(chosen)<few:
+            curbs=[i for i in main_component(net.within({z})) if net.name[i] and not any('Highway' in s for s in net.name[i]) and
+                   inner.contains(Point(net.xy[i])) and net.node(net.xy[i])==i]
+            curbs.sort(key=lambda i:(net.xy[i][0]*7919+net.xy[i][1]*104729)%99991)
+            for i in curbs:
+                if len(chosen)<few and all(math.dist(net.xy[i],net.xy[j])>=spacing for j in chosen):chosen.append(i)
         chosen.sort(key=lambda i:math.dist(net.xy[i],(zones[z]['x'],zones[z]['y'])))
         zones[z]['stops']=[[list(net.xy[i]),min(net.name[i]),[]] for i in chosen]
         print(f"{z} {zones[z]['name']}: {shape.area/1e6:.1f} km2, {len(chosen)} stops {gap} m apart")
