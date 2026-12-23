@@ -13,10 +13,10 @@ const intercityOpen=()=>level(34)&&linkedCities();
 const crossingOpen=i=>i?joined(crossings[i]):!!intercityOpen();
 const crossingOf=c=>crossings[c.crossing||0];
 const isExchange=id=>id>=exchange&&id<exchange+crossings.length;
-// The express takes one car at a time and a border street takes three.
+// The express takes six cars at a time and a border street takes three.
 function crossingFull(i){
  let n=0;
- for(const c of workingCars||fleet)if(c.intercity&&(c.crossing||0)===i&&++n===(i?3:1))return true;
+ for(const c of workingCars||fleet)if(c.intercity&&(c.crossing||0)===i&&++n===(i?3:6))return true;
  return false;
 }
 // Street numbers change whenever a road graph is rebuilt. Convert the saved
@@ -203,16 +203,18 @@ function trafficMiles(c){
 }
 function journeyPeriod(c,boarding=c.boardLevel||0){
  const seconds=(1+(c.pool?1:0))*(1-.25*boarding)+1;
- const distance=c.emptyMiles*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
+ const distance=c.emptyMiles*pickupFactor()*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
  return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5];
 }
 const routeFactor=()=>.9**level(0);
+// Better dispatch shortens the empty drive to a rider.
+const pickupFactor=()=>1-.15*level(3)-.3*level(7)-.1*level(32);
 function typicalMiles(){
  const history=(state.reports||[]).slice(0,3);
  const trips=history.reduce((n,d)=>n+sumValues(d.journeys||{}),0);
  return trips?Math.min(4,history.reduce((n,d)=>n+(d.tripMiles||0),0)/trips):.9;
 }
-const typicalPeriod=miles=>2-.25*level(20)+cruiseSeconds*(.45+miles)*routeFactor();
+const typicalPeriod=miles=>2-.25*level(20)+cruiseSeconds*(.45*pickupFactor()+miles)*routeFactor();
 function movePeriod(c){
  return Math.max(1,cruiseSeconds*trafficMiles(c)*routeFactor()/model(c)[5]);
 }

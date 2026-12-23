@@ -183,12 +183,15 @@ const price=(miles,busy)=>Math.round((5+10*miles+4*state.legacyFare)*network()*(
 function passengerFare(c,miles,busy,crossing,zone){
  return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*(crossing?1.10:1)+3*level(14));
 }
+// Booked company rides and the Colfax express pay more than a usual ride.
+const contractPay=1.5,expressPay=2;
 function quote(car){
  const origin=stops[car.pickup];
  // Legacy bookings use a single saved stop link. New ones use all street segments.
  if(!car.roadIds)car.miles=origin.links.find(l=>l[0]===car.drop)[1]/mile;
  car.busy=!isExchange(car.pickup)&&tier(origin.zone)===2;
- car.fullFare=passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone,isExchange(car.pickup)?null:origin.zone);
+ const bonus=car.corporate?contractPay:car.intercity&&!car.crossing?expressPay:1;
+ car.fullFare=Math.round(bonus*passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone,isExchange(car.pickup)?null:origin.zone));
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
 function rate(n=state.cars){

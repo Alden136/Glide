@@ -18,11 +18,11 @@ const upgrades=[
  ['Smart Routing',350,8,[],null,'Faster trips on every street.',n=>(cruiseSeconds*.9**n).toFixed(1)+'s a mile'],
  ['Battery Density',475,8,[],null,'Cars go farther on a charge.',n=>(22*(1+.15*n)).toFixed(1)+' mi'],
  ['Premium Interiors',750,8,[],n=>'+'+20*n+'% fares','Nicer cabins, higher fares.'],
- ['Predictive Dispatch',1250,1,[0],null,'Idle cars drive to where riders will be next.'],
- ['Traffic Prediction',1750,5,[0],n=>'-'+15*n+'% rush delay','Cars steer around rush-hour jams.'],
+ ['Predictive Dispatch',1250,1,[0],n=>'-'+15*n+'% pickup time','Cars set off for riders sooner.'],
+ ['Traffic Prediction',900,5,[0],n=>'-'+15*n+'% traffic delay','Cars steer around traffic.'],
  ['Vehicle Communication',3700,1,[4],null,'Cars warn each other. 30% less delay.'],
  ['Advanced Sensors',2600,1,[3],null,'Night and storms no longer slow cars.'],
- ['AI Fleet Manager',11500,1,[5,6],null,'Spare cars cover shortages. Shifts can repeat daily.'],
+ ['AI Fleet Manager',11500,1,[5,6],n=>'-'+30*n+'% pickup time','Sends the best car. Shifts can repeat daily.'],
  ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Win back energy while braking.'],
  ['Fast Charging',1600,4,[1],null,'Less time on the plug.',n=>chargeSeconds(n).toFixed(1)+'s'],
  ['Smart Charging',3200,1,[9],n=>'-'+3*n+'% costs','Cars charge when power is cheap.'],
@@ -31,12 +31,12 @@ const upgrades=[
  ['Dynamic Pricing',1250,3,[2],n=>'+'+10*n+'% surge','Busy pickups pay more.'],
  ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','A little extra from every ride.'],
  ['Ride Sharing',5800,1,[13],null,'Pick up a second rider on the way.'],
- ['Corporate Contracts',7200,1,[14],null,'Six booked rides per district at 8 AM.'],
+ ['Corporate Contracts',7200,1,[14],null,'Six bookings a district at 8 AM, at +50% fares.'],
  ['Subscription Service',15500,3,[15,16],n=>money(n*400)+'/zone/day','Paid every midnight.'],
  ['Depot Expansion',900,5,[],n=>'+'+10*n+'% space','More spaces at every depot.'],
  ['Charging Hubs',1800,3,[18],n=>12+4*n+' plugs max','Bigger stations, plus two free plugs at each.'],
- ['Dedicated Pickup Zones',2400,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
- ['Maintenance Centers',4300,3,[19],n=>(1+n)+'× service bays','Service more cars at once, 30% faster.'],
+ ['Dedicated Pickup Zones',1200,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
+ ['Maintenance Centers',2150,3,[19],n=>'-'+n+'% costs','Cheaper upkeep, faster service, more bays.'],
  ['Regional Dispatch Centers',6500,1,[20],null,'25% faster driving in one district you choose.'],
  ['Airport Permit',18000,1,[21,22],null,'Rides to the airport. Cars need 27 mi of range.'],
  ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in riders.'],
@@ -47,9 +47,9 @@ const upgrades=[
  ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','More riders all over the city.'],
  ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','Take the next rider from the same curb.'],
  ['Long-Distance Optimization',2100,4,[8],n=>12*n+'% saved','Long trips use less battery.'],
- ['Destination Prediction',6500,1,[3],null,'Prefer rides that end where riders are waiting.'],
+ ['Destination Prediction',3200,1,[3],n=>'-'+10*n+'% pickup time','Prefer rides that end where riders are waiting.'],
  ['Highway Navigation',12500,1,[4,5],null,'Cars take the highway when it is faster.'],
- ['Intercity Service',28000,1,[32,33],null,'Rides between Denver and Aurora on Colfax.']
+ ['Intercity Service',28000,1,[32,33],null,'Double fares between Denver and Aurora on Colfax.']
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*1.85**level(i));
@@ -62,55 +62,16 @@ const dailyPay=()=>400*level(17)*state.zones.length;
 const storm=()=>Math.floor(state.clock/15)%31===5;
 const eventActive=(id,h=hour())=>city().event?.zone===id&&level(27)&&h>=18&&h<22;
 const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
-const speedFactor=id=>{
- const delay=delays[trafficLevel(id)];
- return (delay<=1?delay:1+(delay-1)*(1-.15*level(4))*(level(5)?.7:1))*
-   (level(6)?1:1+(night()?.12:0)+(storm()?.25:0))/(level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2);
-};
+// Traffic Prediction and Vehicle Communication bring streets closer to the
+// speed of an empty road.
+function roadSpeed(id){
+ const clear=delays[0],delay=clear+(delays[trafficLevel(id)]-clear)*(1-.15*level(4))*(level(5)?.7:1);
+ return delay*(level(6)?1:1+(night()?.12:0)+(wholeDay?.25/31:storm()?.25:0))/
+   (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2);
+}
+const speedFactor=id=>daySpeeds?daySpeeds[id]??=roadSpeed(id):roadSpeed(id);
 // A tab below zero shows the quickest upgrades from every branch.
 let tab=-1,picked=null,selectedModel=0;
-// Minutes until an upgrade has earned back its price, or null if it varies.
-function payback(id){
- // Use current routes as a sample for the *next* bookings. Keep live
- // contracts and fares locked while comparing adjacent research levels.
- const active=fleet.filter(c=>!c.waiting&&!c.power&&!c.airport);
- function income(){
-   let supply=0,value=0;
-   for(const c of active){
-     const z=stops[c.pickup].zone,other=stops[c.drop].zone;
-     const time=(c.parts?journeyPeriod(c,level(20)):tripPeriod(c))+
-       chargeSeconds()*Math.max(0,energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)-curbCharge(c))+.5*(1-.3*level(21));
-     const extra=c.pool?.extra||0,second=c.pool?.zone??z;
-     const gross=passengerFare(c,c.miles,c.busy,!!c.intercity||z!==other,isExchange(c.pickup)?null:z)+
-       extra*passengerFare(c,c.miles*(1-(c.pool?.fraction||0)),tier(second)===2,second!==other,second);
-     supply+=(1+extra)*60/time;value+=gross*60/time;
-   }
-   return value*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6;
- }
- if(id===23||id>27||(id===27&&!city().event)||id===24)return null;
- const before=income();
- state.levels[id]++;
- let gain;
- try{gain=income()-before}finally{state.levels[id]--}
- return gain>.01?Math.ceil(techPrice(id)/gain):null;
-}
-function estimate(id){
- if(id===28&&state.zones.length===districts.length)return 'All districts open';
- if(id===28)return 'Saves '+money(zonePrice()-zonePrice(level(28)+1))+' on the next district';
- if(id===23&&!city().airport)return "Applies in Denver";
- if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
- if(id===30)return 'Needs two districts';
- if(id===31)return 'Trips of 3 miles or more';
- if(id===33)return 'Needs open districts along the way';
- if(id===34)return 'One car at a time';
- if(id===27&&!city().event)return 'Applies in Denver';
- if(id===24)return '';
- const free=9+(ownedProject(0)?4:0);
- if(id===10&&totalCars()<free)return 'Applies from '+free+' cars';
- const minutes=payback(id);
- return minutes?'Pays back in '+fmt(minutes)+' min':'';
-}
-const quickest=()=>upgrades.map((_,i)=>[i,cost(i)<Infinity?payback(i):null]).filter(([,m])=>m).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,6);
 const missingFor=i=>i===34&&!linkedCities()?[...requirements(i),'Montclair and Northwest Aurora']:requirements(i);
 function pickUpgrade(id){
  const branch=branches.findIndex(([,,ids])=>ids.includes(id));
@@ -207,10 +168,10 @@ function schedule(c){
    return;
  }
  const board=1-.25*c.boardLevel;
- const drive=cruiseSeconds*(c.emptyMiles+c.driveMiles);
+ const approach=cruiseSeconds*c.emptyMiles*pickupFactor(),drive=approach+cruiseSeconds*c.driveMiles;
  const time=1+board*(c.pool?2:1)+drive;
  c.board=board/time;c.curb=1-1/time;
- c.arrival=c.emptyMiles*cruiseSeconds/time;
+ c.arrival=approach/time;
  c.dwell=c.pool?board/(board+cruiseSeconds*c.driveMiles):0;
 }
 function dailyEvents(){

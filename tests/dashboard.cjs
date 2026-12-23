@@ -206,7 +206,7 @@ const checks={
   await ev(company);await p.locator('.keys [data-action=upgrades]').click();
   const list=await ev(()=>[...sheet.querySelectorAll('[data-action^=pick-]')].map(b=>+b.dataset.action.slice(5)));
   assert.ok(list.length>=3);
-  const minutes=await ev(l=>l.map(payback),list);
+  const minutes=await ev(l=>l.map(i=>payback(i)),list);
   assert.ok(minutes.every((m,i)=>m>0&&(!i||m>=minutes[i-1])),minutes.join());
   await p.locator('#panel [data-action=pick-'+list[1]+']').click();
   const before=await ev(i=>[level(i),state.balance,cost(i)],list[1]);

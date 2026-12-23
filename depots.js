@@ -178,7 +178,7 @@ function fleetStats(){
  const samples=history.reduce((s,d)=>s+sumValues(d.journeys||{}),0);
  const weight=samples/(samples+20);
  const miles=prior*(1-weight)+typicalMiles()*weight;
- const seconds=2-.25*level(20)+(miles+.45)*secondsPerMile/fleet.length*traffic/Math.max(1,requests);
+ const seconds=2-.25*level(20)+(miles+.45*pickupFactor())*secondsPerMile/fleet.length*traffic/Math.max(1,requests);
  f.target=Math.max(1,Math.ceil(requests*seconds/(60*.80*(shared/fleet.length))));
  f.used=f.pickup+f.loaded;
  f.utilization=Math.round(100*f.used/fleet.length);
