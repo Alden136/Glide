@@ -5,12 +5,13 @@ addCity({
  firstCharger:19,
  basePrice:9000,
  neighbors:[
-  [1,2,3,4],[0,2,11],[0,1,3,10,11],[0,2,8,9,10],[0,5,8],[4,6,7],[5],[5,8],[3,4,7,9,14],[3,8,10,15],[2,3,9,11,12,15],
-  [1,2,10,12,13],[10,11,15],[11],[8],[9,10,12]
+  [1,2,3,4],[0,2,11],[0,1,3,10,11],[0,2,8,9,10],[0,5,8],[4,6,7,17],[5,17],[5,8,17],[3,4,7,9,14,17],[3,8,10,15],[2,3,9,11,12,15],
+  [1,2,10,12,13],[10,11,15],[11],[8,16],[9,10,12],
+  [14],[5,6,7,8]
  ],
- demand:[24,18,23,22,13,12,13,11,16,17,18,14,12,15,16,11],
+ demand:[24,18,23,22,13,12,13,11,16,17,18,14,12,15,16,11,12,10],
  // Square miles of each district.
- areas:[1.45,1.44,0.75,1.03,1.0,2.04,0.86,1.09,2.36,1.86,1.78,1.39,0.98,2.69,3.12,1.2],
+ areas:[1.45,1.44,0.75,1.03,1.0,2.04,0.86,1.09,2.36,1.86,1.78,1.39,0.98,2.69,3.12,1.2,1.58,3.33],
  peaks:{
   0:[[[17,23]],1.5,'Pearl Street evenings · 5–11 PM'],
   1:[[[20,24],[0,2]],1.9,'Nightlife · 8 PM–2 AM'],
@@ -27,7 +28,9 @@ addCity({
   12:[[[9,13]],1.55,'Recreation mornings · 9 AM–1 PM'],
   13:[[[7,9],[14,16]],1.6,'School runs · 7–9 AM and 2–4 PM'],
   14:[[[6,9],[15,18]],1.75,'Office parks · 6–9 AM and 3–6 PM'],
-  15:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM']
+  15:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM'],
+  16:[[[7,9],[16,18]],1.6,'Commuters · 7–9 AM and 4–6 PM'],
+  17:[[[10,18]],1.8,'Swim beach · 10 AM–6 PM']
  },
  hubs:[0,2,3,9],central:[0,2,3],nightlife:[0,1],
  landmarks:[
@@ -39,7 +42,8 @@ addCity({
   [297,'Palo Park','h'],[323,'Boulder Municipal Airport','w'],[335,'Valmont Bike Park','l'],[360,'Rayback Collective','le'],
   [378,'Foothills Hospital','w'],[372,'Ball Aerospace','w'],[428,'Scott Carpenter Park','l'],[424,'Williams Village','h'],[435,'CU Events Center','e'],
   [487,'NIST Laboratories','w'],[491,'East Boulder Community Center','l'],[526,'Table Mesa Shopping Center','le'],[545,'Fairview High School','w'],[516,'Viele Lake','h'],
-  [605,'Celestial Seasonings','wl'],[567,'Avery Brewing','le'],[584,'IBM Boulder','w'],[578,'Twin Lakes','h'],[628,'Platt Middle School','w']
+  [605,'Celestial Seasonings','wl'],[567,'Avery Brewing','le'],[584,'IBM Boulder','w'],[578,'Twin Lakes','h'],[628,'Platt Middle School','w'],
+  [649,'Heatherwood Elementary','w'],[651,'Heatherwood Park','h'],[677,'Boulder Reservoir','le']
  ],
  event:{zone:2,stops:[112,113]},
  streetLabels:[
@@ -48,5 +52,5 @@ addCity({
  ],
  highways:[[1330,2700,36],[-900,-4640,36],[3300,-5000,119],[2450,1650,157],[1500,4200,93],[-1500,200,119]],
  labelAnchors:{},
- roadVersion:1
+ roadVersion:2
 });

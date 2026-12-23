@@ -466,6 +466,13 @@ def add_links(zones,first,net):
                 dist,parent,found=nearby(z,k,z,graph,math.inf);found=found[:2]
             far=found[6:];step=max(1,len(far)/8)
             for m in found[:6]+[far[int(i*step)] for i in range(min(8,len(far)))]:link(z,k,z,dist,parent,m)
+        # Join any group of stops too far out for a short drive, both ways.
+        while True:
+            here={k:[(l[0]-base[z],l[1]) for l in s[2]] for k,s in enumerate(zones[z]['stops'])}
+            core=main_component(here);rest=[k for k in here if k not in core]
+            if not rest:break
+            k,m=min(((k,m) for k in rest for m in core),key=lambda p:walk(graph,nodes[z][p[0]])[0][nodes[z][p[1]]])
+            for start,end in ((k,m),(m,k)):link(z,start,z,*walk(graph,nodes[z][start]),end)
     for z in range(first,len(zones)):
         for other in range(z):
             if shapes[z].exterior.intersection(shapes[other].exterior).length<150:continue
