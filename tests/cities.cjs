@@ -7,7 +7,7 @@ const cityList=require('./cityData.cjs')();
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
  0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a']],
- 1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039']],
+ 1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039'],[27,1113,'b9cbac5986c6']],
  2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d']]
 };
 function checkData(){
@@ -37,6 +37,10 @@ function checkData(){
    assert.ok(zones[a].stops.every((_,k)=>ok.has(from[a]+k)),c.name+': no way from '+zones[a].name+' to '+zones[b].name);
   }));
   stops.forEach((s,i)=>assert.ok(s[2].some(([to])=>home[to]===home[i]),c.name+': no ride at home from stop '+i));
+  // On a wide screen the drawn streets go 9 km south of zero, or as far as the city says.
+  const low=Math.max(...zones.flatMap(z=>z.shape.map(p=>p[1]))),drawn=[...Object.values(JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[0]+'.json')))).join('').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
+  assert.ok(low<(c.south||9000),c.name+' districts run off the drawn map');
+  if(c.south)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y>c.south-500),c.name+' ground beside its southern districts');
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
@@ -61,7 +65,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+18 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
+  assert.match(text,/Aurora\s+27 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);

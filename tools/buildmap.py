@@ -3,6 +3,7 @@
     pip install pyarrow requests shapely
     python tools/buildmap.py denver            districts, stops and roads
     python tools/buildmap.py boulder --base    the drawn map behind them
+    python tools/buildmap.py aurora --south    draw that map further south
     python tools/buildmap.py region --base     main roads between far cities
 
 Streets come from the Overture Maps transportation theme, which is derived
@@ -15,7 +16,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
 import pyarrow as pa,pyarrow.parquet as pq,requests
-from shapely import (LineString,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
+from shapely import (LineString,box,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
                      polygonize,prepare,transform,unary_union)
 
 here=Path(__file__).resolve().parent
@@ -116,13 +117,13 @@ def segments(path,lat,lon,box):
 def coverage_rule(line,polys,tree):
     """An AND of OR clauses. A road along a border serves either side."""
     near=[int(z) for z in tree.query(line)]
-    zones=tuple(sorted(z for z in near if polys[z].covers(line)))
-    if zones:return (zones,)
-    if len(near)<2:return ()
+    whole=tuple(sorted(z for z in near if polys[z].covers(line)))
     candidates=[z for z in near if polys[z].intersects(line)]
-    if len(candidates)<2 or not unary_union([polys[z] for z in candidates]).covers(line):return ()
+    if len(whole)==len(candidates) or line.length==0:return (whole,) if whole else ()
+    if not whole and (len(candidates)<2 or not unary_union([polys[z] for z in candidates]).covers(line)):return ()
     # Split at each boundary. Touching a third district near an intersection
-    # must not require that district when two others cover the whole street.
+    # must not require that district when two others cover the whole street,
+    # and a district that covers it all must not shut out two that share it.
     cuts={0,line.length}
     for z in candidates:
         for pt in get_coordinates(line.intersection(polys[z])):cuts.add(line.project(Point(pt)))
@@ -131,7 +132,8 @@ def coverage_rule(line,polys,tree):
         if b-a<1e-8:continue
         mid=line.interpolate((a+b)/2)
         clauses.add(tuple(sorted(z for z in candidates if polys[z].covers(mid))))
-    return tuple(sorted(clauses))
+    # A clause that holds whenever another does adds nothing.
+    return tuple(sorted(c for c in clauses if not any(set(o)<set(c) for o in clauses)))
 
 class Network:
     """Every street piece that at least one district covers."""
@@ -577,23 +579,28 @@ def crossings(name,other):
         at=assets/f'{file}.json';rows,corridor=json.loads(at.read_text())
         at.write_text(json.dumps([rows,corridor[:2]+roads],separators=(',',':')))
 
+def clipped(path,sides,solid,dx=0,dy=0):
+    """The part of a drawn layer inside a rectangle, after a shift."""
+    parts=[]
+    # A shape can hold several rings. Keep each ring, as the map fills them even-odd.
+    for piece in path.split('M')[1:]:
+        pts=[(float(x)+dx,float(y)+dy) for x,y in (p.split(',') for p in piece.replace('Z','').split())]
+        if len(pts)<2+solid:continue
+        if all(sides[0]<=x<=sides[2] and sides[1]<=y<=sides[3] for x,y in pts):
+            parts.append('M'+(piece if not dx and not dy else ' '.join(f'{round(x)},{round(y)}' for x,y in pts)+('Z' if solid else '')));continue
+        cut=clip_by_rect(Polygon(pts).buffer(0) if solid else LineString(pts),*sides)
+        for g in getattr(cut,'geoms',[cut]):
+            if g.is_empty or g.geom_type not in ('Polygon','LineString'):continue
+            ring_=g.exterior.coords[:-1] if solid else g.coords
+            parts.append('M'+' '.join(f'{round(x)},{round(y)}' for x,y in ring_)+('Z' if solid else ''))
+    return ''.join(parts)
 def widen(name,other,right):
     """Extend the drawn base map of one city east, with the base of another."""
     _,_,lat,lon,_=cities[name];_,_,flat,flon,_=cities[other];dx,dy=(flon-lon)*85650,(lat-flat)*111100
     at=assets/f'{name}.json';base=json.loads(at.read_text());more=json.loads((assets/f'{other}.json').read_text())
     left=11500;assert right>left
     for layer,path in more.items():
-        parts=[];solid='Z' in path
-        # A shape can hold several rings. Keep each ring, as the map fills them even-odd.
-        for piece in path.split('M')[1:]:
-            pts=[(float(x)+dx,float(y)+dy) for x,y in (p.split(',') for p in piece.replace('Z','').split())]
-            if len(pts)<2+solid:continue
-            cut=clip_by_rect(Polygon(pts).buffer(0) if solid else LineString(pts),left,-9000,right,9000)
-            for g in getattr(cut,'geoms',[cut]):
-                if g.is_empty or g.geom_type not in ('Polygon','LineString'):continue
-                ring_=g.exterior.coords[:-1] if solid else g.coords
-                parts.append('M'+' '.join(f'{round(x)},{round(y)}' for x,y in ring_)+('Z' if solid else ''))
-        base[layer]+=''.join(parts)
+        base[layer]+=clipped(path,(left,-9000,right,9000),'Z' in path,dx,dy)
     at.write_text(json.dumps(base,separators=(',',':')))
 
 # --- The drawn map of a new city: streets by size, rail, water and parks
@@ -604,10 +611,12 @@ blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
 region=(None,None,*cities['denver'][2:4],(-105.75,39.45,-104.35,40.32))
-def basemap(name):
+# Cities whose wide map runs further south, as in their city file.
+south={'aurora':15500}
+def basemap(name,part=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     w,s,e,n=box
-    inside=Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames])
+    inside=part or (Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
     def rows(kind):
         cache=here/(f'{name}.parquet' if kind=='segment' else f'{name}-{kind}.parquet')
         if not cache.exists():download(box,cache,*([] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]))
@@ -643,7 +652,22 @@ def basemap(name):
         elif r['class'] in blocks_of and not wide:add('block',r,5,4000)
     for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)
     out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block']}
+    if part:return out
     (assets/f'{name}.json').write_text(json.dumps(out,separators=(',',':')))
     print({k:len(v) for k,v in out.items()})
+ragged={'aurora':8750}   # the first extract behind this map ends here
+def deepen(name):
+    """Fill both sides of the tall map down to the south edge. Run it once, on a finished map.
 
-if __name__=='__main__':(basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))
+    Where the first extract stopped short of the east edge, draw that strip again too."""
+    (tall,_),(wide,h)=frames;end=south[name];at=assets/f'{name}.json';base=json.loads(at.read_text())
+    ends=[(abs(float(x)),float(y)) for path in base.values() for x,y in re.findall(r'(-?[\d.]+),(-?[\d.]+)',path)]
+    assert not any(x>tall+100 and y>(h+end)/2 for x,y in ends),name+' already reaches south'
+    parts=[box(-wide,h,-tall,end),box(tall,h,wide,end)]
+    if name in ragged:
+        parts.append(box(ragged[name],-h,wide,h))
+        for layer,path in base.items():base[layer]=clipped(path,(-2*wide,-2*end,ragged[name],2*end),'Z' in path)
+    for layer,path in basemap(name,unary_union(parts)).items():base[layer]=base.get(layer,'')+path
+    at.write_text(json.dumps(base,separators=(',',':')))
+
+if __name__=='__main__':(deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))

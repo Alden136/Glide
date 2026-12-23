@@ -66,18 +66,18 @@ function moveMetro(n){
 }
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
 function drawMetro(c,k,line,fill,detail){
- const frames=[[0,0,city().east]];
+ const frames=[[0,0,city()]];
  const paint=(dx,dy,set)=>{
    c.save();
-   for(const [x,y,east] of frames)for(const [i,[w,h]] of cityFrames.entries()){
+   for(const [x,y,{east,south}] of frames)for(const [i,[w,h]] of cityFrames.entries()){
      const rest=new Path2D();
-     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,w+(i&&east||w),2*h);c.clip(rest,'evenodd');
+     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-h,w+(i&&east||w),h+(i&&south||h));c.clip(rest,'evenodd');
    }
    c.translate(dx,dy);
    drawStreetLayers(k,line,fill,set);
    c.restore();
  };
- for(const n of metroCities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city.east])}
+ for(const n of metroCities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city])}
  // Main roads and parks fill the ground between them, on Denver's grid.
  if(region)paint(...cityOffset(cityList[0]),region);
  for(const n of metroCities){

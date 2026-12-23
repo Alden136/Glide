@@ -204,11 +204,11 @@ function drawMap(preview=false){
  if(corridor)express.push({points:airportRoads[0][1],name:'DEN · Terminal East',align:'right'});
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
  // Opposite edges can differ: districts and other cities add to one side.
- const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2],portrait?0:city().east||0),Math.max(extentY,reachBox[3])];
+ const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2],portrait?0:city().east||0),Math.max(extentY,reachBox[3],city().south||0)];
  if(metroOn())for(const n of metroCities){
    const [w,h]=cityFrames[portrait?0:1];
    edge[0]=Math.min(edge[0],n.dx-w);edge[1]=Math.min(edge[1],n.dy-h);
-   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w));edge[3]=Math.max(edge[3],n.dy+h);
+   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w));edge[3]=Math.max(edge[3],n.dy+(!portrait&&n.city.south||h));
  }
  const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(edge[2]-edge[0]),height/(edge[3]-edge[1]))));
  const detail=Math.min(1,Math.max(.42,k/.105));
