@@ -131,6 +131,19 @@ function recenter(){
  view.x=(l+r)/2+(behind+keys)/2/view.k;view.y=(t+b)/2;
  drawMap();
 }
+// A new district must not change the zoom. Slide only if it is out of sight.
+function keepView(z){
+ if(view.auto&&metroOn()){drawMap();return} // every city is in sight already
+ view.auto=false;
+ if(!following){
+   const {left,right,top,bottom}=boxOf(districts[z].shape);
+   const slide=(a,b,low,high)=>(a+b)/2>low&&(a+b)/2<high?0:b-a>high-low?(a+b-low-high)/2:a<low?a-low:b-high;
+   const [x1,y1]=screen(left,top),[x2,y2]=screen(right,bottom);
+   view.x+=slide(x1,x2,12,width-12)/view.k;
+   view.y+=slide(y1,y2,midY-available/2,midY+available/2)/view.k;
+ }
+ drawMap();
+}
 function drawStreetLayers(k,line,fill,set=layers){
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
    const water=night()?'#1a3645':'#24495a';

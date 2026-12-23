@@ -1125,9 +1125,10 @@ function act(a){
  }else if(a==='unlock'){
     if(!nextZones().includes(zoneId)||state.balance<zonePrice(level(28),zoneId))return;
     const grant=expansionGrant();
+    sheet.close(); // first, so the map is back where the player left it
     markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);initDemand();planCharging();
     if(grant){funds(grant);currentDay().grant=grant}
-    sheet.close();recenter();
+    keepView(zoneId);
     toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');
  }else if(a.startsWith('perk-')){
     buyPerk(id);

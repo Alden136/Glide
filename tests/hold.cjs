@@ -97,6 +97,32 @@ const checks={
   assert.match(await p.locator('#panel [data-action=center-8]').innerText(),/Here/);
   assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).centerZone),8);
   await ev(()=>{show('district',3);act('center-40')});assert.equal(await ev(()=>state.centerZone),8,'Only districts you own');
+ },
+ async 'opening a district leaves the map where it was'({ev,wait}){
+  await ev(company);
+  const buy=setup=>ev(setup=>{
+   new Function(setup)();const z=nextZones().map(z=>[Math.hypot(districts[z].x-view.x,districts[z].y-view.y),z]).sort((a,b)=>a[0]-b[0])[0][1],before=[view.k,view.x,view.y];
+   act('zone-'+z);act('unlock');
+   return {before,after:[view.k,view.x,view.y],open:state.zones.includes(z),shut:!sheet.open};
+  },setup);
+  const near=(r,what)=>{assert.ok(r.open&&r.shut,what);r.after.forEach((v,i)=>assert.ok(Math.abs(v-r.before[i])<(i?1:1e-9),what+' moved '+r.before+' to '+r.after))};
+  near(await buy("act('center')"),'The whole city');
+  near(await buy("const z=nextZones()[0];view.auto=false;view.k=.1;view.x=districts[z].x;view.y=districts[z].y;drawMap()"),'A close look');
+  await wait(150);near(await buy(''),'A second one');
+  await ev(()=>showMetro(true));near(await buy(''),'Every city');await ev(()=>showMetro(false));
+  await ev(()=>{view.auto=false;view.k=.1;drawMap()});
+  // The center button still shows everything.
+  assert.ok(await ev(()=>{const k=view.k;act('center');return view.auto&&view.k<k}));
+ },
+ async 'a district opened from the list slides into view'({ev}){
+  await ev(company);
+  const r=await ev(()=>{
+   const from=districts[0],z=nextZones().map(z=>[Math.hypot(districts[z].x-from.x,districts[z].y-from.y),z]).sort((a,b)=>b[0]-a[0])[0][1];
+   view.auto=false;view.k=.2;view.x=from.x;view.y=from.y;drawMap();
+   const seen=()=>{const [x,y]=screen(districts[z].x,districts[z].y);return x>0&&x<width&&y>midY-available/2&&y<midY+available/2};
+   const before=seen();act('zone-'+z);act('unlock');return [before,seen(),view.k];
+  });
+  assert.deepEqual(r,[false,true,.2]);
  }
 };
 (async()=>{

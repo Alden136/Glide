@@ -121,8 +121,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     state={...initial(),paused:true};resetFleet();
     const morning=fleetStats().target;
     act('buy');advance(135,false);
-    const rush=fleetStats().target,missed=currentDay().missed;
-    if(!(rush>morning&&missed>0))throw Error('Rush or missed requests');
+    const rush=fleetStats().target;
+    // Riders arrive at random, so allow a little longer for the first miss.
+    for(let i=0;i<20&&!currentDay().missed;i++)advance(5,false);
+    const missed=currentDay().missed;
+    if(!(rush>morning&&missed>0))throw Error('Rush or missed requests '+[morning,rush,missed]);
     if(!$('fleet-plan').textContent.includes(rush+' cars'))throw Error('Stale showroom forecast');
     const service=[3,2,1].map(joined=>({power:'workshop',joined}));
     fillWorkshops(service);
