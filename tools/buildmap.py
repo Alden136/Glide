@@ -4,6 +4,7 @@
     python tools/buildmap.py denver            districts, stops and roads
     python tools/buildmap.py boulder --base    the drawn map behind them
     python tools/buildmap.py aurora --south    draw that map further south
+    python tools/buildmap.py aurora --grow south=15500    after moving an edge out
     python tools/buildmap.py region --base     main roads between far cities
 
 Streets come from the Overture Maps transportation theme, which is derived
@@ -28,7 +29,7 @@ bucket='https://overturemaps-us-west-2.s3.amazonaws.com/'
 cities={
  'denver':('zones','denverroads',39.746,-104.994,(-105.12,39.60,-104.60,39.83)),
  'boulder':('boulderzones','boulderroads',40.017,-105.262,(-105.42,39.87,-105.12,40.17)),
- 'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.60,-104.60,39.83)),
+ 'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.52,-104.60,39.84)),
  'springs':('springszones','springsroads',38.875,-104.795,(-105.02,38.68,-104.57,39.07)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
@@ -626,9 +627,9 @@ region=(None,None,*cities['denver'][2:4],(-107.60,38.20,-102.40,40.80))
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.32)
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':15500,'denver':15500,'springs':15500}
-east={'denver':12800}     # as in the city's file, where it goes past the wide map
-north={'denver':15500,'springs':15500}    # the same for the north
+south={'aurora':22500,'denver':15500,'springs':15500}
+east={'denver':12800,'aurora':21000}     # as in the city's file, where it goes past the wide map
+north={'denver':15500,'aurora':15500,'springs':15500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     w,s,e,n=box
@@ -700,4 +701,15 @@ def deepen(name):
         for layer,path in more.items():base[layer]=base.get(layer,'')+path
     at.write_text(json.dumps(base,separators=(',',':')))
 
-if __name__=='__main__':(deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))
+def frame(name,edges=None):
+    """The ground a finished map covers, or covered with other edges."""
+    (tall,high),(wide,h)=frames;at=lambda side,values,plain:values.get(name,plain) if edges is None else edges.get(side,plain)
+    return unary_union([box(-tall,-high,tall,high),box(-wide,-at('north',north,h),at('east',east,wide),at('south',south,h))])
+def grow(name,*before):
+    """Draw the ground between the earlier edges, given as south=15500, and the ones set above. Run it once."""
+    at=assets/f'{name}.json';base=json.loads(at.read_text())
+    part=frame(name).difference(frame(name,{k:float(v) for k,v in (b.split('=') for b in before)}))
+    for layer,path in basemap(name,part,'region').items():base[layer]=base.get(layer,'')+path
+    at.write_text(json.dumps(base,separators=(',',':')))
+
+if __name__=='__main__':(grow if '--grow' in sys.argv else deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))

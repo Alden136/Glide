@@ -40,7 +40,7 @@ const checks={
   assert.ok(r[1]<r[0]*.85,'Cars at the plug: '+r);
  },
  async 'wireless charging has a payback time and never overfills'({ev}){
-  await ev(company,30);
+  await ev(company,12); // few enough that cars run out before riders
   const r=await ev(()=>{const minutes=payback(11);state.levels[11]=1;let top=0;for(let i=0;i<60;i++){advance(5,false,true);top=Math.max(top,...fleet.map(c=>c.battery))}return [minutes,top]});
   assert.ok(r[0]>0,'Payback '+r[0]);assert.ok(r[1]<=1,'Battery at '+r[1]);
  },

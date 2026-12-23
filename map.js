@@ -160,10 +160,10 @@ function drawStreetLayers(k,line,fill,set=layers){
 }
 const groundColor=()=>night()?'#0e1315':twilight()?'#191617':'#13181a';
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
-function fadeEdges(c,k,half,vertical,east){
+function fadeEdges(c,k,half,vertical,{north,east,south}){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
  for(const side of [-1,1]){
-   const reach=!vertical&&side>0&&east||half,from=side*reach,to=side*(reach-depth);
+   const reach=Math.max(half,(vertical?side>0?south:north:side>0?east:0)||0),from=side*reach,to=side*(reach-depth);
    const shade=vertical?c.createLinearGradient(0,from,0,to):c.createLinearGradient(from,0,to,0);
    shade.addColorStop(0,solid);shade.addColorStop(1,solid+'00');
    c.fillStyle=shade;
@@ -209,7 +209,7 @@ function drawMap(preview=false){
  for(const n of ground){
    const [w,h]=cityFrames[portrait?0:1];
    edge[0]=Math.min(edge[0],n.dx-w);edge[1]=Math.min(edge[1],n.dy-(!portrait&&n.city.north||h));
-   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w),n.box[2]+300);edge[3]=Math.max(edge[3],n.dy+(!portrait&&n.city.south||h));
+   edge[2]=Math.max(edge[2],n.dx+(!portrait&&n.city.east||w),n.box[2]+300);edge[3]=Math.max(edge[3],n.dy+(!portrait&&n.city.south||h),n.box[3]+300);
  }
  const c=road,k=view.k=Math.max(view.k,Math.min(overviewScale,Math.max(width/(edge[2]-edge[0]),height/(edge[3]-edge[1]))));
  const detail=Math.min(1,Math.max(.42,k/.105));
@@ -248,7 +248,7 @@ function drawMap(preview=false){
    // A whole city can be wider than its own map. The region goes on from there.
    const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
    if(past)loadRegion();
-   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city().east);
+   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
    {
      const poly=serviceArea();
      fill(poly,'rgba(255,200,20,.055)');
