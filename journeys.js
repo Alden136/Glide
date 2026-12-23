@@ -184,7 +184,7 @@ function measureJourney(c,ids,intercity=0){
  }
  c.miles=meters/mile;c.driveMiles=weighted/mile;c.parts=parts;
 }
-const longSavings=miles=>miles>=3?1-.06*level(31):1;
+const longSavings=miles=>miles>=3?1-.12*level(31):1;
 function energyMiles(c,before,after){
  if(c.airport)return after-before;
  const paid=c.power?0:Math.max(0,after-c.emptyMiles)-Math.max(0,before-c.emptyMiles);

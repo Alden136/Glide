@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  act('bulk');batch.qty=24;
  if(!batchQuote().discount)throw Error('Factory contracts');
  act('applybatch');advance(360,false);hud();save()`);
- assert.ok(await ev("fleet.length===184&&overhead()===21&&state.reports[1].expenses===sumValues(state.reports[1].ledger)"));
+ assert.ok(await ev("fleet.length===184&&overhead()===18&&state.reports[1].expenses===sumValues(state.reports[1].ledger)"));
  await tap('company');await switchCity(1);
  await ev("act('bulk');batch.qty=10;act('applybatch');hud();save()");
  assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===70'));

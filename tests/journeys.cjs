@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
    c.battery=.08;check(!safeJourney(c),'Unsafe battery accepted');
    c.battery=1;check(safeJourney(c),'Feasible ride rejected');
    state.levels[31]=4;
-   check(Math.abs(energyMiles(c,0,c.miles)-c.miles*.76)<1e-7,'Long-distance energy');
+   check(Math.abs(energyMiles(c,0,c.miles)-c.miles*.52)<1e-7,'Long-distance energy');
    check(energyMiles({...c,miles:2},0,2)===2,'Short ride discount');
    state.queue={0:0,3:2,8:2,20:0};state.levels[15]=1;
    pool(c);schedule(c);

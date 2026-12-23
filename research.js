@@ -24,9 +24,9 @@ const upgrades=[
  ['Advanced Sensors',2600,1,[3],null,'Night and storms no longer slow cars.'],
  ['AI Fleet Manager',11500,1,[5,6],null,'Spare cars cover shortages. Shifts can repeat daily.'],
  ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Win back energy while braking.'],
- ['Fast Charging',1600,4,[1],null,'Less time on the plug.',n=>(32*(1-.2*n)).toFixed(1)+'s'],
- ['Smart Charging',3200,1,[9],null,'Cars top up when it is quiet.'],
- ['Wireless Charging',6500,1,[8],null,'Waiting cars gain 1% a second.'],
+ ['Fast Charging',1600,4,[1],null,'Less time on the plug.',n=>chargeSeconds(n).toFixed(1)+'s'],
+ ['Smart Charging',3200,1,[9],n=>'-'+3*n+'% costs','Cars charge when power is cheap.'],
+ ['Wireless Charging',6500,1,[8],null,'Cars charge at every pickup and drop-off, and while parked.'],
  ['Battery Swapping',24500,1,[10,11],null,'A full battery in one second.'],
  ['Dynamic Pricing',1250,3,[2],n=>'+'+10*n+'% surge','Busy pickups pay more.'],
  ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','A little extra from every ride.'],
@@ -46,14 +46,17 @@ const upgrades=[
  ['City Partnerships',5400,4,[26],n=>'-'+10*n+'% expansion cost','Cheaper new districts.'],
  ['Brand Recognition',12000,5,[27,28],n=>'+'+20*n+'% demand','More riders all over the city.'],
  ['Return Trip Matching',3000,3,[3],n=>20*n+'% chance','Take the next rider from the same curb.'],
- ['Long-Distance Optimization',4200,4,[8],n=>6*n+'% saved','Long trips use less battery.'],
+ ['Long-Distance Optimization',2100,4,[8],n=>12*n+'% saved','Long trips use less battery.'],
  ['Destination Prediction',6500,1,[3],null,'Prefer rides that end where riders are waiting.'],
  ['Highway Navigation',12500,1,[4,5],null,'Cars take the highway when it is faster.'],
  ['Intercity Service',28000,1,[32,33],null,'Rides between Denver and Aurora on Colfax.']
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*1.85**level(i));
-const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||level(i)>=upgrades[i][2]||requirements(i).length?Infinity:techPrice(i);
+// Swapped batteries leave nothing for faster plugs to improve.
+const replaced=i=>i===9&&!!level(12);
+const finished=i=>level(i)>=upgrades[i][2]||replaced(i);
+const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length?Infinity:techPrice(i);
 const portLimit=()=>12+4*level(19);
 const dailyPay=()=>400*level(17)*state.zones.length;
 const storm=()=>Math.floor(state.clock/15)%31===5;
@@ -76,7 +79,7 @@ function payback(id){
    for(const c of active){
      const z=stops[c.pickup].zone,other=stops[c.drop].zone;
      const time=(c.parts?journeyPeriod(c,level(20)):tripPeriod(c))+
-       chargeSeconds()*energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)+.5*(1-.3*level(21));
+       chargeSeconds()*Math.max(0,energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)-curbCharge(c))+.5*(1-.3*level(21));
      const extra=c.pool?.extra||0,second=c.pool?.zone??z;
      const gross=passengerFare(c,c.miles,c.busy,!!c.intercity||z!==other,isExchange(c.pickup)?null:z)+
        extra*passengerFare(c,c.miles*(1-(c.pool?.fraction||0)),tier(second)===2,second!==other,second);
@@ -102,6 +105,8 @@ function estimate(id){
  if(id===34)return 'One car at a time';
  if(id===27&&!city().event)return 'Applies in Denver';
  if(id===24)return '';
+ const free=9+(ownedProject(0)?4:0);
+ if(id===10&&totalCars()<free)return 'Applies from '+free+' cars';
  const minutes=payback(id);
  return minutes?'Pays back in '+fmt(minutes)+' min':'';
 }
@@ -118,18 +123,18 @@ function tree(){
  const ids=tab<0?best.map(([i])=>i):branches[tab][2];
  if(!ids.includes(picked))picked=ids.find(i=>cost(i)<=state.balance)??ids.find(i=>cost(i)<Infinity)??ids[0];
  const row=i=>{
-   const n=level(i),max=upgrades[i][2],done=n===max,locked=!done&&missingFor(i).length;
+   const n=level(i),max=upgrades[i][2],done=finished(i),locked=!done&&missingFor(i).length;
    const minutes=best.find(([j])=>j===i)?.[1];
    return '<button data-action="pick-'+i+'" class="row upgrade'+(i===picked?' chosen':'')+(done?' done':locked?' locked':'')+'" aria-pressed="'+(i===picked)+'"><span class="detail"><b>'+upgrades[i][0]+'</b>'+(minutes?'<small>Pays back in '+fmt(minutes)+' min</small>':'')+'</span>'+
      (done?icon('check'):locked?icon('lock-keyhole'):'<span class="price" data-price="'+techPrice(i)+'">'+money(techPrice(i))+'</span>')+
-     '<span class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n?'filled':'')+'"></i>').join('')+'</span></button>';
+     '<span class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n||done?'filled':'')+'"></i>').join('')+'</span></button>';
  };
  return '<div class="tabs">'+[['Quickest',-1],...branches.map(([label],i)=>[label,i])].map(([label,i])=>button(i<0?'best':'tab-'+i,label,i===tab?'chosen':'')).join('')+'</div>'+ids.map(row).join('')+upgradeCard(picked);
 }
 function upgradeCard(i){
- const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=n===max,missing=missingFor(i);
+ const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=finished(i),missing=missingFor(i);
  const value=v=>String(metric?metric(v):effect?effect(v):v?'On':'Off').replace(/^[+-]0%/,'0%');
- let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+detail+'</p>';
+ let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(replaced(i)?'Complete':max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+(replaced(i)?'Battery Swapping does this now.':detail)+'</p>';
  html+='<div class="change"><b>'+value(n)+'</b>'+(done?'':icon('arrow-right')+'<b>'+value(n+1)+'</b>')+(done||missing.length||tab<0?'':'<small>'+estimate(i)+'</small>')+'</div>';
  if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing','plain');
  if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';

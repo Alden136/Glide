@@ -94,7 +94,7 @@ Open Districts → My districts to compare requests per minute and see where rid
 
 ## Battery and charging
 
-The battery on the dash shows average fleet charge. Tap it for individual battery levels, manual charging and station management. Power is included in operating costs. Downtown starts with two ports. Build one station per owned neighborhood for $1,200 or add ports in pairs up to 12 before hub upgrades. Depot ports increase these limits. Smart Charging schedules top-ups below 55% during quiet periods and keeps one port free for low batteries, including cars en route. Cars queue in order of arrival. A full charge from empty takes 32 simulation seconds.
+The battery on the dash shows average fleet charge. Tap it for individual battery levels, manual charging and station management. Power is included in operating costs. Downtown starts with two ports. Build one station per owned neighborhood for $1,200 or add ports in pairs up to 12 before hub upgrades. Depot ports increase these limits. Smart Charging lowers company costs by three percentage points, which starts to matter at nine cars. Wireless Charging adds 1% at every pickup and drop-off and 1% a second while parked. Battery Swapping fills a battery in one second and completes Fast Charging. Cars queue in order of arrival. A full charge from empty takes 32 simulation seconds.
 
 Compacts start with 22 simulated miles of range. Battery Density adds 15% of base range per level. Pickup, passenger and charging drives all consume energy. The automatic return threshold defaults to 30% and cycles through 45%, 15% and 30%. Cars finish accepted trips and reserve enough energy to reach the nearest station on the unlocked road network. Orange routes lead to chargers. Older saves receive fully charged cars and the starter station.
 
@@ -125,7 +125,7 @@ Results count riders the company would not have had otherwise. The game keeps a 
 | Upgrade | Effect |
 | --- | --- |
 | Return Trip Matching | Gives a 20% chance per level to collect a waiting passenger at the drop-off curb in a multi-district network. Busy districts get preference. Priority dispatch takes precedence. |
-| Long-Distance Optimization | Saves 6% battery per level on passenger miles for rides at least three miles long, excluding DEN express. This threshold uses miles regardless of district count. |
+| Long-Distance Optimization | Saves 12% battery per level on passenger miles for rides at least three miles long, excluding DEN express. This threshold uses miles regardless of district count. |
 | Destination Prediction | Compares two destination candidates within a distance category using pickup demand forecast near arrival. |
 | Highway Navigation | Enables mapped motorway and ramp segments within open coverage and shortens the DEN express journey by one sixth. |
 | Intercity Service | Opens a longer Colfax route between Montclair and Northwest Aurora once both districts are covered. |

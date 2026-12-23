@@ -45,7 +45,9 @@ function localDemand(id,h=hour()){
  return 1;
 }
 const rangeMiles=c=>model(c)[3]*(1+.15*level(1));
-const chargeSeconds=()=>level(12)?1:32*(1-.2*level(9));
+const chargeSeconds=(fast=level(9))=>level(12)?1:32*(1-.2*fast);
+// Wireless pads top a car up at each curb where riders get in or out.
+const curbCharge=c=>.01*level(11)*(c.pool?3:2);
 const percent=c=>Math.round(100*c.battery)+'%';
 const portCost=i=>state.ports[i]?450*state.ports[i]:1200;
 const atHub=(id,mode)=>fleet.filter(c=>c.station===id&&c.power===mode).length;
@@ -146,7 +148,7 @@ function powerPosition(c){
 const batteryRange=c=>Math.max(model(c)[3],c.packBase||0)*(1+.15*level(1));
 function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
- return c.chargeNext||smartTopUp(c)||c.battery<=state.reserve||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
+ return c.chargeNext||c.battery<=state.reserve||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
 }
 function tripPeriod(c){
  if(!c.power&&c.parts)return journeyPeriod(c);
@@ -641,6 +643,7 @@ function advance(seconds,live,intermediate=false){
      if(c.power==='moving'){c.power=null;c.station=null;available.push(c);continue}
      if(live&&seconds<1)receipt(c);
      recordJourney(c,d);
+     c.battery=Math.min(1,c.battery+curbCharge(c));
      const passengers=1+(c.pool?.extra||0);
      const expense=chargeExpense(d,c.fare,operatingPercent);
      profit+=c.fare-expense;count+=passengers;

@@ -19,7 +19,7 @@ const projects=[
  ['Regional Fleet Headquarters',350000,'Add 25 spaces at each city’s original site and save 25% on depot construction and upgrades']
 ];
 const ownedProject=i=>!!state.projects?.[i];
-const overhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0));
+const overhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0)-3*level(10));
 const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+(b.dividend||0),0);
 function recordBackground(d,step){
  if(totalCities()===1)return;
@@ -55,7 +55,8 @@ function chargeExpense(d,fare,percent){
  if(!fee)return 0;
  // Allocate by cumulative thresholds, leaving no rounding remainder.
  const ledger=d.ledger??=[0,0,0,0,0];
- const weights=ownedProject(0)?[7,13,13,17,21]:[7,13,17,21,25];
+ // Smart Charging trims power and group insurance covers the insurance.
+ let sum=0;const weights=[7-3*level(10),6,ownedProject(0)?0:4,4,4].map(n=>sum+=n);
  const prior=(d.expenses||0)-(d.ownership||0);
  const after=prior+fee;
  const scale=weights[4];

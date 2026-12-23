@@ -157,17 +157,6 @@ function missedText(d){
  const missed=Math.round(d.missed||0),total=missed+(d.accepted||0);
  return total?fmt(missed):'—';
 }
-function smartTopUp(c){
- if(!level(10)||c.battery>=.55||tier(stops[c.drop].zone)>0)return false;
- const hub=nearest[c.drop].station;
- // Leave one plug for mandatory charging and include cars already en route.
- let spare=state.ports[hub]-1;
- for(const v of workingCars||fleet){
-   if(v.station===hub&&['heading','queue','charging'].includes(v.power))spare--;
-   if(spare<=0)return false;
- }
- return spare>0;
-}
 function fleetStats(){
  const f={loaded:0,pickup:0,charge:0,idle:0,service:0,moving:0,queue:0,workshop:0};
  let secondsPerMile=0,shared=0,traffic=0;
