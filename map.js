@@ -193,10 +193,15 @@ function drawDistrictPreview(canvas,z){
 }
 // Stations disappear once the map is too small to hold them.
 const hubShown=z=>!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
+// Express routes stay in the background, behind riders and borders.
+const expressColor='#8fb3a9';
 function drawMap(preview=false){
  trafficDirty=true;
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
+ const express=[];
+ if(colfax)express.push({points:crossings[0].out.points,name:metroOn()?'':cityList[city().express.to].name+' · Colfax express',align:city().express.align});
+ if(corridor)express.push({points:airportRoads[0][1],name:'DEN · Terminal East',align:'right'});
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
  // Opposite edges can differ: districts and other cities add to one side.
  const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1]),Math.max(extentX,reachBox[2],portrait?0:city().east||0),Math.max(extentY,reachBox[3])];
@@ -266,28 +271,13 @@ function drawMap(preview=false){
      c.restore();
    }
    c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
-   if(colfax){
-     for(const {points} of [crossings[0].out,crossings[0].back]){
-       c.beginPath();
-       for(const pt of points)c.lineTo(...screen(...pt));
-       c.strokeStyle='#182326';c.lineWidth=5;c.stroke();
-       c.strokeStyle='#cbabff';c.lineWidth=2;c.stroke();
-     }
-     const [x,y]=screen(...crossings[0].out.points.at(-1));
-     c.fillStyle='#dabdff';c.beginPath();c.arc(x,y,5,0,7);c.fill();
-     c.font='800 13px Saira';c.textAlign=city().express.align;
-     if(!metroOn())c.fillText(cityList[city().express.to].name+' · Colfax express',x,y-12);
-   }
-   if(corridor){
-     for(const [,points] of airportRoads){
-       c.beginPath();
-       for(const pt of points)c.lineTo(...screen(...pt));
-       c.strokeStyle='#466487';c.lineWidth=4;c.stroke();
-       c.strokeStyle='#f8c648';c.lineWidth=1.4;c.stroke();
-     }
-     const [x,y]=screen(...airportRoads[0][1].at(-1));
-     c.fillStyle='#ffcc39';c.beginPath();c.arc(x,y,6,0,7);c.fill();
-     c.font='800 14px Saira';c.textAlign='right';c.fillText('DEN · Terminal East',x-9,y-10);
+   for(const {points} of express){
+     c.beginPath();
+     for(const pt of points)c.lineTo(...screen(...pt));
+     c.strokeStyle='#0f1315b0';c.lineWidth=3.6;c.stroke();
+     c.strokeStyle=expressColor+'b8';c.lineWidth=1.5;c.stroke();
+     const [x,y]=screen(...points.at(-1));
+     c.fillStyle=expressColor;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
    }
  }else if(preview)$('receipts').replaceChildren();
  const boxes=placeMetroLabels(),beyond=[],far=metroOn()&&k<.025;
@@ -346,6 +336,16 @@ function drawMap(preview=false){
  boxes.push(...beyond);
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  c.textAlign='center';c.textBaseline='middle';
+ c.font='600 11.5px Saira';
+ for(const {points,name,align} of express){
+   const [px,py]=screen(...points.at(-1)),w=c.measureText(name).width/2,x=align==='right'?px-w:px+w;
+   // Above the line, or below it where a district name is in the way.
+   const y=[py-13,py+15].find(y=>!boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<26));
+   if(!name||y==null)continue;
+   c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,x,y);
+   c.fillStyle=expressColor;c.fillText(name,x,y);
+   boxes.push([x,y,w]);
+ }
  for(const [sx,sy,n] of city().highways){
     const [x,y]=screen(sx,sy);
     if(blocked(x,y,12)||k<.065)continue;

@@ -7,7 +7,7 @@ const cityList=require('./cityData.cjs')();
 // earlier stops unchanged. Append a line here whenever a city grows.
 const published={
  0:[[38,1646,'d7e2bd4f66c0'],[48,2148,'b32afc897558'],[54,2385,'502228ae4c8a']],
- 1:[[6,255,'b18cfd16f237']],
+ 1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039']],
  2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d']]
 };
 function checkData(){
@@ -61,7 +61,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+6 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
+  assert.match(text,/Aurora\s+18 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);

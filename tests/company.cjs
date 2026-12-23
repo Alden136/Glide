@@ -23,11 +23,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const prev=await ev('[state.balance,fleet[0].p,state.rides]');
  async function switchCity(id){await tap('switchcity-'+id);await p.waitForFunction(id=>ready&&city().id===id,id)}
  await switchCity(1);await shot('aurora');
- assert.deepEqual(await ev('[state.city,districts.length,state.balance,state.rides]'),[1,6,prev[0]-12000,prev[2]]);
- await ev("state.levels[23]=1;for(let i=1;i<6;i++){show('zone',i);act('unlock')}advance(361,false);hud()");
- assert.ok(await ev('!airportOpen()&&state.zones.length===6&&state.reports[1].dividends>0&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
+ assert.deepEqual(await ev('[state.city,districts.length,state.balance,state.rides]'),[1,18,prev[0]-12000,prev[2]]);
+ await ev("state.levels[23]=1;for(let i=1;i<districts.length;i++){show('zone',i);act('unlock')}advance(361,false);hud()");
+ assert.ok(await ev('!airportOpen()&&state.zones.length===18&&state.reports[1].dividends>0&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
  await ev("act('depots');act('newdepot');act('construct');act('bulk');batch.qty=5;act('applybatch')");await tap('company');await shot('managed');await switchCity(0);
- assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.others[1].zones.length,level(23)]'),[prev[1],10,6,1]);
+ assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.others[1].zones.length,level(23)]'),[prev[1],10,18,1]);
  await ev("for(let i=3;i<districts.length;i++){show('zone',i);if(!$('district-preview')||!$('panel').querySelector('[data-action=unlock]'))throw Error('Preview '+i);act('unlock')}advance(361,false);hud()");
  assert.ok(await ev('state.zones.length===districts.length&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
  assert.ok(await ev(`state.zones.slice(30).every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===30`));

@@ -91,7 +91,10 @@ addCity({
   {to:1,zone:50,farZone:1,farName:'Delmar Parkway',gateway:2247,street:'East 7th Avenue'},
   {to:1,zone:48,farZone:2,farName:'Fitzsimons',gateway:2184,street:'East 23rd Avenue'},
   {to:1,zone:51,farZone:5,farName:'Sunny Vale',gateway:2253,street:'South Florence Street'},
-  {to:1,zone:53,farZone:5,farName:'Sunny Vale',gateway:2372,street:'East Virginia Avenue'}
+  {to:1,zone:53,farZone:5,farName:'Sunny Vale',gateway:2372,street:'East Virginia Avenue'},
+  {to:1,zone:48,farZone:10,farName:'Morris Heights',gateway:2179,street:'East Martin Luther King Junior Boulevard'},
+  {to:1,zone:53,farZone:11,farName:'Expo Park',gateway:2359,street:'East Tennessee Avenue'},
+  {to:1,zone:53,farZone:12,farName:'Village East',gateway:2368,street:'East Idaho Place'}
  ],
  // The drawn streets reach this far east, past the shared border.
  east:12800,
