@@ -107,36 +107,51 @@ function hopsFrom(c,z,zones){
 // Only new coverage or highway permission invalidates these trees. Traffic
 // changes journey time during a ride without rewriting its booked path.
 const pathsFrom=start=>trees[start]??=shortestPaths(links,streets,start);
-// Backwards, it finds the way from every junction to this one.
-function shortestPaths(links,streets,start,back){
- const n=links.length,prev=new Uint16Array(n),distance=new Float64Array(n);
- const heap=new Uint16Array(n+1),at=new Int32Array(n);
- let size=1;
- heap[1]=start;at[start]=1;distance.fill(Infinity);distance[start]=0;
- while(size){
-   const a=heap[1],tail=heap[size--];
-   at[a]=-1;
-   if(size){
-     let i=1;
-     while(i*2<=size){
-       let j=i*2;
-       if(j<size&&distance[heap[j+1]]<distance[heap[j]])j++;
-       if(distance[heap[j]]>=distance[tail])break;
-       at[heap[i]=heap[j]]=i;i=j;
-     }
-     at[heap[i]=tail]=i;
+// The same streets as plain numbers, which are much quicker to walk.
+const flatStreets=new WeakMap(),buckets=4096;
+function flatten(links,streets,back){
+ const n=links.length,from=new Uint32Array(n+1),size=links.reduce((sum,l)=>sum+l.length,0);
+ const ids=new Uint16Array(size),ends=new Uint16Array(size),costs=new Float64Array(size);
+ let k=0,longest=0;
+ for(let a=0;a<n;a++){
+   from[a]=k;
+   for(const id of links[a]){
+     const s=streets[id];
+     ids[k]=id;ends[k]=back?s.a:s.b;costs[k++]=s.cost;longest=Math.max(longest,s.cost);
    }
-   const outgoing=links[a];
-   for(let k=0;k<outgoing.length;k++){
-     const index=outgoing[k],s=streets[index],b=back?s.a:s.b;
-     const value=distance[a]+s.cost;
+ }
+ from[n]=k;
+ // A bucket holds junctions about ten meters apart in distance. Together they
+ // have to reach past the longest street.
+ return {n,from,ids,ends,costs,scale:1/Math.max(10,longest/(buckets-2)),
+   distance:new Float64Array(n),head:new Int32Array(buckets),next:new Int32Array(n),last:new Int32Array(n),slot:new Int32Array(n)};
+}
+// Backwards, it finds the way from every junction to this one. Junctions wait
+// in buckets by distance, nearest first. One that turns out to be closer than
+// it seemed moves to an earlier bucket and passes the better distance on.
+function shortestPaths(links,streets,start,back){
+ let flat=flatStreets.get(links);
+ if(!flat)flatStreets.set(links,flat=flatten(links,streets,back));
+ const {n,from,ids,ends,costs,scale,distance,head,next,last,slot}=flat,prev=new Uint16Array(n);
+ distance.fill(Infinity);head.fill(-1);slot.fill(-1);
+ distance[start]=0;head[0]=start;next[start]=last[start]=-1;slot[start]=0;
+ for(let waiting=1,bucket=0;waiting;bucket=(bucket+1)%buckets)for(let a;(a=head[bucket])>=0;){
+   head[bucket]=next[a];if(next[a]>=0)last[next[a]]=-1;
+   slot[a]=-1;waiting--;
+   for(let k=from[a],end=from[a+1],near=distance[a];k<end;k++){
+     const b=ends[k],value=near+costs[k];
      if(value>=distance[b])continue;
-     distance[b]=value;prev[b]=index;
-     let i=at[b]||++size;
-     while(i>1&&distance[heap[i>>1]]>value){
-       at[heap[i]=heap[i>>1]]=i;i>>=1;
+     distance[b]=value;prev[b]=ids[k];
+     const to=(value*scale|0)%buckets,at=slot[b];
+     if(at===to)continue;
+     if(at<0)waiting++;
+     else{
+       if(last[b]>=0)next[last[b]]=next[b];else head[at]=next[b];
+       if(next[b]>=0)last[next[b]]=last[b];
      }
-     at[heap[i]=b]=i;
+     next[b]=head[to];last[b]=-1;
+     if(head[to]>=0)last[head[to]]=b;
+     head[to]=b;slot[b]=to;
    }
  }
  return prev;

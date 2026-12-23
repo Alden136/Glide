@@ -776,48 +776,6 @@ function animate(t=0){
  }
  requestAnimationFrame(animate);
 }
-async function away(since){
- const seconds=Math.max(0,Math.min(28800,(Date.now()-since)/1000));
- if(state.paused)return;
- const before=state.balance,rides=state.rides;
- if(seconds*fleet.length<8000&&!(fleet.length>60&&seconds>5)){
-   advance(seconds,false);
- }else{
-   // Suppress live ticks and autosaves until the whole interval is settled.
-   // If the page closes, the last complete save can still replay the interval.
-   const wasReady=ready;
-   ready=false;
-   const box=document.createElement('dialog');
-   box.className='catchup';
-   box.setAttribute('aria-label','Processing offline rides');
-   box.innerHTML='<h2>While you were away</h2><progress max="1" value="0"></progress><b></b>';
-   box.oncancel=e=>e.preventDefault();
-   document.body.append(box);box.showModal();
-   const bar=box.querySelector('progress'),caption=box.querySelector('b');
-   let done=0,batch=Math.max(1,Math.floor(360/fleet.length));
-   try{
-     while(done<seconds){
-       bar.value=done/seconds;
-       caption.textContent='Settling rides · '+Math.floor(100*bar.value)+'%';
-       await new Promise(resolve=>setTimeout(resolve,0));
-       const start=performance.now(),size=Math.min(batch,seconds-done);
-       advance(size,false,size<seconds-done);
-       done+=size;
-       const elapsed=Math.max(1,performance.now()-start);
-       batch=Math.max(1,Math.round(batch*Math.min(2,50/elapsed)));
-     }
-   }finally{
-     box.close();box.remove();ready=wasReady;
-   }
-   if(sheet.open&&['garage','trade','buy','bulk'].includes(menu))show(menu);
-   hud();
- }
- if(seconds>=30){
-   state.awayReport={seconds,rides:state.rides-rides,gain:state.balance-before};
-   if(sheet.open&&menu==='report')show('report');
- }
- if(seconds>=30&&before<state.balance)toast('While away  +'+money(state.balance-before));
-}
 function resetFleet(){
  invalidateFleet();rosterPage=0;
  lastVisible.clear();
