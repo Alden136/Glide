@@ -103,7 +103,7 @@ function recordVisits(c,d,riders){
 // While playing: say when a stadium empties.
 function announceCrowds(){
  for(const p of spots().list)if(p.games&&state.zones.includes(p.zone)&&gameOn(p,weekday())===hour()-3){
-   toast('Game over at '+p.name+' · Crowd heading home');playSound('call');return;
+   toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('call');return;
  }
 }
 
@@ -111,9 +111,9 @@ function announceCrowds(){
 function placeStatus(p){
  const day=weekday(),h=hour(),out=flow(p,'leave',day,h),into=flow(p,'go',day,h);
  if(p.games){
-   const start=gameOn(p,day);
-   if(start!=null&&h<start+5)return out>=.4?'Crowd heading home':h>=start?'Game on now':into?'Fans arriving':'Game today, '+hourText(start);
-   for(let d=1;d<8;d++){const next=gameOn(p,(day+d)%7);if(next!=null)return 'Next game '+(d===1?'tomorrow':dayNames[(day+d)%7])+', '+hourText(next)}
+   const start=gameOn(p,day),game=p.show?'Show':'Game';
+   if(start!=null&&h<start+5)return out>=.4?'Crowd heading home':h>=start?game+' on now':into?'Fans arriving':game+' today, '+hourText(start);
+   for(let d=1;d<8;d++){const next=gameOn(p,(day+d)%7);if(next!=null)return 'Next '+game.toLowerCase()+' '+(d===1?'tomorrow':dayNames[(day+d)%7])+', '+hourText(next)}
  }
  const {open,go,leave}=crowdKinds[p.kind];
  if(h<open[0]||h>=open[1])return 'Opens '+hourText(open[0]);

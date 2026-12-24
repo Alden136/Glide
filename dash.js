@@ -148,7 +148,7 @@ function demandPanel(){
 }
 // Cities that riders here travel to, and districts that could open more streets.
 function ridesTo(z){
- const open=i=>i&&state.zones.includes(z)&&crossingOpen(i)&&hopsFrom(city(),z,state.zones)[crossings[i].zone]!=null;
+ const open=i=>!isExpress(i)&&state.zones.includes(z)&&crossingOpen(i)&&hopsFrom(city(),z,state.zones)[crossings[i].zone]!=null;
  const cities=crossings.flatMap((x,i)=>open(i)?[cityList[x.to].name]:[]);
  const beside=(city().crossings||[]).filter(x=>x.zone===z&&!(cities.length&&farSideOpen(x))).map(x=>x.farName+(farSideOpen(x)?'':' (closed)'));
  const names=[...new Set([...cities,...beside])];

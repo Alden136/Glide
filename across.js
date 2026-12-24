@@ -6,7 +6,7 @@ let farSides=[],farStreets=[];
 // loads, and for the express, which keeps its own last stop.
 function farSide(i){
  const x=crossings[i],world=built[x.to],branch=state.others?.[x.to];
- if(!i||!world||!branch)return null;
+ if(isExpress(i)||!world||!branch)return null;
  const key=[city().id,x.to,level(33),...branch.zones].join();
  if(farSides[i]?.key===key)return farSides[i];
  let net=farStreets[x.to];
@@ -17,7 +17,7 @@ function farSide(i){
  }
  // Both cities list their shared streets in the same order.
  const shared=(c,to)=>c.crossings.filter(v=>v.to===to),target=cityList[x.to];
- const gate=shared(target,city().id)[shared(city(),x.to).indexOf(city().crossings[i-1])].gateway;
+ const gate=shared(target,city().id)[shared(city(),x.to).indexOf(waysOut(city())[i])].gateway;
  return farSides[i]={key,world,net,gate,steps:hopsFrom(target,x.farZone,branch.zones),point:x.out.points.at(-1)};
 }
 // Street numbers from the border to a curb over there, or back from it.
@@ -53,7 +53,7 @@ function openWays(origin){
  const ways=[];
  for(let i=0;i<crossings.length;i++){
    const z=crossings[i].zone;
-   if(hops[origin][z]!=null&&(i||z===origin)&&crossingOpen(i))ways.push(i);
+   if(hops[origin][z]!=null&&(!isExpress(i)||z===origin)&&crossingOpen(i))ways.push(i);
  }
  return ways;
 }
@@ -62,8 +62,8 @@ function openWays(origin){
 function freeWays(ways){
  const busy=crossings.map(()=>0),street=Math.max(3,Math.ceil(state.cars*.03));
  for(const c of workingCars||fleet)if(c.intercity)busy[c.crossing||0]++;
- const away=sumValues(busy)-busy[0]>=Math.max(3,state.cars*.15);
- return ways.filter(i=>i?!away&&busy[i]<street:busy[0]<6);
+ const away=sumValues(busy.filter((_,i)=>!isExpress(i)))>=Math.max(3,state.cars*.15);
+ return ways.filter(i=>isExpress(i)?busy[i]<6:!away&&busy[i]<street);
 }
 // Pick a district over there, then a curb in it, then the street to take.
 function farGoal(c,ways,origin,attempt){
@@ -113,8 +113,8 @@ function planCrossing(c){
  if(Math.random()>=Math.max(.05,.2*.8**steps))return false;
  const free=freeWays(ways),forget=()=>{for(const key of ['crossing','far','farIds','farBack'])delete c[key];c.place=''};
  // The express goes first, because it is researched and pays the most.
- if(free[0]===0){if(bookCrossing(c,0))return true;forget()}
- const streets=free.filter(i=>i);
+ if(isExpress(free[0])){if(bookCrossing(c,free[0]))return true;forget()}
+ const streets=free.filter(i=>!isExpress(i));
  for(let attempt=0;attempt<4;attempt++){
    const goal=farGoal(c,streets,origin,attempt);
    if(!goal)break;
@@ -156,7 +156,7 @@ function rejoinFar(c){
 }
 // Cars out there need the streets they are on before they return to the map.
 function loadFarSides(c,branch){
- const list=c.express?[c.express,...(c.crossings||[])]:[];
+ const list=waysOut(c);
  const cities=new Set((branch?.trips||[]).flatMap(t=>t?.far==null?[]:[list[t.crossing]?.to]));
  return Promise.all([...cities].filter(to=>cityList[to]).map(to=>loadWorld(cityList[to]).catch(()=>{})));
 }

@@ -10,7 +10,8 @@ const published={
  1:[[6,255,'b18cfd16f237'],[18,785,'a7d8ce0f6039'],[27,1113,'b9cbac5986c6'],[69,2581,'5984fba19d4d']],
  2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d'],[22,763,'19f3df56c82e']],
  3:[[35,1982,'6121cb925031']],
- 4:[[47,1386,'51a38b4a8c0b']]
+ 4:[[47,1386,'51a38b4a8c0b']],
+ 5:[[46,1491,'8e9dc2df66ea']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -76,7 +77,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);assert.match(text,/Colorado Springs\s+35 districts\s+Open · \$50,000/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$75,000/);
+  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);assert.match(text,/Colorado Springs\s+35 districts\s+Open · \$50,000/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$75,000/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$100,000/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
@@ -87,7 +88,7 @@ const checks={
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
-  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),4);
+  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),5);
   await travel(0);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-37000]);
   await travel(1);
@@ -138,15 +139,15 @@ const checks={
   assert.equal(await ev(()=>{switchCity(9);switchCity(0);return ready}),true);
  },
  async 'every city moves in a saved file'({ev,travel}){
-  await company(ev);await ev(()=>{state.balance=4e5});await travel(1);
-  for(const [id,kept] of [[3,['0','1']],[4,['0','1','3']]]){
+  await company(ev);await ev(()=>{state.balance=5e5});await travel(1);
+  for(const [id,kept] of [[3,['0','1']],[4,['0','1','3']],[5,['0','1','3','4']]]){
    await travel(id);
    await ev(()=>{state.zones=districts.map((_,i)=>i);initDemand();planCharging();deployCars(60,2);advance(200,false,true)});
    assert.deepEqual(await ev(()=>Object.keys(readSave(JSON.stringify({game:'glide',format:1,save:snapshot()})).others)),kept);
   }
   await travel(2);
   const ok=await ev(()=>{const text=JSON.stringify({game:'glide',format:1,save:snapshot()});return Object.keys(readSave(text).others)});
-  assert.deepEqual(ok,['0','1','3','4']);
+  assert.deepEqual(ok,['0','1','3','4','5']);
   const refuse=change=>ev(change=>{const s=JSON.parse(JSON.stringify(snapshot()));new Function('s',change)(s);
    try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'accepted'}catch(e){return e.message}},change);
   assert.match(await refuse('s.others[0].zones=[99]'),/damaged/);

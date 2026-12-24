@@ -125,7 +125,7 @@ const checks={
  },
  async 'every place stands on its spot as a model that shows how it is doing'({ev}){
   await ev(company,['all',5]);
-  for(let n=0;n<5;n++){
+  for(let n=0;n<6;n++){
    const r=await ev(async n=>{
     state.display.labels='All';state.paused=true;
     if(n){(state.others??={})[n]={...initial(n),cars:1,zones:[0],dividend:0};delete state.others[n].balance;await loadWorld(cityList[n]);await switchCity(n)}

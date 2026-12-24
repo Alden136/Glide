@@ -32,6 +32,7 @@ cities={
  'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.52,-104.60,39.84)),
  'springs':('springszones','springsroads',38.875,-104.795,(-105.02,38.68,-104.57,39.07)),
  'collins':('collinszones','collinsroads',40.555,-105.065,(-105.22,40.40,-104.91,40.71)),
+ 'lakewood':('lakewoodzones','lakewoodroads',39.700,-105.125,(-105.28,39.55,-104.97,39.85)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -549,13 +550,19 @@ def main(name):
     road_path.write_text(json.dumps([rows,corridor],separators=(',',':')))
 
 # --- Streets that carry riders between two cities whose districts touch
+def listed(name):
+    """How many roads the express takes in a city's file, its id, and the city each listed crossing leads to."""
+    text=(here.parent/'cities'/f'{name}.js').read_text()
+    return 2 if re.search(r'\bexpress:\{',text) else 0,int(re.search(r'\bid:(\d+)',text)[1]),[int(n) for n in re.findall(r"(?<!express:)\{to:(\d+),zone:\d+,farZone",text)]
 def crossings(name,other):
     """Route one round trip over every shared border, on both cities' grids.
 
-    The first two roads in each file belong to the Colfax express and stay."""
+    Roads of the express and of crossings to a third city stay. Print the
+    crossings to list in both city files, after those already there."""
     zone_file,road_file,lat,lon,box=cities[name];far_file,far_roads,flat,flon,_=cities[other]
     path=here/f'{name}.parquet';streets=list(segments(path,lat,lon,box))
-    far_xy={i:p for _,_,ids,pts,_ in segments(path,flat,flon,box) for i,p in zip(ids,pts)}
+    # The same streets in the same order. Point by point, as ids can land one point apart.
+    far_xy={i:p for (_,_,ids,_,_),(_,_,_,pts,_) in zip(streets,segments(path,flat,flon,box)) for i,p in zip(ids,pts)}
     zones=json.loads((assets/f'{zone_file}.json').read_text());far=json.loads((assets/f'{far_file}.json').read_text())
     shapes=[Polygon(z['shape']) for z in zones];doors=next_door(name,streets,lat,lon,box,other);n=len(zones)
     net=Network(streets,[z['shape'] for z in zones]+[list(p.exterior.coords) for p in doors])
@@ -593,9 +600,13 @@ def crossings(name,other):
             mine+=[on(net.xy,there),on(net.xy,back)];theirs+=[on(far_xy,back),on(far_xy,there)]
             facts.append((z,a,i,j,zones[z]['name'],far[a]['name'],[s for q in zones for s in q['stops']][i][1],[s for q in far for s in q['stops']][j][1],round(LineString(mine[-2]).length),round(LineString(mine[-1]).length)))
     for f in facts:print('crossing',*f)
-    for file,roads in ((road_file,mine),(far_roads,theirs)):
-        at=assets/f'{file}.json';rows,corridor=json.loads(at.read_text())
-        at.write_text(json.dumps([rows,corridor[:2]+roads],separators=(',',':')))
+    for city,file,roads,far_id in ((name,road_file,mine,listed(other)[1]),(other,far_roads,theirs,listed(name)[1])):
+        at=assets/f'{file}.json';rows,corridor=json.loads(at.read_text());express,_,to=listed(city)
+        pairs=[(t,corridor[express+2*i:express+2*i+2]) for i,t in enumerate(to)]
+        assert all(len(p)==2 for t,p in pairs if t!=far_id),city+' lists more crossings than it has roads'
+        n=next((i for i,(t,_) in enumerate(pairs) if t==far_id),len(pairs))
+        rest=[[r for t,p in part if t!=far_id for r in p] for part in (pairs[:n],pairs[n:])]
+        at.write_text(json.dumps([rows,corridor[:express]+rest[0]+roads+rest[1]],separators=(',',':')))
 
 def clipped(path,sides,solid,dx=0,dy=0):
     """The part of a drawn layer inside a rectangle, after a shift."""

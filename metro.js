@@ -107,9 +107,15 @@ const nameEase=k=>Math.max(0,Math.min(1,k/nameRest.k-1));
 // Returns the boxes so district names keep clear of city names.
 function placeMetroLabels(){
  const boxes=[],list=groundBeyond(),shared=metroOn(),half=n=>[n.el.offsetWidth/2||60,n.el.offsetHeight/2||20];
+ // A name sits on its city or beside it, first on the side where it lies among the others.
+ const east=n=>(n.box[0]+n.box[2])/2,middle=list.reduce((sum,n)=>sum+east(n),districts[0].x)/(list.length+1);
  const spots=n=>{
    const [l,t,r,b]=n.box,[x1,y1]=screen(l,t),[x2,y2]=screen(r,b),x=(x1+x2)/2,cy=(y1+y2)/2,z=n.districts[0],[w,h]=half(n);
-   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,cy],...[8,36,64].flatMap(d=>[[x2+w+d,cy],[x1-w-d,cy]]),[x,y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[x,y2+h+4],[x2-w,y2+h+4],...[y2+h,y1-h].flatMap(y=>[[x2+w+8,y],[x1-w-8,y]]),[x,y2+h+16],[x,y1-h-40]]:[])];
+   const near=x=>Math.abs(x-width/2)<width/2+w?Math.max(w+4,Math.min(width-w-4,x)):x;
+   const beside=(d,y)=>{const pair=[[near(x2+w+d),y],[near(x1-w-d),y]];return east(n)<middle?pair.reverse():pair};
+   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,cy],...[8,36,64].flatMap(d=>beside(d,cy)),[x,y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[x,y2+h+4],[x2-w,y2+h+4],...[y2+h,y1-h].flatMap(y=>beside(8,y)),[x,y2+h+16],[x,y1-h-40],
+    // Many cities close together: step up and down on either side.
+    ...[24,48,72,96].flatMap(s=>[cy+s,cy-s].flatMap(y=>beside(8,y)))]:[])];
  };
  for(const n of list)n.el.hidden=false;
  const key=[city().id,shared,view.x,view.y,view.k,width,height,...list.map(n=>n.city.id+':'+n.open)].join();
@@ -121,10 +127,15 @@ function placeMetroLabels(){
    const own=Math.max(42,homeWidth()+5),ox=Math.max(own,Math.min(width-own,hx));
    busy.push([ox-own,hy-14,ox+own,hy+14]);
    for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
-   for(const n of list){
-     const [w,h]=half(n),all=spots(n);
-     const i=Math.max(0,all.findIndex(([x,y])=>x-w>=4&&x+w<=width-4&&y-h>50&&!busy.some(([l,t,r,b])=>x-w<r&&x+w>l&&y-h<b&&y+h>t)));
-     const [x,y]=all[i];nameRest.at.set(n.city.id,i);busy.push([x-w,y-h,x+w,y+h]);
+   // Names side by side read from west to east, like the cities.
+   const placed=[[districts[0].x,ox,hy]];
+   for(const n of [...list].sort((a,b)=>east(a)-east(b))){
+     const [w,h]=half(n),all=spots(n),swapped=([x,y])=>placed.some(([e,px,py])=>Math.abs(y-py)<h*2.2&&(e<east(n)?x<px:x>px));
+     const inside=([x,y])=>x-w>=4&&x+w<=width-4&&y-h>50,covers=([x,y])=>busy.reduce((sum,[l,t,r,b])=>sum+Math.max(0,Math.min(x+w,r)-Math.max(x-w,l))*Math.max(0,Math.min(y+h,b)-Math.max(y-h,t)),0);
+     // The first free spot, or the one that covers least.
+     let i=0,least=Infinity;
+     for(const [j,p] of all.entries()){if(!inside(p))continue;const c=covers(p)+(swapped(p)?w*h/2:0);if(c<least){i=j;least=c}if(!c)break}
+     const [x,y]=all[i];nameRest.at.set(n.city.id,i);busy.push([x-w,y-h,x+w,y+h]);placed.push([east(n),x,y]);
    }
  }
  for(const n of list){

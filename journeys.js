@@ -3,8 +3,9 @@
 // Rows are [x,y,[destination,road class,coverage rule,...via coordinates],...].
 const mile=1609.344, cruiseSeconds=13.5;
 let junctions,streets,links,streetKey,trees,hops,markets,exchange;
-// Ways into the next city. The first is the Colfax express, which needs
-// research. The others open once the company owns both sides of the border.
+// Ways into the next city. The Colfax express comes first where a city has
+// one, and needs research. The others open once the company owns both sides
+// of the border.
 let crossings=[];
 const farSideOpen=x=>!!state.others?.[x.to]?.zones.includes(x.farZone);
 const joined=x=>!!x&&state.zones.includes(x.zone)&&farSideOpen(x);
@@ -12,9 +13,11 @@ const owns=(id,z)=>!!(id===city().id?state:state.others?.[id])?.zones.includes(z
 // The research can be bought from any city. Only the two it links use it.
 const linkedCities=()=>cityList.some(({id,express:x})=>x&&owns(id,x.zone)&&owns(x.to,x.farZone));
 const intercityOpen=()=>level(34)&&joined(city().express);
-const crossingOpen=i=>i?joined(crossings[i]):!!intercityOpen();
+const isExpress=i=>!!crossings[i]?.express;
+const crossingOpen=i=>isExpress(i)?!!intercityOpen():joined(crossings[i]);
 const crossingOf=c=>crossings[c.crossing||0];
 const isExchange=id=>id>=exchange&&id<exchange+crossings.length;
+const waysOut=c=>[...(c.express?[c.express]:[]),...(c.crossings||[])];
 // Street numbers change whenever a road graph is rebuilt. Convert the saved
 // paths when the city knows how, or let restoreCar plan them again.
 let staleRoads=false;
@@ -62,7 +65,7 @@ function loadStreets(c,[rows,corridor],stops){
  });
  // Each crossing ends at a virtual stop, numbered after the city's own.
  const exchange=stops.length;
- const crossings=(c.express?[c.express,...(c.crossings||[])]:[]).map((x,i)=>({...x,exchange:exchange+i,out:makeRoute(corridor[2*i]),back:makeRoute(corridor[2*i+1])}));
+ const crossings=waysOut(c).map((x,i)=>({...x,express:x===c.express,exchange:exchange+i,out:makeRoute(corridor[2*i]),back:makeRoute(corridor[2*i+1])}));
  for(const x of crossings)stops.push({id:x.exchange,zone:x.zone,street:x.street,point:x.out.points.at(-1),links:[]});
  return {junctions,streets,exchange,crossings};
 }
