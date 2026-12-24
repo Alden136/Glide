@@ -120,7 +120,7 @@ Tap a ride in Live rides to select a car. Its gold ring and route have priority 
 
 ### Drawing the map
 
-The streets are cut into squares of 1 km when a city loads. A repaint draws only the squares near the view, so a close view costs far less than the whole city. The glow along your border is a stack of thin lines instead of a blur. While the game is paused and nothing is touched, the map checks for changes ten times a second and asks the browser for no frames.
+The streets are cut into squares of 1 km when a city loads. A repaint draws only the squares near the view, so a close view costs far less than the whole city. The glow along your border is a stack of thin lines instead of a blur. Cars, routes, rider pins and crowds are drawn in the same step whenever the map moves, so they stay on their streets during a drag. While the game is paused and nothing is touched, the map checks for changes ten times a second and asks the browser for no frames.
 
 ### City lights
 

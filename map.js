@@ -378,6 +378,7 @@ function drawMap(preview=false){
    }
  }
  placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
+ if(ready)drawTraffic();
  if(!redraw)return;
  boxes.push(...beyond);
  nameStreets(c,k,express,boxes);
@@ -582,6 +583,11 @@ function renderTraffic(){
      view.x=mx;view.y=my;view.auto=false;drawMap();
    }
  }
+ drawTraffic();
+}
+// Cars, routes, rider pins and crowds, where the map is now. The map draws them
+// in the same step whenever it moves, so they never trail behind the streets.
+function drawTraffic(){
  if(state.paused)$('paused').classList.toggle('tracking',!!selectedCar);
  trafficDirty=false;
  const c=traffic,k=view.k,opts=state.display;

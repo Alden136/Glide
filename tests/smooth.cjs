@@ -49,8 +49,24 @@ const checks={
   await ev(()=>act('pause'));await p.waitForTimeout(400);assert.ok(await ev(frames,700)>8,'Running again');
   const a=await ev(()=>state.clock);await p.waitForTimeout(500);const b=await ev(()=>state.clock);assert.ok(b>a&&b-a<4,'Clock '+[a,b]);
  },
+ async 'cars and lines stay on their streets while the map moves'({p,ev}){
+  await ev(company);
+  await ev(()=>{state.paused=false;hud();view.auto=false;view.k=.14;view.x=view.y=0;drawMap();
+   window.at=null;const keep=drawTraffic;drawTraffic=()=>{keep();at=[...screen(0,0),view.k]};
+   // After each frame, compare where the streets show with where the cars were drawn.
+   window.gaps=[];(function look(){requestAnimationFrame(look);setTimeout(()=>{if(!at)return;const m=new DOMMatrix($('streets').style.transform||'none');gaps.push(Math.max(Math.abs(m.e+m.a*painted.tx-at[0]),Math.abs(m.f+m.a*painted.ty-at[1]),200*Math.abs(m.a*painted.k/at[2]-1)))},0)})()});
+  await p.mouse.move(60,450);await p.mouse.down();for(let i=0;i<70;i++){await p.mouse.move(60+110*(1-Math.cos(i/9)),450-70*Math.sin(i/11));await p.waitForTimeout(12)}await p.mouse.up();
+  for(let i=0;i<14;i++){await p.mouse.wheel(0,i%5<3?-60:60);await p.waitForTimeout(25)}await p.waitForTimeout(200);
+  const r=await ev(()=>({frames:gaps.length,wrong:gaps.filter(g=>g>.6).length,worst:Math.max(...gaps),moved:Math.hypot(view.x,view.y)}));
+  assert.ok(r.frames>40&&r.moved>50,JSON.stringify(r));assert.equal(r.wrong,0,JSON.stringify(r));
+ },
+ async 'following a car to the edge of the map does not hang'({ev}){
+  await ev(company);
+  const r=await ev(()=>{ready=false;state.paused=false;const c=fleet.find(c=>!c.waiting&&!c.power);selectedCar=c;following=true;const keep=position;position=(route,p)=>route===c.route?[9e4,9e4,0]:keep(route,p);ready=true;let n=0;const draw=drawTraffic;drawTraffic=()=>{if(++n>50)throw Error('Loop');draw()};renderTraffic();drawTraffic=draw;position=keep;following=false;selectedCar=null;return n});
+  assert.ok(r>0&&r<5,String(r));
+ },
  async 'a resting map wakes to a touch, a new view and a setting'({p,ev}){
-  await ev(company);await ev(()=>{state.paused=true;hud();window.draws=0;const keep=renderTraffic;renderTraffic=()=>{draws++;keep()}});
+  await ev(company);await ev(()=>{state.paused=true;hud();window.draws=0;const keep=drawTraffic;drawTraffic=()=>{draws++;keep()}});
   const rest=async()=>{await p.waitForTimeout(1200);await p.waitForFunction(()=>napping);await ev(()=>{draws=0})};
   await rest();assert.equal(await ev(()=>draws),0);
   await p.mouse.move(60,450);await p.mouse.down();await p.mouse.move(20,490,{steps:6});await p.waitForFunction(()=>draws>1);await p.mouse.up();
