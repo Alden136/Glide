@@ -239,6 +239,7 @@ input[type=checkbox]:checked:before{transform:translateX(22px);background:var(--
 .mini{width:46px!important;height:23px!important;flex:none}
 .stepper{display:flex;gap:6px;padding:6px;border-radius:24px;background:var(--deep)}
 .stepper .round{width:58px;height:46px;border-radius:18px;background:var(--row);font-weight:700}
+.stepper button{touch-action:none;-webkit-touch-callout:none}
 .stepper input{flex:1;width:0;min-width:0;height:46px;border:0;background:none;color:#fff;text-align:center;font:700 24px Saira;font-stretch:125%;appearance:textfield;-moz-appearance:textfield}
 .stepper input::-webkit-inner-spin-button{display:none}
 .comparison{display:grid;gap:9px;padding:14px 16px;border-radius:19px;background:var(--row)}

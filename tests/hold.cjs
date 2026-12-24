@@ -129,7 +129,27 @@ const checks={
    const before=seen();act('zone-'+z);act('unlock');return [before,seen(),view.k];
   });
   assert.deepEqual(r,[false,true,.2]);
- }
+ },
+ async 'holding plus or minus keeps counting until it is let go'({ev,p,down,up,move,wait}){
+  await ev(()=>{state.paused=true;state.balance=1e9;state.depots.push({zone:0,tier:5});act('buy')});await wait(500);
+  const at=a=>ev(a=>{const b=sheet.querySelector('[data-action='+a+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]},a),qty=()=>ev(()=>buyQty);
+  const plus=await at('more'),minus=await at('fewer');
+  // A short tap still counts one, once.
+  await down(plus);await wait(60);await up();await wait(500);assert.equal(await qty(),2);
+  await down(plus);await wait(1000);const early=await qty();assert.ok(early>=4&&early<=14,'After a second: '+early);
+  await wait(1500);const late=await qty();assert.ok(late-early>2*(early-2),'Speeds up: '+early+', '+late);
+  // Letting go stops it, without one more step.
+  await up();const top=await qty();await wait(400);assert.equal(await qty(),top);
+  assert.equal(await ev(()=>+$('buy-qty').value),top);assert.match(await ev(()=>sheet.querySelector('[data-action=purchase]').textContent),new RegExp('^Buy '+top+' for'));
+  // Down to one and no further; a finger that drifts off the button may let go anywhere.
+  await down(minus);await wait(4000);assert.equal(await qty(),1);
+  await move([minus[0]+90,minus[1]-140]);await up();await wait(100);
+  await down(plus);await wait(60);await up();await wait(100);assert.equal(await qty(),2);
+  // It stops at the last free space, and when the panel closes.
+  await ev(()=>setQuantity(spaces()-3));await down(plus);await wait(1500);assert.ok(await ev(()=>buyQty===spaces()));await up();
+  await ev(()=>setQuantity(1));await down(plus);await wait(700);await ev(()=>sheet.close());const shut=await qty();await wait(500);assert.equal(await qty(),shut);await up();
+  assert.equal(await ev(()=>fleet.length),1);
+ },
 };
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});

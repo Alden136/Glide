@@ -84,6 +84,31 @@ function setQuantity(n,typed){
  if($('fleet-plan'))$('fleet-plan').outerHTML=fleetGuide(buyQty);
  updateShowroom();
 }
+// Holding plus or minus keeps counting, in bigger steps the longer it lasts.
+let counting=0,counted=false;
+const stopCounting=()=>{clearTimeout(counting);counting=0};
+document.addEventListener('pointerdown',e=>{
+ stopCounting();counted=false;
+ const key=e.button?null:e.target.closest('.stepper [data-action=more],.stepper [data-action=fewer]');
+ if(!key)return;
+ const way=key.dataset.action,up=way==='more';let ticks=0;
+ const next=()=>{
+   if(!key.isConnected||!sheet.open||document.hidden)return stopCounting();
+   counted=true;
+   const was=buyQty,size=ticks<12?1:ticks<30?5:ticks<50?25:100;ticks++;
+   setQuantity(up?(Math.floor(was/size)+1)*size:(Math.ceil(was/size)-1)*size);
+   if(buyQty===was)return stopCounting();
+   playSound(way);counting=setTimeout(next,90);
+ };
+ counting=setTimeout(next,400);
+});
+for(const end of ['pointerup','pointercancel','blur'])window.addEventListener(end,stopCounting);
+// Letting go is not one more tap.
+document.addEventListener('click',e=>{
+ if(counted&&e.detail&&e.target.closest('.stepper'))e.stopPropagation();
+ counted=false;
+},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stepper button'))e.preventDefault()});
 const setText=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
 function updateShowroom(){
  if(menu!=='buy')return;
