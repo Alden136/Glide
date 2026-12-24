@@ -40,6 +40,11 @@ const checks={
   assert.equal(await other.ev(()=>cityName()),'Aurora');
   assert.equal(await other.ev(()=>state.others[0].cars),41);
  },
+ async 'a game with airport rides can be loaded again'({ev}){
+  const r=await ev(()=>{state.paused=true;state.balance=1e8;state.rides=1200;state.milestone=5;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});initDemand();planCharging();for(const z of state.zones)state.ports[z]=8;deployCars(25,2);
+   state.levels[23]=1;advance(360,false);readSave(JSON.stringify({game:'glide',format:1,save:snapshot()}));return state.reports.some(d=>d.pickups?.[-1]>0)});
+  assert.ok(r,'No airport ride was reported');
+ },
  async 'time since the download counts as time away'({ev,download,visitor}){
   await ev(()=>{prev=Date.now()});
   const file=JSON.parse((await download()).text);

@@ -14,7 +14,7 @@ function downloadGame(){
 function plainData(value){
  if(typeof value==='string')return !/[<>&"]/.test(value);
  if(value===null||typeof value!=='object')return true;
- return Object.entries(value).every(([key,v])=>/^\w+$/.test(key)&&key!=='__proto__'&&plainData(v));
+ return Object.entries(value).every(([key,v])=>/^-?\w+$/.test(key)&&key!=='__proto__'&&plainData(v));
 }
 const whole=n=>Number.isInteger(n)&&n>=0;
 function soundBranch(b,id){
