@@ -118,6 +118,10 @@ Rosters in Garage, Charging and Live rides show 24 cars per page. Above 96 cars,
 
 Tap a ride in Live rides to select a car. Its gold ring and route have priority within the limit. Pan or recenter to stop following it. Save battery lowers the map pixel density on high-resolution screens and limits animation to 20 fps without changing simulation speed. Settings save with the game.
 
+### City lights
+
+Streetlamps and windows come on block by block between 6 and 9 PM, brightest in busy districts, and most go out after midnight. Cars have headlights and taillights from dusk to dawn. `lights.js` places about 120,000 lights along Denver's streets the first afternoon, in short steps, and sorts them so that a small map shows only the most important ones. Until lights start going out, each step of the evening paints only the new ones. They have their own canvas between the streets and the cars. Always day turns them off, and Save battery shows about half without glow.
+
 ## Citywide rides
 
 Open Live rides by tapping the ride status on the dash. Select a car to see the rider, origin, destination, distance, fare, battery and estimated remaining time at 1×. Follow this car tracks it on the map. Named landmarks use nearby street stops. The displayed street is the actual stop in the game.

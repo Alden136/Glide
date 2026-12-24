@@ -13,7 +13,7 @@ async function buildWorld(c){
  }));
  // Work in short steps while a game is running, so its cars keep moving.
  const rest=()=>ready&&new Promise(done=>setTimeout(done));
- await rest();const map=prepareMap(base,districts);
+ await rest();const map=prepareMap(base,districts);lampSources.set(map.layers,{data:base,city:c,zones:districts});
  await rest();const stops=loadStops(districts),terminal=installTerminal(stops);
  await rest();const network=loadStreets(c,roads,stops);
  await rest();const commuters=seedCommuters(districts,stops);

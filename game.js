@@ -781,7 +781,7 @@ let lastFrame=0;
 function animate(t=0){
  if(ready&&!document.hidden && t-lastFrame>=1000/(state.display.performance?20:36)-.5){
    lastFrame=t;
-   tick(Date.now());
+   tick(Date.now());paintLights();
    if(!state.paused||trafficDirty||held||focusZone()!==shownFocus)renderTraffic();
  }
  requestAnimationFrame(animate);

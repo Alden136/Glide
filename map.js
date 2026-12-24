@@ -94,13 +94,16 @@ const screen=(x,y)=>[width/2+(x-view.x)*view.k,midY+(y-view.y)*view.k];
 let painted=null,settleMap,marginX=0,marginY=0;
 // Paint streets past each edge so a gesture reveals finished map. Limit the
 // total size because mobile browsers reject or discard very large canvases.
-function sizeStreets(canvas){
+function sizeStreets(canvas,lights){
  const budget=Math.max(12e6,1.4*width*height*pixel*pixel);
  const grow=Math.min(.5,(Math.sqrt(budget/(width*height*pixel*pixel))-1)/2);
  marginX=Math.floor(width*grow);marginY=Math.floor(height*grow);
  const w=width+2*marginX,h=height+2*marginY;
  canvas.width=w*pixel;canvas.height=h*pixel;
- Object.assign(canvas.style,{left:-marginX+'px',top:-marginY+'px',width:w+'px',height:h+'px',transformOrigin:marginX+'px '+marginY+'px'});
+ // Lights are small and soft, so fewer pixels will do.
+ const fine=Math.min(pixel,state.display.performance?1:1.5);
+ lights.width=w*fine;lights.height=h*fine;lampsShown='';
+ for(const el of [canvas,lights])Object.assign(el.style,{left:-marginX+'px',top:-marginY+'px',width:w+'px',height:h+'px',transformOrigin:marginX+'px '+marginY+'px'});
 }
 function repaintMap(){
  if(!painted)return;
@@ -110,7 +113,7 @@ function resize(){
  painted=null;
  width=$('map').clientWidth;height=$('map').clientHeight;
  pixel=Math.min(devicePixelRatio,state.display.performance?1.25:2.5);
- sizeStreets($('streets'));
+ sizeStreets($('streets'),$('lights'));
  $('traffic').width=width*pixel;$('traffic').height=height*pixel;
  road=$('streets').getContext('2d');traffic=$('traffic').getContext('2d');
  drawDash();
@@ -225,18 +228,18 @@ function drawMap(preview=false){
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
  const key=[tx,ty,k,view.auto,corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),darkMap(),duskMap(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
- const canvas=c.canvas;
+ const canvas=c.canvas,slide=transform=>{canvas.style.transform=$('lights').style.transform=transform};
  let redraw=painted?.key!==key;
  if(preview&&painted&&redraw){
    const ratio=k/painted.k,dx=tx-painted.tx*ratio,dy=ty-painted.ty*ratio;
    // Repaint at once if the gesture is about to outrun the painted area.
    redraw=dx>ratio*marginX||dy>ratio*marginY||dx+ratio*(width+marginX)<width||dy+ratio*(height+marginY)<height;
    if(!redraw){
-     canvas.style.transform='translate('+dx+'px,'+dy+'px) scale('+ratio+')';
+     slide('translate('+dx+'px,'+dy+'px) scale('+ratio+')');
      settleMap=setTimeout(()=>drawMap(),90);
    }
  }
- if(redraw||painted?.key===key)canvas.style.transform='';
+ if(redraw||painted?.key===key)slide('');
  if(redraw){
    painted={key,tx,ty,k};
    $('receipts').replaceChildren();
@@ -248,6 +251,7 @@ function drawMap(preview=false){
    // A whole city can be wider than its own map. The region goes on from there.
    const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
    if(past)loadRegion();
+   painted.past=past;
    if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
    {
      const poly=serviceArea();
@@ -333,6 +337,8 @@ function drawMap(preview=false){
  placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
  if(!redraw)return;
  boxes.push(...beyond);
+ // Lights keep clear of these names.
+ const words=painted.words=[];
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  if(noLabels())return;
  c.textAlign='center';c.textBaseline='middle';
@@ -344,7 +350,7 @@ function drawMap(preview=false){
    if(!name||y==null)continue;
    c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,x,y);
    c.fillStyle=expressColor;c.fillText(name,x,y);
-   boxes.push([x,y,w]);
+   boxes.push([x,y,w]);words.push([x,y,w+3,9,1,0]);
  }
  for(const [sx,sy,n] of city().highways){
     const [x,y]=screen(sx,sy);
@@ -354,7 +360,7 @@ function drawMap(preview=false){
     c.fillStyle=n>=25&&n!==40?'#3a4a52':'#30393c';c.fill();
     c.strokeStyle='#8b979b';c.lineWidth=1;c.stroke();c.clip();c.fillStyle=n===25||n===70?'#b0523a':'#5d6b70';c.fillRect(-11,-8,22,4);
     c.font='bold 10px Saira';c.fillStyle='#f3f1e6';c.fillText(n,0,2);c.restore();
-    boxes.push([x,y,10]);
+    boxes.push([x,y,10]);words.push([x,y,14,12,1,0]);
  }
  if(k>.105&&!fewLabels())for(let [sx,sy,name,angle=0] of city().streetLabels){
     const [x,y]=screen(sx,sy);
@@ -364,6 +370,7 @@ function drawMap(preview=false){
     c.font='600 '+(k>.19?12:10.5)+'px Saira';
     c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,0,0);
     c.fillStyle='#9ba7aa';c.fillText(name,0,0);c.restore();
+    words.push([x,y,c.measureText(name).width/2+4,8,Math.cos(angle*Math.PI/180),Math.sin(angle*Math.PI/180)]);
  }
 }
 function position(route,p){
@@ -423,7 +430,7 @@ function drawCommuters(c,k){
  const density=state.display.traffic;
  if(density==='Off'||k<.058)return;
  const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
- const dark=darkMap(),scale=Math.min(1.5,k/.15+.14);
+ const dark=darkMap()||duskMap(),scale=Math.min(1.5,k/.15+.14);
  for(const {id,j,path} of commuters){
    const level=trafficLevel(id);
    if(j>=counts[level])continue;
@@ -439,7 +446,8 @@ function drawCommuters(c,k){
    c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
    if(dark){
      c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
-     c.fillStyle='#fffcdb32';c.beginPath();c.moveTo(4,0);c.lineTo(13,-2);c.lineTo(13,4);c.lineTo(4,2);c.fill();
+     carBeam(c,4.4,20,1,1.6,5,.7);
+     c.fillStyle='#ff4b3a40';c.beginPath();c.arc(-4.4,1,2.4,0,7);c.fill();c.fillStyle='#ff6a55';c.fillRect(-4.6,-.8,1.4,3.6);
    }
    c.restore();
  }
@@ -451,9 +459,14 @@ function carSprite(type,size){
  img.width=img.height=Math.ceil(2*size*pixel);
  const c=img.getContext('2d'),scale=img.width/(2*size);
  c.setTransform(scale,0,0,scale,img.width/2,img.height/2);
-   let light=c.createLinearGradient(size*.4,0,size,0);
-   light.addColorStop(0,darkMap()?'#fffbccee':'#ffffff30');light.addColorStop(1,'#ffffff00');
-   c.fillStyle=light;c.beginPath();c.moveTo(size*.4,-size*.16);c.lineTo(size,-size*.37);c.lineTo(size,size*.37);c.lineTo(size*.4,size*.16);c.fill();
+   const dark=darkMap()||duskMap();
+   if(dark){
+     for(const y of [-.12,.12])carBeam(c,size*.4,size,size*y,size*.05,size*.2);
+     for(const y of [-.13,.13]){
+       const tail=c.createRadialGradient(-size*.48,size*y,0,-size*.48,size*y,size*.17);
+       tail.addColorStop(0,'#ff4b3ab0');tail.addColorStop(1,'#ff3b2e00');c.fillStyle=tail;c.fillRect(-size*.7,-size*.4,size*.4,size*.8);
+     }
+   }else carBeam(c,size*.4,size,0,size*.16,size*.37,.3);
    c.shadowColor='#030d17';c.shadowBlur=4*pixel;c.shadowOffsetY=2*pixel;
    const art=vehicles[type];
    if(art.naturalWidth){c.drawImage(art,-size/2,-size*.3,size,size*.6);sprites[type]=img}
@@ -528,7 +541,7 @@ function renderTraffic(){
  const icons=visibleCars(k),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
- const key=size+':'+pixel+':'+darkMap();
+ const key=size+':'+pixel+':'+(darkMap()||duskMap());
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
  drawFocus(c,k);
