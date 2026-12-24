@@ -21,6 +21,14 @@ const checks={
    paintedGround=near;return out});
   assert.ok(r.every(n=>n<2e-4),String(r));
  },
+ async 'the small map of a closed district shows its streets'({p,ev}){
+  await ev(company);await ev(()=>{state.paused=true});
+  const r=await ev(()=>{const list=[],keep=nearPath,draw=drawDistrictPreview;for(const z of [6,20,45,80]){
+   show('zone',z);const c=document.createElement('canvas');c.width=720;c.height=420;
+   const grab=all=>{const d=document.createElement('canvas');d.width=720;d.height=420;nearPath=all?(layer,box,areas)=>keep(layer,[-1e9,-1e9,1e9,1e9],areas):keep;draw(d,districts[z]);nearPath=keep;return d.getContext('2d').getImageData(0,0,720,420).data};
+   const a=grab(true),b=grab(false);let n=0,plain=0;for(let i=0;i<a.length;i+=4){if(Math.abs(a[i]-b[i])>6||Math.abs(a[i+2]-b[i+2])>6)n++;if(b[i]===19&&b[i+1]===24)plain++}list.push([n/a.length,plain/(a.length/4)])}return list});
+  assert.ok(r.every(([n,plain])=>n<2e-4&&plain<.9),String(r));
+ },
  async 'a close view leaves most of the city out'({ev}){
   await ev(company);
   const r=await ev(()=>{ready=false;const keep=Path2D.prototype.addPath;let n=0;Path2D.prototype.addPath=function(p){n++;return keep.call(this,p)};const at=k=>{n=0;view.auto=false;view.k=k;view.x=view.y=0;painted=null;drawMap();return n};const r=[at(.03),at(.35)];Path2D.prototype.addPath=keep;return r});

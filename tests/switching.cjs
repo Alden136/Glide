@@ -86,7 +86,7 @@ const checks={
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
   // The street map is the slow part, so a move paints it once.
-  const paints=await ev(async()=>{let n=0;window.drawStreetLayers=(f=>function(k,line,fill,set){if(!set)n++;return f.apply(this,arguments)})(drawStreetLayers);await switchCity(0);return n});
+  const paints=await ev(async()=>{let n=0;window.drawStreetLayers=(f=>function(k,line,fill,ground,set){if(!set)n++;return f.apply(this,arguments)})(drawStreetLayers);await switchCity(0);return n});
   assert.equal(paints,1);
  },
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){

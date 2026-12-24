@@ -229,7 +229,8 @@ function drawDistrictPreview(canvas,z){
  c.lineJoin=c.lineCap='round';
  function line(path,color,size){c.strokeStyle=color;c.lineWidth=size/k;c.stroke(path)}
  function fill(path,color){c.fillStyle=color;c.fill(path,'evenodd')}
- drawStreetLayers(k,line,fill);
+ const x=(l+r)/2,y=(t+b)/2,reach=[w/2/k+14/k,h/2/k+14/k];
+ drawStreetLayers(k,line,fill,[x-reach[0],y-reach[1],x+reach[0],y+reach[1]]);
  const owned=serviceArea();
  fill(owned,'#1dffb120');
  c.setLineDash([6/k,5/k]);line(owned,'#1dffb1',1.8);c.setLineDash([]);
