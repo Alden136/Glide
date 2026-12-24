@@ -886,6 +886,7 @@ function conditionsPanel(){
  return html;
 }
 function show(type,id=0){
+ wakeMap();
  const was=sheet.open?menu:'',wasZone=zoneId,left=panelView();
  if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
  if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
@@ -1250,6 +1251,7 @@ async function boot(){
    }
  };
  for(const type of ['pointerdown','keydown'])window.addEventListener(type,wakeMap,true);
+ sheet.addEventListener('close',wakeMap);
  document.onclick=e=>{
     const target=e.target.closest('[data-action]');
     if(!target)return;

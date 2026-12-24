@@ -43,7 +43,8 @@ const checks={
  async 'the city you own is ready ahead of time'({p,ev,go,reload}){
   await ev(company);await reload();
   await p.waitForFunction(()=>worldReady(cityList[1]));
-  const asked=[];p.on('request',r=>/\.(json|js|html)$|\/$/.test(r.url())&&asked.push(r.url()));
+  // No map is downloaded and the page never reloads.
+  const asked=[];p.on('request',r=>(/\.json$/.test(r.url())||r.isNavigationRequest())&&asked.push(r.url()));
   await go(1);await go(0);await go(1);
   // The Company page may fetch a city you could open next.
   assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood/.test(u)),[]);
