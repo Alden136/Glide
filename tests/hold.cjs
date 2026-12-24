@@ -29,9 +29,9 @@ const lit=([x,y])=>{
  let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>20;return n;
 };
 const checks={
- async 'a hold opens the page of a district you own'({ev,at,down,up,wait}){
+ async 'a hold opens the page of a district you own'({ev,at,down,up,wait,opened}){
   await ev(company);const before=await ev(()=>view.k),p=await at(8);
-  await down(p);await wait(650);
+  await down(p);await opened();
   assert.deepEqual(await ev(page),[true,'district',8]);
   await up();await wait(80);
   assert.deepEqual(await ev(page),[true,'district',8],'Letting go must not close it or press anything');
@@ -39,9 +39,9 @@ const checks={
   await ev(()=>act('close'));
   assert.deepEqual(await ev(()=>[view.auto,view.k]),[true,before],'The map returns to where it was');
  },
- async 'a hold on a closed district offers to open it'({ev,at,down,up,wait,p}){
+ async 'a hold on a closed district offers to open it'({ev,at,down,up,wait,p,opened}){
   await ev(company);const z=await ev(()=>nextZones()[0]);
-  await down(await at(z));await wait(650);await up();
+  await down(await at(z));await opened();await up();
   assert.deepEqual(await ev(page),[true,'zone',z]);
   assert.match(await p.locator('#panel [data-action=unlock]').innerText(),/Open for/);
  },
@@ -54,15 +54,15 @@ const checks={
   assert.equal((await ev(page))[0],false,'Drag');assert.ok(await ev(()=>view.x)>was,'The drag moves the map');await up();
   if(second){await down([x,y]);await second([x,y],[x+60,y+60]);await wait(650);assert.equal((await ev(page))[0],false,'Pinch');await up()}
  },
- async 'a hand may tremble, and moving on after the page opens leaves the map alone'({ev,at,down,move,up,wait,second}){
+ async 'a hand may tremble, and moving on after the page opens leaves the map alone'({ev,at,down,move,up,wait,second,opened}){
   await ev(company);const [x,y]=await at(8);
   await down([x,y]);for(let i=0;i<6;i++){const by=second?5:2;await move([x+(i%2?by:0),y+(i%3?by:0)]);await wait(40)}
-  await wait(450);assert.deepEqual(await ev(page),[true,'district',8]);
+  await opened();assert.deepEqual(await ev(page),[true,'district',8]);
   const there=await ev(()=>[view.x,view.y,view.k]);
   await move([x+40,y+30]);await move([x+90,y+60]);await wait(60);await up();
   assert.deepEqual(await ev(()=>[view.x,view.y,view.k]),there);
  },
- async 'empty land does nothing and a button belongs to its district'({ev,at,down,up,wait,p}){
+ async 'empty land does nothing and a button belongs to its district'({ev,at,down,up,wait,p,opened}){
   await ev(company);
   await ev(()=>{Object.assign(view,{x:districts[8].x,y:14000,k:.1,auto:false});drawMap()});
   const box=await p.locator('#map').boundingBox();
@@ -70,11 +70,13 @@ const checks={
   assert.equal((await ev(page))[0],false);
   await ev(()=>{Object.assign(view,{x:districts[1].x,y:districts[1].y,k:.1,auto:false});drawMap()});
   const z=1,b=await ev(z=>{const r=districts[z].hub.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},z);
-  await down(b);await wait(650);await up();await wait(60);
+  await down(b);await opened();await up();await wait(60);
   assert.deepEqual(await ev(page),[true,'district',z]);
  },
- async 'the district lights up while held and while its page is open'({ev,at,down,up,wait,p:page0}){
-  await ev(company);await ev(()=>{state.display.routes='Off';state.display.traffic='Off';state.display.markers=false;state.display.limit='5';trafficDirty=true});await wait(80);
+ async 'the district lights up while held and while its page is open'({ev,at,down,up,wait,p:page0,opened}){
+  await ev(company);await ev(()=>{state.display.routes='Off';state.display.traffic='Off';state.display.markers=false;trafficDirty=true;
+   // Cars park at random, and one beside the measured spot would count as light.
+   visibleCars=()=>[]});await wait(80);
   const p=await at(8);assert.equal(await ev(lit,p),0);
   // On a busy computer the release can come too late and open the page. Try again then.
   for(let n=0;n<5;n++){
@@ -84,14 +86,14 @@ const checks={
   }
   for(let i=0;i<20&&await ev(lit,p);i++)await wait(60);
   assert.equal(await ev(lit,p),0,'Dark again after letting go early '+await ev(page));
-  await down(p);await wait(650);await up();await wait(80);
+  await down(p);await opened();await up();await wait(80);
   const open=await ev(()=>{const b=$('map').getBoundingClientRect(),[x,y]=screen(districts[8].x,districts[8].y);return [x+b.left,y+b.top]});
   assert.ok(await ev(lit,open)>0,'Lit while the page is open');
   await ev(()=>act('close'));await page0.waitForFunction(()=>shownFocus<0&&!trafficDirty);assert.equal(await ev(lit,p),0,'Dark after closing');
  },
- async 'holding the city next door opens the company page'({ev,at,down,up,wait,p}){
+ async 'holding the city next door opens the company page'({ev,at,down,up,wait,p,opened}){
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
-  await down(await at(4,true));await wait(650);await up();
+  await down(await at(4,true));await opened();await up();
   assert.equal((await ev(page))[1],'company');
  },
  async 'the dispatch center can move from the district page'({ev,p}){
@@ -165,6 +167,8 @@ const checks={
     await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
     const send=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))}),ev=(f,arg)=>p.evaluate(f,arg);
     await check({p,ev,at:(z,next=false)=>ev(spot,[z,next]),wait:ms=>p.waitForTimeout(ms),
+     // A busy computer opens the page late, so wait for the page and not for a set time.
+     opened:()=>p.waitForFunction(()=>sheet.open),
      down:async([x,y])=>{if(touch)await send('touchStart',[x,y]);else{await p.mouse.move(x,y);await p.mouse.down()}},
      move:async([x,y])=>touch?send('touchMove',[x,y]):p.mouse.move(x,y),up:async()=>touch?send('touchEnd'):p.mouse.up(),
      second:touch&&((a,b)=>send('touchStart',a,b))});
