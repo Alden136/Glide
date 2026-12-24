@@ -105,6 +105,23 @@ const checks={
   assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),'garage');
   assert.match(await ev(()=>{drawMap();return districts[3].depot.dataset.model}),/^2,3,/);
  },
+ async 'charging stations stand on the map as buildings that grow with their plugs'({ev,p}){
+  await ev(company,[20,2]);
+  const kinds=await ev(()=>[0,1,2,3].flatMap(n=>['day','dusk','night'].map(l=>stationModel(n,l).svg)));
+  assert.equal(new Set(kinds).size,12);assert.ok(kinds.every(s=>!/NaN|undefined|Infinity/.test(s)));
+  assert.deepEqual(await ev(()=>[2,3,6,7,12,13,60].map(stationSize)),[0,1,1,2,2,3,3]);
+  // Without a garage it stands on its curb. With one it stands beside it.
+  const look=z=>ev(z=>{view.auto=false;view.k=.2;[view.x,view.y]=stops[chargers[z]].point;drawMap();
+   const {hub,depot}=districts[z],h=hub.getBoundingClientRect(),g=depot.getBoundingClientRect(),m=$('map').getBoundingClientRect(),[x,y]=screen(...stops[chargers[z]].point);
+   return {hidden:hub.hidden,model:hub.dataset.model,wide:h.width,on:h.left<x+m.left&&h.right>x+m.left&&h.top<y+m.top&&h.bottom>y+m.top,left:depot.hidden||h.left+h.width/2<g.left};
+  },z);
+  const alone=await look(1);assert.ok(alone.wide>=25&&alone.on&&!alone.hidden);assert.equal(alone.model,'1,day');
+  await ev(()=>{state.ports[1]=14});assert.equal((await look(1)).model,'3,day');
+  await p.locator('[data-action=district-1].hub').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',1]);await ev(()=>sheet.close());
+  assert.ok((await look(3)).left);
+  // The Resume service button covers the middle of a paused map.
+  await ev(()=>{view.y-=90/view.k;drawMap()});await p.locator('[data-action=district-3].hub').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',3]);
+ },
  async 'garages stand on the map as buildings that show what they are'({ev,p}){
   await ev(company,[20,2,[3]]);await ev(()=>{recenter()});
   const look=()=>ev(()=>{drawMap();const g=districts[3].depot;return {hidden:g.hidden,model:g.dataset.model,art:g.innerHTML,wide:g.offsetWidth,count:g.dataset.count}});
@@ -121,6 +138,10 @@ const checks={
   // The pages show the same building, and an upgrade shows the next one.
   const art=()=>ev(()=>sheet.querySelector('.depot-art').innerHTML),model=t=>ev(t=>new DOMParser().parseFromString(garageModel(t,[3],'day').svg,'text/html').querySelector('svg').innerHTML,t);
   assert.equal(await art(),await model(2));await ev(()=>act('improve-1'));assert.equal(await art(),await model(3));
+  // Icons of places stand clear of a station and garage.
+  assert.deepEqual(await ev(()=>{sheet.close();const z=districts[3],b=e=>e.getBoundingClientRect(),m=b($('map')),h=b(z.hub),g=b(z.depot),l=h.left-m.left,t=Math.min(h.top,g.top)-m.top,r=g.right-m.left,d=Math.max(h.bottom,g.bottom)-m.top,bad=[];
+   for(let x=l-60;x<r+60;x+=9)for(let y=t-60;y<d+60;y+=9){const to=clearOfSite(z,x,y,14);if(x>l-13&&x<r+13&&to>t-13&&to<d+13||Math.abs(to-y)>(d-t)/2+17)bad.push([x,y,to])}
+   return bad}),[]);
   assert.equal(await ev(()=>{state.depots.push({zone:3,tier:4});drawMap();return districts[3].depot.dataset.count+districts[3].depot.dataset.model[0]}),'24');
  },
  async 'removing takes a second tap, and leaving forgets the first'({ev,p}){

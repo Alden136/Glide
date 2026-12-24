@@ -39,7 +39,7 @@ Upgrade directly to any higher tier for the difference in price. An upgrade repl
 
 Depot Expansion adds 10% of each site’s base spaces per level, rounded down with a minimum of one extra space per level. The Regional Fleet Headquarters company project adds 25 spaces to the original site in each city and reduces construction and upgrade prices by 25%. Saves from before depots keep existing cars, research and at least their previous capacity through a permanent garage extension. The first return from an older save incurs no retroactive vehicle ownership costs.
 
-Garages stand on the map as small 3D buildings, drawn from boxes in `garages.js`. Each size has its own building, add-ons show on it, and the lights come on at dusk. The Depots pages show the same buildings. Where a district has more than one, the largest stands there with a count.
+Garages stand on the map as small 3D buildings, drawn from boxes in `garages.js`. Each size has its own building, add-ons show on it, and the lights come on at dusk. The Depots pages show the same buildings. Charging stations are small 3D buildings too, with more posts and roofs as they gain plugs. Where a district has more than one, the largest stands there with a count.
 
 ### Depot add-ons
 
@@ -79,7 +79,7 @@ Predictive Dispatch can stage idle cars up to an hour early along unlocked stree
 
 ## Map and performance
 
-Settings has three groups: Map, Sound and feel, and Your game. Labels can show everything, fewer (no charging or garage pins, no street names, district names only from close by) or nothing. Colors follow the game clock or stay on day or night, without changing demand or traffic. Reduce motion stops slides and transitions and keeps the map sharp. Devices that ask for less motion get it anyway. Vibration marks purchases and milestones on touchscreens that support it. Confirm purchases asks before spending, always or only above 25% of your cash.
+Settings has three groups: Map, Sound and feel, and Your game. Labels can show everything, fewer (no charging stations or garages, no street names, district names only from close by) or nothing. Colors follow the game clock or stay on day or night, without changing demand or traffic. Reduce motion stops slides and transitions and keeps the map sharp. Devices that ask for less motion get it anyway. Vibration marks purchases and milestones on touchscreens that support it. Confirm purchases asks before spending, always or only above 25% of your cash.
 
 Settings also controls how many fleet vehicles appear on screen. Auto caps the city, neighborhood and street views at 10, 20 and 40 respectively. Manual limits are 5, 10, 20, 40 or All. All vehicles still operate and earn fares. Background traffic density only affects the illustration. Route lines can be hidden, shown for the selected vehicle, or shown for every visible vehicle. Passenger markers are independent.
 
@@ -108,7 +108,7 @@ Riders favor workplaces and campuses from 6–9 AM, shopping and restaurants fro
 
 A ride pays $5 plus $10 per mile along the passenger route. The drive to the pickup is unpaid. Earlier saves retain the old $4 fare bonus for each previously purchased Efficient Batteries level. Busy zones add another 20%. The game locks the fare at booking, rounds it to whole dollars, and pays at drop-off. Passengers joining a shared ride pay from their own pickup to the common destination. Bonuses use their own pickup district. Existing bookings keep their original fare when upgrades or districts are purchased.
 
-Open Districts → My districts to compare requests per minute and see where riders were missed today. The orange pin on the map marks the district with the most missed riders. Tap a district, or its charging pin, for its busy hours, plugs, depots and ads. The simulated rates vary by neighborhood and time of day. One bar means quiet, two mean steady, and three mean busy (20 or more requests per minute). Dispatch favors nearby pickups with high demand. Cars wait at the curb when nearby requests run out. The oldest waiting cars get first choice. The game simulates the same requests and fares while away.
+Open Districts → My districts to compare requests per minute and see where riders were missed today. The orange pin on the map marks the district with the most missed riders. Tap a district, or its charging station, for its busy hours, plugs, depots and ads. The simulated rates vary by neighborhood and time of day. One bar means quiet, two mean steady, and three mean busy (20 or more requests per minute). Dispatch favors nearby pickups with high demand. Cars wait at the curb when nearby requests run out. The oldest waiting cars get first choice. The game simulates the same requests and fares while away.
 
 ## Battery and charging
 

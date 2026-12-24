@@ -1,6 +1,7 @@
-// Garages stand on the map as small 3D buildings. Each is a list of boxes in
-// meters: x runs along the front, y toward the viewer and z up.
-const garageModel=(()=>{
+// Garages and charging stations stand on the map as small 3D buildings. Each is
+// a list of boxes in meters: x runs along the front, y toward the viewer and
+// z up.
+const blocks=(()=>{
 const turn=.56,tilt=.7,turnX=Math.cos(turn),turnY=Math.sin(turn),flat=Math.sin(tilt),rise=Math.cos(tilt);
 const solid=(x,y,z=0)=>[x*turnX-y*turnY,(x*turnY+y*turnX)*flat-z*rise];
 const shade=(hex,by)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*by))).toString(16).padStart(2,'0')).join('');
@@ -9,7 +10,23 @@ const paint=(points,fill,more='')=>'<path fill="'+fill+'" '+more+'d="M'+points.m
 const onTop=(x,y,w,d,z,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],fill,more);
 const onFront=(x,z,w,h,y,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h]],fill,more);
 const onSide=(y,z,d,h,x,fill,more)=>paint([[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],fill,more);
-
+// Everything else depends on the time of day.
+function at(light){
+ const lit=light!=='day',dim=light==='night'?.62:lit?.78:1,tone=(hex,by=1)=>shade(hex,by*dim);
+ const box=(x,y,w,d,h,color,roof=color,z=0)=>
+  // The shadow falls behind and to the right.
+  (z?'':paint([[x+w,y+d,0],[x+w+h*.4,y+d-h*.16,0],[x+w+h*.4,y-h*.16,0],[x+w,y,0]],'#05090b80'))+
+  onSide(y,z,d,h,x+w,tone(color,.62))+onFront(x,z,w,h,y+d,tone(color,.88))+onTop(x,y,w,d,z+h,tone(roof));
+ const car=(x,y,color)=>box(x,y,1.9,3.6,.8,color)+box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8)+
+  (lit?onFront(x+.15,.35,.45,.3,y+3.6,'#fff3c4')+onFront(x+1.3,.35,.45,.3,y+3.6,'#fff3c4'):'');
+ // The lot, with a yellow curb.
+ const lot=(w,d)=>onSide(0,-.6,d,.6,w,tone('#1b2427'))+onFront(0,-.6,w,.6,d,tone('#ffc814',.92))+onTop(0,0,w,d,0,tone('#3a474c',light==='night'?1.2:1));
+ return {lit,tone,box,car,lot};
+}
+return {solid,shade,paint,onTop,onFront,onSide,at};
+})();
+const garageModel=(()=>{
+const {solid,shade,paint,onTop,onFront,onSide,at}=blocks;
 // What a garage of each size is made of: the lot, the hall with its doors,
 // and an office with its floors.
 const garagePlans=[
@@ -21,21 +38,11 @@ const garagePlans=[
  {lot:[28,16],hall:[1,1,18.5,9.5,5.6],doors:5,office:[20.2,1.2,6.4,7.5,20,7]}
 ];
 return function(tier,extras=[],light='day'){
- const {lot:[lw,ld],hall:[x,y,w,d,h],doors,office}=garagePlans[tier],has=k=>extras.includes(k),night=light==='night';
- const dim=night?.62:light==='dusk'?.78:1,lit=light!=='day';
- const tone=(hex,by=1)=>shade(hex,by*dim),glow=lit?'#ffdc7a':'#3d5358',front=y+d;
- let art='';
- const box=(x,y,w,d,h,color,roof=color,z=0)=>{
-  // The shadow falls behind and to the right.
-  if(!z)art+=paint([[x+w,y+d,0],[x+w+h*.4,y+d-h*.16,0],[x+w+h*.4,y-h*.16,0],[x+w,y,0]],'#05090b80');
-  art+=onSide(y,z,d,h,x+w,tone(color,.62))+onFront(x,z,w,h,y+d,tone(color,.88))+onTop(x,y,w,d,z+h,tone(roof));
- };
- const car=(x,y,color)=>{box(x,y,1.9,3.6,.8,color);box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8);
-  if(lit)art+=onFront(x+.15,.35,.45,.3,y+3.6,'#fff3c4')+onFront(x+1.3,.35,.45,.3,y+3.6,'#fff3c4')};
- // The lot, with a yellow curb.
- art+=onSide(0,-.6,ld,.6,lw,tone('#1b2427'))+onFront(0,-.6,lw,.6,ld,tone('#ffc814',.92))+onTop(0,0,lw,ld,0,tone('#3a474c',night?1.2:1));
+ const {lot:[lw,ld],hall:[x,y,w,d,h],doors,office}=garagePlans[tier],has=k=>extras.includes(k);
+ const {lit,tone,box,car,lot}=at(light),glow=lit?'#ffdc7a':'#3d5358',front=y+d;
+ let art=lot(lw,ld);
  // The hall: gray walls under a taxi yellow roof.
- box(x,y,w,d,h,'#c3ccca','#ffc814');
+ art+=box(x,y,w,d,h,'#c3ccca','#ffc814');
  art+=onSide(y,h-.7,d,.7,x+w,tone('#ffc814',.66))+onFront(x,h-.7,w,.7,front,tone('#ffc814',.92));
  art+=onTop(x+.5,y+.5,w-1,d-1,h,tone('#ffc814',.86));
  const bay=w/doors;
@@ -59,32 +66,63 @@ return function(tier,extras=[],light='day'){
  }
  if(office){
   const [ox,oy,ow,od,oh,floors]=office,step=oh/floors;
-  box(ox,oy,ow,od,oh,'#54727a','#93a5a8');
+  art+=box(ox,oy,ow,od,oh,'#54727a','#93a5a8');
   for(let f=0;f<floors;f++){
    const on=(f*5+tier)%3!==0,pane=lit?(on?glow:'#33474d'):'#a9e2e6';
    art+=onFront(ox+.4,step*f+step*.28,ow-.8,step*.44,oy+od,pane)+onSide(oy+.4,step*f+step*.28,od-.8,step*.44,ox+ow,lit?(on?shade(glow,.8):'#26373c'):'#5f9aa2');
   }
   art+=onSide(oy,oh-.5,od,.5,ox+ow,tone('#ffc814',.66))+onFront(ox,oh-.5,ow,.5,oy+od,tone('#ffc814',.95));
-  if(tier>3)box(ox+ow*.3,oy+od*.3,ow*.4,od*.35,1.3,'#c3ccca','#e3e8e4',oh);
-  if(tier>4){box(ox+ow*.46,oy+od*.44,.35,.35,5,'#e3e8e4','#e3e8e4',oh+1.3);const [mx,my]=solid(ox+ow*.5,oy+od*.48,oh+6.6);art+='<circle cx="'+mx.toFixed(2)+'" cy="'+my.toFixed(2)+'" r=".7" fill="#ff7a3d"/>'}
+  if(tier>3)art+=box(ox+ow*.3,oy+od*.3,ow*.4,od*.35,1.3,'#c3ccca','#e3e8e4',oh);
+  if(tier>4){art+=box(ox+ow*.46,oy+od*.44,.35,.35,5,'#e3e8e4','#e3e8e4',oh+1.3);const [mx,my]=solid(ox+ow*.5,oy+od*.48,oh+6.6);art+='<circle cx="'+mx.toFixed(2)+'" cy="'+my.toFixed(2)+'" r=".7" fill="#ff7a3d"/>'}
  }
  // What stands on the lot in front.
  const yard=front+.9;
- if(has(workshop)){box(.8,yard+.1,3.2,2.3,2.3,'#ff7a3d');art+=onFront(1.4,0,2,1.5,yard+2.4,lit?'#ffdc7a':'#1c2629')}
- else if(tier)car(x+bay*.5-.95,yard,'#1fd6a0');
- else car(x+w/2-.95,yard-.3,'#ffc814');
- if(tier>2)car(x+bay*2.5-.95,yard,'#ffc814');
- if(has(quickPlugs))for(let i=0;i<3;i++){box(x+w*.42+i*1.5,ld-1.3,.7,.6,2.1,'#e3e8e4');art+=onFront(x+w*.42+i*1.5+.12,1.1,.46,.7,ld-.7,'#1dffb1')}
+ if(has(workshop)){art+=box(.8,yard+.1,3.2,2.3,2.3,'#ff7a3d');art+=onFront(1.4,0,2,1.5,yard+2.4,lit?'#ffdc7a':'#1c2629')}
+ else if(tier)art+=car(x+bay*.5-.95,yard,'#1fd6a0');
+ else art+=car(x+w/2-.95,yard-.3,'#ffc814');
+ if(tier>2)art+=car(x+bay*2.5-.95,yard,'#ffc814');
+ if(has(quickPlugs))for(let i=0;i<3;i++){art+=box(x+w*.42+i*1.5,ld-1.3,.7,.6,2.1,'#e3e8e4');art+=onFront(x+w*.42+i*1.5+.12,1.1,.46,.7,ld-.7,'#1dffb1')}
  if(has(publicParking)){
   const px=lw-3.4;
   for(let i=0;i<3;i++)art+=onTop(px-1.5+i*2,ld-3.6,.16,3,0,tone('#dfe6e4'));
-  box(px+1.5,ld-1.2,.3,.3,3.6,'#dfe6e4');art+=onFront(px+.35,3.4,2.6,2.6,ld-.9,'#2f6fde','stroke="#fff" stroke-width=".25" ')+onFront(px+1.05,3.8,.42,1.8,ld-.89,'#fff')+onFront(px+1.05,5.2,1.2,.4,ld-.89,'#fff')+onFront(px+1.05,4.4,1.2,.4,ld-.89,'#fff')+onFront(px+1.9,4.4,.42,1.2,ld-.89,'#fff');
+  art+=box(px+1.5,ld-1.2,.3,.3,3.6,'#dfe6e4');art+=onFront(px+.35,3.4,2.6,2.6,ld-.9,'#2f6fde','stroke="#fff" stroke-width=".25" ')+onFront(px+1.05,3.8,.42,1.8,ld-.89,'#fff')+onFront(px+1.05,5.2,1.2,.4,ld-.89,'#fff')+onFront(px+1.05,4.4,1.2,.4,ld-.89,'#fff')+onFront(px+1.9,4.4,.42,1.2,ld-.89,'#fff');
  }
  // Frame the lot and everything above it.
  const tall=Math.max(h+2,(office?.[4]||0)+(tier>4?7.6:tier>3?1.6:0)),left=solid(0,ld)[0],right=solid(lw,0)[0]+1.5,bottom=solid(lw,ld,-.6)[1],top=Math.min(solid(x,y,h+2)[1],office?solid(office[0],office[1],tall)[1]:0);
  const [midX,midY]=solid(lw/2,ld/2);
- // The middle of the lot stands on the curb. The charger goes at its near corner.
+ // The middle of the lot stands on the curb. The charging station goes at its near left corner.
  return {tall:(bottom-top)/(right-left),x:(midX-left)/(right-left),y:(midY-top)/(right-left),corner:(solid(0,ld)[1]-midY)/(right-left),
+  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+};
+})();
+// A charging station: plugs under a yellow roof with a bolt on it. The numbers
+// are the most plugs a station of each size has, its posts and its roofs.
+const stationPlans=[[2,2,1],[6,3,1],[12,5,1],[1/0,5,2]];
+const stationSize=ports=>stationPlans.findIndex(([most])=>ports<=most);
+const stationModel=(()=>{
+const {solid,paint,onTop,onFront,onSide,at}=blocks,bolt=[[.62,0],[.14,.56],[.45,.56],[.36,1],[.86,.41],[.54,.41]];
+return function(size,light='day'){
+ const [,posts,roofs]=stationPlans[size],{lit,tone,box,car,lot}=at(light),bay=2.7,w=posts*bay+.6,deep=9.4,lw=w+1.6,ld=roofs*deep+.4;
+ let art=lot(lw,ld);
+ for(let r=0;r<roofs;r++){
+  const x=.8,y=.9+r*deep,d=4.4,front=y+d,z=4;
+  if(lit)art+=paint([[x,y,0],[x+w,y,0],[x+w+.3,front+2.4,0],[x-.3,front+2.4,0]],'#1dffb12e');
+  for(let i=0;i<=posts;i++)art+=onTop(x+.2+i*bay,front-.2,.16,4,0,tone('#dfe6e4',.8));
+  art+=box(x+.3,y+.3,.4,.4,z,'#c3ccca')+box(x+w-.7,y+.3,.4,.4,z,'#c3ccca');
+  for(let i=0;i<posts;i++){
+   const px=x+.3+i*bay+bay/2-.55;
+   art+=box(px,front-1.1,1.1,.8,2.7,'#e3e8e4')+onFront(px+.2,1.35,.7,.95,front-.3,lit?'#1dffb1':'#12c98a');
+  }
+  art+=onSide(y,z,d,.6,x+w,tone('#ffc814',.66))+onFront(x,z,w,.6,front,tone('#ffc814',.92))+onTop(x,y,w,d,z+.6,tone('#ffc814',lit?1.15:1));
+  const tall=3.7,wide=3.5,bx=x+w/2-wide/2,by=y+(d-tall)/2;
+  art+=paint(bolt.map(([a,b])=>[bx+a*wide,by+b*tall,z+.62]),'#14191b');
+  // The first post stays free on a small station.
+  for(let i=r?0:1;i<posts;i+=2)art+=car(x+.3+i*bay+bay/2-.95,front+.35,(i+r)%4===1?'#1fd6a0':'#ffc814');
+ }
+ const left=solid(0,ld)[0],right=solid(lw,0)[0]+1.2,bottom=solid(lw,ld,-.6)[1],top=solid(.8,.9,4.7)[1];
+ const part=([x,y])=>[(x-left)/(right-left),(y-top)/(right-left)];
+ // Its middle stands on the curb. Beside a garage, its near right corner touches it.
+ return {tall:(bottom-top)/(right-left),middle:part(solid(lw/2,ld/2)),corner:part(solid(lw+.7,ld)),
   svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
 };
 })();
@@ -97,6 +135,31 @@ function garageLook(tier,addons,light){
  if(!modelCache.has(key))modelCache.set(key,garageModel(tier,addons,light));
  return modelCache.get(key);
 }
+function stationLook(size,light){
+ const key='station '+size+' '+light;
+ if(!modelCache.has(key))modelCache.set(key,stationModel(size,light));
+ return modelCache.get(key);
+}
+// `corner` is the near left corner of the garage, if there is one.
+function placeStation(z,zone,k,corner){
+ const size=stationSize(state.ports[zone]),light=garageLight(),m=stationLook(size,light),el=z.hub;
+ const w=Math.max(25,Math.min(70,17+k*170))*(.9+size*.12),h=w*m.tall,key=size+','+light;
+ const [x,y]=corner||screen(...stops[chargers[zone]].point),[ax,ay]=corner?m.corner:m.middle;
+ if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
+ el.style.width=w+'px';el.style.height=h+'px';
+ el.style.left=x-w*ax+w/2+'px';el.style.top=y-w*ay+h/2+'px';
+}
+// Moves a pin `half` as wide as given off the station and garage in its way,
+// up or down, whichever is closer.
+function clearOfSite({hub,depot},x,y,half){
+ let l=1/0,t=1/0,r=-1/0,b=-1/0;
+ for(const el of [hub,depot])if(!el.hidden){
+   const [left,top,w,h]=['left','top','width','height'].map(v=>parseFloat(el.style[v])),mid=el===hub?.5:0; // a station is placed by its middle
+   l=Math.min(l,left-w*mid);t=Math.min(t,top-h*mid);r=Math.max(r,left+w*(1-mid));b=Math.max(b,top+h*(1-mid));
+ }
+ if(x<l-half||x>r+half||y<t-14||y>b+14)return y;
+ return y-t<=b-y?t-16:b+16;
+}
 function placeGarage(z,zone,k){
  const sites=state.depots.filter(s=>s.zone===zone),el=z.depot;
  el.hidden=!sites.length||!stops.length||fewLabels()||metroOn()&&k<.025;
@@ -108,5 +171,5 @@ function placeGarage(z,zone,k){
  el.style.width=w+'px';el.style.height=w*m.tall+'px';
  el.style.left=x-w*m.x+'px';el.style.top=y-w*m.y+'px';
  el.setAttribute('aria-label',(sites.length>1?sites.length+' depots':facilities[tier][0])+' in '+z.name+' · Manage');
- return [x-w*m.x-9,y+w*m.corner];
+ return [x-w*m.x,y+w*m.corner];
 }

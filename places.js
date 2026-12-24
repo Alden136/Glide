@@ -171,8 +171,7 @@ function placePlacePins(boxes){
      $('districts').append(p.el);
    }
    let [x,y]=screen(...p.at);
-   const hub=districts[p.zone].hub;
-   if(!hub.hidden&&Math.hypot(parseFloat(hub.style.left)-x,parseFloat(hub.style.top)-y)<32)y=parseFloat(hub.style.top)-32;
+   y=clearOfSite(districts[p.zone],x,y,14);
    const name=boxes.find(([bx,by,bw])=>Math.abs(bx-x)<bw+32&&Math.abs(by-y)<24);
    if(name)y=name[1]+(y<name[1]?-26:26);
    p.el.hidden=off||x<16||x>width-16||y<16||y>height-16||shown.some(([a,b])=>Math.hypot(a-x,b-y)<30);

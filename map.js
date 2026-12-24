@@ -76,7 +76,7 @@ function prepareMap(data,zones){
    z.hub=document.createElement('button');
    z.hub.className='hub';z.hub.dataset.action='district-'+id;
    z.hub.setAttribute('aria-label',z.name+' charging station');
-   z.hub.innerHTML=icon('zap');z.hub.hidden=true;
+   z.hub.hidden=true;
    z.depot=document.createElement('button');
    z.depot.className='garage';z.depot.dataset.action='depotmap-'+id;
    z.depot.hidden=true;
@@ -292,10 +292,7 @@ function drawMap(preview=false){
    let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
    z.hub.hidden=!hubShown(i);
    const beside=placeGarage(z,i,k);
-   if(!z.hub.hidden){
-     const [hx,hy]=beside||screen(...stops[chargers[i]].point);
-     z.hub.style.left=hx+'px';z.hub.style.top=hy+'px';
-   }
+   if(!z.hub.hidden)placeStation(z,i,k,beside);
    const open=state.zones.includes(i);
    const text=i===0?cityName():z.name;
    const w=i===0?homeWidth():(width<=700?7.4:9.5)*text.length/2;
