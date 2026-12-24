@@ -10,7 +10,8 @@ const ring=(cx,cy,[ax,ay],za,[bx,by],zb,color,{n=20,from=0,to=2*Math.PI,inside=f
 });
 const oval=(cx,cy,rx,ry,z,n=20)=>Array.from({length:n},(_,i)=>[cx+rx*Math.cos(2*Math.PI*i/n),cy+ry*Math.sin(2*Math.PI*i/n),z]);
 const disc=(cx,cy,rx,ry,z,color,n)=>[oval(cx,cy,rx,ry,z,n),color,up];
-const line=(points,color,width)=>'<path fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" d="M'+points.map(p=>solid(...p).map(v=>+v.toFixed(2)).join(' ')).join('L')+'"/>';
+const lines=(list,color,width)=>'<path fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" d="'+list.map(points=>'M'+points.map(p=>solid(...p).map(v=>+v.toFixed(2)).join(' ')).join('L')).join('')+'"/>';
+const line=(points,...style)=>lines([points],...style);
 // A roof with its ridge along the front.
 const gable=(x,y,w,d,z,h,color,wall=color)=>[
  [[[x,y,z],[x+w,y,z],[x+w,y+d/2,z+h],[x,y+d/2,z+h]],color,[0,-1,1]],[[[x,y+d,z],[x+w,y+d,z],[x+w,y+d/2,z+h],[x,y+d/2,z+h]],color,[0,1,1]],
@@ -27,6 +28,58 @@ const sights={
    ...ring(x,y,[13.6,11],4.6,[14.2,11.6],4.6,'#e9eeec',{from:-Math.PI*.06,to:Math.PI*1.06,n:12}),...ring(x,y,[13.8,11.2],0,[14.2,11.6],4.6,i=>i%2?'#b4bfbf':'#9fabad'),
    ...ring(x,y,[13.8,11.2],4.6,[14.8,12.2],6.8,tint,{inside:true,from:Math.PI*1.06,to:Math.PI*1.94,n:9})]);
   return art+masts([[2,23],[29,23]],11)}},
+ // Empower Field: navy seats under a steel ring that rises along the far side
+ // and dips at the ends, silver walls and the sponsor's blue roofs.
+ mile:{lot:[38,33],ground:'#7b7872',scale:1.5,draw({form,tone,tint,glow,tree,lit}){
+  const x=19,y=14.6,navy=['#22355f','#1d2e54'],steel='#dfe6e8',pi=Math.PI,n=40,on=(hex,by)=>glow?hex:tone(hex,by);
+  const rim=a=>4.5+4.6*Math.max(0,-Math.sin(a))**1.25+Math.max(0,Math.sin(a))**2,spot=(a,rx,ry,z)=>[x+rx*Math.cos(a),y+ry*Math.sin(a),z];
+  // Like ring, with a height that can change on the way round.
+  const wave=([ax,ay],za,[bx,by],zb,color,{from=0,to=2*pi,inside=false}={})=>{
+   const h=(z,a)=>typeof z==='function'?z(a):z,m=Math.max(2,Math.round(n*(to-from)/2/pi)),s=inside?-1:1;
+   return Array.from({length:m},(_,i)=>{const a=from+(to-from)*i/m,b=from+(to-from)*(i+1)/m,c=(a+b)/2;
+    return [[spot(a,ax,ay,h(za,a)),spot(b,ax,ay,h(za,b)),spot(b,bx,by,h(zb,b)),spot(a,bx,by,h(zb,a))],typeof color==='function'?color(i):color,za===zb?up:[Math.cos(c)*s,Math.sin(c)*s,.01]]})};
+  const round=(rx,ry,z,from,to,m=24)=>Array.from({length:m+1},(_,i)=>{const a=from+(to-from)*i/m;return spot(a,rx,ry,typeof z==='function'?z(a):z)});
+  const seats=i=>navy[i%2];
+  // Lawns and trees on the plaza.
+  let art=form([[[[1,24,.02],[8.4,31,.02],[1,31.6,.02]],'#3f7d48',up],[[[27.6,31.6,.02],[36.6,25.4,.02],[36.8,31.6,.02]],'#3f7d48',up],[[[1,1.4,.02],[7,1.4,.02],[1,7,.02]],'#3f7d48',up]])+tree(2.6,3,.9)+tree(35.6,3.4,.9);
+  // The video board stands behind the far seats, with the white horse on top.
+  const bx=x-13.6,by=y-11.6,horse=[[-.5,0],[-.75,.9],[-.45,1.5],[-.85,2.3],[-.6,3],[.2,3.9],[.35,4.7],[.75,5.3],[.95,5.05],[1.75,4.6],[1.65,4.25],[1.05,4.35],[1.1,3.6],[1.9,3.75],[2.1,3.1],[1.85,3.1],[1.65,3.45],[1.15,3.1],[1.75,2.85],[1.7,2.2],[1.45,2.25],[1.4,2.6],[.7,2.4],[.25,1.7],[.35,.9],[.05,0],[-.2,0],[0,.9],[-.15,1.4],[-.35,.9],[-.15,0]];
+  for(const k of [.6,6])art+=line([[bx+k,by,0],[bx+k,by,10]],tone('#93a0a5'),.45);
+  art+=onFront(bx-.4,9.2,7.4,3.7,by+.1,tone('#141c22'))+onFront(bx,9.6,6.6,2.9,by+.12,on(lit?'#5fb4ff':'#2f62a8'))+onFront(bx,9.6,1.8,2.9,by+.13,on(tint))+
+   paint([...horse,[-.75,1.6],[-1.3,.9],[-1.35,1.9],[-.85,2.3]].slice(0,31).map(([u,v])=>[bx+2.6+u*.8,by+.1,12.8+v*.8]),on('#ffffff'));
+  art+=form([disc(x+2.2,y-1.4,16,12.6,.01,'!'+shadow),disc(x,y,10.6,7.4,.2,'#2c6b3b')]);
+  // The field, ten yards to a stripe.
+  for(let i=0;i<12;i++)art+=onTop(x-8.4+i*1.4,y-4.2,1.4,8.4,.25,i===0||i===11?on('#22355f'):tone(i%2?'#3f9150':'#4aa35c',glow?1.35:1));
+  art+=lines(Array.from({length:11},(_,i)=>[[x-7+i*1.4,y-4.2,.27],[x-7+i*1.4,y+4.2,.27]]),on('#ffffff'),.12);
+  art+=line([[x-8.4,y-4.2,.27],[x+8.4,y-4.2,.27],[x+8.4,y+4.2,.27],[x-8.4,y+4.2,.27],[x-8.4,y-4.2,.27]],on('#ffffff'),.2);
+  // Three decks, with the club levels as bright bands between them.
+  art+=form([...wave([10.4,7.2],.2,[10.5,7.3],1,'#e2432f',{inside:true}),...wave([10.5,7.3],1,[12.3,9],2.6,seats,{inside:true}),...wave([12.3,9],2.6,[12.4,9.1],3.1,glow?'!#ffe9a8':'#c9d2d5',{inside:true}),
+   ...wave([12.4,9.1],3.1,[13.8,10.4],a=>Math.min(4.3,rim(a)-.6),seats,{inside:true}),...wave([13.8,10.4],a=>Math.min(4.3,rim(a)-.6),[13.9,10.5],a=>Math.min(4.8,rim(a)-.3),glow?'!#ffe9a8':'#c9d2d5',{inside:true}),
+   ...wave([13.9,10.5],a=>Math.min(4.8,rim(a)-.3),[16,12.5],rim,seats,{inside:true})]);
+  // Aisles up the far stands.
+  art+=lines(Array.from({length:17},(_,i)=>pi*(1.04+i*.0575)).flatMap(a=>[[spot(a,13.9,10.5,Math.min(4.8,rim(a)-.3)),spot(a,16,12.5,rim(a))],[spot(a,10.5,7.3,1),spot(a,12.3,9,2.6)]]),tone('#8fa0bd'),.12);
+  // The ring of steel: two rails and the struts between them.
+  const truss=(from,to,m)=>lines(Array.from({length:m+1},(_,i)=>from+(to-from)*i/m).map(a=>[spot(a,16,12.5,rim(a)),spot(a,16.5,13,rim(a)+1.1)]),tone(steel,.85),.2)+
+   line(round(16.1,12.6,rim,from,to),tone(steel),.42)+line(round(16.5,13,a=>rim(a)+1.1,from,to),tone('#f4f7f7'),.36);
+  art+=truss(pi*.93,pi*1.84,26);
+  if(glow)for(let i=0;i<13;i++){const a=pi*(1.12+i*.0633);art+=line([spot(a,16.5,13,rim(a)+1.2),spot(a+.05,16.5,13,rim(a+.05)+1.2)],'#fffbe0',.75)}
+  // The near side from outside: seats' underside, glass, then silver louvers.
+  const face={from:-pi*.18,to:pi*.84},foot=a=>rim(a)-1.5;
+  art+=form([...wave([15.2,11.8],0,[15.2,11.8],foot,i=>i%3?(glow?'!#e9c46a':'#4a6b78'):'#aab6b9',face),...wave([15.2,11.8],foot,[16,12.5],rim,'#b9c4c8',face)]);
+  art+=lines(Array.from({length:26},(_,i)=>face.from+(face.to-face.from)*(i+.5)/26).map(a=>[spot(a,15.9,12.4,2.4),spot(a,16,12.5,rim(a)-.1)]),tone('#eef2f2',.9),.2);
+  art+=form([...wave([15.3,11.9],2.7,[17,13.5],2.7,'#9aa5a8',face),...wave([17,13.5],0,[17,13.5],2.7,'#c6cfd1',face)]);
+  for(let i=0;i<5;i++)art+=line(round(17,13.5,.35+i*.5,-pi*.17,pi*.82,30),tone('#7f8b90'),.13);
+  art+=truss(-pi*.18,pi*.93,27);
+  // Two blue roofs carry the name.
+  const roof=(from,to)=>form([...wave([14.9,11.5],4.1,[17.7,14.2],3.8,'#2458a8',{from,to}).map(([p,c])=>[p,c,up]),...wave([17.7,14.2],2.9,[17.7,14.2],3.8,'#1b4488',{from,to}),...wave([17.6,14.1],0,[17.6,14.1],2.9,i=>i%2?'#d3dbdc':'#bcc7ca',{from,to})]);
+  const letters={E:[[[1,0],[0,0],[0,2],[1,2]],[[0,1],[.8,1]]],M:[[[0,2],[0,0],[.6,1],[1.2,0],[1.2,2]]],P:[[[0,2],[0,0],[1,0],[1,1],[0,1]]],O:[[[0,0],[1,0],[1,2],[0,2],[0,0]]],W:[[[0,0],[.3,2],[.65,.7],[1,2],[1.3,0]]],R:[[[0,2],[0,0],[1,0],[1,1],[0,1]],[[.4,1],[1,2]]]};
+  // Written along the curve, so left on the wall is a larger angle.
+  const word=(from,to)=>{let u=2.7,s='';const span=13.2,put=(u,v)=>{const a=from+(to-from)*u/span;return spot(a,16.95-v*.62,13.45-v*.62,3.95+v*.06)};
+   for(const [k,c] of [[0,1.5],[1,1.9],[2,1.5]])s+=line([put(.5+k*.15,.3+k*.65),put(c+.2,.55+k*.65)],on('#f04a45'),.36);
+   for(const ch of 'EMPOWER'){s+=lines(letters[ch].map(stroke=>stroke.map(([a,b])=>put(u+a,2-b))),on('#ffffff'),.27);u+=ch==='M'||ch==='W'?1.75:1.45}
+   return s};
+  art+=roof(pi*.6,pi*.86)+word(pi*.85,pi*.61)+roof(pi*.14,pi*.41)+word(pi*.4,pi*.15);
+  return art+tree(12.4,30.8,.8)+tree(17,31.6,.8)+tree(21.6,31.4,.8)}},
  ballpark:{lot:[29,27],ground:'#38454a',scale:1.25,draw({form,tone,tint,glow,masts}){
   const x=14.5,y=12.5,arc={from:Math.PI*.93,to:Math.PI*2.07,n:13},grass=glow?1.3:1;
   let art=masts([[2.4,4],[26.6,4]],11)+form([disc(x,y,11.4,11.4,.1,'#2f7d45'),disc(x,y,8.6,8.6,.12,'#3d9455')]);
@@ -191,7 +244,7 @@ const sights={
   return art}}
 };
 return function(look,{light='day',open=true,yours=true,partner=false}={}){
- const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw}=sights[kind],floodlit=light!=='day'&&open&&yours&&['bowl','ballpark','soccer','fields'].includes(kind);
+ const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw}=sights[kind],floodlit=light!=='day'&&open&&yours&&['bowl','mile','ballpark','soccer','fields'].includes(kind);
  const k=at(floodlit?'day':light,!yours),{tone,form,box,lot}=k,lit=floodlit||k.lit,glow=lit&&open;
  const pane=glow?'!#ffdc7a':lit?'!'+tone('#4a6169'):'!'+tone('#8fd3dc');
  const tree=(x,y,s=1,color='#4f9e57')=>form([disc(x+.9*s,y-.3*s,1.5*s,1.1*s,.02,'!'+shadow,8)])+box(x-.2*s,y-.2*s,.4*s,.4*s,1.2*s,'#7a5a3c','#7a5a3c',.01)+form([...ring(x,y,[1*s,1*s],1*s,[1.6*s,1.6*s],2.2*s,color,{n:7}),...ring(x,y,[1.6*s,1.6*s],2.2*s,[.8*s,.8*s],3.7*s,color,{n:7}),disc(x,y,.8*s,.8*s,3.7*s,color,7)]);
@@ -201,7 +254,7 @@ return function(look,{light='day',open=true,yours=true,partner=false}={}){
  let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,pane,tree,pine,masts});
  // An official partner flies the yellow flag.
  if(partner)art+=line([[1,d-.8,0],[1,d-.8,8]],tone('#f0f4f2'),.4)+form([[[[1.1,d-.8,4.6],[6.4,d-.8,4.6],[5.3,d-.8,6.2],[6.4,d-.8,7.8],[1.1,d-.8,7.8]],'#ffc814',[0,1,0]]]);
- const spots=[...art.matchAll(/ d="M([^"Z]*)/g)].flatMap(m=>m[1].split('L').map(p=>p.split(' ').map(Number)));
+ const spots=[...art.matchAll(/ d="M([^"Z]*)/g)].flatMap(m=>m[1].split(/[LM]/).map(p=>p.split(' ').map(Number)));
  const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),left=Math.min(...xs)-.3,right=Math.max(...xs)+.3,top=Math.min(...ys)-.3,bottom=Math.max(...ys)+.3,[mx,my]=solid(w/2,d/2);
  return {scale,tall:(bottom-top)/(right-left),x:(mx-left)/(right-left),y:(my-top)/(right-left),
   svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};

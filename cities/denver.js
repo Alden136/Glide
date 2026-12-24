@@ -126,7 +126,7 @@ addCity({
   {name:'Cherry Creek Shopping Center',kind:'shops',icon:'shopping-bag',look:['mall','#ff7a3d'],at:[3512,3244],stop:505,size:28},
   {name:'Coors Field',kind:'stadium',icon:'ticket',look:['ballpark','#7a4fc4'],at:[-17,-1100],stop:14,size:50,games:[[1,18],[4,18]]},
   {name:'Ball Arena',kind:'stadium',icon:'ticket',look:['arena','#2f6fde'],at:[-1173,-300],stop:10,size:45,games:[[3,19],[5,19]]},
-  {name:'Empower Field',kind:'stadium',icon:'ticket',look:['bowl','#ff7a3d'],at:[-2235,233],stop:339,size:70,games:[[6,13]]},
+  {name:'Empower Field',kind:'stadium',icon:'ticket',look:['mile','#fb4f14'],at:[-2235,233],stop:339,size:70,games:[[6,13]]},
   {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',look:['wheel','#ffc814'],at:[-1388,-467],stop:343,size:24},
   {name:'Shops at Northfield',kind:'shops',icon:'shopping-bag',look:['mall','#a8324f'],at:[8479,-4166],stop:3124,size:20},
   {name:'Dick’s Sporting Goods Park',kind:'stadium',icon:'volleyball',look:['soccer','#a8324f'],at:[8745,-6633],stop:3182,size:34,games:[[2,19],[6,17]]}
