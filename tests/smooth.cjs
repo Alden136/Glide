@@ -74,7 +74,7 @@ const checks={
   await rest();await ev(()=>{state.display.routes='Off';trafficDirty=true});await p.waitForFunction(()=>draws>0);
   await rest();await ev(()=>show('district',1));await p.waitForFunction(()=>draws>0);
   // A page that opens or closes lights its district at once, not at the next check.
-  for(const go of ["show('district',2)","act('close')"]){await rest();assert.equal(await ev(go=>new Promise(done=>{new Function(go)();setTimeout(()=>done(napping),0)}),go),0,go)}
+  for(const go of ["show('district',2)","act('close')"]){await rest();assert.equal(await ev(go=>new Promise(done=>{if(go.includes('close'))sheet.addEventListener('close',()=>done(napping),{once:true});new Function(go)();if(!go.includes('close'))done(napping)}),go),0,go)}
  }
 };
 (async()=>{
