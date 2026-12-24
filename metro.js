@@ -108,8 +108,8 @@ const nameEase=k=>Math.max(0,Math.min(1,k/nameRest.k-1));
 function placeMetroLabels(){
  const boxes=[],list=groundBeyond(),shared=metroOn(),half=n=>[n.el.offsetWidth/2||60,n.el.offsetHeight/2||20];
  const spots=n=>{
-   const [l,t,r,b]=n.box,[x1,y1]=screen(l,t),[x2,y2]=screen(r,b),x=(x1+x2)/2,z=n.districts[0],[w,h]=half(n);
-   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,(y1+y2)/2],[x,y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[x,y2+h+4],[x2-w,y2+h+4],[x,y2+h+16],[x,y1-h-40]]:[])];
+   const [l,t,r,b]=n.box,[x1,y1]=screen(l,t),[x2,y2]=screen(r,b),x=(x1+x2)/2,cy=(y1+y2)/2,z=n.districts[0],[w,h]=half(n);
+   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,cy],...[8,36,64].flatMap(d=>[[x2+w+d,cy],[x1-w-d,cy]]),[x,y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[x,y2+h+4],[x2-w,y2+h+4],...[y2+h,y1-h].flatMap(y=>[[x2+w+8,y],[x1-w-8,y]]),[x,y2+h+16],[x,y1-h-40]]:[])];
  };
  for(const n of list)n.el.hidden=false;
  const key=[city().id,shared,view.x,view.y,view.k,width,height,...list.map(n=>n.city.id+':'+n.open)].join();

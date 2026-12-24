@@ -31,11 +31,12 @@ cities={
  'boulder':('boulderzones','boulderroads',40.017,-105.262,(-105.42,39.87,-105.12,40.17)),
  'aurora':('aurorazones','auroraroads',39.740,-104.865,(-105.12,39.52,-104.60,39.84)),
  'springs':('springszones','springsroads',38.875,-104.795,(-105.02,38.68,-104.57,39.07)),
+ 'collins':('collinszones','collinsroads',40.555,-105.065,(-105.22,40.40,-104.91,40.71)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'boulder','springs'}
+main_streets={'boulder','springs','collins'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -67,7 +68,7 @@ def listing(prefix):
         if not token:return
         token=token[1]
 street_columns=['id','geometry','bbox','subtype','class','subclass','names','connectors','access_restrictions']
-def download(box,out,source='theme=transportation/type=segment/',columns=street_columns):
+def download(box,out,source='theme=transportation/type=segment/',columns=street_columns,keep=None):
     def scan(entry):
         f=pq.ParquetFile(Remote(*entry));meta=f.metadata
         at={meta.schema.column(i).path:i for i in range(meta.num_columns)}
@@ -76,7 +77,8 @@ def download(box,out,source='theme=transportation/type=segment/',columns=street_
             high=lambda c:meta.row_group(g).column(at['bbox.'+c]).statistics.max
             return low('xmin')<=box[2] and high('xmax')>=box[0] and low('ymin')<=box[3] and high('ymax')>=box[1]
         groups=[g for g in range(meta.num_row_groups) if near(g)]
-        return f.read_row_groups(groups,columns=columns) if groups else None
+        if not groups:return None
+        found=f.read_row_groups(groups,columns=columns);return found if keep is None else found.filter(keep)
     with ThreadPoolExecutor(16) as pool:
         tables=[t for t in pool.map(scan,listing(release+source)) if t]
     pq.write_table(pa.concat_tables(tables,promote_options='default'),out)
@@ -627,24 +629,30 @@ blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
 region=(None,None,*cities['denver'][2:4],(-107.60,38.20,-102.40,40.80))
+# With every city open, a wide screen sees this much. Only the main features are drawn.
+far=(-110.40,38.10,-99.70,41.50)
+main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
-middle=(-105.75,38.55,-104.20,40.32)
+middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
 south={'aurora':22500,'denver':15500,'springs':15500}
 east={'denver':23500,'aurora':21000}     # as in the city's file, where it goes past the wide map
 north={'denver':15500,'aurora':15500,'springs':15500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
-    w,s,e,n=box
     # Another download can stand in where the one of the city ends too early.
     source=source or name
-    if source=='region':box=region[4]
+    if wide:source,box='far',far
+    elif source=='region':box=region[4]
+    w,s,e,n=box
     inside=part or (Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
     x0,y0,x1,y1=inside.bounds   # a little wider, as degrees are rounded to float32
     near=[max(box[0],lon+x0/85650-.001),max(box[1],lat-y1/111100-.001),min(box[2],lon+x1/85650+.001),min(box[3],lat-y0/111100+.001)]
     def rows(kind):
         cache=here/(f'{source}.parquet' if kind=='segment' else f'{source}-{kind}.parquet')
-        if not cache.exists():download(box,cache,*([] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]))
+        if not cache.exists():
+            keep=None if not wide else pc.field('class').isin({'segment':main_roads,'land_use':list(greens),'water':['river','lake','reservoir','water','pond','basin']}[kind])
+            download(box,cache,*(['theme=transportation/type=segment/',street_columns] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]),keep)
         a,b,c,d=near;at=lambda k:pc.field('bbox',k)
         yield from pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
             filters=(at('xmin')<c)&(at('xmax')>a)&(at('ymin')<d)&(at('ymax')>b)).to_pylist()
@@ -670,7 +678,7 @@ def basemap(name,part=None,source=None):
                 pts=[p for p,q in zip(pts,[None,*pts]) if p!=q][:-1 if closed else None]
                 if len(pts)>1+closed:layers[layer].append('M'+' '.join(pts)+('Z' if closed else ''))
     for r in rows('segment'):
-        if wide and (r['class'] not in ('secondary','primary','trunk','motorway') or r['subclass']=='link'):continue
+        if wide and (r['class'] not in main_roads or r['subclass']=='link'):continue
         if r['subtype']=='rail':add('rail',r,3)
         elif r['subtype']=='road' and r['class'] in drawn:add('4' if r['subclass']=='link' else str(drawn[r['class']]),r,2)
     for r in rows('water'):

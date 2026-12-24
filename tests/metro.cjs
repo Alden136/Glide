@@ -179,8 +179,8 @@ const checks={
  },
  async 'every open city keeps its name and the sides stay filled'({p,ev}){
   await ev(company);
-  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
-  for(const id of [0,1,2,3])for(const [w,h] of [[390,844],[1280,800]]){
+  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  for(const id of [0,1,2,3,4])for(const [w,h] of [[390,844],[1280,800]]){
    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
    const got=await ev(async id=>{
     if(city().id!==id)await switchCity(id);recenter();
@@ -189,7 +189,7 @@ const checks={
     const sides=[6,width-46].map(x=>{const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size});
     return {names:rows.map(r=>r[0]).filter(Boolean).sort(),hit,sides,pause:$('pause').getBoundingClientRect().right<=innerWidth,out:rows.filter(([,r])=>r.left<0||r.right>innerWidth).map(r=>r[0])};
    },id);
-   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Aurora','Boulder','Colorado Springs','Denver'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
+   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Aurora','Boulder','Colorado Springs','Denver','Fort Collins'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
    assert.ok(got.sides.every(n=>n>12),'City '+id+' at '+w+': '+got.sides+' colors at the sides');
   }
  },
