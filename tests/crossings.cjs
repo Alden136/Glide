@@ -130,7 +130,7 @@ const checks={
    for(let n=0;n<4000&&c.far==null;n++){for(const z of state.zones)state.queue[z]=15;c.model=2;c.battery=1;requestRide(c,10)}
    connect(c);save();
   });
-  await p.route('**/aurora*.json',r=>r.abort());await reload();
+  await ev(()=>caches.delete('glide-maps'));await p.route('**/aurora*.json',r=>r.abort());await reload();
   const r=await ev(()=>{
    const c=fleet[0],x=crossingOf(c),was=[c.far??null,c.intercity,c.ride.points.at(-1).join()===x.out.points.at(-1).join(),c.fare>0];
    for(let i=0;i<900&&c.intercity;i++)advance(1,false);

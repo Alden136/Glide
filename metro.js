@@ -15,7 +15,7 @@ function cityOffset(c){
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
 function loadRegion(){
- if(!region)fetch('assets/region.json').then(r=>r.ok?r.json():Promise.reject(Error('region'))).then(data=>{region=mapLayers(data);lampSources.set(region,{data});repaintMap()}).catch(()=>{});
+ if(!region)readMap('region').then(data=>{region=mapLayers(data);lampSources.set(region,{data});repaintMap()}).catch(()=>{});
 }
 function loadMetro(){
  loadRegion();

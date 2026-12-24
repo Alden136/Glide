@@ -132,7 +132,7 @@ const checks={
   const before=await ev(summary),{text}=await download();
   const other=await visitor();
   await other.choose(text);
-  await other.p.route('**/assets/denver.json',r=>r.abort());
+  await other.ev(()=>caches.delete('glide-maps'));await other.p.route('**/assets/denver.json',r=>r.abort());
   await other.press('loadsave');
   await other.p.waitForFunction(()=>/unavailable/i.test(document.getElementById('loading')?.textContent||''),null,{timeout:20000});
   other.expectErrors();

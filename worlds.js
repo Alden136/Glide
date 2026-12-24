@@ -6,11 +6,7 @@ function loadWorld(c){
  return worlds[c.id]??=buildWorld(c).then(w=>{built[c.id]=w;if(ready)drawMap();return w},e=>{worlds[c.id]=null;throw e});
 }
 async function buildWorld(c){
- const [base,districts,roads]=await Promise.all(c.files.map(async n=>{
-   const r=await fetch('assets/'+n+'.json');
-   if(!r.ok)throw Error(n);
-   return r.json();
- }));
+ const [base,districts,roads]=await Promise.all(c.files.map(readMap));
  // Work in short steps while a game is running, so its cars keep moving.
  const rest=()=>ready&&new Promise(done=>setTimeout(done));
  await rest();const map=prepareMap(base,districts);lampSources.set(map.layers,{data:base,city:c,zones:districts});
