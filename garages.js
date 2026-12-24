@@ -91,14 +91,18 @@ return function(tier,extras=[],light='day'){
 // The biggest garage of a district stands for all of them there.
 const garageWidth=(tier,k)=>Math.max(24,Math.min(86,20+k*180))*(.84+tier*.09);
 const garageLight=()=>darkMap()?'night':duskMap()?'dusk':'day';
-const modelCache=new Map();
+const modelCache=new Map(),garageKey=(tier,addons,light)=>[tier,[...addons].sort().join('+'),light].join();
+function garageLook(tier,addons,light){
+ const key=garageKey(tier,addons,light);
+ if(!modelCache.has(key))modelCache.set(key,garageModel(tier,addons,light));
+ return modelCache.get(key);
+}
 function placeGarage(z,zone,k){
  const sites=state.depots.filter(s=>s.zone===zone),el=z.depot;
  el.hidden=!sites.length||!stops.length||fewLabels()||metroOn()&&k<.025;
  if(el.hidden)return;
- const {tier,addons=[]}=sites.reduce((a,b)=>b.tier>a.tier?b:a),key=[tier,[...addons].sort().join('+'),garageLight()].join();
- if(!modelCache.has(key))modelCache.set(key,garageModel(tier,addons,garageLight()));
- const m=modelCache.get(key),w=garageWidth(tier,k),[x,y]=screen(...stops[chargers[zone]].point);
+ const {tier,addons=[]}=sites.reduce((a,b)=>b.tier>a.tier?b:a),light=garageLight(),key=garageKey(tier,addons,light);
+ const m=garageLook(tier,addons,light),w=garageWidth(tier,k),[x,y]=screen(...stops[chargers[zone]].point);
  if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
  el.dataset.count=sites.length>1?sites.length:'';
  el.style.width=w+'px';el.style.height=w*m.tall+'px';

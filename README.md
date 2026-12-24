@@ -39,7 +39,7 @@ Upgrade directly to any higher tier for the difference in price. An upgrade repl
 
 Depot Expansion adds 10% of each site’s base spaces per level, rounded down with a minimum of one extra space per level. The Regional Fleet Headquarters company project adds 25 spaces to the original site in each city and reduces construction and upgrade prices by 25%. Saves from before depots keep existing cars, research and at least their previous capacity through a permanent garage extension. The first return from an older save incurs no retroactive vehicle ownership costs.
 
-Garages stand on the map as small 3D buildings, drawn from boxes in `garages.js`. Each size has its own building, add-ons show on it, and the lights come on at dusk. Where a district has more than one, the largest stands there with a count.
+Garages stand on the map as small 3D buildings, drawn from boxes in `garages.js`. Each size has its own building, add-ons show on it, and the lights come on at dusk. The Depots pages show the same buildings. Where a district has more than one, the largest stands there with a count.
 
 ### Depot add-ons
 

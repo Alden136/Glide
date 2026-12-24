@@ -118,6 +118,9 @@ const checks={
   const at=await ev(()=>{const g=districts[3].depot.getBoundingClientRect(),h=districts[3].hub.getBoundingClientRect(),m=$('map').getBoundingClientRect(),[x,y]=screen(...stops[chargers[3]].point);return [g.left<x+m.left&&g.right>x+m.left&&g.top<y+m.top&&g.bottom>y+m.top,h.left<g.left]});
   assert.deepEqual(at,[true,true]);
   await p.locator('[data-action=depotmap-3]').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['site',1]);
+  // The pages show the same building, and an upgrade shows the next one.
+  const art=()=>ev(()=>sheet.querySelector('.depot-art').innerHTML),model=t=>ev(t=>new DOMParser().parseFromString(garageModel(t,[3],'day').svg,'text/html').querySelector('svg').innerHTML,t);
+  assert.equal(await art(),await model(2));await ev(()=>act('improve-1'));assert.equal(await art(),await model(3));
   assert.equal(await ev(()=>{state.depots.push({zone:3,tier:4});drawMap();return districts[3].depot.dataset.count+districts[3].depot.dataset.model[0]}),'24');
  },
  async 'removing takes a second tap, and leaving forgets the first'({ev,p}){

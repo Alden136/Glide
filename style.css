@@ -255,7 +255,7 @@ input[type=checkbox]:checked:before{transform:translateX(22px);background:var(--
 .site-actions .plain{background:var(--deep)}.site-actions .cost{flex:1}
 button.site{width:100%;display:flex;align-items:center;gap:14px;text-align:left}
 .site .detail b{font-size:18px}.site .detail small{margin-top:0;color:var(--soft)}
-.site .depot-art{flex:none;width:104px;height:auto}
+.site .depot-art{flex:none;width:104px;height:88px;margin:-4px 0}
 .site>svg:last-child{flex:none;width:19px;height:19px;color:var(--soft)}
 .slots{display:flex;gap:5px;margin-top:7px}
 .slots svg,.slots i{width:22px;height:22px;padding:4px;border-radius:7px;background:var(--sun);color:var(--ink)}
@@ -263,7 +263,7 @@ button.site{width:100%;display:flex;align-items:center;gap:14px;text-align:left}
 h3.ledger small{font-size:15px;color:var(--soft)}
 .addon .symbol{color:var(--soft)}.addon .symbol svg{display:block;width:23px;height:23px}
 .site-view strong{font-size:23px;margin-bottom:4px}.site-view b{display:block;max-width:52%;line-height:1.2}
-@media(max-width:360px){.op-card.site-view strong{font-size:18px}.op-card.site-view .depot-art{height:62px;top:24px}}
+@media(max-width:360px){.op-card.site-view strong{font-size:18px}.op-card.site-view .depot-art{width:116px}}
 [data-menu=site] .foot{padding:9px var(--edge) 10px}[data-menu=site] .foot .primary{min-height:50px;font-size:17px;padding:6px 10px;white-space:nowrap}.addon.on .symbol{color:var(--sun)}
 .addon em{display:block;margin-top:2px;font-style:normal;font-weight:700;color:var(--mint)}
 .addon .cost{min-width:84px}.cost.danger{background:var(--alert)}
@@ -274,7 +274,9 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .op-grid{display:flex;gap:10px}.op-grid>div{flex:1;min-width:0}
 .op-grid small,.op-grid b{display:block;line-height:1.2}.op-grid b{font-size:18px}
 .build-preview{position:relative;min-height:112px}
-.build-preview .depot-art{position:absolute;right:12px;top:12px;height:88px;width:auto}
+.build-preview .depot-art{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:140px;height:104px}
+.build-preview.plan{min-height:196px}.plan .depot-art{width:58%;height:176px}
+@media(max-height:700px){.build-preview.plan{min-height:124px}.plan .depot-art{height:112px}}
 
 /* Districts */
 .zone-preview{border-radius:21px;overflow:hidden}
