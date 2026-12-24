@@ -777,14 +777,23 @@ function tick(now){
  if(!state.paused)advance(Math.max(0,now-prev)/1000*state.speed,true);
  prev=now;
 }
-let lastFrame=0;
+let lastFrame=0,lastDrawn=0,napping=0;
+// A paused map only changes when something is touched. So after a moment it
+// checks ten times a second, instead of asking the browser for every frame.
+const napAfter=500,napTime=100;
+function wakeMap(){
+ lastDrawn=performance.now();
+ if(napping){clearTimeout(napping);napping=0;requestAnimationFrame(animate)}
+}
 function animate(t=0){
+ napping=0;
  if(ready&&!document.hidden && t-lastFrame>=1000/(state.display.performance?20:36)-.5){
    lastFrame=t;
    tick(Date.now());paintLights();moveScenes(t);
-   if(!state.paused||trafficDirty||held||focusZone()!==shownFocus)renderTraffic();
+   if(!state.paused||trafficDirty||held||focusZone()!==shownFocus){renderTraffic();lastDrawn=t}
  }
- requestAnimationFrame(animate);
+ if(ready&&state.paused&&!document.hidden&&t-lastDrawn>napAfter)napping=setTimeout(()=>animate(performance.now()),napTime);
+ else requestAnimationFrame(animate);
 }
 function resetFleet(){
  invalidateFleet();rosterPage=0;
@@ -1240,6 +1249,7 @@ async function boot(){
      state[key]=z;drawMap();hud();save();show('upgrades');
    }
  };
+ for(const type of ['pointerdown','keydown'])window.addEventListener(type,wakeMap,true);
  document.onclick=e=>{
     const target=e.target.closest('[data-action]');
     if(!target)return;

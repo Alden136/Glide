@@ -1,0 +1,66 @@
+// Map repaints that draw only what is near, and a paused map that rests.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const company=()=>{state.balance=1e8;state.rides=5e5;state.milestone=99;state.rank=2;state.zones=[0,1,2,3,4,8];for(const z of state.zones)state.ports[z]=4;initDemand();planCharging();if(state.cars<8)deployCars(8-state.cars,1);state.clock=360*8+142;hud();recenter()};
+// Count the frames the page asks for in a while.
+const frames=ms=>new Promise(done=>{const keep=window.requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>{n++;return keep.call(window,f)};setTimeout(()=>{window.requestAnimationFrame=keep;done(n)},ms)});
+const checks={
+ async 'cutting the map into squares loses no street'({ev}){
+  const r=await ev(async()=>{const bad=[];for(const f of cityList.map(c=>c.files[0]).concat('region')){const data=await(await fetch('assets/'+f+'.json')).json(),cut=mapLayers(data);
+   for(const id in data){const lines=s=>s.split('M').filter(Boolean).sort().join('M'),squares=cut[id];
+    if(lines(data[id])!==lines(squares.map(s=>s.text).join('')))bad.push(f+' '+id);
+    const wrong=squares.some(s=>{const n=s.text.match(/-?\d+/g).map(Number),x=n.filter((_,i)=>i%2===0),y=n.filter((_,i)=>i%2);const at=(f,a)=>a.reduce((p,v)=>f(p,v));return at(Math.min,x)!==s.box[0]||at(Math.min,y)!==s.box[1]||at(Math.max,x)!==s.box[2]||at(Math.max,y)!==s.box[3]});if(wrong)bad.push(f+' '+id+' box')}}return bad});
+  assert.deepEqual(r,[]);
+ },
+ async 'the picture is the same as with every street drawn'({ev}){
+  await ev(company);
+  const r=await ev(()=>{ready=false;state.paused=true;const out=[],near=paintedGround,c=$('streets');
+   const grab=(k,x,y,all)=>{paintedGround=all?()=>[-1e9,-1e9,1e9,1e9]:near;view.auto=false;view.k=k;view.x=x;view.y=y;painted=null;drawMap();return c.getContext('2d').getImageData(0,0,c.width,c.height).data};
+   for(const v of [[.05,800,900],[.14,0,0],[.35,-1300,-300],[.2,-9000,3000]]){const a=grab(...v,true),b=grab(...v,false);let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>6)n++;out.push(n/a.length)}
+   paintedGround=near;return out});
+  assert.ok(r.every(n=>n<2e-4),String(r));
+ },
+ async 'a close view leaves most of the city out'({ev}){
+  await ev(company);
+  const r=await ev(()=>{ready=false;const keep=Path2D.prototype.addPath;let n=0;Path2D.prototype.addPath=function(p){n++;return keep.call(this,p)};const at=k=>{n=0;view.auto=false;view.k=k;view.x=view.y=0;painted=null;drawMap();return n};const r=[at(.03),at(.35)];Path2D.prototype.addPath=keep;return r});
+  assert.ok(r[1]>10&&r[1]<r[0]/8,String(r));
+ },
+ async 'the border glows without a blur'({ev}){
+  await ev(company);
+  const r=await ev(()=>{ready=false;state.display.labels=false;let blurs=0;const at=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');Object.defineProperty(road,'shadowBlur',{configurable:true,get(){return at.get.call(road)},set(v){if(v)blurs++;at.set.call(road,v)}});
+   // Look across a long straight stretch of the border.
+   const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;painted=null;drawMap();delete road.shadowBlur;
+   const c=$('streets'),d=road.getImageData(0,0,c.width,c.height).data;let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const w=d[i]-d[i+2];if(d[i]>240&&w>180)bright++;else if(w>60)soft++}return {blurs,bright,soft}});
+  assert.equal(r.blurs,0);assert.ok(r.bright>500&&r.soft>r.bright,JSON.stringify(r));
+ },
+ async 'a paused map stops asking for frames, and a running one does not'({p,ev}){
+  await ev(company);await ev(()=>{state.paused=false;hud()});assert.ok(await ev(frames,700)>8,'Running');
+  await ev(()=>act('pause'));assert.equal(await ev(()=>state.paused),true);await p.waitForTimeout(1500);
+  assert.equal(await ev(frames,1000),0,'Paused');
+  await ev(()=>act('pause'));await p.waitForTimeout(400);assert.ok(await ev(frames,700)>8,'Running again');
+  const a=await ev(()=>state.clock);await p.waitForTimeout(500);const b=await ev(()=>state.clock);assert.ok(b>a&&b-a<4,'Clock '+[a,b]);
+ },
+ async 'a resting map wakes to a touch, a new view and a setting'({p,ev}){
+  await ev(company);await ev(()=>{state.paused=true;hud();window.draws=0;const keep=renderTraffic;renderTraffic=()=>{draws++;keep()}});
+  const rest=async()=>{await p.waitForTimeout(1200);await p.waitForFunction(()=>napping);await ev(()=>{draws=0})};
+  await rest();assert.equal(await ev(()=>draws),0);
+  await p.mouse.move(60,450);await p.mouse.down();await p.mouse.move(20,490,{steps:6});await p.waitForFunction(()=>draws>1);await p.mouse.up();
+  await rest();await ev(()=>zoom(1.4));await p.waitForFunction(()=>draws>0);
+  await rest();await ev(()=>{state.display.routes='Off';trafficDirty=true});await p.waitForFunction(()=>draws>0);
+  await rest();await ev(()=>show('district',1));await p.waitForFunction(()=>draws>0);
+ }
+};
+(async()=>{
+ const browser=await chromium.launch(),only=process.argv[2];let failed=0;
+ await Promise.all(Object.entries(checks).filter(([n])=>!only||n.includes(only)).map(async([name,run])=>{
+  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  try{
+   if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+   await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
+   await run({p,ev:(f,a)=>p.evaluate(f,a)});assert.deepEqual(errors,[])}
+  catch(e){failed++;console.log('FAIL',name,'\n ',e.message.slice(0,500))}
+  await p.close();
+ }));
+ await browser.close();if(failed)process.exit(1);console.log('Smooth map passed');
+})();

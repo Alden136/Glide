@@ -76,7 +76,7 @@ function moveMetro(n){
  }
 }
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
-function drawMetro(cities,c,k,line,fill,detail){
+function drawMetro(cities,c,k,line,fill,detail,[l,t,r,b]){
  const frames=[[0,0,city()]];
  const paint=(dx,dy,set)=>{
    c.save();
@@ -85,7 +85,7 @@ function drawMetro(cities,c,k,line,fill,detail){
      rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-w,y-(i&&north||h),w+(i&&east||w),(i&&north||h)+(i&&south||h));c.clip(rest,'evenodd');
    }
    c.translate(dx,dy);
-   drawStreetLayers(k,line,fill,set);
+   drawStreetLayers(k,line,fill,[l-dx,t-dy,r-dx,b-dy],set);
    c.restore();
  };
  for(const n of cities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city])}

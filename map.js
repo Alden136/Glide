@@ -64,12 +64,52 @@ function squareMiles(ring){
  }
  return Math.abs(twiceArea)/(2*1609.344**2);
 }
-const mapLayers=data=>Object.fromEntries(Object.entries(data).map(([k,v])=>[k,new Path2D(v)]));
+// Each layer is cut into squares, so a repaint only draws the streets near the
+// view. A line belongs to the square its middle is in, and is never split.
+const squareSize=1000;
+function cutLayer(text){
+ const squares=new Map();
+ for(let i=text.indexOf('M');i>=0;){
+   let end=text.indexOf('M',i+1);if(end<0)end=text.length;
+   const box=[Infinity,Infinity,-Infinity,-Infinity];
+   for(let j=i+1,axis=0,n=0,sign=1,digits=false;j<=end;j++){
+     const code=j<end?text.charCodeAt(j):32;
+     if(code>47&&code<58){n=n*10+code-48;digits=true;continue}
+     if(digits){n*=sign;if(n<box[axis])box[axis]=n;if(n>box[axis+2])box[axis+2]=n;axis^=1;n=0;sign=1;digits=false}
+     if(code===45)sign=-1;
+   }
+   const key=Math.floor((box[0]+box[2])/2/squareSize)*1e4+Math.floor((box[1]+box[3])/2/squareSize),s=squares.get(key);
+   if(!s)squares.set(key,{box,text:text.slice(i,end)});
+   else{
+     s.text+=text.slice(i,end);
+     for(const a of [0,1]){s.box[a]=Math.min(s.box[a],box[a]);s.box[a+2]=Math.max(s.box[a+2],box[a+2])}
+   }
+   i=end<text.length?end:-1;
+ }
+ return [...squares.values()];
+}
+const mapLayers=data=>Object.fromEntries(Object.entries(data).map(([k,v])=>[k,cutLayer(v)]));
+const touching=(a,b)=>a[0]<=b[2]&&a[2]>=b[0]&&a[1]<=b[3]&&a[3]>=b[1];
+// The part of a layer inside a box, and near one of a few areas if given.
+function nearPath(layer,box,areas){
+ const path=new Path2D();
+ for(const s of layer)if(touching(s.box,box)&&(!areas||areas.some(a=>touching(s.box,a)))){
+   if(!s.path){s.path=new Path2D(s.text);s.text=''}
+   path.addPath(s.path);
+ }
+ return path;
+}
+// The ground on the street canvas, with room for the width of a line.
+function paintedGround(k,tx,ty){
+ const room=14/k;
+ return [(-marginX-tx)/k-room,(-marginY-ty)/k-room,(width+marginX-tx)/k+room,(height+marginY-ty)/k+room];
+}
 function prepareMap(data,zones){
  const pins=[],reachBox=[0,0,0,0];
  const layers=mapLayers(data);
  for(const [id,z] of zones.entries()){
    z.area=squareMiles(z.shape);
+   const {left,top,right,bottom}=boxOf(z.shape);z.bounds=[left,top,right,bottom];
    for(const [x,y] of z.shape)[x-300,y-300,x+300,y+300].forEach((v,i)=>{reachBox[i]=i<2?Math.min(reachBox[i],v):Math.max(reachBox[i],v)});
    z.outline=new Path2D();
    z.shape.forEach(pt=>z.outline.lineTo(...pt));z.outline.closePath();
@@ -147,20 +187,23 @@ function keepView(z){
  }
  drawMap();
 }
-function drawStreetLayers(k,line,fill,set=layers){
+function drawStreetLayers(k,line,fill,ground,set=layers){
+ const at=id=>nearPath(set[id],ground);
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
    const water=darkMap()?'#1a3645':'#24495a';
-   if(!farOut(k))fill(set.block,darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022');fill(set.green,darkMap()?'#172622':'#1e3029');fill(set.water,water);
-   line(set.rail,'#232a2c',.86*a);
-   if(!farOut(k))line(set.creek,water,3.7*a);line(set.river,water,9*a);
+   if(!farOut(k))fill(at('block'),darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022');fill(at('green'),darkMap()?'#172622':'#1e3029');fill(at('water'),water);
+   line(at('rail'),'#232a2c',.86*a);
+   if(!farOut(k))line(at('creek'),water,3.7*a);line(at('river'),water,9*a);
    const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
      if(i<2&&farOut(k))return;
-     if(i>3)line(set[id],'#0d1112',[0,0,0,0,3,4.4,4.8][i]*a);
-     line(set[id],palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
+     const path=at(id);
+   if(i>3)line(path,'#0d1112',[0,0,0,0,3,4.4,4.8][i]*a);
+     line(path,palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
    });
    return a;
 }
+const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
 const groundColor=()=>darkMap()?'#0e1315':duskMap()?'#191617':'#13181a';
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south}){
@@ -199,7 +242,7 @@ const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&v
 // Express routes stay in the background, behind riders and borders.
 const expressColor='#8fb3a9';
 function drawMap(preview=false){
- trafficDirty=true;
+ trafficDirty=true;wakeMap();
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
  const express=[];
@@ -247,34 +290,33 @@ function drawMap(preview=false){
    c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
    function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
    function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
-   const a=drawStreetLayers(k,line,fill);
+   const seen=paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
    // A whole city can be wider than its own map. The region goes on from there.
    const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
    if(past)loadRegion();
    painted.past=past;
-   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
+   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
    {
-     const poly=serviceArea();
+     const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
      fill(poly,'rgba(255,200,20,.055)');
      c.save(); c.clip(poly,'evenodd');
-     for(const j of [0,1,2,3])line(layers[j],'rgba(255,214,90,.26)',[1.4,2,2.3,2.6][j]*a);
+     for(const j of [0,1,2,3])line(nearPath(layers[j],seen,owned),'rgba(255,214,90,.26)',[1.4,2,2.3,2.6][j]*a);
      c.restore();
      c.save();
      // Clip traffic highlights to the service districts using those speeds.
      for(const level of [1,2]){
-       const areas=new Path2D();
-       let any=false;
+       const areas=new Path2D(),bounds=[];
        for(const id of state.zones)if(trafficLevel(id)===level){
-         areas.addPath(districts[id].outline);any=true;
+         areas.addPath(districts[id].outline);bounds.push(districts[id].bounds);
        }
-       if(!any)continue;
+       if(!bounds.length)continue;
        c.save();c.clip(areas);
-       line(layers['3'],level===2?'#ff7038a0':'#ffb05f40',2.5*a);
-       if(level===2)line(layers['2'],'#ff703860',1.9*a);
+       line(nearPath(layers['3'],seen,bounds),level===2?'#ff7038a0':'#ffb05f40',2.5*a);
+       if(level===2)line(nearPath(layers['2'],seen,bounds),'#ff703860',1.9*a);
        c.restore();
      }
-     c.shadowColor='#ffc814';c.shadowBlur=10*pixel*detail;
-     line(poly,'rgba(255,200,20,.35)',3.5*detail);c.shadowBlur=4*pixel*detail;
+     // Thin layers of light look like a blur, which phones are slow to draw.
+     for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
      line(poly,'#ffc814',2.6*detail);
      c.restore();
    }

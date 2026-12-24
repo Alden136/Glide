@@ -234,7 +234,7 @@ const checks={
  async 'the drawn map reaches past the border'({ev}){
   await ev(company);await ev(()=>{state.others={}});
   // Streets, not bare ground, in the strip east of the old edge.
-  const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(layers[k],x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,end:city().east,right:view.x+width/2/view.k}});
+  const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(nearPath(layers[k],[11e3,-1e3,13e3,1e3]),x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,end:city().east,right:view.x+width/2/view.k}});
   assert.ok(r.hits>3,'streets '+r.hits);assert.ok(r.right<=r.end+10,'The view ends with the map: '+r.right);
  },
  async 'the map goes on into a joined city'({ev}){
