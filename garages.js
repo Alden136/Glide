@@ -1,0 +1,108 @@
+// Garages stand on the map as small 3D buildings. Each is a list of boxes in
+// meters: x runs along the front, y toward the viewer and z up.
+const garageModel=(()=>{
+const turn=.56,tilt=.7,turnX=Math.cos(turn),turnY=Math.sin(turn),flat=Math.sin(tilt),rise=Math.cos(tilt);
+const solid=(x,y,z=0)=>[x*turnX-y*turnY,(x*turnY+y*turnX)*flat-z*rise];
+const shade=(hex,by)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*by))).toString(16).padStart(2,'0')).join('');
+const paint=(points,fill,more='')=>'<path fill="'+fill+'" '+more+'d="M'+points.map(p=>solid(...p).map(v=>+v.toFixed(2)).join(' ')).join('L')+'Z"/>';
+// Panels on the three sides that can be seen.
+const onTop=(x,y,w,d,z,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],fill,more);
+const onFront=(x,z,w,h,y,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h]],fill,more);
+const onSide=(y,z,d,h,x,fill,more)=>paint([[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],fill,more);
+
+// What a garage of each size is made of: the lot, the hall with its doors,
+// and an office with its floors.
+const garagePlans=[
+ {lot:[9,9.5],hall:[1.2,1,6.4,5,3.2],doors:1},
+ {lot:[13,10.5],hall:[1,1,10.5,5.5,3.6],doors:2},
+ {lot:[17,11.5],hall:[1,1,11,6.5,4],doors:3,office:[12.6,1.5,3.4,5,5.6,2]},
+ {lot:[21,12.5],hall:[1,1,14.2,7.5,4.4],doors:4,office:[15.8,1.2,4.2,6,8.6,3]},
+ {lot:[24,14],hall:[1,1,15.5,8.5,5],doors:4,office:[17.2,1.2,5.4,7,13.5,5]},
+ {lot:[28,16],hall:[1,1,18.5,9.5,5.6],doors:5,office:[20.2,1.2,6.4,7.5,20,7]}
+];
+return function(tier,extras=[],light='day'){
+ const {lot:[lw,ld],hall:[x,y,w,d,h],doors,office}=garagePlans[tier],has=k=>extras.includes(k),night=light==='night';
+ const dim=night?.62:light==='dusk'?.78:1,lit=light!=='day';
+ const tone=(hex,by=1)=>shade(hex,by*dim),glow=lit?'#ffdc7a':'#3d5358',front=y+d;
+ let art='';
+ const box=(x,y,w,d,h,color,roof=color,z=0)=>{
+  // The shadow falls behind and to the right.
+  if(!z)art+=paint([[x+w,y+d,0],[x+w+h*.4,y+d-h*.16,0],[x+w+h*.4,y-h*.16,0],[x+w,y,0]],'#05090b80');
+  art+=onSide(y,z,d,h,x+w,tone(color,.62))+onFront(x,z,w,h,y+d,tone(color,.88))+onTop(x,y,w,d,z+h,tone(roof));
+ };
+ const car=(x,y,color)=>{box(x,y,1.9,3.6,.8,color);box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8);
+  if(lit)art+=onFront(x+.15,.35,.45,.3,y+3.6,'#fff3c4')+onFront(x+1.3,.35,.45,.3,y+3.6,'#fff3c4')};
+ // The lot, with a yellow curb.
+ art+=onSide(0,-.6,ld,.6,lw,tone('#1b2427'))+onFront(0,-.6,lw,.6,ld,tone('#ffc814',.92))+onTop(0,0,lw,ld,0,tone('#3a474c',night?1.2:1));
+ // The hall: gray walls under a taxi yellow roof.
+ box(x,y,w,d,h,'#c3ccca','#ffc814');
+ art+=onSide(y,h-.7,d,.7,x+w,tone('#ffc814',.66))+onFront(x,h-.7,w,.7,front,tone('#ffc814',.92));
+ art+=onTop(x+.5,y+.5,w-1,d-1,h,tone('#ffc814',.86));
+ const bay=w/doors;
+ for(let i=0;i<doors;i++){
+  const wash=has(carWash)&&i===doors-1,left=x+bay*i+bay*.14,wide=bay*.72;
+  if(lit)art+=paint([[left,front,0],[left+wide,front,0],[left+wide+.4,front+2.6,0],[left-.4,front+2.6,0]],wash?'#5fd0ff40':'#ffdc7a45');
+  art+=onFront(left,0,wide,h*.62,front,wash?tone('#2aa7e0',lit?1.6:1):lit?'#ffdc7a':'#1c2629');
+  for(const z of wash?[]:[.2,.36,.5])art+=onFront(left,h*z,wide,.13,front,lit?'#c79a3a':'#45555a');
+  if(wash)for(const s of [.22,.5,.78])art+=onFront(left+wide*s-.16,.2,.32,h*.52,front,'#dff5ff');
+ }
+ if(has(solarRoof)){
+  const rows=2,cols=Math.max(2,Math.round(w/3)),cw=(w-1.4)/cols,rd=(d-1.4)/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   const px=x+.7+c*cw,py=y+.7+r*rd,a=cw-.3,b=rd-.4;
+   art+=paint([[px,py,h+1],[px+a,py,h+1],[px+a,py+b,h+.25],[px,py+b,h+.25]],tone('#1f5fae',1.1),'stroke="'+tone('#9fd0ff')+'" stroke-width=".16" ');
+  }
+ }else if(tier)for(let i=0;i<doors;i++)art+=onTop(x+bay*i+bay*.3,y+d*.3,bay*.4,d*.4,h+.05,lit?'#ffe9a8':tone('#8fd3dc'));
+ if(!tier){ // a pitched roof for the first one
+  const mid=y+d/2,top=h+1.9,l=x-.35,r=x+w+.35,a=y-.35,b=front+.35;
+  art+=paint([[r,a,h],[r,b,h],[r,mid,top]],tone('#c3ccca',.62))+paint([[l,a,h],[r,a,h],[r,mid,top],[l,mid,top]],tone('#ffc814',.8))+paint([[l,b,h],[r,b,h],[r,mid,top],[l,mid,top]],tone('#ffc814'));
+ }
+ if(office){
+  const [ox,oy,ow,od,oh,floors]=office,step=oh/floors;
+  box(ox,oy,ow,od,oh,'#54727a','#93a5a8');
+  for(let f=0;f<floors;f++){
+   const on=(f*5+tier)%3!==0,pane=lit?(on?glow:'#33474d'):'#a9e2e6';
+   art+=onFront(ox+.4,step*f+step*.28,ow-.8,step*.44,oy+od,pane)+onSide(oy+.4,step*f+step*.28,od-.8,step*.44,ox+ow,lit?(on?shade(glow,.8):'#26373c'):'#5f9aa2');
+  }
+  art+=onSide(oy,oh-.5,od,.5,ox+ow,tone('#ffc814',.66))+onFront(ox,oh-.5,ow,.5,oy+od,tone('#ffc814',.95));
+  if(tier>3)box(ox+ow*.3,oy+od*.3,ow*.4,od*.35,1.3,'#c3ccca','#e3e8e4',oh);
+  if(tier>4){box(ox+ow*.46,oy+od*.44,.35,.35,5,'#e3e8e4','#e3e8e4',oh+1.3);const [mx,my]=solid(ox+ow*.5,oy+od*.48,oh+6.6);art+='<circle cx="'+mx.toFixed(2)+'" cy="'+my.toFixed(2)+'" r=".7" fill="#ff7a3d"/>'}
+ }
+ // What stands on the lot in front.
+ const yard=front+.9;
+ if(has(workshop)){box(.8,yard+.1,3.2,2.3,2.3,'#ff7a3d');art+=onFront(1.4,0,2,1.5,yard+2.4,lit?'#ffdc7a':'#1c2629')}
+ else if(tier)car(x+bay*.5-.95,yard,'#1fd6a0');
+ else car(x+w/2-.95,yard-.3,'#ffc814');
+ if(tier>2)car(x+bay*2.5-.95,yard,'#ffc814');
+ if(has(quickPlugs))for(let i=0;i<3;i++){box(x+w*.42+i*1.5,ld-1.3,.7,.6,2.1,'#e3e8e4');art+=onFront(x+w*.42+i*1.5+.12,1.1,.46,.7,ld-.7,'#1dffb1')}
+ if(has(publicParking)){
+  const px=lw-3.4;
+  for(let i=0;i<3;i++)art+=onTop(px-1.5+i*2,ld-3.6,.16,3,0,tone('#dfe6e4'));
+  box(px+1.5,ld-1.2,.3,.3,3.6,'#dfe6e4');art+=onFront(px+.35,3.4,2.6,2.6,ld-.9,'#2f6fde','stroke="#fff" stroke-width=".25" ')+onFront(px+1.05,3.8,.42,1.8,ld-.89,'#fff')+onFront(px+1.05,5.2,1.2,.4,ld-.89,'#fff')+onFront(px+1.05,4.4,1.2,.4,ld-.89,'#fff')+onFront(px+1.9,4.4,.42,1.2,ld-.89,'#fff');
+ }
+ // Frame the lot and everything above it.
+ const tall=Math.max(h+2,(office?.[4]||0)+(tier>4?7.6:tier>3?1.6:0)),left=solid(0,ld)[0],right=solid(lw,0)[0]+1.5,bottom=solid(lw,ld,-.6)[1],top=Math.min(solid(x,y,h+2)[1],office?solid(office[0],office[1],tall)[1]:0);
+ const [midX,midY]=solid(lw/2,ld/2);
+ // The middle of the lot stands on the curb. The charger goes at its near corner.
+ return {tall:(bottom-top)/(right-left),x:(midX-left)/(right-left),y:(midY-top)/(right-left),corner:(solid(0,ld)[1]-midY)/(right-left),
+  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+};
+})();
+// The biggest garage of a district stands for all of them there.
+const garageWidth=(tier,k)=>Math.max(30,Math.min(112,26+k*230))*(.84+tier*.09);
+const garageLight=()=>darkMap()?'night':duskMap()?'dusk':'day';
+const modelCache=new Map();
+function placeGarage(z,zone,k){
+ const sites=state.depots.filter(s=>s.zone===zone),el=z.depot;
+ el.hidden=!sites.length||!stops.length||fewLabels()||metroOn()&&k<.025;
+ if(el.hidden)return;
+ const {tier,addons=[]}=sites.reduce((a,b)=>b.tier>a.tier?b:a),key=[tier,[...addons].sort().join('+'),garageLight()].join();
+ if(!modelCache.has(key))modelCache.set(key,garageModel(tier,addons,garageLight()));
+ const m=modelCache.get(key),w=garageWidth(tier,k),[x,y]=screen(...stops[chargers[zone]].point);
+ if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
+ el.dataset.count=sites.length>1?sites.length:'';
+ el.style.width=w+'px';el.style.height=w*m.tall+'px';
+ el.style.left=x-w*m.x+'px';el.style.top=y-w*m.y+'px';
+ el.setAttribute('aria-label',(sites.length>1?sites.length+' depots':facilities[tier][0])+' in '+z.name+' · Manage');
+ return [x-w*m.x-9,y+w*m.corner];
+}

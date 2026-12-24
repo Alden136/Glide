@@ -103,7 +103,22 @@ const checks={
   await ev(()=>act('district-3'));await go('site-1');await p.locator('#panel .back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',3]);
   await ev(()=>act('site-1'));await go('improve-1');await p.locator('#panel .back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['site',1]);
   assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),'garage');
-  assert.equal(await ev(()=>{drawMap();return districts[3].depot.dataset.addons}),'1');
+  assert.match(await ev(()=>{drawMap();return districts[3].depot.dataset.model}),/^2,3,/);
+ },
+ async 'garages stand on the map as buildings that show what they are'({ev,p}){
+  await ev(company,[20,2,[3]]);await ev(()=>{recenter()});
+  const look=()=>ev(()=>{drawMap();const g=districts[3].depot;return {hidden:g.hidden,model:g.dataset.model,art:g.innerHTML,wide:g.offsetWidth,count:g.dataset.count}});
+  const day=await look();assert.ok(!day.hidden&&day.wide>=25&&day.art.startsWith('<svg'));
+  // Every size, add-on and time of day looks different.
+  const kinds=await ev(()=>[0,1,2,3,4,5].map(t=>garageModel(t,[],'day').svg).concat([0,1,2,3,4].map(a=>garageModel(5,[a],'day').svg),['dusk','night'].map(l=>garageModel(5,[],l).svg)));
+  assert.equal(new Set(kinds).size,kinds.length);assert.ok(kinds.every(s=>!/NaN|undefined/.test(s)));
+  await ev(()=>{view.auto=false;view.k=.3;[view.x,view.y]=stops[chargers[3]].point});const near=await look();
+  assert.ok(near.wide>day.wide*1.5);
+  // It stands on its curb, clear of the charger, and a tap opens it.
+  const at=await ev(()=>{const g=districts[3].depot.getBoundingClientRect(),h=districts[3].hub.getBoundingClientRect(),m=$('map').getBoundingClientRect(),[x,y]=screen(...stops[chargers[3]].point);return [g.left<x+m.left&&g.right>x+m.left&&g.top<y+m.top&&g.bottom>y+m.top,h.left<g.left]});
+  assert.deepEqual(at,[true,true]);
+  await p.locator('[data-action=depotmap-3]').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['site',1]);
+  assert.equal(await ev(()=>{state.depots.push({zone:3,tier:4});drawMap();return districts[3].depot.dataset.count+districts[3].depot.dataset.model[0]}),'24');
  },
  async 'removing takes a second tap, and leaving forgets the first'({ev,p}){
   await ev(company,[5,2,[3]]);await ev(()=>act('site-1'));

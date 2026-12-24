@@ -77,7 +77,6 @@ function buildDepot(){
  chooseSite(-1,zone);drawMap();openSite(site===-1?state.depots.length-1:site);
  toast('Depot online · +'+q.spaces+' spaces');
 }
-const depotIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10"/></svg>';
 function depotArt(t,extras=[]){
  const colors=['#8bd6ff','#93eac0','#fabf2c','#acbaff','#ffab79','#acedd4'];
  const bays=Math.min(4,2+Math.floor(t/2)),w=bays*23+10,has=k=>extras.includes(k);
@@ -125,8 +124,9 @@ function depotOrder(){
  '<div class="foot"><small id="depot-gap"></small>'+button('construct',(existing?'Upgrade':'Build')+' for '+money(q.cost))+'</div>';
 }
 function locateDepot(zone){
- const [x,y]=stops[chargers[zone]].point;
- following=false;sheet.close();Object.assign(view,{x,y,k:Math.max(fit,.21),auto:false});drawMap();
+ const [x,y]=stops[chargers[zone]].point,k=Math.max(fit,.21);
+ // While paused, the garage shows below the Resume service button.
+ following=false;sheet.close();Object.assign(view,{x,y:y-(state.paused?85/k:0),k,auto:false});drawMap();
 }
 function openDepotAction(a,id){
  if(a==='depots'||a.startsWith('depotmap-')){

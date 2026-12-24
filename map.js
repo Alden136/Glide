@@ -78,8 +78,8 @@ function prepareMap(data,zones){
    z.hub.setAttribute('aria-label',z.name+' charging station');
    z.hub.innerHTML=icon('zap');z.hub.hidden=true;
    z.depot=document.createElement('button');
-   z.depot.className='hub depot-pin';z.depot.dataset.action='depotmap-'+id;
-   z.depot.innerHTML=depotIcon;z.depot.hidden=true;
+   z.depot.className='garage';z.depot.dataset.action='depotmap-'+id;
+   z.depot.hidden=true;
    z.ad=document.createElement('button');
    z.ad.className='ad-pin';z.ad.dataset.action='adpin-'+id;z.ad.hidden=true;
    let el=document.createElement('button');
@@ -291,17 +291,10 @@ function drawMap(preview=false){
    const anchors=city().labelAnchors;
    let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
    z.hub.hidden=!hubShown(i);
-   const hasDepot=state.depots.some(s=>s.zone===i);
-   z.depot.hidden=!hasDepot||z.hub.hidden;
-   z.depot.dataset.addons=hasDepot&&state.depots.reduce((n,s)=>n+(s.zone===i?(s.addons||[]).length:0),0)||'';
+   const beside=placeGarage(z,i,k);
    if(!z.hub.hidden){
-     const [hx,hy]=screen(...stops[chargers[i]].point);
-     const apart=hasDepot?(width<=700?12:15):0;
-     z.hub.style.left=(hx-apart)+'px';z.hub.style.top=hy+'px';
-     if(hasDepot){
-       z.depot.style.left=(hx+apart)+'px';z.depot.style.top=hy+'px';
-       z.depot.setAttribute('aria-label','Manage depots in '+z.name);
-     }
+     const [hx,hy]=beside||screen(...stops[chargers[i]].point);
+     z.hub.style.left=hx+'px';z.hub.style.top=hy+'px';
    }
    const open=state.zones.includes(i);
    const text=i===0?cityName():z.name;
@@ -624,7 +617,7 @@ function bindMap(){
    }
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
-   const target=e.target.closest('[data-zone],.hub,.city-marker,.ad-pin,.place-pin')||el;
+   const target=e.target.closest('[data-zone],.hub,.garage,.city-marker,.ad-pin,.place-pin')||el;
    target.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{
