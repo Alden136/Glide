@@ -47,9 +47,9 @@ const company=()=>{
 const checks={
  async 'owning both sides opens a crossing, without research'({ev}){
   await ev(company);
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(12).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(21).fill(false)]);
   await ev(()=>{state.zones.push(50,48)});
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(10).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(19).fill(false)]);
   // A district added later joins its own street, and leaves the others alone.
   await ev(()=>{state.others[1].zones.push(10)});
   assert.deepEqual(await ev(()=>crossings.flatMap((x,i)=>crossingOpen(i)?[x.farName]:[])),['Northwest Aurora','Northwest Aurora','Northwest Aurora','Delmar Parkway','Morris Heights']);
@@ -192,8 +192,8 @@ const checks={
  async 'the drawn map reaches past the border'({ev}){
   await ev(company);await ev(()=>{state.others={}});
   // Streets, not bare ground, in the strip east of the old edge.
-  const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(layers[k],x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,right:view.x+width/2/view.k}});
-  assert.ok(r.hits>3,'streets '+r.hits);assert.ok(r.right<=12810,'The view ends with the map: '+r.right);
+  const r=await ev(()=>{const c=document.createElement('canvas').getContext('2d');c.lineWidth=12;let hits=0;for(let x=11600;x<12700;x+=10)for(const k of ['0','1','3'])if(c.isPointInStroke(layers[k],x,0))hits++;Object.assign(view,{x:12e3,y:0,k:.1,auto:false});drawMap();return {hits,end:city().east,right:view.x+width/2/view.k}});
+  assert.ok(r.hits>3,'streets '+r.hits);assert.ok(r.right<=r.end+10,'The view ends with the map: '+r.right);
  },
  async 'the map goes on into a joined city'({ev}){
   await ev(company);
@@ -201,9 +201,9 @@ const checks={
    await loadWorld(cityList[1]);const at=()=>{Object.assign(view,{x:3e4,y:3e3,k:.08,auto:false});drawMap();return view.x+width/2/view.k};
    const wide=at(),c=$('streets'),px=c.getContext('2d').getImageData(c.width/2-150,c.height/2-150,300,300).data,shades=new Set();
    for(let i=0;i<px.length;i+=4)shades.add(px[i]+','+px[i+1]);
-   state.others={};return {wide,shades:shades.size,alone:at()};
+   state.others={};return {wide,shades:shades.size,alone:at(),end:city().east};
   });
-  assert.ok(r.wide>18e3,'Ends at '+r.wide);assert.ok(r.shades>20,'Bare ground '+r.shades);assert.ok(r.alone<=12810,'Alone '+r.alone);
+  assert.ok(r.wide>18e3&&r.wide>=r.alone,'Ends at '+r.wide);assert.ok(r.shades>20,'Bare ground '+r.shades);assert.ok(r.alone<=r.end+10,'Alone '+r.alone);
  }
 };
 (async()=>{

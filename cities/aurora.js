@@ -142,7 +142,16 @@ addCity({
   {to:0,zone:12,farZone:67,farName:'Hampden Heights',gateway:568,street:'East Harvard Avenue'},
   {to:0,zone:16,farZone:67,farName:'Hampden Heights',gateway:751,street:'East Vassar Drive'},
   {to:0,zone:18,farZone:67,farName:'Hampden Heights',gateway:807,street:'East Harvard Avenue'},
-  {to:0,zone:18,farZone:69,farName:'Kennedy',gateway:795,street:'East Dartmouth Avenue'}
+  {to:0,zone:18,farZone:69,farName:'Kennedy',gateway:795,street:'East Dartmouth Avenue'},
+  {to:0,zone:10,farZone:73,farName:'Montbello Industrial',gateway:455,street:'East 39th Avenue'},
+  {to:0,zone:27,farZone:76,farName:'Parkfield',gateway:1124,street:'North Kittredge Street'},
+  {to:0,zone:30,farZone:77,farName:'Gateway',gateway:1220,street:'North Salida Street'},
+  {to:0,zone:30,farZone:78,farName:'Green Valley Ranch',gateway:1211,street:'East 44th Avenue'},
+  {to:0,zone:61,farZone:78,farName:'Green Valley Ranch',gateway:2360,street:'East 46th Avenue'},
+  {to:0,zone:61,farZone:79,farName:'Green Valley North',gateway:2348,street:'East Beekman Place'},
+  {to:0,zone:62,farZone:79,farName:'Green Valley North',gateway:2395,street:'East 54th Avenue'},
+  {to:0,zone:62,farZone:80,farName:'Peña Station',gateway:2426,street:'East 60th Avenue'},
+  {to:0,zone:63,farZone:80,farName:'Peña Station',gateway:2459,street:'East 61st Avenue'}
  ],
  streetLabels:[
   [900,-20,'Colfax Ave'],[4000,1600,'6th Ave'],[900,3240,'Alameda Ave'],[2300,4830,'Mississippi Ave'],[700,7240,'Iliff Ave'],
@@ -156,5 +165,5 @@ addCity({
  south:22500,
  east:21000, // the wide base map goes on to here
  north:15500,
- roadVersion:5
+ roadVersion:6
 });

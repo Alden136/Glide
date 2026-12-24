@@ -326,7 +326,7 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
         # Notches in the outer border, which belong to nobody.
         while True:
             whole=clean(unary_union([*shapes,*taken]))
-            piece=next((p for p in shortcuts(whole,480,1.7,5e5) if p.intersection(whole).area<p.area*.02),None)
+            piece=next((p for p in shortcuts(whole,480,1.7,5e5) if p.intersection(whole).area<p.area*.02 and border(p)[0] is not None),None)
             if piece is None:break
             z,_=border(piece);shapes[z]=clean(unary_union([shapes[z],piece.difference(unary_union([*(p for i,p in enumerate(shapes) if i!=z),next_door]))]));moved.append(piece)
         # Stubs go to the district around them, or go away at the outer border.
@@ -510,16 +510,17 @@ def add_links(zones,first,net):
             if count:pairs.append((other,z,count))
     return pairs
 
-def next_door(name,streets,lat,lon,box):
-    """Districts of every other city on this city's grid."""
+def next_door(name,streets,lat,lon,box,only=None):
+    """Districts of every other city on this city's grid, or all of one city in map order."""
     shapes=[]
     for other,(zone_file,_,olat,olon,_) in cities.items():
-        if other==name:continue
+        if other==name or only and other!=only:continue
         # Grids round differently, so match borders by street corner.
         here_at={i:p for _,_,ids,pts,_ in streets for i,p in zip(ids,pts)}
         same={p:here_at[i] for _,_,ids,pts,_ in segments(here/f'{name}.parquet',olat,olon,box) for i,p in zip(ids,pts) if i in here_at}
         move=lambda p:same.get(tuple(p),(round(p[0]+(olon-lon)*85650),round(p[1]+(lat-olat)*111100)))
         for z in json.loads((assets/f'{zone_file}.json').read_text()):shapes.append(Polygon([move(p) for p in z['shape']]).buffer(0))
+    if only:return shapes
     # A city out of reach has no border here.
     w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
 
@@ -554,7 +555,7 @@ def crossings(name,other):
     path=here/f'{name}.parquet';streets=list(segments(path,lat,lon,box))
     far_xy={i:p for _,_,ids,pts,_ in segments(path,flat,flon,box) for i,p in zip(ids,pts)}
     zones=json.loads((assets/f'{zone_file}.json').read_text());far=json.loads((assets/f'{far_file}.json').read_text())
-    shapes=[Polygon(z['shape']) for z in zones];doors=next_door(name,streets,lat,lon,box);n=len(zones)
+    shapes=[Polygon(z['shape']) for z in zones];doors=next_door(name,streets,lat,lon,box,other);n=len(zones)
     net=Network(streets,[z['shape'] for z in zones]+[list(p.exterior.coords) for p in doors])
     far_at=defaultdict(list)
     for i in net.xy:far_at[far_xy[i]].append(i)
@@ -562,7 +563,9 @@ def crossings(name,other):
         out=[];k=0
         for z in zs:out.append([(k+j,node(s[0])) for j,s in enumerate(z['stops'])]);k+=len(z['stops'])
         return out
-    near=ids(zones,net.node);away=ids(far,lambda p:max(far_at[tuple(p)],key=lambda i:(len(net.near[i]),i)))
+    near=ids(zones,net.node)
+    # Stops of the next city that lie beyond this download are far from the border.
+    away=ids(far,lambda p:max(far_at[tuple(p)],key=lambda i:(len(net.near[i]),i),default=None))
     mine=[];theirs=[];facts=[]
     for a,door in enumerate(doors):
         for z,p in enumerate(shapes):
@@ -628,7 +631,7 @@ region=(None,None,*cities['denver'][2:4],(-107.60,38.20,-102.40,40.80))
 middle=(-105.75,38.55,-104.20,40.32)
 # Cities whose wide map runs further south, as in their city file.
 south={'aurora':22500,'denver':15500,'springs':15500}
-east={'denver':12800,'aurora':21000}     # as in the city's file, where it goes past the wide map
+east={'denver':23500,'aurora':21000}     # as in the city's file, where it goes past the wide map
 north={'denver':15500,'aurora':15500,'springs':15500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)

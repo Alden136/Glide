@@ -9,19 +9,20 @@ addCity({
  // The next two lists hold one entry per district, in map order.
  neighbors:[
   [1,2,3,4,5],[0,2,5,9,12,13,14,47],[0,1,3,6,16,46,47],[0,2,4,6,8,11],[0,3,5,7,10,11],[0,1,4,9,10],
-  [2,3,8,15,17,18,19],[4,10,11,23,25,36],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28,38],
-  [1,9,13],[1,12,14,30],[1,13,31,47],[6,18,19,44,45],[2,17,46],[6,16,18,46],[6,15,17,32,45],[6,8,15,20,44],
-  [8,19,26,42,43],[10,22,23,24],[10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29,36],[8,11,20,27,38,42],
-  [26,38,39,40],[11,36,37,38,40],[25,33,35,36],[13,31],[14,30,47],[18,46],[24,29,34],[33,35,54,61],[29,34,36,61],
+  [2,3,8,15,17,18,19],[4,10,11,23,25,36],[3,6,11,19,20,26],[1,5,10,12],[4,5,7,9,21,22,23],[3,4,7,8,26,28,38],[1,9,13],
+  [1,12,14,30],[1,13,31,47],[6,18,19,44,45],[2,17,46],[6,16,18,46],[6,15,17,32,45],[6,8,15,20,44],[8,19,26,42,43],
+  [10,22,23,24],[10,21,24],[7,10,21,24,25],[21,22,23,25,33],[7,23,24,29,36],[8,11,20,27,38,42],[26,38,39,40],
+  [11,36,37,38,40],[25,33,35,36],[13,31],[14,30,47],[18,46,71],[24,29,34],[33,35,54,61],[29,34,36,61],
   [7,25,28,29,35,61,62],[28,40,62],[11,26,27,28,40],[27,40,41,42,52],[27,28,37,38,39,41,62,63],[39,40,64,65],
-  [20,26,39,51,52],[20,44,50,51],[15,19,43,45,49,50],[15,18,44,48,49],[2,16,17,32,47],[1,2,14,31,46],[45,49],
+  [20,26,39,51,52],[20,44,50,51],[15,19,43,45,49,50],[15,18,44,48,49,71],[2,16,17,32,47],[1,2,14,31,46],[45,49],
   [44,45,48,50],[43,44,49,51],[42,43,50,52,53],[39,42,51,53,65,67],[51,52,67],[34,55,56,61],[54,57],[54,57,58],
   [55,56,59],[56,59],[57,58,60],[59],[34,35,36,54],[36,37,40,63],[40,62,64],[41,63,68],[41,52,66,67,68],[65,67,69],
-  [52,53,65,66,69],[64,65,69,70],[66,67,68,70],[68,69]
+  [52,53,65,66,69],[64,65,69,70],[66,67,68,70],[68,69],[32,45,72,73],[71],[71,74,75],[73,75,76],[73,74,76],[74,75,77],
+  [76,78,79,80],[77,79],[77,78,80],[77,79]
  ],
- demand:[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21,13,14,15,16,17,13,16,18,12,10,17,19,11,15,14,18,14,13,12,11,12,13,15,11,16,12,16,13,14,14,15,14,20],
+ demand:[21,14,17,19,10,9,12,11,20,8,10,13,13,16,15,18,14,12,18,17,16,13,11,15,19,14,15,13,19,14,17,14,18,16,14,15,18,21,13,14,15,16,17,13,16,18,12,10,17,19,11,15,14,18,14,13,12,11,12,13,15,11,16,12,16,13,14,14,15,14,20,17,11,13,16,15,12,13,15,13,14],
  // Square miles of each district.
- areas:[1.99,2.24,2.21,1.82,1.36,1.52,2.41,2.14,3.82,2.07,2.57,2.12,0.48,1.11,0.76,1.75,0.71,1.04,1.58,1.04,1.04,0.45,0.64,0.4,1.51,0.73,1.23,0.87,0.88,0.95,1.22,0.85,1.8,1.57,1.54,1.27,1.82,1.18,1.0,1.42,1.68,1.18,1.14,1.01,1.74,2.7,2.83,2.09,2.07,0.87,1.6,1.52,2.32,1.54,1.73,1.52,1.52,1.49,1.46,3.07,1.85,1.36,1.29,0.99,1.48,0.99,0.74,2.13,1.55,1.69,1.53],
+ areas:[1.99,2.24,2.21,1.82,1.36,1.52,2.41,2.14,3.82,2.07,2.57,2.12,0.48,1.11,0.76,1.75,0.71,1.04,1.57,1.04,1.04,0.45,0.64,0.4,1.51,0.73,1.23,0.87,0.88,0.95,1.22,0.85,1.8,1.57,1.54,1.27,1.82,1.18,1.0,1.42,1.68,1.18,1.14,1.01,1.74,2.7,2.83,2.09,2.07,0.87,1.6,1.52,2.32,1.54,1.73,1.52,1.52,1.49,1.46,3.07,1.85,1.36,1.29,0.99,1.48,0.99,0.74,2.13,1.55,1.69,1.53,3.25,0.88,2.55,1.87,1.64,1.81,1.79,1.91,2.11,2.45],
  // Local rush hours: [[from,to],...], demand multiplier, label.
  peaks:{
   12:[[[17,22]],1.6,'Dinner rush · 5–10 PM'],
@@ -78,7 +79,17 @@ addCity({
   67:[[[11,14],[17,21]],1.55,'Hampden dining · 11 AM–2 PM and 5–9 PM'],
   68:[[[6,9],[16,19]],1.65,'Train riders · 6–9 AM and 4–7 PM'],
   69:[[[6,9],[15,18]],1.6,'Commuters · 6–9 AM and 3–6 PM'],
-  70:[[[7,10],[16,19]],2,'Office towers · 7–10 AM and 4–7 PM']
+  70:[[[7,10],[16,19]],2,'Office towers · 7–10 AM and 4–7 PM'],
+  71:[[[11,20]],1.55,'Shops at Northfield · 11 AM–8 PM'],
+  72:[[[7,9],[16,18]],1.5,'Commuters · 7–9 AM and 4–6 PM'],
+  73:[[[5,8],[14,17]],1.8,'Warehouse shifts · 5–8 AM and 2–5 PM'],
+  74:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM'],
+  75:[[[16,20]],1.5,'Homeward commute · 4–8 PM'],
+  76:[[[16,21]],1.5,'Recreation center evenings · 4–9 PM'],
+  77:[[[7,9],[14,16]],1.6,'Campus school runs · 7–9 AM and 2–4 PM'],
+  78:[[[6,9],[16,18]],1.55,'Commuters · 6–9 AM and 4–6 PM'],
+  79:[[[8,12]],1.5,'Tee times · 8 AM–noon'],
+  80:[[[4,8],[16,22]],1.75,'Airport hotels · 4–8 AM and 4–10 PM']
  },
  hubs:[0,1,2,3,8],central:[0,2,3,8],nightlife:[0,2,7],
  // Big places that draw crowds, where they stand, and the nearest curb.
@@ -91,7 +102,9 @@ addCity({
   {name:'Coors Field',kind:'stadium',icon:'ticket',at:[-17,-1100],stop:14,size:50,games:[[1,18],[4,18]]},
   {name:'Ball Arena',kind:'stadium',icon:'ticket',at:[-1173,-300],stop:10,size:45,games:[[3,19],[5,19]]},
   {name:'Empower Field',kind:'stadium',icon:'ticket',at:[-2235,233],stop:339,size:70,games:[[6,13]]},
-  {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',at:[-1388,-467],stop:343,size:24}
+  {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',at:[-1388,-467],stop:343,size:24},
+  {name:'Shops at Northfield',kind:'shops',icon:'shopping-bag',at:[8479,-4166],stop:3124,size:20},
+  {name:'Dick’s Sporting Goods Park',kind:'stadium',icon:'volleyball',at:[8745,-6633],stop:3182,size:34,games:[[2,19],[6,17]]}
  ],
  // Nearest curb, name, and when people go: work, lunch, home, evening, night.
  landmarks:[
@@ -120,7 +133,13 @@ addCity({
   [2878,'Bible Park','lh'],[2899,'Tiffany Plaza','le'],[2905,'Holm Elementary','w'],
   [2974,'Hampden Library','l'],[2949,'Los Verdes Golf Club','l'],
   [2986,'Southmoor Station','wh'],[3014,'Rosamond Park','h'],[3027,'Dayton Station','wh'],[3017,'Kennedy Soccer Fields','h'],
-  [3060,'Belleview Station','whe'],[3064,'Denver Tech Center','wl'],[3051,'Hyatt Regency Tech Center','n']
+  [3060,'Belleview Station','whe'],[3064,'Denver Tech Center','wl'],[3051,'Hyatt Regency Tech Center','n'],
+  [3124,'Shops at Northfield','le'],[3114,'Northfield High School','w'],[3163,'Beeler Park','h'],
+  [3213,'Peoria Station','wh'],[3276,'Montbello Library','l'],[3230,'Silverman Park','h'],
+  [3307,'Montbello High School','w'],[3378,'Montbello Recreation Center','lh'],[3368,'Parkfield Lake Park','h'],
+  [3392,'Evie Dennis Campus','w'],[3462,'Town Center Park','lh'],[3420,'Highline Glen Park','h'],
+  [3531,'Green Valley Ranch Recreation Center','lh'],[3505,'Green Valley Ranch Golf Club','l'],
+  [3580,'61st and Peña Station','wh'],[3588,'Tower Road Hotels','wen']
  ],
  event:{zone:0,stops:[10,14]},
  firstCharger:33,
@@ -142,10 +161,19 @@ addCity({
   {to:1,zone:67,farZone:12,farName:'Village East',gateway:2958,street:'East Evans Avenue'},
   {to:1,zone:67,farZone:16,farName:'Heather Ridge',gateway:2943,street:'South Jamaica Court'},
   {to:1,zone:67,farZone:18,farName:'Heather Gardens',gateway:2958,street:'South Parker Road'},
-  {to:1,zone:69,farZone:18,farName:'Heather Gardens',gateway:3048,street:'East Bates Circle'}
+  {to:1,zone:69,farZone:18,farName:'Heather Gardens',gateway:3048,street:'East Bates Circle'},
+  {to:1,zone:73,farZone:10,farName:'Morris Heights',gateway:3215,street:'East 31st Place'},
+  {to:1,zone:76,farZone:27,farName:'Gateway Park',gateway:3374,street:'North Chambers Road'},
+  {to:1,zone:77,farZone:30,farName:'Majestic Commercenter',gateway:3411,street:'North Salida Street'},
+  {to:1,zone:78,farZone:30,farName:'Majestic Commercenter',gateway:3422,street:'East 36th Drive'},
+  {to:1,zone:78,farZone:61,farName:'Green Valley East',gateway:3459,street:'East 50th Drive'},
+  {to:1,zone:79,farZone:61,farName:'Green Valley East',gateway:3512,street:'East 49th Place'},
+  {to:1,zone:79,farZone:62,farName:'Painted Prairie',gateway:3521,street:'East 60th Avenue'},
+  {to:1,zone:80,farZone:62,farName:'Painted Prairie',gateway:3575,street:'East 62nd Place'},
+  {to:1,zone:80,farZone:63,farName:'High Point',gateway:3562,street:'North Fundy Street'}
  ],
  // The drawn streets reach this far east, past the shared border.
- east:12800,
+ east:23500,
  south:15500,
  // Phones can see the north corners.
  north:15500,
@@ -161,11 +189,13 @@ addCity({
   [4030,1890,'E 8th Ave'],
   [-3900,8690,'W Yale Ave'],[3700,8705,'E Yale Ave'],[7500,10310,'E Hampden Ave'],[-6300,11912,'W Quincy Ave'],[8350,13535,'E Belleview Ave'],
   [-7510,9500,'Wadsworth Blvd',-90],[-5060,9500,'Sheridan Blvd',-90],[-2675,9200,'Federal Blvd',-90],
-  [2958,9100,'University Blvd',-90],[4565,9500,'Colorado Blvd',-90],[6950,9000,'Monaco St',-90]
+  [2958,9100,'University Blvd',-90],[4565,9500,'Colorado Blvd',-90],[6950,9000,'Monaco St',-90],
+  [10200,-5836,'E 56th Ave'],[16700,-5836,'E 56th Ave'],[12590,-4500,'Peoria St',-90],[15760,-4700,'Chambers Rd',-90],
+  [18930,-3500,'Tower Rd',-90],[18990,-7600,'Tower Rd',-90],[16500,-4190,'Green Valley Ranch Blvd'],[8450,-2920,'Smith Rd']
  ],
- highways:[[-2000,-170,25],[-450,-1930,25],[-2800,2240,6],[-2000,1650,25],[-3630,645,40],[3070,650,40],[2500,-4160,70],[-1480,3980,25],[-3700,10180,285],[6320,9910,25],[7450,12500,25],[9880,11500,225]],
+ highways:[[-2000,-170,25],[-450,-1930,25],[-2800,2240,6],[-2000,1650,25],[-3630,645,40],[3070,650,40],[2500,-4160,70],[-1480,3980,25],[-3700,10180,285],[6320,9910,25],[7450,12500,25],[9880,11500,225],[10000,-3390,70],[13500,-3080,70]],
  labelAnchors:{1:[-1340,-1950],2:[1100,-1850],3:[780,1430],4:[-1160,1470]},
  // Raise this whenever the road graph is rebuilt. Bookings from an earlier
  // version get a fresh route to the same curb.
- roadVersion:5
+ roadVersion:6
 });

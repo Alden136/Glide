@@ -58,7 +58,7 @@ const checks={
   assert.deepEqual(await ev(()=>[state.partners,state.others[0].partners]),[{},{0:2}]);await ev(()=>{state.partners={0:1}});
   const file=change=>ev(change=>{save();const s=JSON.parse(localStorage.getItem('glide-denver-v1'));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).partners)}catch(e){return 'refused'}},change);
   assert.equal(await file(''),'{"0":1}');assert.equal(await file('delete s.partners'),undefined);
-  for(const bad of ['s.partners={0:9}','s.partners={4:1}','s.partners={0:-1}','s.partners={x:1}','s.partners=[]','s.partners=5','s.others[0].partners={8:1}'])assert.equal(await file(bad),'refused',bad);
+  for(const bad of ['s.partners={0:9}','s.partners={4:1}','s.partners={0:-1}','s.partners={x:1}','s.partners=[]','s.partners=5','s.others[0].partners={99:1}'])assert.equal(await file(bad),'refused',bad);
  },
  async 'partners stand out on the map and the page fits'({ev,p}){
   await ev(company,['all']);await ev(()=>{state.display.motion=true;state.partners={0:1};Object.assign(view,{x:districts[6].x,y:districts[6].y,k:.12,auto:false});drawMap()});
