@@ -40,7 +40,7 @@ const checks={
   await p.waitForFunction(()=>!document.querySelector('.fireworks,.cheering'),null,{timeout:12000});
  },
  async 'time away sets off nothing'({ev}){
-  await ev(company,[4,20.9]);await ev(()=>advance(400,false));assert.equal(await ev(()=>document.querySelectorAll('.fireworks').length),0);
+  await ev(company,[4,20]);assert.equal(await ev(()=>{ready=false;advance(400,false);return document.querySelectorAll('.fireworks').length}),0);
  },
  async 'a garage door opens for a car that leaves or comes in'({ev,p}){
   await ev(company,[1,12]);

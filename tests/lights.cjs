@@ -49,11 +49,23 @@ const checks={
  },
  async 'they move with the streets while the map is dragged'({ev,p}){
   await ev(at,21);
-  await p.mouse.move(190,300);await p.mouse.down();await p.mouse.move(150,340,{steps:4});
-  const [a,b]=await ev(()=>['streets','lights'].map(id=>$(id).style.transform));assert.ok(a,'Moved');assert.equal(a,b);await p.mouse.up();
+  const [a,b]=await ev(()=>{view.auto=false;view.x+=40/view.k;drawMap(true);return ['streets','lights'].map(id=>$(id).style.transform)});assert.ok(a,'Moved');assert.equal(a,b);
   await p.waitForFunction(()=>!$('streets').style.transform);
   assert.deepEqual(await ev(()=>['left','top','width','height'].map(k=>$('lights').style[k])),await ev(()=>['left','top','width','height'].map(k=>$('streets').style[k])));
   assert.equal(await ev(()=>lampsShown.startsWith(painted.key)),true);
+ },
+ async 'they never show in the wrong place or flicker as the map moves'({ev,p}){
+  await ev(at,21);
+  await ev(()=>{recenter();zoom(2.5);window.wrong=0;window.moves=0;const draw=drawMap;
+   // Each time the streets are drawn, the lights must be there already.
+   drawMap=(...a)=>{const was=painted?.key;draw(...a);if(painted.key!==was)moves++;if(!lampsShown.startsWith(painted.key)||$('lights').style.transform!==$('streets').style.transform)wrong++}});
+  for(let r=0;r<4;r++){await p.mouse.move(200,400);await p.mouse.down();for(let i=1;i<=10;i++)await p.mouse.move(200+(r%2?-12:12)*i,400+(r-1)*8*i);await p.mouse.up();await p.waitForTimeout(150)}
+  await p.mouse.wheel(0,-300);await p.waitForTimeout(200);
+  const r=await ev(()=>[moves,wrong]);assert.ok(r[0]>=4,'Repaints '+r);assert.equal(r[1],0,'Wrong '+r);
+  const change=await ev(()=>{ready=false;const el=$('lights'),scale=el.width/(width+2*marginX),n=240,read=()=>{paintLights();return el.getContext('2d').getImageData(Math.round(el.width/2)-n/2,Math.round(el.height/2)-n/2,n,n).data};
+   drawMap();const a=read();view.x+=3.4/scale/view.k;drawMap();const b=read();let best=1;
+   for(const dx of [3,4]){let diff=0,sum=0;for(let y=0;y<n;y++)for(let x=8;x<n-8;x++){diff+=Math.abs(a[4*(y*n+x)+3]-b[4*(y*n+x-dx)+3]);sum+=a[4*(y*n+x)+3]}if(!sum)return -1;best=Math.min(best,diff/sum)}return best});
+  assert.ok(change>=0&&change<.01,'Flicker '+change);
  },
  async 'every city lights up and nothing is saved'({ev}){
   await ev(()=>{state.rank=5;state.milestone=99;state.rides=9e5;state.balance=1e10});

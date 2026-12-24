@@ -103,7 +103,9 @@ function paintLights(){
  if(key===lampsShown&&time===lampsAt)return;
  const since=key===lampsShown&&time>lampsAt&&time<=firstOff?lampsAt:null;
  lampsShown=key;lampsAt=time;
- const {tx,ty,k}=painted,c=el.getContext('2d'),scale=el.width/(width+2*marginX),calm=!!state.display.performance;
+ const {k}=painted,c=el.getContext('2d'),scale=el.width/(width+2*marginX),calm=!!state.display.performance;
+ // Whole pixels, or every light would change its brightness as the map moves.
+ const [tx,ty]=[painted.tx+marginX,painted.ty+marginY].map((v,i)=>Math.round(v*scale)/scale-(i?marginY:marginX));
  el.hidden=false;
  c.setTransform(1,0,0,1,0,0);if(since==null)c.clearRect(0,0,el.width,el.height);
  c.setTransform(scale,0,0,scale,marginX*scale,marginY*scale);
@@ -136,7 +138,8 @@ function paintLights(){
          if((end-Math.abs(v))/depth<.25+list[n+2])continue;
        }
        const sx=x0+x*k,sy=y0+y*k;
-       if(!hides(sx,sy))batches[list[n+3]].push(sx,sy);
+       // The next lights to show on a closer map start small.
+       if(!hides(sx,sy))batches[list[n+3]].push(sx,sy,Math.min(1,.15+(most-list[n+2])/(.3*most)));
      }
    }
  };
@@ -146,18 +149,18 @@ function paintLights(){
  c.globalCompositeOperation='lighter';
  for(const [x,y,by] of glows){const r=1500*k;c.globalAlpha=by*.5;c.drawImage(glowSprite(),x-r,y-r,2*r,2*r)}
  c.globalAlpha=1;
- if(!calm){const g=glowSprite(),s=batches[0];for(let i=0;i<s.length;i+=2)c.drawImage(g,s[i]-halo,s[i+1]-halo,2*halo,2*halo)}
+ if(!calm){const g=glowSprite(),s=batches[0];for(let i=0;i<s.length;i+=3){const h=halo*s[i+2];c.drawImage(g,s[i]-h,s[i+1]-h,2*h,2*h)}}
  for(const [kind,s] of batches.entries()){
-   const d=kind?dot:dot*.95;
+   const full=kind?dot:dot*.95;
    c.fillStyle=lampColors[kind];
-   if(kind&&!calm){c.globalAlpha=.13;for(let i=0;i<s.length;i+=2)c.fillRect(s[i]-d*1.5,s[i+1]-d*1.5,d*3,d*3)}
+   if(kind&&!calm){c.globalAlpha=.13;for(let i=0;i<s.length;i+=3){const d=full*s[i+2];c.fillRect(s[i]-d*1.5,s[i+1]-d*1.5,d*3,d*3)}}
    c.globalAlpha=kind?.82:.8;
-   for(let i=0;i<s.length;i+=2){
-     const x=s[i],y=s[i+1];
+   for(let i=0;i<s.length;i+=3){
+     const x=s[i],y=s[i+1],d=full*s[i+2];
      if(kind&&close){
        // Close up, a building has a few windows.
        const w=d*.62;
-       for(let j=0;j<4;j++)if((x*7+y*13+j*5.3|0)%3||!j)c.fillRect(x-w*1.3+(j%2)*w*1.7,y-w*1.3+(j>>1)*w*1.7,w,w);
+       for(let j=0;j<4;j++)if(((x-tx)*7/k+(y-ty)*13/k+j*5.3|0)%3||!j)c.fillRect(x-w*1.3+(j%2)*w*1.7,y-w*1.3+(j>>1)*w*1.7,w,w);
      }else c.fillRect(x-d/2,y-d/2,d,d);
    }
  }

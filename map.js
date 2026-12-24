@@ -337,6 +337,12 @@ function drawMap(preview=false){
  placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
  if(!redraw)return;
  boxes.push(...beyond);
+ nameStreets(c,k,express,boxes);
+ // In the same frame as the streets, or the lights would flash in the old place.
+ paintLights();
+}
+// Names of streets and express routes, and highway shields.
+function nameStreets(c,k,express,boxes){
  // Lights keep clear of these names.
  const words=painted.words=[];
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
