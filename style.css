@@ -279,6 +279,11 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .op-card .track{margin:12px 0 8px}
 .op-grid{display:flex;gap:10px}.op-grid>div{flex:1;min-width:0}
 .op-grid small,.op-grid b{display:block;line-height:1.2}.op-grid b{font-size:18px}
+.city-row{border-radius:19px;background:var(--row)}.city-row+.city-row{margin-top:-5px}
+.city-row .entry{background:none;padding-bottom:6px}
+.staff{width:100%;min-height:42px;padding:0 14px 8px;display:flex;align-items:center;gap:9px;text-align:left;font-size:15px;color:var(--soft)}
+.staff>svg{flex:none;width:17px;height:17px}.staff .track{margin-top:5px;background:var(--deep)}.staff .track span,.staff-card .track span{transition:width .4s linear}
+.staff-card strong{font-size:22px}.staff-card>small{color:var(--soft)}
 .rank-badge{flex:none;width:44px;height:50px}
 .rank-card{display:block;width:100%;text-align:left}
 .rank-title{display:flex;align-items:center;gap:13px;margin-bottom:14px}

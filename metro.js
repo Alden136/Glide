@@ -41,14 +41,15 @@ function cityMarker(c,branch,detail){
  el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+(detail?', '+detail:''));
  return el;
 }
+const metroDetail=(c,b)=>b.cars+(b.cars===1?' car':' cars')+' · '+perMin(cityKeeps(b,c));
 function metroCity(c,world){
  const {districts:zones,stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
- const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(cityPay(branch)>=0?'+':'')+short(cityPay(branch))+'/min':money(c.permit||0);
+ const detail=branch?metroDetail(c,branch):money(c.permit||0);
  const n={...ground,el:cityMarker(c,branch,detail),stops:points,cars:[]};
  if(branch){
    const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);
    for(let i=0;i<Math.min(branch.cars,60)&&starts.length;i++){
-     const car={model:branch.trips?.[i]?.model||0,seed:i,clock:state.clock,to:starts[i*37%starts.length]};
+     const car={model:savedModel(branch.trips?.[i]),seed:i,clock:state.clock,to:starts[i*37%starts.length]};
      nextMetroLeg(n,car);car.at=car.route.len*(i*.618%1);n.cars.push(car);
    }
  }

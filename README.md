@@ -22,6 +22,18 @@ Tap the city name in the top bar. Denver has 81 districts. Expand southeast to B
 
 Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, marketing campaigns and dispatch targets, service clock, trip state, stations, reports and schedules. Switching swaps the street network in place. Cities you own are prepared in the background, so the move is immediate. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
 
+### City managers
+
+With a second city open, each city on the Company page can have a manager. Hiring costs twice the city's base price once, from $2,000 in Denver to $36,000 in Lakewood. While you are elsewhere, also with the game closed, the manager spends 25, 50, 75 or 100% of what the city earns, at the prices you would pay, and the rest goes to you.
+
+- **Balanced** buys what pays for itself soonest, and stops when nothing would within a week.
+- **Districts** opens districts, with cars only when the city has far too few.
+- **Cars** adds cars until there are enough for the city's riders.
+
+All three also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager waits while you are in the city, and letting one go returns the money not yet spent.
+
+Managers are in `managers.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
+
 ### Company ranks
 
 A rank asks for cars, districts and cities across the whole company, and unlocks a project. Once reached it stays, even if you sell cars. Tap your rank on the Company page to see them all.
@@ -227,11 +239,11 @@ To add districts to a city:
 
 1. Add a name and a rough outline in local meters to `tools/outlines.json`, after the existing ones. Follow big streets and leave no gaps.
 2. Run `python tools/buildmap.py denver`. It treats districts of the other cities as taken, so new ones can meet them exactly. It cuts the districts from whole blocks, closes notches and trims stubs along the borders, picks stops, links them, rebuilds the road graph and prints the new neighbors. Existing districts and stops keep their numbers, because saves refer to them.
-3. In the city file, add `neighbors` both ways and a `demand` and an `areas` entry (square miles) for each district, plus `peaks`, `landmarks` and `places`, and raise `roadVersion`. Add new places at the end of their list, because saved reports refer to them by number. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
+3. In the city file, add `neighbors` both ways and a `demand` and an `areas` entry (square miles) for each district, plus `peaks`, `landmarks` and `places`, and raise `roadVersion`. Add new places at the end of their list, because saved reports refer to them by number. Then run `python tools/sites.py`, which rewrites the `sites` tables. Saved bookings keep their rider, fare and curbs, and get a new route. An `oldRoads` entry can convert paths exactly instead.
 4. Add a line to `published` in `tests/cities.cjs`, keeping the earlier lines.
 5. If the new districts touch another city, run `python tools/buildmap.py denver aurora`. It routes one round trip over every shared border into both road files and prints the stops. List them as `crossings` in both city files, in the same order. Saves refer to a crossing by number, so new ones, and their pairs of roads in both road files, go after the earlier ones. The tool keeps the roads to a third city, and those of the express, as they are. A city can border several others.
 
-To add a city, give it a line in `cities` in `tools/buildmap.py` and outlines in `tools/outlines.json`. Where no street marks the edge of town, list straight border lines under `"<city> edges"`. Run the tool once as above, and once with `--base` for the drawn map. The wide map ends 9 km south of its zero point. If districts go further, give the city a `south` in its file and in `tools/buildmap.py`, and run the tool once with `--grow` and the earlier edges, such as `aurora --grow south=15500`. `north` and `east` work the same way. Then create its file with the next unused `id` and the latitude and longitude of its map's zero point as `origin`, and list the script in `index.html` after the other cities. Names cannot contain `&`, `<`, `>` or quotes, because saves refuse them. `assets/region.json` fills the ground between distant cities when all of them are on one map. Run `python tools/buildmap.py region --base` if a new city lies outside it. `express`, `airport`, `event` and `firstRide` are optional. Every city also needs a `firstCharger`, the stop number of its first charging station. `tests/cities.cjs` checks the data and plays a three-city company.
+To add a city, give it a line in `cities` in `tools/buildmap.py` and outlines in `tools/outlines.json`. Where no street marks the edge of town, list straight border lines under `"<city> edges"`. Run the tool once as above, and once with `--base` for the drawn map. The wide map ends 9 km south of its zero point. If districts go further, give the city a `south` in its file and in `tools/buildmap.py`, and run the tool once with `--grow` and the earlier edges, such as `aurora --grow south=15500`. `north` and `east` work the same way. Then create its file, run `python tools/sites.py`, and use the next unused `id` and the latitude and longitude of its map's zero point as `origin`, and list the script in `index.html` after the other cities. Names cannot contain `&`, `<`, `>` or quotes, because saves refuse them. `assets/region.json` fills the ground between distant cities when all of them are on one map. Run `python tools/buildmap.py region --base` if a new city lies outside it. `express`, `airport`, `event` and `firstRide` are optional. Every city also needs a `firstCharger`, the stop number of its first charging station. `tests/cities.cjs` checks the data and plays a three-city company.
 
 ## Map and assets
 

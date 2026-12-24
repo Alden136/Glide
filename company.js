@@ -16,12 +16,14 @@ function overhead(){
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
 const cityPay=b=>(b.dividend>0&&ownedProject(4)?Math.round(1.25*b.dividend):b.dividend)||0;
-const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+cityPay(b),0);
+// What reaches your balance, after the managers' shares.
+const backgroundRate=()=>otherCities().reduce((n,[c,b])=>n+cityKeeps(b,c),0);
+let fromCities=0;
 function recordBackground(d,step){
  if(totalCities()===1)return;
- const amount=(state.fractionalPay||0)+backgroundRate()*step/60;
+ const amount=(state.fractionalPay||0)+runCities(step);
  const paid=Math.floor(amount);
- state.fractionalPay=amount-paid;
+ state.fractionalPay=amount-paid;fromCities+=paid;
  if(paid){d.dividends=(d.dividends||0)+paid;funds(paid)}
 }
 function delegateRate(){
@@ -40,6 +42,8 @@ function delegateRate(){
 function branchSummary(b){
  return b.cars+(b.cars===1?' car':' cars')+' · '+b.zones.length+(b.zones.length===1?' district':' districts');
 }
+const perMin=n=>(n<0?'−':'+')+tight(Math.abs(Math.round(n)))+'/min';
+const cityLine=(b,c)=>branchSummary(b)+' · '+perMin(cityKeeps(b,c));
 function costReport(d){
  if(!d.expenses)return '';
  const categories=['Power','Maintenance','Insurance','Stations','Licenses','Vehicle ownership'];
@@ -66,11 +70,9 @@ function chargeExpense(d,fare,percent){
  return fee;
 }
 function companyPanel(){
- let html=rankCard()+'<h3>Cities</h3>'+entry(cityName(),branchSummary(state),strong('Here'));
- for(const [c,b] of otherCities()){
-  const pay=cityPay(b);
-  html+=entry(c.name,branchSummary(b)+' · '+(pay>=0?'+':'')+short(pay)+'/min',button('switchcity-'+c.id,'Go there','cost'));
- }
+ const row=(c,b,end)=>'<section class="city-row">'+entry(c.name,'<span data-city="'+c.id+'">'+(b===state?branchSummary(b):cityLine(b,c))+'</span>',end)+(totalCities()>1?managerLine(c.id):'')+'</section>';
+ let html=rankCard()+'<h3>Cities</h3>'+row(city(),state,strong('Here'));
+ for(const [c,b] of otherCities())html+=row(c,b,button('switchcity-'+c.id,'Go there','cost'));
  for(const c of cityList){
   if(c===city()||state.others?.[c.id])continue;
   html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts',button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));

@@ -148,7 +148,7 @@ function dayContent(d){
 function awayCard(){
  const a=state.awayReport;
  if(!a)return '';
- return summaryRow('While you were away',fmt(a.rides)+' rides, '+(a.gain>=0?'+':'')+money(a.gain));
+ return summaryRow('While you were away',fmt(a.rides)+' rides, '+(a.gain>=0?'+':'')+money(a.gain))+(a.grew?summaryRow('City managers added',a.grew):'');
 }
 function reportPanel(){
  return '<select id="report-day" aria-label="Day"></select><div id="day-content"></div>'+awayCard();

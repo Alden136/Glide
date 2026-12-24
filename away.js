@@ -17,11 +17,11 @@ function skipDays(days){
  for(const p of [state.plan,...state.campaigns])if(p){p.start+=shift;p.end+=shift}
 }
 // Pay for skipped days what the days since a mark brought in on average.
-const mark=()=>({clock:state.clock,balance:state.balance,rides:state.rides,milestone:state.milestone});
+const mark=()=>({clock:state.clock,balance:state.balance,rides:state.rides,milestone:state.milestone,cities:fromCities});
 function payDays(days,since){
  const share=days*dayLength/(state.clock-since.clock);
  const bonus=rewards.slice(since.milestone,state.milestone).reduce((sum,r)=>sum+r[1],0);
- funds(Math.round((state.balance-since.balance-bonus)*share));
+ funds(Math.round((state.balance-since.balance-bonus-(fromCities-since.cities))*share));
  state.rides+=Math.round((state.rides-since.rides)*share);
  while(rewards[state.milestone]?.[0]<=state.rides)funds(rewards[state.milestone++][1]);
 }
@@ -45,6 +45,8 @@ async function settle(seconds,progress){
  const days=spare();
  if(days>2){
    skipDays(days);left-=days*dayLength;
+   // Other cities are quick to work out, so they never need an average.
+   funds(Math.round(runCities(days*dayLength)));
    // Start counting so that only whole days are averaged.
    await play(left-averageDays()*dayLength);
    const since=mark();
@@ -57,7 +59,7 @@ const awayLimit=()=>ownedProject(3)?86400:28800;
 async function away(since){
  const seconds=Math.max(0,Math.min(awayLimit(),(Date.now()-since)/1000));
  if(state.paused)return;
- const before=state.balance,rides=state.rides;
+ const before=state.balance,rides=state.rides,bought=managerTotals();
  if(seconds*fleet.length<8000&&!(fleet.length>60&&seconds>5)){
    advance(seconds,false);
  }else{
@@ -85,6 +87,8 @@ async function away(since){
  }
  if(seconds>=30){
    state.awayReport={seconds,rides:state.rides-rides,gain:state.balance-before};
+   const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,depots:now.depots-bought.depots});
+   if(grew)state.awayReport.grew=grew;
    if(sheet.open&&menu==='report')show('report');
  }
  if(seconds>=30&&before<state.balance)toast('While away  +'+money(state.balance-before));

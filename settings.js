@@ -58,7 +58,7 @@ function priceOf(a){
  const id=+a.split('-')[1];
  return a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):
   a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')?permitFor(id):
-  a.startsWith('project-')?projects[id][1]:a.startsWith('level-')?cost(id):a.startsWith('perk-')?perkPrice(zoneId,id):
+  a.startsWith('project-')?projects[id][1]:a.startsWith('hire-')?hirePrice(id):a.startsWith('gift-')?id:a.startsWith('level-')?cost(id):a.startsWith('perk-')?perkPrice(zoneId,id):
   a.startsWith('partner-')?partnerPrice(id):a.startsWith('addon-')?addonCost(id):a.startsWith('port-')?portCost(id):a==='purchase'?batchQuote(buying()).cost:0;
 }
 function worthAsking(price){

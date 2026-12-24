@@ -8,13 +8,15 @@ const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money
 const carPrice=(t=0,extra=0)=>vehiclePrice(t,extra+fleet.length-(state.startingCars??1));
 const expansionGrant=()=>state.zones.length===1&&city().firstGrant||0;
 function zonePrice(partnerships=level(28),id){
- const n=state.zones.length+1;
- if(id==null)return Math.min(...nextZones().map(z=>zonePrice(partnerships,z)));
- let base=city().basePrice;
+ return id==null?Math.min(...nextZones().map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships);
+}
+// What a district costs in any city, by the districts already open there.
+function districtPrice(c,open,id,partnerships=level(28)){
+ const n=open.length+1,[,x,y,stopCount]=c.sites[id];
+ let base=c.basePrice;
  for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.18:i<=40?1.10:i<=60?1.06:1.03;
- const d=districts[id];
- const distance=Math.min(...state.zones.map(i=>Math.hypot(d.x-districts[i].x,d.y-districts[i].y)));
- const premium=n===2&&city().flatSecond?1:.60+city().demand[id]/60+d.area*.09+distance/25000+d.stops.length/900;
+ const distance=Math.min(...open.map(i=>Math.hypot(x-c.sites[i][1],y-c.sites[i][2])));
+ const premium=n===2&&c.flatSecond?1:.60+c.demand[id]/60+c.areas[id]*.09+distance/25000+stopCount/900;
  return Math.round(base*premium*(1-.1*partnerships)/25)*25;
 }
 const duration=()=>20*.9**level(0);
@@ -164,7 +166,8 @@ function pickupMiles(c){
 }
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
-const appeal=id=>(ownedProject(7)?1.1:1)*perkGain(id,1)*(1+.08*level(26)+.2*level(29));
+const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29));
+const appeal=id=>cityAppeal()*perkGain(id,1);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
  return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]+crowdIn(id,day,h));
@@ -885,6 +888,8 @@ function show(type,id=0){
    title=depotDraft.site===-1?'Build a depot':'Upgrade depot';html=depotOrder();
  }else if(type==='company'){
    title='Company';html=companyPanel();warm(cityList.filter((_,i)=>canMove(i)));
+ }else if(type==='manager'){
+   title='City manager';html=managerPanel();sheet.dataset.staff=managerStamp();
  }else if(type==='ranks'){
    title='Ranks';html=ranksPanel();
  }else if(type==='bulk'){
@@ -981,7 +986,7 @@ function typeQuantity(input){
  return qty;
 }
 function updatePanel(){
- updateGarage();updateMarketing();
+ updateGarage();updateMarketing();updateManagers();
  updateShowroom();updateDistrict();updateSite();updatePlaces();
  updatePowerPanel();
  if($('projection'))$('projection').textContent=money(rate())+'/min';
@@ -1015,7 +1020,8 @@ function act(a){
  const id=+a.split('-')[1];
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
- if(openDepotAction(a,id)||openMarketingAction(a,id)){hud();save();return}
+ plans=new WeakMap(); // prices and research may change
+ if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);

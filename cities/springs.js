@@ -14,6 +14,18 @@ addCity({
  demand:[24,16,15,18,14,12,10,14,10,16,13,12,13,12,17,14,13,12,13,15,17,19,12,9,13,14,12,14,13,20,11,17,12,15,13],
  // Square miles of each district.
  areas:[1.13,1.98,2.35,1.97,2.42,3.04,1.86,2.81,5.32,4.01,3.63,2.81,3.04,4.02,3.66,5.43,3.51,2.79,1.1,6.45,4.69,5.19,7.08,3.12,3.95,6.63,4.31,4.21,4.11,6.88,3.47,3.65,2.58,4.65,5.7],
+ // Name, center, stops and charger stop of each district, from tools/sites.py.
+ sites:[
+  ['Downtown',-2560,4880,40,12],['Old North End',-2610,1860,57,55],['Hillside',-250,4950,58,100],['Old Colorado City',-4540,3560,60,166],
+  ['Ivywild',-2430,7250,58,230],['Patty Jewett',-930,2010,59,280],['Mesa Springs',-4120,1430,47,341],['Knob Hill',1610,2870,59,389],
+  ['Skyway',-5580,6120,58,441],['Broadmoor',-3930,9490,59,501],['Stratmoor',-590,10440,60,566],['Spring Creek',-140,6960,57,617],
+  ['Cragmor',-1640,-1130,59,686],['Palmer Park',1720,90,60,738],['Rustic Hills',4960,2410,59,794],['Valley Hi',4040,5450,59,857],
+  ['Pikes Peak Park',2000,8570,60,915],['Deerfield Hills',4300,8780,55,982],['Holland Park',-3940,-1400,27,1034],['Garden of the Gods',-6580,-240,60,1054],
+  ['Manitou Springs',-9020,2220,59,1120],['University',-710,-3870,60,1177],['Rockrimmon',-3990,-5100,60,1235],['Mountain Shadows',-6680,-4920,56,1301],
+  ['Village Seven',4720,-640,60,1349],['Vista Grande',2420,-4420,57,1409],['Old Farm',5310,-4800,59,1465],['Springs Ranch',8130,-1020,60,1529],
+  ['Cimarron Hills',7990,2340,60,1588],['Airport',7110,9300,45,1643],['Cheyenne Mountain',-2950,12470,60,1693],['Chapel Hills',1060,-7920,59,1752],
+  ['Fairfax',4490,-8110,57,1810],['Briargate',2180,-10390,60,1869],['Stetson Hills',7990,-4980,59,1928]
+ ],
  peaks:{
   0:[[[17,24]],1.5,'Tejon Street evenings · 5 PM–midnight'],
   1:[[[8,11],[14,17]],1.7,'Classes · 8–11 AM and 2–5 PM'],

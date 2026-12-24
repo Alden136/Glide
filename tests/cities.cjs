@@ -36,6 +36,8 @@ function checkData(){
    assert.equal(far.express.to,id);assert.equal(far.express.zone,c.express.farZone);
   }
   const area=s=>Math.abs(s.reduce((sum,[x,y],i)=>sum+s.at(i-1)[0]*y-x*s.at(i-1)[1],0))/2/1609.344**2;
+  // Managers plan with this table instead of the map. tools/sites.py writes it.
+  assert.deepEqual(c.sites,zones.map((z,i)=>[z.name,z.x,z.y,z.stops.length,c.sites[i]?.[4]]),c.name+' sites, run tools/sites.py');
   assert.deepEqual(c.areas,zones.map(z=>+area(z.shape).toFixed(2)),c.name+' areas in square miles');
   // Districts open one neighbor at a time, so every stop must be able to drive
   // into each neighboring district, or its cars could never reach a charger.

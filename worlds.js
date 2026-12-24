@@ -68,6 +68,7 @@ async function switchCity(to){
    if(state.display.both&&near.every(worldReady))placeMetro(near.map(c=>metroCity(c,built[c.id])));
    resetFleet();
    prev=Date.now();save();
+   if(logText(state.manager?.log))toast('While you were gone: '+logText(state.manager.log));
    metroButton();if(state.display.both&&!metroCities.length)await showMetro(true);
  }catch(e){
    // The move is already saved, so a fresh start can finish it.
@@ -84,6 +85,7 @@ function leaveFor(to){
    shared[k]=branch[k];delete branch[k];
  }
  branch.dividend=delegateRate();
+ if(branch.manager)branch.manager={...branch.manager,log:freshLog()};
  shared.balance-=permitFor(to);
  return {...(joined||initial(to)),...shared,city:to,others:rest,version:4};
 }

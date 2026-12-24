@@ -12,6 +12,15 @@ addCity({
  demand:[24,18,23,22,13,12,13,11,16,17,18,14,12,15,16,11,12,10,8,14,6,8],
  // Square miles of each district.
  areas:[1.45,1.44,0.75,1.03,1.0,2.04,0.86,1.09,2.36,1.86,1.78,1.39,0.99,2.69,3.12,1.2,1.58,3.33,4.2,2.34,1.54,2.8],
+ // Name, center, stops and charger stop of each district, from tools/sites.py.
+ sites:[
+  ['Downtown',-1370,-400,54,19],['University Hill',-1430,1560,58,71],['CU Campus',-380,910,14,114],['29th Street',720,-520,36,140],
+  ['Newlands',-1420,-1640,38,178],['Wonderland Hills',-1370,-3170,60,214],['North Boulder',-1840,-4840,28,275],['Palo Park',840,-3100,33,295],
+  ['Valmont',2130,-2320,44,325],['Flatiron Park',3050,-540,21,375],['Park East',1720,1070,59,400],['Martin Acres',1430,2610,44,455],
+  ['Keewaydin',3410,2660,18,491],['Table Mesa',790,4350,59,512],['Gunbarrel',5130,-4870,59,578],['Cherryvale',4150,990,16,628],
+  ['Heatherwood',7830,-5090,28,653],['Pleasant View',1170,-4950,12,669],['Boulder Reservoir',2620,-7090,24,681],['Gunbarrel Green',5850,-7450,24,709],
+  ['North Foothills',-1580,-6480,10,730],['South Boulder Creek',3200,5250,24,740]
+ ],
  peaks:{
   0:[[[17,23]],1.5,'Pearl Street evenings · 5–11 PM'],
   1:[[[20,24],[0,2]],1.9,'Nightlife · 8 PM–2 AM'],
