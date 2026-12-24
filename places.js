@@ -163,23 +163,34 @@ function sendToPlace(i){
  const next=nextCrowd(p);
  openStrategy(p.zone,next>0?(hour()+next)%24:-1,next<0?1:2);
 }
+const sightCache=new Map();
+function sightLook(look,opts){
+ const key=[look,...Object.values(opts)].join();
+ if(!sightCache.has(key))sightCache.set(key,sightModel(look,opts));
+ return [key,sightCache.get(key)];
+}
+// Its lights are on during its hours, or while a game lasts.
+function placeLit(p,day=weekday(),h=hour()){
+ if(p.games){const start=gameOn(p,day);return start!=null&&h>=start-2&&h<start+4}
+ const [from,to]=crowdKinds[p.kind].open;return h>=from&&h<to;
+}
 function placePlacePins(boxes){
- const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06,shown=[];
+ const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06,light=garageLight();
  for(const p of [...spots().list].sort((a,b)=>placeOpen(b)-placeOpen(a)||b.size-a.size)){
    if(!p.el?.isConnected){
-     p.el=document.createElement('button');p.el.dataset.action='place-'+p.i;p.el.innerHTML=icon(p.icon);
+     p.el=document.createElement('button');p.el.className='place-pin';p.el.dataset.action='place-'+p.i;
+     p.el.append(document.createElement('span'));p.el.insertAdjacentHTML('beforeend','<i>'+icon('users-round')+'</i>');
      $('districts').append(p.el);
    }
-   let [x,y]=screen(...p.at);
-   y=clearOfSite(districts[p.zone],x,y,14);
-   const name=boxes.find(([bx,by,bw])=>Math.abs(bx-x)<bw+32&&Math.abs(by-y)<24);
-   if(name)y=name[1]+(y<name[1]?-26:26);
-   p.el.hidden=off||x<16||x>width-16||y<16||y>height-16||shown.some(([a,b])=>Math.hypot(a-x,b-y)<30);
+   const yours=placeOpen(p),[key,m]=sightLook(p.look,{light,open:placeLit(p),yours,partner:!!partnerLevel(p.i)});
+   const w=Math.max(29,Math.min(92,20+k*200))*m.scale,h=w*m.tall,[sx,sy]=screen(...p.at),x=sx+w*(.5-m.x);
+   const y=off||x<-w||x>width+w||sy<-h||sy>height+h?null:freeSpot(x,sy+h/2-w*m.y,w/2-2,h/2-2,boxes);
+   p.el.hidden=y==null||x<w*.4||x>width-w*.4||y<h*.4||y>height-h*.4;
    if(p.el.hidden)continue;
-   shown.push([x,y]);boxes.push([x,y,12]);
-   const out=flow(p,'leave',weekday(),hour());
-   p.el.className='place-pin'+(placeOpen(p)?out>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
-   p.el.style.left=x+'px';p.el.style.top=y+'px';
+   boxes.push([x,y,w/2-2,h/2-2]);
+   if(p.el.dataset.model!==key){p.el.dataset.model=key;p.el.firstChild.innerHTML=m.svg}
+   p.el.className='place-pin'+(yours?flow(p,'leave',weekday(),hour())>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
+   p.el.style.left=x+'px';p.el.style.top=y+'px';p.el.style.width=w+'px';p.el.style.height=h+'px';
    p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));
  }
 }

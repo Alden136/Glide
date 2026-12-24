@@ -53,12 +53,13 @@ addCity({
  },
  hubs:[0,7,21,29],central:[0,1,2],nightlife:[0,3],
  // Big places that draw crowds, where they stand, and the nearest curb.
- // Games are a weekday from Monday, 0, and the hour they start.
+ // Games are a weekday from Monday, 0, and the hour they start. `look` is the
+ // model on the map, from sights.js, with a color.
  places:[
-  {name:'Cheyenne Mountain Zoo',kind:'trip',icon:'paw-print',at:[-5096,11554],stop:1726,size:22},
-  {name:'Garden of the Gods',kind:'outdoors',icon:'mountain',at:[-6398,-378],stop:1051,size:26},
-  {name:'Weidner Field',kind:'stadium',icon:'ticket',at:[-3255,5111],stop:18,size:32,games:[[2,19],[5,18]]},
-  {name:'Olympic and Paralympic Museum',kind:'trip',icon:'medal',at:[-3083,5077],stop:4,size:14}
+  {name:'Cheyenne Mountain Zoo',kind:'trip',icon:'paw-print',look:['zoo'],at:[-5096,11554],stop:1726,size:22},
+  {name:'Garden of the Gods',kind:'outdoors',icon:'mountain',look:['spires'],at:[-6398,-378],stop:1051,size:26},
+  {name:'Weidner Field',kind:'stadium',icon:'ticket',look:['soccer','#2f6fde'],at:[-3255,5111],stop:18,size:32,games:[[2,19],[5,18]]},
+  {name:'Olympic and Paralympic Museum',kind:'trip',icon:'medal',look:['modern'],at:[-3083,5077],stop:4,size:14}
  ],
  landmarks:[
   [0,'Pikes Peak Center','en'],[22,'Acacia Park','l'],[1,'Pioneers Museum','l'],[4,'Olympic and Paralympic Museum','le'],

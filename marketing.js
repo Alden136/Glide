@@ -167,7 +167,7 @@ function placeAdPins(boxes){
    if(z.ad.hidden)continue;
    let [x,y]=screen(z.x,z.y);
    if(!z.el.hidden){x=parseFloat(z.el.style.left);y=parseFloat(z.el.style.top)-30}
-   y=clearOfSite(z,x,y,30);
+   y=freeSpot(x,y,28,15,boxes)??y;
    z.ad.hidden=x<30||x>width-30||y<16||y>height-16;
    z.ad.style.left=x+'px';z.ad.style.top=y+'px';
    const left=adLeft(c).split(' ')[0];

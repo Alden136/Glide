@@ -64,13 +64,14 @@ addCity({
  },
  hubs:[0,2,17,24],central:[0,2,4],nightlife:[0,3],
  // Big places that draw crowds, where they stand, and the nearest curb.
- // Games are a weekday from Monday, 0, and the hour they start.
+ // Games are a weekday from Monday, 0, and the hour they start. `look` is the
+ // model on the map, from sights.js, with a color.
  places:[
-  {name:'Old Town Square',kind:'shops',icon:'shopping-bag',at:[-935,-3627],stop:8,size:26},
-  {name:'Canvas Stadium',kind:'stadium',icon:'ticket',at:[-2042,-1649],stop:97,size:42,games:[[5,17]]},
-  {name:'Gardens on Spring Creek',kind:'trip',icon:'flower-2',at:[-1682,-728],stop:380,size:13},
-  {name:'The Shops at Foothills',kind:'shops',icon:'shopping-bag',at:[-987,1364],stop:590,size:20},
-  {name:'Horsetooth Reservoir',kind:'outdoors',icon:'waves',at:[-7421,5543],stop:1365,size:24}
+  {name:'Old Town Square',kind:'shops',icon:'shopping-bag',look:['street'],at:[-935,-3627],stop:8,size:26},
+  {name:'Canvas Stadium',kind:'stadium',icon:'ticket',look:['bowl','#2f7a4b'],at:[-2042,-1649],stop:97,size:42,games:[[5,17]]},
+  {name:'Gardens on Spring Creek',kind:'trip',icon:'flower-2',look:['garden'],at:[-1682,-728],stop:380,size:13},
+  {name:'The Shops at Foothills',kind:'shops',icon:'shopping-bag',look:['mall','#4f9e8a'],at:[-987,1364],stop:590,size:20},
+  {name:'Horsetooth Reservoir',kind:'outdoors',icon:'waves',look:['lake','#c4704a'],at:[-7421,5543],stop:1365,size:24}
  ],
  landmarks:[
   [8,'Old Town Square','lne'],[9,'Aggie Theatre','en'],[5,'Washington’s','en'],[2,'The Elizabeth Hotel','en'],

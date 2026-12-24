@@ -83,12 +83,13 @@ addCity({
  },
  hubs:[0,1,2,3,6],central:[0,2,3,6],nightlife:[0,2,12,44,63],
  // Big places that draw crowds, where they stand, and the nearest curb.
- // Games are a weekday from Monday, 0, and the hour they start.
+ // Games are a weekday from Monday, 0, and the hour they start. `look` is the
+ // model on the map, from sights.js, with a color.
  places:[
-  {name:'Southlands',kind:'shops',icon:'shopping-bag',at:[13618,14999],stop:1763,size:22},
-  {name:'Town Center at Aurora',kind:'shops',icon:'shopping-bag',at:[3512,3500],stop:266,size:20},
-  {name:'Gaylord Rockies Resort',kind:'trip',icon:'waves',at:[10107,-8777],stop:2444,size:22},
-  {name:'Aurora Sports Park',kind:'outdoors',icon:'volleyball',at:[9336,-889],stop:1171,size:24}
+  {name:'Southlands',kind:'shops',icon:'shopping-bag',look:['mall','#c9542f'],at:[13618,14999],stop:1763,size:22},
+  {name:'Town Center at Aurora',kind:'shops',icon:'shopping-bag',look:['mall','#2f8fc4'],at:[3512,3500],stop:266,size:20},
+  {name:'Gaylord Rockies Resort',kind:'trip',icon:'waves',look:['resort','#ff7a3d'],at:[10107,-8777],stop:2444,size:22},
+  {name:'Aurora Sports Park',kind:'outdoors',icon:'volleyball',look:['fields'],at:[9336,-889],stop:1171,size:24}
  ],
  landmarks:[
   [114,'Anschutz Medical Campus','w'],[118,'Children’s Hospital','w'],[31,'Fletcher Plaza','le'],[86,'Aurora Central High','w'],

@@ -119,6 +119,9 @@ const checks={
   await ev(()=>{state.ports[1]=14});assert.equal((await look(1)).model,'3,day');
   await p.locator('[data-action=district-1].hub').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',1]);await ev(()=>sheet.close());
   assert.ok((await look(3)).left);
+  // A name never covers the station or garage of its district.
+  assert.deepEqual(await ev(()=>{const bad=[];view.auto=false;for(let k=.05;k<.4;k*=1.07)for(const i of [1,3,6,9]){view.k=k;[view.x,view.y]=[districts[i].x,districts[i].y];drawMap();const z=districts[i],n=z.el.querySelector('.place')?.getBoundingClientRect();if(z.el.hidden||!n)continue;for(const e of [z.hub,z.depot])if(!e.hidden){const b=e.getBoundingClientRect();if(n.left<b.right-4&&n.right>b.left+4&&n.top<b.bottom-4&&n.bottom>b.top+4)bad.push([z.name,k.toFixed(3),e.className].join())}}return bad}),[]);
+  await look(3);
   // The Resume service button covers the middle of a paused map.
   await ev(()=>{view.y-=90/view.k;drawMap()});await p.locator('[data-action=district-3].hub').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['district',3]);
  },
@@ -138,10 +141,10 @@ const checks={
   // The pages show the same building, and an upgrade shows the next one.
   const art=()=>ev(()=>sheet.querySelector('.depot-art').innerHTML),model=t=>ev(t=>new DOMParser().parseFromString(garageModel(t,[3],'day').svg,'text/html').querySelector('svg').innerHTML,t);
   assert.equal(await art(),await model(2));await ev(()=>act('improve-1'));assert.equal(await art(),await model(3));
-  // Icons of places stand clear of a station and garage.
-  assert.deepEqual(await ev(()=>{sheet.close();const z=districts[3],b=e=>e.getBoundingClientRect(),m=b($('map')),h=b(z.hub),g=b(z.depot),l=h.left-m.left,t=Math.min(h.top,g.top)-m.top,r=g.right-m.left,d=Math.max(h.bottom,g.bottom)-m.top,bad=[];
-   for(let x=l-60;x<r+60;x+=9)for(let y=t-60;y<d+60;y+=9){const to=clearOfSite(z,x,y,14);if(x>l-13&&x<r+13&&to>t-13&&to<d+13||Math.abs(to-y)>(d-t)/2+17)bad.push([x,y,to])}
-   return bad}),[]);
+  // Other pins find a spot clear of a station and garage, and of names.
+  assert.deepEqual(await ev(()=>{sheet.close();drawMap();const z=districts[3],name=[z.garageBox[0],z.garageBox[1]-50,40],all=[z.stationBox,z.garageBox,[...name,11]],[cx,cy]=z.garageBox,bad=[];
+   for(let x=cx-90;x<cx+90;x+=9)for(let y=cy-80;y<cy+80;y+=9){const to=freeSpot(x,y,20,14,[name]);if(to==null||all.some(([a,b,w,h])=>Math.abs(a-x)<w+20&&Math.abs(b-to)<h+14))bad.push([x,y,to])}
+   return [bad,freeSpot(cx+400,cy,20,14,[name])===cy]}),[[],true]);
   assert.equal(await ev(()=>{state.depots.push({zone:3,tier:4});drawMap();return districts[3].depot.dataset.count+districts[3].depot.dataset.model[0]}),'24');
  },
  async 'removing takes a second tap, and leaving forgets the first'({ev,p}){

@@ -147,8 +147,8 @@ const checks={
   });
   assert.deepEqual(r.island,r.names);assert.deepEqual(r.cut,[]);assert.deepEqual(r.alone,[]);
  },
- async 'riders keep crossing on their own, a few at a time'({ev}){
-  await ev(company);
+ async 'riders keep crossing on their own, a few at a time'({ev,p}){
+  await ev(company);await p.waitForFunction(()=>built[1]); // rides over wait for the next city's map
   const r=await ev(()=>{
    let most=0;
    for(let i=0;i<720;i++){advance(1,false);most=Math.max(most,fleet.filter(c=>c.intercity).length)}

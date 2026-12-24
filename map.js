@@ -297,6 +297,7 @@ function drawMap(preview=false){
    const text=i===0?cityName():z.name;
    const w=i===0?homeWidth():(width<=700?7.4:9.5)*text.length/2;
    const compact=k<.082;
+   if(i>0&&open)y=freeSpot(x,y,w+12,11,[],[z])??y; // off its own station and garage
    // Your own city keeps its name when the whole map just fits.
    if(i===0&&metroOn()){
      if(view.auto)nameRest.own=Math.max(w+5,Math.min(width-w-5,x))-x;

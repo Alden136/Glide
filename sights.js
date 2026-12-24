@@ -1,0 +1,182 @@
+// Major places stand on the map as small 3D models. A place names its model in
+// the city's file as `look`, with a color of its own where it has one.
+const sightModel=(()=>{
+const {solid,onTop,onFront,onSide,paint,at}=blocks,up=[0,0,1],shadow='#05090b66';
+// A band between two level ovals: a wall, a slope or a flat ring.
+const ring=(cx,cy,[ax,ay],za,[bx,by],zb,color,{n=20,from=0,to=2*Math.PI,inside=false}={})=>Array.from({length:n},(_,i)=>{
+ const a=from+(to-from)*i/n,b=from+(to-from)*(i+1)/n,m=(a+b)/2,s=inside?-1:1;
+ return [[[cx+ax*Math.cos(a),cy+ay*Math.sin(a),za],[cx+ax*Math.cos(b),cy+ay*Math.sin(b),za],[cx+bx*Math.cos(b),cy+by*Math.sin(b),zb],[cx+bx*Math.cos(a),cy+by*Math.sin(a),zb]].slice(0,bx+by<.1?3:4),
+  typeof color==='function'?color(i):color,za===zb?up:[Math.cos(m)*s,Math.sin(m)*s,.01]];
+});
+const oval=(cx,cy,rx,ry,z,n=20)=>Array.from({length:n},(_,i)=>[cx+rx*Math.cos(2*Math.PI*i/n),cy+ry*Math.sin(2*Math.PI*i/n),z]);
+const disc=(cx,cy,rx,ry,z,color,n)=>[oval(cx,cy,rx,ry,z,n),color,up];
+const line=(points,color,width)=>'<path fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" d="M'+points.map(p=>solid(...p).map(v=>+v.toFixed(2)).join(' ')).join('L')+'"/>';
+// A roof with its ridge along the front.
+const gable=(x,y,w,d,z,h,color,wall=color)=>[
+ [[[x,y,z],[x+w,y,z],[x+w,y+d/2,z+h],[x,y+d/2,z+h]],color,[0,-1,1]],[[[x,y+d,z],[x+w,y+d,z],[x+w,y+d/2,z+h],[x,y+d/2,z+h]],color,[0,1,1]],
+ [[[x+w,y,z],[x+w,y+d,z],[x+w,y+d/2,z+h]],wall,[1,0,0]]];
+
+// Each model: its lot, the ground, how large it looks and what stands there.
+const sights={
+ bowl:{lot:[31,26],ground:'#38454a',scale:1.3,draw({form,tone,tint,glow,masts}){
+  const x=15.5,y=13;let art=masts([[2,3],[29,3]],11)+form([disc(x+1.6,y-1,14,11.2,0,'!'+shadow),disc(x,y,9.4,6.4,.3,'#3f8f4c')]);
+  art+=onTop(x-7,y-3.6,14,7.2,.3,tone('#4aa65a',glow?1.35:1));
+  for(const e of [-7,5.6])art+=onTop(x+e,y-3.6,1.4,7.2,.3,tone(tint));
+  for(let i=-2;i<3;i++)art+=onTop(x+i*2.1-.09,y-3.6,.18,7.2,.31,tone('#ffffff'));
+  art+=form([...ring(x,y,[9.2,6.2],.3,[11.3,8.5],2.4,tint,{inside:true}),...ring(x,y,[11.3,8.5],2.4,[11.8,9],2.4,'#dfe6e4'),...ring(x,y,[11.8,9],2.4,[13.6,11],4.6,tint,{inside:true}),
+   ...ring(x,y,[13.6,11],4.6,[14.2,11.6],4.6,'#e9eeec',{from:-Math.PI*.06,to:Math.PI*1.06,n:12}),...ring(x,y,[13.8,11.2],0,[14.2,11.6],4.6,i=>i%2?'#b4bfbf':'#9fabad'),
+   ...ring(x,y,[13.8,11.2],4.6,[14.8,12.2],6.8,tint,{inside:true,from:Math.PI*1.06,to:Math.PI*1.94,n:9})]);
+  return art+masts([[2,23],[29,23]],11)}},
+ ballpark:{lot:[29,27],ground:'#38454a',scale:1.25,draw({form,tone,tint,glow,masts}){
+  const x=14.5,y=12.5,arc={from:Math.PI*.93,to:Math.PI*2.07,n:13},grass=glow?1.3:1;
+  let art=masts([[2.4,4],[26.6,4]],11)+form([disc(x,y,11.4,11.4,.1,'#2f7d45'),disc(x,y,8.6,8.6,.12,'#3d9455')]);
+  const base=(r,z,fill)=>paint([[x,y-1-r,z],[x+r,y-1,z],[x,y-1+r,z],[x-r,y-1,z]],fill);
+  art+=base(4.9,.13,tone('#b9794a',grass))+base(3.2,.14,tone('#4aa65a',grass))+form([disc(x,y-1,.9,.9,.15,'#b9794a',8)]);
+  for(const [a,b] of [[0,-4.1],[4.1,0],[0,4.1],[-4.1,0]])art+=onTop(x+a-.4,y-1+b-.4,.8,.8,.16,'#ffffff');
+  const end=(a,s)=>{const c=Math.cos(a),r=Math.sin(a);return [[[x+9*c,y+9*r,.3],[x+12.6*c,y+12.6*r,4.8],[x+12.8*c,y+12.8*r,0],[x+9*c,y+9*r,0]],'#8d4a33',[s*r,-s*c,0]]};
+  art+=form([...ring(x,y,[9,9],.3,[11,11],2.6,'#2f6b50',{...arc,inside:true}),...ring(x,y,[11,11],2.6,[12.3,12.3],4.4,'#2f6b50',{...arc,inside:true}),...ring(x,y,[12.3,12.3],4.4,[12.6,12.6],4.8,tint,{...arc,inside:true}),
+   ...ring(x,y,[12.6,12.6],4.8,[13.2,13.2],4.8,'#e2d3bd',arc),...ring(x,y,[12.9,12.9],0,[13.2,13.2],4.8,i=>i%2?'#a5573b':'#b8674a',arc),end(arc.from,-1),end(arc.to,1),
+   ...ring(x,y,[11.4,11.4],0,[11.4,11.4],1.3,'#1f5a3a',{from:Math.PI*.09,to:Math.PI*.91,n:9}),...ring(x,y,[11.4,11.4],1.3,[11.9,11.9],1.3,tint,{from:Math.PI*.09,to:Math.PI*.91,n:9})]);
+  return art+masts([[2.4,23],[26.6,23]],11)}},
+ arena:{lot:[27,24],ground:'#414f54',scale:1.15,draw({form,tint,pane,box}){
+  const x=13.5,y=11.5;
+  return form([disc(x+1.8,y-1,11.5,10,0,'!'+shadow),...ring(x,y,[10.6,9.2],0,[10.6,9.2],1.6,'#7e8f94'),...ring(x,y,[10.6,9.2],1.6,[11,9.6],4.6,i=>i%3?pane:'#c3ccca',{n:30}),...ring(x,y,[11,9.6],4.6,[11.6,10.2],5.6,tint),
+   ...ring(x,y,[11.6,10.2],5.6,[8,7],7.3,'#dfe6e4'),...ring(x,y,[8,7],7.3,[3.6,3.2],8.3,'#f0f4f2'),disc(x,y,3.6,3.2,8.3,tint)])+box(x-3,y+8.4,6,2.4,2.8,'#c3ccca',tint)+onFront(x-2.4,.2,4.8,1.9,y+10.8,pane.replace('!',''))}},
+ soccer:{lot:[31,23],ground:'#38454a',scale:1.2,draw({form,tone,tint,glow,masts}){
+  const grass=glow?1.3:1;let art=masts([[2,2],[29,2]],10);
+  // A stand slopes down to the grass.
+  const back=[[6,6,.4],[25,6,.4],[25,1.6,4.2],[6,1.6,4.2]];
+  art+=form([[back,tint,[0,1,1]],[[[25,6,0],[25,6,.4],[25,1.6,4.2],[25,1.6,0]],'#9fabad',[1,0,0]]]);
+  art+=form([[[[5.6,7,.4],[5.6,17,.4],[2,17,3.4],[2,7,3.4]],tint,[1,0,1]],[[[5.6,17,.4],[2,17,3.4],[2,17,0],[5.6,17,0]],'#c3ccca',[0,1,0]]]);
+  art+=onTop(6,6.4,19,11,.05,tone('#3f8f4c',grass));for(let i=0;i<4;i++)art+=onTop(6+i*4.75,6.4,2.4,11,.06,tone('#4aa65a',grass));
+  const box=(x,y,w,d)=>line([[x,y,.1],[x+w,y,.1],[x+w,y+d,.1],[x,y+d,.1],[x,y,.1]],'#ffffffcc',.22);
+  art+=box(6.6,7,17.8,9.8)+box(6.6,9.6,2.8,4.6)+box(21.6,9.6,2.8,4.6)+line([[15.5,7,.1],[15.5,16.8,.1]],'#ffffffcc',.22)+line([...oval(15.5,11.9,2.1,2.1,.1,14),[17.6,11.9,.1]],'#ffffffcc',.22);
+  art+=form([[[[25.4,7,.4],[25.4,17,.4],[28.8,17,3],[28.8,7,3]],tint,[-1,0,1]],[[[28.8,7,0],[28.8,17,0],[28.8,17,3],[28.8,7,3]],'#c3ccca',[1,0,0]],[[[25.4,17,0],[25.4,17,.4],[28.8,17,3],[28.8,17,0]],'#c3ccca',[0,1,0]]]);
+  art+=form([[[[6,17.8,.4],[25,17.8,.4],[25,20.6,2],[6,20.6,2]],tint,[0,-1,1]],[[[6,20.6,0],[25,20.6,0],[25,20.6,2],[6,20.6,2]],'#c3ccca',[0,1,0]],[[[25,17.8,0],[25,17.8,.4],[25,20.6,2],[25,20.6,0]],'#c3ccca',[1,0,0]]])+onFront(6,1.2,19,.5,20.62,tone(tint));
+  // A roof over the main stand.
+  art+=form([[[[6,.8,6],[25,.8,6],[25,5,5.2],[6,5,5.2]],'#eef2f0',[0,0,1]],[[[6,5,4.8],[25,5,4.8],[25,5,5.2],[6,5,5.2]],tint,[0,1,0]],[[[25,.8,5.6],[25,5,4.8],[25,5,5.2],[25,.8,6]],tint,[1,0,0]]]);
+  return art+masts([[2,21],[29,21]],10)}},
+ fields:{lot:[32,25],ground:'#3f6b46',scale:1.15,draw({form,tone,tree,masts,box,glow}){
+  let art=tree(2.4,2.2)+tree(6,1.6,.8)+tree(29.5,2)+masts([[16,1.6]],10);
+  for(const [x,y] of [[2.5,4],[17,4],[2.5,14.6],[17,14.6]]){
+   art+=onTop(x,y,12.6,8.4,.04,tone('#4fae60',glow?1.3:1))+onTop(x+3.15,y,3.15,8.4,.05,tone('#5bbb6b',glow?1.3:1))+onTop(x+9.45,y,3.15,8.4,.05,tone('#5bbb6b',glow?1.3:1));
+   art+=line([[x+.5,y+.5,.1],[x+12.1,y+.5,.1],[x+12.1,y+7.9,.1],[x+.5,y+7.9,.1],[x+.5,y+.5,.1]],'#ffffffcc',.24)+line([[x+6.3,y+.5,.1],[x+6.3,y+7.9,.1]],'#ffffffcc',.24)+line([...oval(x+6.3,y+4.2,1.5,1.5,.1,10),[x+7.8,y+4.2,.1]],'#ffffffcc',.24);
+   for(const g of [.5,12.1])art+=line([[x+g,y+2.9,0],[x+g,y+2.9,1.6],[x+g,y+5.5,1.6],[x+g,y+5.5,0]],'#ffffff',.32);
+  }
+  return art+box(14.6,11.6,2.8,2.4,2,'#c3ccca','#ff7a3d')+tree(1.5,13.2,.8)+tree(30.7,13.4,.8)+masts([[16,23.6]],10)}},
+ wheel:{lot:[28,20],ground:'#465359',scale:1.05,draw({form,tone,tint,glow,box,tree}){
+  const x=10.5,z=9,r=7.6,y=10,rim=(r,n=28)=>Array.from({length:n+1},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),y,z+r*Math.sin(2*Math.PI*i/n)]),on=hex=>glow?hex:tone(hex);
+  // A coaster behind, the wheel, then tents.
+  const track=Array.from({length:25},(_,i)=>[1.5+i*1.04,3,3.6+2.7*Math.sin(i*.62)+(i>14?1.6:0)]);
+  let art=track.filter((_,i)=>i%2===0).map(([a,b,c])=>line([[a,b,0],[a,b,c]],tone('#c3ccca',.8),.18)).join('')+line(track,on('#ff7a3d'),.7)+tree(26,5.5,.9);
+  art+=line([[x-4.4,y-1,0],[x,y-1,z],[x+4.4,y-1,0]],tone('#93a5a8'),.55);
+  for(let i=0;i<12;i++){const a=2*Math.PI*i/12;art+=line([[x,y,z],[x+r*Math.cos(a),y,z+r*Math.sin(a)]],on(glow?'#9dffdf':'#c3ccca'),.2)}
+  art+=line(rim(r),on(glow?'#1dffb1':'#f0f4f2'),.62)+line(rim(r*.62),on(glow?'#1dffb1':'#c3ccca'),.28);
+  const colors=[tint,'#1fd6a0','#ff7a3d','#5fb4ff','#ff6fa8','#f0f4f2'];
+  for(let i=0;i<12;i++){const a=2*Math.PI*i/12,gx=x+r*Math.cos(a),gz=z+r*Math.sin(a);art+=onFront(gx-.75,gz-1.5,1.5,1.3,y+.3,on(colors[i%6]))}
+  art+=line([[x-4.4,y+1.4,0],[x,y+1.4,z],[x+4.4,y+1.4,0]],tone('#dfe6e4'),.65)+form([disc(x,y+1.4,.01,.01,z,'#ffffff',3)]);
+  for(const [tx,ty,c] of [[20.6,8.4,'#ff7a3d'],[23.6,15.2,tint]])art+=form([...ring(tx,ty,[2.3,2.3],0,[2.3,2.3],2,'#f0f4f2',{n:10}),...ring(tx,ty,[2.8,2.8],2,[.02,.02],4.8,i=>i%2?'#f0f4f2':c,{n:10})]);
+  return art+box(4,15.6,4,2.4,2,'#c3ccca','#ff6fa8')}},
+ zoo:{lot:[27,21],ground:'#47794e',scale:1,draw({form,tone,box,tree,glow}){
+  const lamp=(x,y)=>(glow?form([disc(x,y,2.6,2,.06,'!#ffdc7a38',12)]):'')+line([[x,y,0],[x,y,3.6]],tone('#dfe6e4'),.3)+box(x-.5,y-.5,1,1,1,'#f0f4f2','#f0f4f2',3.4)+(glow?onFront(x-.5,3.4,1,1,y+.5,'#ffdc7a'):'');
+  let art=tree(3,2.6)+tree(8.5,2,1.1)+tree(24.5,2.6,1.1)+form([disc(20.5,14.2,4.4,3.2,.05,'#2f8fc4'),disc(6.5,11.5,5.6,4.6,.04,'#c9a46b')]);
+  // A giraffe.
+  const g='#f0b548',spot='#a8642c';
+  for(const [a,b] of [[14.6,5],[16.4,5],[14.6,8.2],[16.4,8.2]])art+=box(a,b,.6,.6,3.2,g);
+  art+=box(14.4,4.8,2.8,4.2,2,g,g,3.2)+onFront(14.8,3.7,.8,.8,9.01,tone(spot))+onFront(16.1,4.2,.7,.7,9.01,tone(spot))+onSide(5.4,3.8,.9,.9,17.21,tone(spot,.7))+onSide(7.2,3.6,.9,.9,17.21,tone(spot,.7));
+  art+=box(15.3,8.4,1,1.1,6.6,g,g,4.8)+onFront(15.45,6.2,.6,.6,9.51,tone(spot))+onFront(15.6,8.2,.6,.6,9.51,tone(spot))+box(14.95,8.5,1.7,2.3,1.3,g,g,11)+box(15.05,8.7,.3,.3,.9,spot,spot,12.3)+box(16.2,8.7,.3,.3,.9,spot,spot,12.3);
+  // An elephant.
+  const e='#a3b0b6';
+  for(const [a,b] of [[4.4,7],[7,7],[4.4,10.4],[7,10.4]])art+=box(a,b,1.2,1.2,2.2,e);
+  art+=box(4.2,6.8,4.2,5.2,3.4,e,e,2)+onFront(3,3.6,1.6,2.6,12.2,tone(e,.76))+onFront(8,3.6,1.6,2.6,12.2,tone(e,.76))+box(4.8,12,3,1.8,3,e,e,3.2)+box(5.85,13.8,.9,.8,4.6,e,e,.4)+onFront(5,3,.35,1.5,13.9,'#fff6e0')+onFront(7.25,3,.35,1.5,13.9,'#fff6e0')+onFront(5.1,4.9,.4,.4,13.82,'#14191b')+onFront(7.1,4.9,.4,.4,13.82,'#14191b');
+  // The way in.
+  art+=tree(24.8,17,.9)+tree(2,18.4,.8)+box(10.4,18.6,.8,.8,4,'#ff7a3d')+box(16.6,18.6,.8,.8,4,'#ff7a3d')+box(10,18.5,7.8,1,1.6,'#ffc814','#ffc814',3.6);
+  if(glow)art+=onFront(10.4,3.9,7,1,19.52,'#fff3c4');
+  return art+lamp(9,16.4)+lamp(19.4,19)}},
+ museum:{lot:[29,20],ground:'#4d6b50',scale:1.05,draw({form,tone,tint,box,tree,pane}){
+  const stone='#dccfb4',glass=pane.replace('!','');
+  let art=box(2.6,2.4,23.6,8.4,5.6,stone,'#b9ad95')+form([...ring(14.4,6.4,[3.6,3.2],5.6,[3.6,3.2],6.8,stone,{n:16}),...ring(14.4,6.4,[3.6,3.2],6.8,[2.6,2.3],8.7,tint,{n:16}),...ring(14.4,6.4,[2.6,2.3],8.7,[.02,.02],9.7,tint,{n:16})]);
+  for(const x of [3.6,6,21,23.4])art+=onFront(x,1.2,1.5,3.2,10.81,glass);
+  for(let i=3;i>0;i--)art+=box(8.4-i*.5,10.8,12+i,2.6+i*.8,.45*(4-i),stone);
+  art+=onFront(9,1.3,10.8,4.3,10.82,tone('#5b4f3f'))+onFront(13,1.3,2.8,3.4,10.83,glass);
+  for(let i=0;i<5;i++)art+=box(8.9+i*2.45,12,1,1,4.2,'#f1e8d4','#f1e8d4',1.3);
+  art+=box(8.2,10.8,12.4,2.6,.8,stone,stone,5.5)+form([[[[8.2,13.4,6.3],[20.6,13.4,6.3],[14.4,13.4,8.8]],'#f1e8d4',[0,1,0]],[[[20.6,13.4,6.3],[20.6,10.8,6.3],[14.4,10.8,8.8],[14.4,13.4,8.8]],stone,[1,0,1]],[[[8.2,13.4,6.3],[8.2,10.8,6.3],[14.4,10.8,8.8],[14.4,13.4,8.8]],stone,[-1,0,1]]]);
+  return art+tree(3.6,16,.9)+tree(25.4,16,.9)}},
+ garden:{lot:[27,20],ground:'#47794e',scale:.95,draw({form,tone,tree,box,glow}){
+  // A long glasshouse, rounded on top, and rows of flowers.
+  const x=4,y=2.6,w=17,r=3.6,glass=glow?'!#ffe9a8':'#a9e2e6',arc=Array.from({length:9},(_,i)=>[y+r-r*Math.cos(Math.PI*i/8),1.4+r*1.15*Math.sin(Math.PI*i/8)]);
+  let art=tree(24.6,3.4,1.1)+tree(1.8,4,.9)+box(x,y,w,2*r,1.4,'#e9eeec')+form([...arc.slice(1).flatMap(([b,z],i)=>{const [a,q]=arc[i];return [0,1,2,3,4].map(k=>[[[x+k*w/5,a,q],[x+(k+1)*w/5,a,q],[x+(k+1)*w/5,b,z],[x+k*w/5,b,z]],glass,[0,(a+b)/2-y-r,.6]])}),[arc.map(([b,z])=>[x+w,b,z]),glass,[1,0,0]]]);
+  for(let k=0;k<6;k++)art+=line(arc.slice(2).map(([b,z])=>[x+k*w/5,b,z]),tone('#ffffff'),.28);
+  for(const i of [4,6])art+=line([[x,...arc[i]],[x+w,...arc[i]]],tone('#ffffff'),.24);
+  art+=onFront(x+w/2-1.1,0,2.2,2.6,y+2*r+.02,tone('#2d4a45'));
+  for(const [i,color] of ['#ff6fa8','#ffc814','#b07cff','#ff7a3d'].entries())for(const s of [2.4,14.8])art+=box(s,11+i*2.1,9.8,1.2,.7,'#2f6b3c',color);
+  return art}},
+ mall:{lot:[33,25],ground:'#38454a',scale:1.15,draw({tone,tint,box,car,pane,form,lit}){
+  const glass=pane.replace('!','');
+  let art=box(1.6,1.6,29.6,10,4.8,'#d9d4c8','#9aa5a6');
+  for(const x of [3.6,8,22.4,26.8])art+=onTop(x,4,2.6,5,4.85,lit?'#ffe9a8':tone('#a9e2e6'));
+  for(const [x,color] of [[2.6,'#1fd6a0'],[7.6,'#ff7a3d'],[21,'#5fb4ff'],[26,'#ff6fa8']])art+=onFront(x,.3,4.2,2.3,11.62,glass)+form([[[[x-.2,11.6,3.4],[x+4.4,11.6,3.4],[x+4.4,13,2.7],[x-.2,13,2.7]],color,[0,1,1]]]);
+  art+=box(12.8,1.8,7,10.8,7.4,tint,'#e9eeec')+onFront(13.6,.2,5.4,4.6,12.62,glass)+onFront(16.2,.2,.24,4.6,12.63,tone('#dfe6e4'))+onFront(14.4,5.6,3.8,.9,12.62,'#ffffff');
+  for(let i=0;i<10;i++)art+=onTop(2+i*3.2,17.4,.16,5.6,0,tone('#dfe6e4',.8));
+  for(const [i,color] of [[0,'#5fb4ff'],[1,'#f0f4f2'],[3,'#ffc814'],[5,'#1fd6a0'],[6,'#ff7a3d'],[8,'#f0f4f2']])art+=car(2.7+i*3.2,18.4,color);
+  return art}},
+ street:{lot:[30,18],ground:'#75604f',scale:1.1,draw({form,tone,box,tree,pane,lit}){
+  const glass=pane.replace('!','');let art='';
+  for(const [x,w,h,wall,awning] of [[1.4,5.4,6.2,'#b8674a','#1fd6a0'],[6.8,5,7.6,'#d9c08f','#ff7a3d'],[11.8,6,5.8,'#8d4a33','#ffc814'],[17.8,5,8,'#c3ccca','#ff6fa8'],[22.8,5.6,6.4,'#b8674a','#5fb4ff']]){
+   art+=box(x,1.6,w,7,h,wall,'#6b7678')+onFront(x,h-.6,w,.6,8.61,tone('#f1e8d4'))+onFront(x+.5,.3,w-1,2,8.61,glass);
+   for(let i=0;i<3;i++)art+=onFront(x+.7+i*(w-1.4)/3+.15,h-2.5,(w-1.4)/3-.4,1.4,8.61,lit?i===1?'#33474d':glass:tone('#a9e2e6'));
+   for(let i=0;i<4;i++)art+=form([[[[x+.2+i*(w-.4)/4,8.6,3.3],[x+.2+(i+1)*(w-.4)/4,8.6,3.3],[x+.2+(i+1)*(w-.4)/4,10.1,2.5],[x+.2+i*(w-.4)/4,10.1,2.5]],i%2?'#f0f4f2':awning,[0,1,1]]]);
+  }
+  art+=tree(4,13.4,.85)+tree(25.6,13.4,.85);
+  return art+form([...ring(15,13.6,[2.8,2.2],0,[2.8,2.2],.8,'#dfe6e4',{n:14}),disc(15,13.6,2.8,2.2,.8,'#dfe6e4',14),disc(15,13.6,2.3,1.75,.82,'#5fd0ff',14)])+line([[15,13.6,.8],[15,13.6,3]],'#dff5ff',.6)}},
+ lake:{lot:[33,24],ground:'#47794e',scale:1.15,draw({form,tone,tint,pine,box}){
+  let art='';
+  if(tint)for(const [x,w,h] of [[1,9,5],[8,10,7],[16,9,5.4],[22.5,9.5,6.6]])art+=form([[[[x,5,0],[x+w,5,0],[x+w*.62,2.4,h],[x+w*.3,2.4,h*.86]],tint,[0,1,1]],[[[x+w,5,0],[x+w-1,1,0],[x+w*.62,2.4,h]],tint,[1,0,.4]]]);
+  else for(const [x,y,s] of [[2.6,2.6,1.2],[5.6,1.8,1],[27,2,1.1],[30.4,3.4,1.3],[23.6,1.8,.9]])art+=pine(x,y,s);
+  const shore=(g,z)=>[[4,8],[9,5.6],[17,6.4],[25,5.4],[30,9],[29,15],[24,19.6],[16,18.6],[9,20.6],[3.4,16]].map(([x,y])=>[16.6+(x-16.6)*g,13+(y-13)*g,z]);
+  art+=form([[shore(1.09,.03),'#d8bf8c',up]])+form([[shore(1,.05),'#2f8fc4',up]])+form([[shore(.72,.06),'#3aa3da',up]]);
+  for(const [x,y,s,c] of [[10.4,11,1.25,'#f0f4f2'],[21,13.6,1.5,'#ffc814']])art+=form([[[[x-1.5*s,y,.7*s],[x+1.7*s,y,.7*s],[x+1.1*s,y,.05],[x-1*s,y,.05]],'#f0f4f2',[0,1,0]]])+line([[x,y,.6*s],[x,y,5.2*s]],tone('#dfe6e4'),.22)+form([[[[x+.2,y,1*s],[x+2*s,y,1*s],[x+.2,y,5*s]],c,[0,1,0]],[[[x-.25,y,1*s],[x-1.4*s,y,1*s],[x-.25,y,4.2*s]],'#ff7a3d',[0,1,0]]]);
+  return art+box(14.6,17.4,1.4,4.6,.4,'#a8763f')+pine(3,21.4,.9)+pine(29.4,20.6,1.1)+pine(26.4,22,.8)}},
+ spires:{lot:[31,22],ground:'#6b7a4a',scale:1.1,draw({form,pine}){
+  const red=['#d9653f','#c9542f','#e07a50'],rock=(x,y,w,d,h,lean=0,c=0)=>form([disc(x+h*.16,y-h*.06,w,d,.01,'!'+shadow,7),...ring(x,y,[w,d],0,[w*.72,d*.7],h*.5,i=>red[(i+c)%3],{n:7}),...ring(x,y,[w*.72,d*.7],h*.5,[w*.1,d*.1],h,i=>red[(i+c+1)%3],{n:7})].map(([p,...rest])=>[p.map(([a,b,z])=>[a+lean*z,b,z]),...rest]));
+  return form([disc(15.5,11,13.4,8.6,.02,'#b9683f')])+pine(3,4,1.1)+pine(28,4.4,1.1)+rock(8.4,6.4,2.8,1.6,8.6,.05)+rock(13.4,5.4,2.5,1.5,11.4,-.04,1)+rock(18.4,6,3,1.6,9.6,.06,2)+rock(23.2,7.6,2.2,1.4,7,-.03)+
+   rock(6.4,12.4,2.2,1.3,4.2,.05,1)+rock(20.4,13.6,2.6,1.4,5.2,-.05)+pine(12.4,14,.9)+pine(25.6,15.6,1.1)+pine(3.4,17,1)+pine(15.6,17.6,.8)}},
+ flatirons:{lot:[31,22],ground:'#4f8053',scale:1.1,draw({form,pine,box,pane}){
+  // Great slabs of rock leaning on a green slope.
+  let art='';
+  for(const [x,w,h,c] of [[2,8.4,9.4,'#b8704f'],[8.2,8.8,12,'#a9623f'],[15,8.4,10.6,'#b8704f'],[21.4,7.6,8.2,'#a9623f']])art+=form([[[[x,9.4,0],[x+w,9.4,0],[x+w*.7,3.4,h],[x+w*.42,3.4,h*.94]],c,[0,1,1]],[[[x+w,9.4,0],[x+w,3,0],[x+w*.7,3.4,h]],'#8d5136',[1,0,.3]]])+form([[[[x+w*.25,9.42,0],[x+w*.42,9.42,0],[x+w*.55,5.2,h*.68]],'#cf8a66',[0,1,1]]]);
+  for(const [x,y,s] of [[2.4,11,1],[5.6,10.6,1.2],[9.8,11,1],[13.4,10.6,1.25],[17.6,11,1],[21.6,10.6,1.2],[25.4,11,1.1],[28.6,10.4,1.2]])art+=pine(x,y,s);
+  return art+box(12,14.4,8,4,2.4,'#d9c08f')+form(gable(11.6,14,8.8,4.8,2.4,2,'#8d4a33','#d9c08f'))+onFront(13,.5,1.6,1.3,18.41,pane.replace('!',''))+onFront(17.4,.5,1.6,1.3,18.41,pane.replace('!',''))+pine(5,17,1)+pine(26,17.4,1.1)}},
+ resort:{lot:[31,25],ground:'#5a7a58',scale:1.15,draw({form,tone,tint,box,tree,pane,lit}){
+  const glass=pane.replace('!',''),wall='#d9bd8f',rows=(x,w,h,y,n)=>{let s='';for(let f=0;f<h;f++)for(let i=0;i<n;i++)s+=onFront(x+.7+i*(w-1)/n,.9+f*2.1,(w-1)/n-.6,1.2,y,lit&&(i*2+f)%3===0?'#33474d':glass);return s};
+  let art=box(2,2,26,6,8.6,wall)+rows(2,26,4,8.01,10)+form(gable(1.5,1.5,27,7,8.6,3,'#5b4136',wall));
+  art+=box(2,8,6.4,8,6.4,wall)+rows(2,6.4,3,16.01,3)+form([[[[1.6,16.4,6.4],[8.8,16.4,6.4],[5.2,16.4,9]],wall,[0,1,0]],[[[8.8,16.4,6.4],[8.8,7.6,6.4],[5.2,7.6,9],[5.2,16.4,9]],'#5b4136',[1,0,1]],[[[1.6,16.4,6.4],[1.6,7.6,6.4],[5.2,7.6,9],[5.2,16.4,9]],'#6f5144',[-1,0,1]]]);
+  // A pool with a slide.
+  art+=form([disc(19,17,8.6,5.4,.04,'#d8bf8c'),disc(19,17,7.4,4.4,.06,'#3ab4e6')])+line([[25,11,0],[25,11,5]],tone('#dfe6e4'),.5)+line([[25,11,5],[23.4,12.6,4.4],[21.4,12,3.4],[20.6,13.8,2.2],[22,15.4,1],[21,16.4,.2]],tone(tint),1);
+  for(const [x,y,c] of [[13.4,22.6,'#ff7a3d'],[18.4,23,'#ffc814'],[23.6,22.6,'#ff6fa8']])art+=line([[x,y,0],[x,y,2]],tone('#dfe6e4'),.25)+form(ring(x,y,[1.5,1.5],1.8,[.02,.02],2.7,c,{n:8}));
+  return art+tree(4,21,1)+tree(28.8,21.4,1)}},
+ modern:{lot:[25,20],ground:'#5a686d',scale:.95,draw({form,tone,pane}){
+  // Folded silver walls around a tall middle.
+  const block=(points,tops,color)=>{const mid=points.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]);return [...points.map((p,i)=>{const j=(i+1)%4,q=points[j];return [[[...p,0],[...q,0],[...q,tops[j]],[...p,tops[i]]],color,[(p[0]+q[0])/2-mid[0],(p[1]+q[1])/2-mid[1],0]]}),[[0,1,2].map(i=>[...points[i],tops[i]]),'#f4f7f8',up],[[0,2,3].map(i=>[...points[i],tops[i]]),'#dbe3e8',up]]};
+  let art=form([disc(14.4,8,10,6,.01,'!'+shadow)])+form(block([[8,2],[20,3],[18,9],[7,7.6]],[9.6,7.4,9,11],'#cdd8de'))+form(block([[3,5],[10,7],[9.6,14],[2.6,12]],[7.6,6.4,4.2,6],'#dbe3e8'))+form(block([[13,8],[21.4,6.4],[22,13],[14,14.4]],[6.8,7.8,4.6,5.6],'#c4d0d7'))+
+   form([[[[9.8,13,0],[14,14,0],[14,14,4],[9.8,13,3.8]],pane,[0,1,0]]]);
+  for(const [x,c] of [[4.4,'#5fb4ff'],[7.4,'#f0f4f2'],[10.4,'#ff5a4d']])art+=line([[x,17.6,0],[x,17.6,5.4]],tone('#dfe6e4'),.26)+onFront(x+.1,3.6,2.3,1.6,17.6,tone(c));
+  return art}}
+};
+return function(look,{light='day',open=true,yours=true,partner=false}={}){
+ const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw}=sights[kind],floodlit=light!=='day'&&open&&yours&&['bowl','ballpark','soccer','fields'].includes(kind);
+ const k=at(floodlit?'day':light,!yours),{tone,form,box,lot}=k,lit=floodlit||k.lit,glow=lit&&open;
+ const pane=glow?'!#ffdc7a':lit?'!'+tone('#4a6169'):'!'+tone('#8fd3dc');
+ const tree=(x,y,s=1,color='#4f9e57')=>form([disc(x+.9*s,y-.3*s,1.5*s,1.1*s,.02,'!'+shadow,8)])+box(x-.2*s,y-.2*s,.4*s,.4*s,1.2*s,'#7a5a3c','#7a5a3c',.01)+form([...ring(x,y,[1*s,1*s],1*s,[1.6*s,1.6*s],2.2*s,color,{n:7}),...ring(x,y,[1.6*s,1.6*s],2.2*s,[.8*s,.8*s],3.7*s,color,{n:7}),disc(x,y,.8*s,.8*s,3.7*s,color,7)]);
+ const pine=(x,y,s=1)=>form([disc(x+.9*s,y-.3*s,1.4*s,1*s,.02,'!'+shadow,8),...ring(x,y,[1.4*s,1.4*s],.5*s,[.02,.02],4.8*s,'#2f7a4b',{n:6})]);
+ // Floodlights, on while there is a game.
+ const masts=(list,z)=>list.map(([x,y])=>line([[x,y,0],[x,y,z]],tone('#aab6b8'),.42)+onFront(x-1.3,z-.4,2.6,1.7,y,glow?'#fffbe0':tone('#dfe6e4'))).join('');
+ let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,pane,tree,pine,masts});
+ // An official partner flies the yellow flag.
+ if(partner)art+=line([[1,d-.8,0],[1,d-.8,8]],tone('#f0f4f2'),.4)+form([[[[1.1,d-.8,4.6],[6.4,d-.8,4.6],[5.3,d-.8,6.2],[6.4,d-.8,7.8],[1.1,d-.8,7.8]],'#ffc814',[0,1,0]]]);
+ const spots=[...art.matchAll(/ d="M([^"Z]*)/g)].flatMap(m=>m[1].split('L').map(p=>p.split(' ').map(Number)));
+ const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),left=Math.min(...xs)-.3,right=Math.max(...xs)+.3,top=Math.min(...ys)-.3,bottom=Math.max(...ys)+.3,[mx,my]=solid(w/2,d/2);
+ return {scale,tall:(bottom-top)/(right-left),x:(mx-left)/(right-left),y:(my-top)/(right-left),
+  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+};
+})();

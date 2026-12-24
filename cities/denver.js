@@ -93,18 +93,19 @@ addCity({
  },
  hubs:[0,1,2,3,8],central:[0,2,3,8],nightlife:[0,2,7],
  // Big places that draw crowds, where they stand, and the nearest curb.
- // Games are a weekday from Monday, 0, and the hour they start.
+ // Games are a weekday from Monday, 0, and the hour they start. `look` is the
+ // model on the map, from sights.js, with a color.
  places:[
-  {name:'Denver Zoo',kind:'trip',icon:'paw-print',at:[3794,-450],stop:359,size:30},
-  {name:'Museum of Nature and Science',kind:'trip',icon:'landmark',at:[4411,-167],stop:381,size:22},
-  {name:'Botanic Gardens',kind:'trip',icon:'flower-2',at:[2826,1544],stop:226,size:18},
-  {name:'Cherry Creek Shopping Center',kind:'shops',icon:'shopping-bag',at:[3512,3244],stop:505,size:28},
-  {name:'Coors Field',kind:'stadium',icon:'ticket',at:[-17,-1100],stop:14,size:50,games:[[1,18],[4,18]]},
-  {name:'Ball Arena',kind:'stadium',icon:'ticket',at:[-1173,-300],stop:10,size:45,games:[[3,19],[5,19]]},
-  {name:'Empower Field',kind:'stadium',icon:'ticket',at:[-2235,233],stop:339,size:70,games:[[6,13]]},
-  {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',at:[-1388,-467],stop:343,size:24},
-  {name:'Shops at Northfield',kind:'shops',icon:'shopping-bag',at:[8479,-4166],stop:3124,size:20},
-  {name:'Dick’s Sporting Goods Park',kind:'stadium',icon:'volleyball',at:[8745,-6633],stop:3182,size:34,games:[[2,19],[6,17]]}
+  {name:'Denver Zoo',kind:'trip',icon:'paw-print',look:['zoo'],at:[3794,-450],stop:359,size:30},
+  {name:'Museum of Nature and Science',kind:'trip',icon:'landmark',look:['museum','#4f9e8a'],at:[4411,-167],stop:381,size:22},
+  {name:'Botanic Gardens',kind:'trip',icon:'flower-2',look:['garden'],at:[2826,1544],stop:226,size:18},
+  {name:'Cherry Creek Shopping Center',kind:'shops',icon:'shopping-bag',look:['mall','#ff7a3d'],at:[3512,3244],stop:505,size:28},
+  {name:'Coors Field',kind:'stadium',icon:'ticket',look:['ballpark','#7a4fc4'],at:[-17,-1100],stop:14,size:50,games:[[1,18],[4,18]]},
+  {name:'Ball Arena',kind:'stadium',icon:'ticket',look:['arena','#2f6fde'],at:[-1173,-300],stop:10,size:45,games:[[3,19],[5,19]]},
+  {name:'Empower Field',kind:'stadium',icon:'ticket',look:['bowl','#ff7a3d'],at:[-2235,233],stop:339,size:70,games:[[6,13]]},
+  {name:'Elitch Gardens',kind:'trip',icon:'ferris-wheel',look:['wheel','#ffc814'],at:[-1388,-467],stop:343,size:24},
+  {name:'Shops at Northfield',kind:'shops',icon:'shopping-bag',look:['mall','#a8324f'],at:[8479,-4166],stop:3124,size:20},
+  {name:'Dick’s Sporting Goods Park',kind:'stadium',icon:'volleyball',look:['soccer','#a8324f'],at:[8745,-6633],stop:3182,size:34,games:[[2,19],[6,17]]}
  ],
  // Nearest curb, name, and when people go: work, lunch, home, evening, night.
  landmarks:[

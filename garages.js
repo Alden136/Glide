@@ -10,9 +10,12 @@ const paint=(points,fill,more='')=>'<path fill="'+fill+'" '+more+'d="M'+points.m
 const onTop=(x,y,w,d,z,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],fill,more);
 const onFront=(x,z,w,h,y,fill,more)=>paint([[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h]],fill,more);
 const onSide=(y,z,d,h,x,fill,more)=>paint([[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],fill,more);
-// Everything else depends on the time of day.
-function at(light){
- const lit=light!=='day',dim=light==='night'?.62:lit?.78:1,tone=(hex,by=1)=>shade(hex,by*dim);
+// The way to the viewer, and what faces that way.
+const toward=[turnY*rise,turnX*rise,flat],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const gray=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),m=(r+g+b)/3;return '#'+[r,g,b].map(v=>Math.round(v*.35+m*.65).toString(16).padStart(2,'0')).join('')};
+// Everything else depends on the time of day. What is not yours is faded.
+function at(light,faded=false){
+ const lit=light!=='day'&&!faded,dim=(light==='night'?.62:light==='dusk'?.78:1)*(faded?.7:1),tone=(hex,by=1)=>shade(faded?gray(hex):hex,by*dim);
  const box=(x,y,w,d,h,color,roof=color,z=0)=>
   // The shadow falls behind and to the right.
   (z?'':paint([[x+w,y+d,0],[x+w+h*.4,y+d-h*.16,0],[x+w+h*.4,y-h*.16,0],[x+w,y,0]],'#05090b80'))+
@@ -20,8 +23,18 @@ function at(light){
  const car=(x,y,color)=>box(x,y,1.9,3.6,.8,color)+box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8)+
   (lit?onFront(x+.15,.35,.45,.3,y+3.6,'#fff3c4')+onFront(x+1.3,.35,.45,.3,y+3.6,'#fff3c4'):'');
  // The lot, with a yellow curb.
- const lot=(w,d)=>onSide(0,-.6,d,.6,w,tone('#1b2427'))+onFront(0,-.6,w,.6,d,tone('#ffc814',.92))+onTop(0,0,w,d,0,tone('#3a474c',light==='night'?1.2:1));
- return {lit,tone,box,car,lot};
+ const lot=(w,d,ground='#3a474c',curb='#ffc814')=>onSide(0,-.6,d,.6,w,tone('#1b2427'))+onFront(0,-.6,w,.6,d,tone(curb,.92))+onTop(0,0,w,d,0,tone(ground,light==='night'?1.2:1));
+ // Slanted and round shapes: faces with a color and a rough outward direction.
+ // A color with ! in front shines by itself.
+ const form=faces=>faces.map(([points,color,out])=>{
+  const [a,b,c]=points,u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
+  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const size=Math.hypot(...n)*(dot(n,out)<0?-1:1)||1;n=n.map(v=>v/size);
+  if(dot(n,toward)<.01)return null;
+  const by=n[0]**2*(n[0]>0?.62:.96)+n[1]**2*(n[1]>0?.88:.72)+n[2]**2,fill=color[0]==='!'?color.slice(1):tone(color,by);
+  return [points.reduce((sum,p)=>sum+dot(p,toward),0)/points.length,paint(points,fill,'stroke="'+fill+'" stroke-width=".1" ')];
+ }).filter(Boolean).sort((a,b)=>a[0]-b[0]).map(f=>f[1]).join('');
+ return {lit,tone,box,car,lot,form};
 }
 return {solid,shade,paint,onTop,onFront,onSide,at};
 })();
@@ -147,18 +160,18 @@ function placeStation(z,zone,k,corner){
  const [x,y]=corner||screen(...stops[chargers[zone]].point),[ax,ay]=corner?m.corner:m.middle;
  if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
  el.style.width=w+'px';el.style.height=h+'px';
- el.style.left=x-w*ax+w/2+'px';el.style.top=y-w*ay+h/2+'px';
+ const left=x-w*ax+w/2,top=y-w*ay+h/2;
+ el.style.left=left+'px';el.style.top=top+'px';z.stationBox=[left,top,w/2,h/2];
 }
-// Moves a pin `half` as wide as given off the station and garage in its way,
-// up or down, whichever is closer.
-function clearOfSite({hub,depot},x,y,half){
- let l=1/0,t=1/0,r=-1/0,b=-1/0;
- for(const el of [hub,depot])if(!el.hidden){
-   const [left,top,w,h]=['left','top','width','height'].map(v=>parseFloat(el.style[v])),mid=el===hub?.5:0; // a station is placed by its middle
-   l=Math.min(l,left-w*mid);t=Math.min(t,top-h*mid);r=Math.max(r,left+w*(1-mid));b=Math.max(b,top+h*(1-mid));
- }
- if(x<l-half||x>r+half||y<t-14||y>b+14)return y;
- return y-t<=b-y?t-16:b+16;
+// Where a pin of this half width and height can stand: here, or as little up
+// or down as it takes to clear names, other pins, stations and garages.
+function freeSpot(x,y,w,h,boxes,zones=districts){
+ const near=[];
+ for(const z of zones)for(const b of [z.hub.hidden?null:z.stationBox,z.depot.hidden?null:z.garageBox])if(b)near.push(b);
+ for(const [bx,by,bw,bh=11] of boxes)near.push([bx,by,bw,bh]);
+ const way=near.filter(([bx,,bw])=>Math.abs(bx-x)<bw+w),reach=h*2+34;
+ for(let d=0;d<=reach;d+=3)for(const to of d?[y-d,y+d]:[y])if(!way.some(([,by,,bh])=>Math.abs(by-to)<bh+h))return to;
+ return null;
 }
 function placeGarage(z,zone,k){
  const sites=state.depots.filter(s=>s.zone===zone),el=z.depot;
@@ -170,6 +183,7 @@ function placeGarage(z,zone,k){
  el.dataset.count=sites.length>1?sites.length:'';
  el.style.width=w+'px';el.style.height=w*m.tall+'px';
  el.style.left=x-w*m.x+'px';el.style.top=y-w*m.y+'px';
+ z.garageBox=[x-w*m.x+w/2,y-w*m.y+w*m.tall/2,w/2,w*m.tall/2];
  el.setAttribute('aria-label',(sites.length>1?sites.length+' depots':facilities[tier][0])+' in '+z.name+' · Manage');
  return [x-w*m.x,y+w*m.corner];
 }

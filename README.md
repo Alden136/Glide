@@ -134,9 +134,11 @@ Zoos, museums, stadiums, malls and parks draw crowds. A place comes with its dis
 | Weidner Field | Wednesday, 7 PM and Saturday, 6 PM |
 | Canvas Stadium | Saturday, 5 PM |
 
+Each place stands on the map as a small 3D model, drawn in `sights.js`. Its lights are on during its hours or games, it is gray until its district is open, and a green badge means a crowd is waiting for rides.
+
 Tap a place on the map, on its district's page or in Districts → Places. Its page shows the busy hours and days, and the rides and fares to or from it since 9 AM. Send cars books them for the next time the crowd leaves. A place's usual visitors are taken out of its district's other requests, so it changes when people travel more than how many do. Hours and schedules are simulated.
 
-Buy a partnership on a place's page to become its official ride. Each of its three levels adds 20% to the fares of trips to or from the place, for new bookings. The price depends on the place's visitors in a week, and each level costs 2.2 times the one before. If both ends of a trip are partners, the higher level counts. Partners have a yellow ring on the map.
+Buy a partnership on a place's page to become its official ride. Each of its three levels adds 20% to the fares of trips to or from the place, for new bookings. The price depends on the place's visitors in a week, and each level costs 2.2 times the one before. If both ends of a trip are partners, the higher level counts. Partners fly a yellow flag on the map.
 
 ## Research and vehicles
 

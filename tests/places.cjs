@@ -123,6 +123,34 @@ const checks={
    await ev(()=>act('places'));assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1),w+' list');await ev(()=>act('close'));
   }
  },
+ async 'every place stands on its spot as a model that shows how it is doing'({ev}){
+  await ev(company,['all',5]);
+  for(let n=0;n<5;n++){
+   const r=await ev(async n=>{
+    state.display.labels='All';state.paused=true;
+    if(n){(state.others??={})[n]={...initial(n),cars:1,zones:[0],dividend:0};delete state.others[n].balance;await loadWorld(cityList[n]);await switchCity(n)}
+    state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=6;
+    const bad=[],list=spots().list;
+    for(const p of list){
+     const svgs=[{},{partner:true},{yours:false},{light:'night'},{light:'night',open:false}].map(o=>sightModel(p.look,o).svg);
+     // Water and rocks have no lights.
+     if(new Set(svgs).size<(['lake','spires'].includes(p.look[0])?4:5)||svgs.some(s=>/NaN|undefined|Infinity/.test(s)))bad.push(p.name+' looks');
+     for(const k of [.065,.1,.2,.4]){
+      Object.assign(view,{x:p.at[0],y:p.at[1],k,auto:false});drawMap();
+      const [x,y]=screen(...p.at),l=parseFloat(p.el.style.left),t=parseFloat(p.el.style.top),h=parseFloat(p.el.style.height);
+      if(p.el.hidden||Math.abs(l-x)>12||Math.abs(t-y)>2.5*h+34)bad.push([p.name,k,p.el.hidden,l-x,t-y].join());
+     }
+    }
+    return {n:list.length,bad};
+   },n);
+   assert.ok(r.n>=4);assert.deepEqual(r.bad,[],'City '+n);
+  }
+ },
+ async 'the lights of a place follow its hours and games'({ev}){
+  await ev(company,['all',5]);
+  assert.deepEqual(await ev(()=>{const p=n=>spots().list.find(p=>p.name===n),coors=p('Coors Field'),[d,h]=coors.games[0],zoo=p('Denver Zoo');
+   return [placeLit(coors,d,h),placeLit(coors,d,h+4),placeLit(coors,(d+1)%7,h),placeLit(zoo,2,12),placeLit(zoo,2,21)]}),[true,false,false,true,false]);
+ },
  async 'fewer labels hides the pins, and other cities have their own'({ev}){
   await ev(company,[[0,3,6]]);
   assert.deepEqual(await ev(()=>{Object.assign(view,{x:districts[6].x,y:districts[6].y,k:.12,auto:false});drawMap();const shown=()=>document.querySelectorAll('.place-pin:not([hidden])').length;const a=shown();state.display.labels='Fewer';drawMap();return [a>0,shown()]}),[true,0]);
