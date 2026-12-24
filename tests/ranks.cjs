@@ -74,7 +74,7 @@ const checks={
   assert.match(text,/Night office/);assert.match(text,/Regional managers/);assert.doesNotMatch(text,/Statewide license/);
   for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){
    await p.setViewportSize({width:w,height:h});
-   for(const page of ['company','ranks']){await ev(a=>act(a),page);await p.waitForTimeout(500); // until the page has slid in
+   for(const page of ['company','ranks']){await ev(a=>act(a),page);await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(m=>m.id==='tab')&&!sheet.getAnimations({subtree:true}).some(m=>m.playState==='running'&&m.effect.getComputedTiming().iterations<9)); // until the page has slid in
     const wide=await ev(()=>[sheet.scrollWidth>sheet.clientWidth+1,...[...sheet.querySelectorAll('.rank-card *,.rank-row *')].filter(e=>e.children.length===0&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.textContent)]);
     assert.deepEqual(wide,[false],page+' at '+w)}
   }
