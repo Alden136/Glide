@@ -80,7 +80,7 @@ function leaveFor(to){
  const {others,...branch}=state,rest={...others,[city().id]:branch};
  delete rest[to];
  const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','saved','fractionalPay']){
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
  branch.dividend=delegateRate();

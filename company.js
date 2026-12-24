@@ -3,31 +3,20 @@
 const airportOpen=()=>city().airport?level(23):0;
 const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
 const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
-const ranks=[
- ['Startup',1,1,1,'Build your first local fleet'],
- ['Local Operator',10,3,1,'City permits and group insurance'],
- ['City Operator',50,10,1,'Factory contracts'],
- ['Regional Operator',150,20,2,'Regional Fleet Headquarters'],
- ['Metro Network',200,36,2,'Colorado network complete']
-];
-function rankIndex(){
- return ranks.findLastIndex(([,cars,zones,sites])=>totalCars()>=cars&&totalZones()>=zones&&totalCities()>=sites);
-}
-const projects=[
- ['Group insurance',12000,'Reduce operating costs by 4 percentage points'],
- ['Factory contracts',85000,'Save 10% on bulk purchases of five or more cars'],
- ['Regional Fleet Headquarters',350000,'Add 25 spaces at each city’s original site and save 25% on depot construction and upgrades']
-];
 const ownedProject=i=>!!state.projects?.[i];
-const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-(ownedProject(0)?4:0)-3*level(10)-level(21));
+const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-projectSavings()-3*level(10)-level(21));
 // Smart Charging trims power, Maintenance Centers upkeep, and group insurance covers the insurance.
-const costWeights=()=>[7-3*level(10),6-level(21),ownedProject(0)?0:4,4,4];
+const costWeights=()=>[7-3*level(10),6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
+// Points that company projects take off the running costs.
+const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
 // Solar roofs take their cars off the power bill.
 function overhead(){
  const share=solarShare(),weights=costWeights();
  return gridOverhead()*(1-share*weights[0]/sumValues(weights));
 }
-const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+(b.dividend||0),0);
+// Regional managers add a quarter to what a city brings in while you are elsewhere.
+const cityPay=b=>(b.dividend>0&&ownedProject(4)?Math.round(1.25*b.dividend):b.dividend)||0;
+const backgroundRate=()=>otherCities().reduce((n,[,b])=>n+cityPay(b),0);
 function recordBackground(d,step){
  if(totalCities()===1)return;
  const amount=(state.fractionalPay||0)+backgroundRate()*step/60;
@@ -77,33 +66,21 @@ function chargeExpense(d,fare,percent){
  return fee;
 }
 function companyPanel(){
- const r=rankIndex(),next=ranks[r+1],sites=totalCities();
- const districtCount=cityList.reduce((n,c)=>n+c.neighbors.length,0);
- const progress=next?Math.min(totalCars()/next[1],totalZones()/next[2],sites/next[3]):totalZones()/districtCount;
- const goal=(label,have,want)=>stat(label,fmt(have)+(want>have?' / '+fmt(want):''));
- let html='<div class="op-card"><small>Rank '+(r+1)+' of '+ranks.length+'</small><strong>'+ranks[r][0]+'</strong>'+
- '<div class="op-grid">'+goal('Cars',totalCars(),next?.[1])+goal('Districts',totalZones(),next?.[2]??districtCount)+goal('Cities',sites,next?.[3])+'</div>'+
- '<span class="track"><span style="width:'+100*progress+'%"></span></span>'+(next?'<small>Next: '+next[0]+'</small>':'')+'</div><h3>Cities</h3>'+
- entry(cityName(),branchSummary(state),strong('Here'));
- for(const [c,b] of otherCities())
-  html+=entry(c.name,branchSummary(b)+' · '+(b.dividend>=0?'+':'')+short(b.dividend)+'/min',button('switchcity-'+c.id,'Go there','cost'));
+ let html=rankCard()+'<h3>Cities</h3>'+entry(cityName(),branchSummary(state),strong('Here'));
+ for(const [c,b] of otherCities()){
+  const pay=cityPay(b);
+  html+=entry(c.name,branchSummary(b)+' · '+(pay>=0?'+':'')+short(pay)+'/min',button('switchcity-'+c.id,'Go there','cost'));
+ }
  for(const c of cityList){
   if(c===city()||state.others?.[c.id])continue;
-  html+=r<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts',button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));
+  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts',button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));
  }
- html+=button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+(cityList.length>2?'every city':'both cities')+' on one map')+'</span>'+icon('chevron-right'),'row quiet')+'<h3>Projects</h3>';
- projects.forEach(([name,cost,desc],i)=>{
-  html+=entry(name,desc,ownedProject(i)?icon('check'):r<i+1?icon('lock-keyhole'):button('project-'+i,short(cost),'cost'));
- });
- return html;
-}
-function acquireProject(i){
- if(!projects[i]||rankIndex()<i+1||ownedProject(i)||state.balance<projects[i][1])return;
- state.balance-=projects[i][1];(state.projects??=[])[i]=true;markChange('company projects');fillWorkshops(fleet);show('company');
+ return html+button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+(cityList.length>2?'every city':'both cities')+' on one map')+'</span>'+icon('chevron-right'),'row quiet')+
+  '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
 // apart as they start.
-const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,Math.min(300,n)))/5)*5;
+const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,Math.min(300,n)))*(ownedProject(6)?.8:1)/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;

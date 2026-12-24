@@ -52,8 +52,10 @@ async function settle(seconds,progress){
    payDays(days,since);
  }else await play(left);
 }
+// Seconds that count. The night office keeps going for a whole day.
+const awayLimit=()=>ownedProject(3)?86400:28800;
 async function away(since){
- const seconds=Math.max(0,Math.min(28800,(Date.now()-since)/1000));
+ const seconds=Math.max(0,Math.min(awayLimit(),(Date.now()-since)/1000));
  if(state.paused)return;
  const before=state.balance,rides=state.rides;
  if(seconds*fleet.length<8000&&!(fleet.length>60&&seconds>5)){

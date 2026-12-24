@@ -43,7 +43,7 @@ function cityMarker(c,branch,detail){
 }
 function metroCity(c,world){
  const {districts:zones,stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
- const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(branch.dividend>=0?'+':'')+short(branch.dividend)+'/min':money(c.permit||0);
+ const detail=branch?branch.cars+(branch.cars===1?' car':' cars')+' · '+(cityPay(branch)>=0?'+':'')+short(cityPay(branch))+'/min':money(c.permit||0);
  const n={...ground,el:cityMarker(c,branch,detail),stops:points,cars:[]};
  if(branch){
    const starts=points.flatMap((s,i)=>open.includes(s.zone)&&metroExits(n,i).length?[i]:[]);

@@ -92,7 +92,7 @@ function estimate(id){
  if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
  if(id===30&&state.zones.length<2)return 'Needs two districts';
  if(id===34)return 'Up to six cars at once';
- const free=9+(ownedProject(0)?4:0);
+ const free=9+projectSavings();
  if(id===10&&totalCars()<free)return 'Applies from '+free+' cars';
  const base=dayBase(),minutes=payback(id,base);
  if(minutes)return 'Pays back in '+fmt(minutes)+' min';
