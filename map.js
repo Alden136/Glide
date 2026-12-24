@@ -553,6 +553,7 @@ function renderTraffic(){
  drawFocus(c,k);
  c.lineCap=c.lineJoin='round';
  drawCommuters(c,k);
+ drawCrowds(c,k);
  for(const {car,x,y} of icons){
    const {route,progress,phase}=car;
    if(car.waiting||!route.steps?.length)continue;

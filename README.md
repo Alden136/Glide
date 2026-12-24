@@ -126,6 +126,10 @@ Streetlamps and windows come on block by block between 6 and 9 PM, brightest in 
 
 `scenes.js` moves parts of the 3D models. The Ferris wheel turns and the tower's elevator goes up and down while Elitch Gardens is open, beams sweep over a stadium during a night game, and fireworks go off when a game or show ends in a district you own. A garage door goes up when a car in its district leaves, or arrives to charge or be serviced. Stations glow while a car is plugged in. Twice a second it looks at what the cars are doing, and CSS does the rest. Parts stop with the game, when the map is too small to see them, and with Reduce motion or Save battery.
 
+### Crowds
+
+`crowds.js` shows people going home from the big places in your districts. They come out from under the building, stand by its gates, walk along the streets to its curbs and get into cars. Four figures stand for one rider, up to 70 at a place. Their number follows the riders really waiting: the place's share of its district's requests, plus the riders whose car is on its way. When a car reaches a curb, a group there leaves. About half of the fans at a stadium wear its color. Crowds appear once you zoom in, and not with Reduce motion or Save battery. They only watch the game, so the cars do the same with or without them.
+
 ## Citywide rides
 
 Open Live rides by tapping the ride status on the dash. Select a car to see the rider, origin, destination, distance, fare, battery and estimated remaining time at 1×. Follow this car tracks it on the map. Named landmarks use nearby street stops. The displayed street is the actual stop in the game.
