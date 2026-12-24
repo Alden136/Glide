@@ -81,7 +81,7 @@ function leaveFor(to){
  const {others,...branch}=state,rest={...others,[city().id]:branch};
  delete rest[to];
  const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','unlocked','gameId','gameName','saved','fractionalPay']){
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','unlocked','gameId','gameName','research','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
  branch.size=cityOutlook(state.zones.length,state.zones.reduce((n,z)=>n+city().demand[z],0),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)).income;

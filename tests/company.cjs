@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
  await p.goto(url);await wait();await tap('pause');
  await tap('company');await shot('newcompany');await tap('close');
- await ev("state.balance=1e9;state.rides=1500;state.milestone=5;for(let i=1;i<=2;i++){show('zone',i);act('unlock')}");
+ await ev("state.research={done:Object.fromEntries(cityList.map(c=>[c.id,regions[c.id].map((_,i)=>i)])),topics:Object.keys(topics).map(Number),now:null};state.balance=1e9;state.rides=1500;state.milestone=5;for(let i=1;i<=2;i++){show('zone',i);act('unlock')}");
  await tap('garage');await tap('depots');await tap('newdepot');await tap('construct');
  assert.equal(await ev('capacity()'),30);
  await tap('garage');await p.fill('#buy-qty','9');await shot('buy');await tap('purchase');

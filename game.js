@@ -2,19 +2,24 @@ const saveKey='glide-denver-v1';
 const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],unlocked:0,rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
 let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
 const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000],[5000000,5e7],[25000000,5e8],[100000000,5e9]];
-const nextZones=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
+const bordering=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
+// Only districts in a researched area are for sale.
+const nextZones=()=>bordering().filter(i=>districtOpen(city(),state,i));
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money(n):'$'+(n/1e6).toFixed(2)+'M';
 const carPrice=(t=0,extra=0)=>vehiclePrice(t,extra+fleet.length-(state.startingCars??1));
 const expansionGrant=()=>state.zones.length===1&&city().firstGrant||0;
 function zonePrice(partnerships=level(28),id){
- return id==null?Math.min(...nextZones().map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships);
+ return id==null?Math.min(...(nextZones().length?nextZones():bordering()).map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships);
 }
 // What a district costs in any city, by the districts already open there.
-function districtPrice(c,open,id,partnerships=level(28)){
- const n=open.length+1,[,x,y,stopCount]=c.sites[id];
+function stepPrice(c,n){
  let base=c.basePrice;
  for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.20:i<=40?1.12:i<=60?1.07:1.04;
+ return base;
+}
+function districtPrice(c,open,id,partnerships=level(28)){
+ const n=open.length+1,[,x,y,stopCount]=c.sites[id],base=stepPrice(c,n);
  const distance=Math.min(...open.map(i=>Math.hypot(x-c.sites[i][1],y-c.sites[i][2])));
  const premium=n===2&&c.flatSecond?1:.60+c.demand[id]/60+c.areas[id]*.09+distance/25000+stopCount/900;
  return Math.round(base*premium*(1-.1*partnerships)/25)*25;
@@ -933,9 +938,11 @@ function show(type,id=0){
      '<div class="specs">'+spec('',demand(id),'requests a min')+spec('',areaText(districts[id].area),'area')+spec('','×'+network(state.zones.length+1).toFixed(2),'fares after')+'</div>'+
      (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+ridesTo(id)+(spots().byZone[id]?summaryRow('Comes\u00a0with',spots().byZone[id].map(p=>p.name).join(', ')):'')+
      (nextZones().includes(id)?(expansionGrant()?summaryRow('Paid back after opening',money(expansionGrant())):'')+'<div class="foot">'+button('unlock','Open for '+money(price))+'</div>':
-     '<p>Open '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>');
+     !districtOpen(city(),state,id)?researchNeeded(id):'<p>Open '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>');
  }else if(type==='upgrades'){
    title='Upgrades';html=tree();
+ }else if(type==='research'){
+   title='Upgrades';html=researchPanel();
  }else if(type==='stats'){
    title=cityName();html=overviewPanel();
  }else if(type==='settings'){
@@ -1026,7 +1033,7 @@ function act(a){
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  plans=new WeakMap(); // prices and research may change
- if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openGameAction(a,id)){hud();save();return}
+ if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);

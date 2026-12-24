@@ -190,6 +190,12 @@ Prices follow local demand and the fleet's usual fare. Different campaigns in on
 
 Results count riders the company would not have had otherwise. The game keeps a second request queue without the campaign for each advertised district, and leaves out cars that only swapped one rider for another nearby. Earnings are after company costs and any discount given to riders who would have come anyway, so a campaign with too few cars can lose money. In simulated comparisons these figures were close to the real difference in city fares, but they are estimates.
 
+### Research
+
+Upgrades → Research opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
+
+One project runs at a time. It is paid for up front, runs with the service clock, goes on while you are away, and gives the money back if you stop it. The first area takes five minutes at 1× and later ones up to two hours. City managers research areas for their own city with its money. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
+
 ### Big upgrades
 
 These unlock with a rank and cost more each level. The last levels are meant to take weeks.

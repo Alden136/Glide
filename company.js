@@ -21,6 +21,7 @@ const cityPay=b=>(b.dividend>0&&awayBonus()>1?Math.round(awayBonus()*b.dividend)
 const backgroundRate=()=>otherCities().reduce((n,[c,b])=>n+cityKeeps(b,c),0);
 let fromCities=0;
 function recordBackground(d,step){
+ progressResearch(step);
  if(totalCities()===1)return;
  const amount=(state.fractionalPay||0)+runCities(step);
  const paid=Math.floor(amount);

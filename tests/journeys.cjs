@@ -83,7 +83,7 @@ const assert=require('node:assert/strict');
    state.clock=0;
    const before=pathsFrom(14);
    state.levels[4]=state.levels[5]=state.levels[3]=1;
-   show('upgrades');act('tab-5');act('level-33');
+   lab().topics.push(33);show('upgrades');act('tab-5');act('level-33');
    check(level(33)&&pathsFrom(14)!==before,'Highway cache invalidation');
    let via=false;
    for(let j=0;j<terminal;j++)if(roadPath(14,j)?.some(id=>streets[id].kind===2)){via=true;break}
@@ -131,7 +131,7 @@ const assert=require('node:assert/strict');
   await page.locator('[data-action=switchcity-1]').tap();await page.waitForFunction(()=>ready&&city().id===1);
   await ev(()=>{
    if(cityName()!=='Aurora'||!linkedCities())throw Error('Aurora access');
-   show('upgrades');act('tab-5');act('level-34');act('close');
+   lab().topics.push(34);show('upgrades');act('tab-5');act('level-34');act('close');
    if(!intercityOpen())throw Error('Gate unlock');
    state.zones=districts.map((_,i)=>i);initDemand();planCharging();
    for(let i=1;i<terminal;i++)if(!roadPath(0,i))throw Error('Aurora reach '+i);

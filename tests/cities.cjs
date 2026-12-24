@@ -162,7 +162,7 @@ const checks={
   await company(ev);
   const seen=await ev(async()=>{
    state.rides=2e4;state.balance=1e9;state.depots.push({zone:0,tier:4});state.zones=districts.map((_,i)=>i).filter(i=>i!==19);
-   initDemand();planCharging();deployCars(40,1);state.levels[4]=state.levels[5]=state.levels[32]=state.levels[33]=1;
+   initDemand();planCharging();deployCars(40,1);state.levels[4]=state.levels[5]=state.levels[32]=state.levels[33]=1;lab().topics.push(34);
    const out=[],look=()=>out.push([cityName(),cost(34)<Infinity,missingFor(34).length]);
    await switchCity(1);state.paused=true;look();await switchCity(2);state.paused=true;look();
    await switchCity(0);state.paused=true;state.zones.push(19);initDemand();planCharging();look();

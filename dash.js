@@ -22,7 +22,7 @@ function lightStrip(){
 }
 
 // Each panel belongs to one of the four keys. Inner pages lead back.
-const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',report:'report'};
+const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'upgrades',report:'report'};
 const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',ranks:'company',manager:'company',transfer:'settings',reset:'settings',games:'settings',dropgame:'games'};
 let backTo=null;
 function setBack(type,prev,prevZone){
@@ -149,8 +149,8 @@ function expandPanel(){
  if(next.length){
    if(expansionGrant())html+='<p>Your first new district pays back '+money(expansionGrant())+'.</p>';
    html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span>'+placeIcons(i)+'<span class="price" data-price="'+cost+'">'+money(cost)+'</span>','row')).join('');
- }else html+='<div class="empty">'+icon('trophy')+'<b>All of '+cityName()+' is open</b></div>';
- return html+button('company',icon('map-pin')+'<span class="detail">Other cities</span>'+icon('chevron-right'),'row quiet');
+ }else if(state.zones.length===districts.length)html+='<div class="empty">'+icon('trophy')+'<b>All of '+cityName()+' is open</b></div>';
+ return html+researchRow()+button('company',icon('map-pin')+'<span class="detail">Other cities</span>'+icon('chevron-right'),'row quiet');
 }
 const market=i=>'<small data-market="'+i+'"></small>';
 function demandPanel(){

@@ -148,7 +148,7 @@ function dayContent(d){
 function awayCard(){
  const a=state.awayReport;
  if(!a)return '';
- return summaryRow('While you were away',fmt(a.rides)+' rides, '+(a.gain>=0?'+':'')+money(a.gain))+(a.grew?summaryRow('City managers added',a.grew):'');
+ return summaryRow('While you were away',fmt(a.rides)+' rides, '+(a.gain>=0?'+':'')+money(a.gain))+(a.grew?summaryRow('City managers added',a.grew):'')+(a.studied?summaryRow('Researched',a.studied):'');
 }
 function reportPanel(){
  return '<select id="report-day" aria-label="Day"></select><div id="day-content"></div>'+awayCard();
@@ -229,6 +229,7 @@ function refreshOperations(){
    const line=byName(p.z)+' · '+(p.run?assigned(p)+' assigned':'Starts '+clockLabel(p.start));
    if(el.textContent!==line)el.textContent=line;
  }
+ updateResearch();
  if(!sheet.open)return;
  if(menu==='report')refreshReport();
  if(menu==='strategy'){

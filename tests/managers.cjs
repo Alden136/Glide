@@ -51,7 +51,7 @@ const checks={
   }
  },
  async 'one long run equals many short ones'({ev}){
-  const run=async steps=>{await ev(company,{manager:staff(0,.75),pay:4000});return ev(steps=>{let kept=0;for(let i=0;i<steps;i++)kept+=runCities(28800/steps);const b=state.others[1];return [kept,b.cars,b.zones,b.dividend,b.manager.fund,b.depots.length]},steps)};
+  const run=async steps=>{await ev(company,{manager:staff(0,.75),pay:4000});return ev(steps=>{delete state.research;let kept=0;for(let i=0;i<steps;i++)kept+=runCities(28800/steps);const b=state.others[1];return [kept,b.cars,b.zones,b.dividend,b.manager.fund,b.depots.length]},steps)};
   const once=await run(1),often=await run(28800);
   once.forEach((v,i)=>typeof v==='number'?assert.ok(Math.abs(v-often[i])<=1e-6*Math.abs(v)+.01,i+': '+v+' '+often[i]):assert.deepEqual(v,often[i]));
   assert.ok(once[1]>12&&once[2].length>3);
@@ -117,7 +117,7 @@ const checks={
  async 'cities grow while the game is closed, on skipped days too'({ev,p,reload}){
   await ev(company,{manager:staff(0,.5),pay:4000});
   await ev(()=>{state.zones=[...Array(12).keys()];for(const z of state.zones)state.ports[z]=6;state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(150,1)});
-  const twin=await ev(()=>{const was=JSON.stringify(state.others);const kept=runCities(28800),b=state.others[1],out={kept,cars:b.cars,zones:b.zones.length};state.others=JSON.parse(was);return out});
+  const twin=await ev(()=>{const was=JSON.stringify(state.others);const kept=runCities(28800),b=state.others[1],out={kept,cars:b.cars,zones:b.zones.length};state.others=JSON.parse(was);delete state.research;return out});
   await ev(()=>{state.paused=false;save();
    const s=JSON.parse(localStorage['glide-denver-v1']);s.saved-=12*36e5;save=()=>true;localStorage['glide-denver-v1']=JSON.stringify(s)});
   await reload();

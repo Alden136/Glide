@@ -46,7 +46,7 @@ async function settle(seconds,progress){
  if(days>2){
    skipDays(days);left-=days*dayLength;
    // Other cities are quick to work out, so they never need an average.
-   funds(Math.round(runCities(days*dayLength)));
+   funds(Math.round(runCities(days*dayLength)));progressResearch(days*dayLength);
    // Start counting so that only whole days are averaged.
    await play(left-averageDays()*dayLength);
    const since=mark();
@@ -60,6 +60,7 @@ async function away(since){
  const seconds=Math.max(0,Math.min(awayLimit(),(Date.now()-since)/1000));
  if(state.paused)return;
  const before=state.balance,rides=state.rides,bought=managerTotals();
+ researched=[];
  if(seconds*fleet.length<8000&&!(fleet.length>60&&seconds>5)){
    advance(seconds,false);
  }else{
@@ -89,6 +90,7 @@ async function away(since){
    state.awayReport={seconds,rides:state.rides-rides,gain:state.balance-before};
    const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,depots:now.depots-bought.depots});
    if(grew)state.awayReport.grew=grew;
+   if(researched.length)state.awayReport.studied=researched.slice(0,4).join(', ')+(researched.length>4?' and '+(researched.length-4)+' more':'');
    if(sheet.open&&menu==='report')show('report');
  }
  if(seconds>=30&&before<state.balance)toast('While away  +'+money(state.balance-before));

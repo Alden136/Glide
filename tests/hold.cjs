@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/';
 const company=()=>{
- state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2,3,4,8,16];state.balance=5e5;state.depots.push({zone:0,tier:3});
+ state.paused=true;state.research={done:Object.fromEntries(cityList.map(c=>[c.id,regions[c.id].map((_,i)=>i)])),topics:Object.keys(topics).map(Number),now:null};state.rides=1200;state.milestone=5;state.zones=[0,1,2,3,4,8,16];state.balance=5e5;state.depots.push({zone:0,tier:3});
  for(const z of [1,2,3])state.ports[z]=2;initDemand();planCharging();deployCars(20,1);
  const b={...initial(1),cars:12,startingCars:1,zones:[0,1,2,3,4,5],dividend:300,ports:{0:3}};
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];

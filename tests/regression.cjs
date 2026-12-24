@@ -41,6 +41,7 @@ async function run(){
    state.queue={0:2,1:30,2:0};
    requestRide(fleet[0],0);
    if(fleet[0].power||fleet[0].waiting)throw Error('AI moved before matching');
+   state.research={done:Object.fromEntries(cityList.map(c=>[c.id,regions[c.id].map((_,i)=>i)])),topics:Object.keys(topics).map(Number),now:null};
    for(let n=1;n<districts.length;n++){
     state.zones=Array.from({length:n},(_,i)=>i);
     const prices=nextZones().map(i=>zonePrice(0,i));

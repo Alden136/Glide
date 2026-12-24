@@ -20,7 +20,7 @@ const whole=n=>Number.isInteger(n)&&n>=0;
 function soundBranch(b,id){
  const map=cityList[id].neighbors;
  return Boolean(b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
-  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length)&&soundAds(b,map.length)&&soundPerks(b,map.length)&&soundPartners(b,id)&&soundDepots(b,map.length)&&soundManager(b,map.length));
+  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length)&&soundAds(b,map.length)&&soundPerks(b,map.length)&&soundPartners(b,id)&&soundDepots(b,map.length)&&soundManager(b,map.length)&&soundStudy(b.manager?.study,id));
 }
 function readSave(text){
  let file;
@@ -32,7 +32,7 @@ function readSave(text){
  if(file.format>saveFormat||s.version>4||branches.some(([id,b])=>!cityList[id]||b?.roadVersion>cityList[id].roadVersion))
    throw Error('This save comes from a newer version of Glide. Reload the page to update, then try again.');
  const sound=plainData(s)&&branches.every(([id,b])=>soundBranch(b,id))&&others.every(([id])=>+id!==here)&&
-  [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&Array.isArray(s.levels)&&s.levels.every(whole);
+  [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&soundResearch(s)&&Array.isArray(s.levels)&&s.levels.every(whole);
  if(!sound)throw Error('This save file is damaged and cannot be loaded.');
  return s;
 }

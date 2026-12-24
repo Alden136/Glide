@@ -33,17 +33,26 @@ function choosePurchase(b,c){
  const {zones,demand,counts}=citySize(b,c),now=cityOutlook(zones,demand,counts),goal=b.manager.goal,options=[];
  const thin=now.able<.25*now.most; // far too few cars for its districts
  if(goal!==2&&!(goal===1&&thin)){
-   const next=new Set(b.zones.flatMap(z=>c.neighbors[z]).filter(z=>!b.zones.includes(z)));
+   const next=new Set(b.zones.flatMap(z=>c.neighbors[z]).filter(z=>!b.zones.includes(z)&&districtOpen(c,b,z)));
    for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:1200),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
+   // With few districts left to open, look for the next area as well. It is
+   // judged by the first district it leads to.
+   if(next.size<3&&!b.manager.study)regions[c.id].forEach(([,ids],region)=>{
+     const yours=state.research?.now,busy=yours?.city===c.id&&yours.region===region;
+     if(busy||regionOpen(c,b,region)||!regionNear(c,b,region))return;
+     const price=regionPrice(c,b,region),z=ids.reduce((x,y)=>c.demand[y]>c.demand[x]?y:x);
+     const gain=cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income;
+     options.push({kind:'study',region,price,gain:0,back:gain>.01?(price/ids.length+districtPrice(c,b.zones,z))/gain:1e9+price});
+   });
  }
  if(goal!==1||thin||!options.length){
    const t=pickModel(counts,b.cars),more=counts.map((n,i)=>n+(i===t));
    options.push({kind:'car',t,price:vehiclePrice(t,b.cars-(b.startingCars??1)),gain:cityOutlook(zones,demand,more).income-now.income});
  }
+ const wait=o=>o.back??(o.gain>.01?o.price/o.gain:1e9+o.price);
  // The balanced goal only buys what pays for itself within a week. The
  // others go on until every district is open or there are cars enough.
- const worth=o=>goal===0?o.gain>.01&&o.price/o.gain<10080:o.kind==='district'||now.able<1.2*now.most&&o.gain>.01;
- const wait=o=>o.gain>.01?o.price/o.gain:1e9+o.price;
+ const worth=o=>goal===0?wait(o)<10080:o.kind==='district'||o.kind==='study'||now.able<1.2*now.most&&o.gain>.01;
  const best=options.filter(worth).sort((x,y)=>wait(x)-wait(y))[0];
  return best?.kind==='car'&&roomFor(b,c)||best||null;
 }
@@ -58,8 +67,10 @@ function roomFor(b,c){
    const s=b.depots[site];return {kind:'depot',z:s.zone,site,tier:s.tier+1,price:growPrice(s,s.tier+1),gain:0};
  }
  const plugs=z=>b.ports?.[z]||0,total=b.zones.reduce((n,z)=>n+plugs(z),0);
- if(total>=(level(12)?.05:.2)*(b.cars+1))return null;
- const limit=z=>portLimit()+b.depots.reduce((n,s)=>n+(s.zone===z?facilities[s.tier][3]:0),0),open=b.zones.filter(z=>plugs(z)<limit(z));
+ const limit=z=>portLimit()+b.depots.reduce((n,s)=>n+(s.zone===z?facilities[s.tier][3]:0),0),need=(level(12)?.05:.2)*(b.cars+1);
+ // Enough plugs in all is not enough when one district has too few of them.
+ const riders=b.zones.reduce((n,z)=>n+c.demand[z],0),few=z=>plugs(z)<1.5*need*c.demand[z]/riders;
+ const open=b.zones.filter(z=>plugs(z)<limit(z)&&(total<need||few(z)));
  if(!open.length)return null;
  const z=open.reduce((x,y)=>c.demand[y]/(plugs(y)+1)>c.demand[x]/(plugs(x)+1)?y:x);
  return {kind:'plug',z,price:plugs(z)?450*plugs(z):1200,gain:0};
@@ -83,7 +94,9 @@ function carryOut(b,c,p){
  const m=b.manager,log=m.log??=freshLog(),before=cityOutlook(...Object.values(citySize(b,c))).income;
  m.fund-=p.price;log.spent+=p.price;
  b.ports??={0:2};
- if(p.kind==='district'){
+ if(p.kind==='study'){
+   m.study={region:p.region,left:managerTime(c,b),total:managerTime(c,b),price:p.price};
+ }else if(p.kind==='district'){
    b.zones=[...b.zones,p.z];b.ports[p.z]||=2+2*level(19);log.zones.push(p.z);
  }else if(p.kind==='car'){
    b.trips??=[];while(b.trips.length<b.cars)b.trips.push(null);
@@ -103,10 +116,13 @@ function runCities(seconds){
  let kept=0;
  for(const [c,b] of otherCities()){
    for(let left=seconds;left>1e-9;){
-     const pay=cityPay(b)/60,p=cityPlan(b,c),m=b.manager;
-     if(!p){kept+=pay*left;if(m?.fund>0&&b.dividend>0){kept+=m.fund;m.fund=0}break}
-     const cut=pay*m.share,time=Math.min(left,Math.max(0,(p.price-m.fund)/cut));
-     m.fund+=cut*time;kept+=(pay-cut)*time;left-=time;
+     const pay=cityPay(b)/60,p=cityPlan(b,c),m=b.manager,study=m?.study,most=study?Math.min(left,Math.max(0,study.left)):left;
+     const cut=p?pay*m.share:0,time=p?Math.min(most,Math.max(0,(p.price-m.fund)/cut)):most;
+     if(!p&&m?.fund>0&&b.dividend>0){kept+=m.fund;m.fund=0}
+     if(p)m.fund+=cut*time;
+     kept+=(pay-cut)*time;left-=time;
+     if(study&&(study.left-=time)<=1e-6){m.study=null;plans.delete(b);finishStudy({city:c.id,region:study.region})}
+     if(!p)continue;
      if(m.fund>=p.price-1e-6)carryOut(b,c,p);
    }
  }
@@ -142,7 +158,7 @@ const plural=(n,one)=>fmt(n)+' '+one+(n===1?'':'s');
 const logText=log=>[[log?.zones.length,'new district'],[log?.cars,'new car'],[log?.depots,'depot']].filter(([n])=>n).map(([n,one])=>plural(n,one)).join(', ');
 // Everything managers bought so far, to tell what a break away brought.
 const managerTotals=()=>otherCities().reduce((sum,[,{manager:m}])=>m?.log?{zones:{length:sum.zones.length+m.log.zones.length},cars:sum.cars+m.log.cars,depots:sum.depots+m.log.depots}:sum,{zones:{length:0},cars:0,depots:0});
-const planTitle=(p,c)=>p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
+const planTitle=(p,c)=>p.kind==='study'?'Research '+regions[c.id][p.region][0]:p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
 const waitText=min=>min<1?'less than a minute':min<90?'about '+Math.ceil(min)+' min':min<2880?'about '+Math.round(min/60)+' hours':'about '+Math.round(min/1440)+' days';
 function planLeft(b,p){
  const cut=cityPay(b)*b.manager.share;
@@ -154,7 +170,7 @@ function managerLine(id){
  return button('manager-'+id,icon('user-round')+'<span class="detail"><span data-plan="'+id+'">'+managerText(b,c)+'</span>'+(p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span>':'')+'</span>'+icon('chevron-right'),'staff');
 }
 const fundShare=(b,p)=>Math.min(100,100*b.manager.fund/p.price);
-const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?'Takes over when you leave':(p=>p?planTitle(p,c):b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts'][b.manager.goal])(cityPlan(b,c));
+const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?'Takes over when you leave':(p=>p?planTitle(p,c):b.manager.study?'Researching '+regions[c.id][b.manager.study.region][0]:b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts'][b.manager.goal])(cityPlan(b,c));
 
 let managed=1,firing=false,newManager={goal:0,share:.5};
 // A round tenth of your cash.
@@ -176,11 +192,12 @@ function managerPanel(){
  return '<div class="op-card staff-card"><small>'+c.name+(p?' · Next':'')+'</small><strong data-title="'+id+'">'+managerText(b,c)+'</strong>'+
    (p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span><small data-left="'+id+'">'+planLeft(b,p)+'</small>':'')+'</div>'+choices+
    (here||!p?'':entry('Add cash','Speeds up the next purchases',button('gift-'+gift,short(gift),'cost')))+
+   (m.study?entry('Researching '+regions[id][m.study.region][0],'',strong(studyTime(m.study.left))):'')+
    (log.spent?'<h3>'+(here?'While you were gone':'Since you left')+'</h3>'+
     [['New districts',log.zones.length?log.zones.slice(-6).map(z=>siteName(c,z)).join(', ')+(log.zones.length>6?' and '+(log.zones.length-6)+' more':''):''],['New cars',log.cars&&fmt(log.cars)],['Depots built or enlarged',log.depots],['Plugs',log.plugs],['Spent',short(log.spent)]].filter(([,v])=>v).map(([k,v])=>summaryRow(k,v)).join(''):'')+
-   button('dismiss-'+id,icon('x')+'<span class="detail">'+(firing?'Tap again to let the manager go':'Let the manager go')+(m.fund>=1?'<small>Returns '+short(m.fund)+'</small>':'')+'</span>','row quiet danger');
+   button('dismiss-'+id,icon('x')+'<span class="detail">'+(firing?'Tap again to let the manager go':'Let the manager go')+(m.fund+(m.study?.price||0)>=1?'<small>Returns '+short(m.fund+(m.study?.price||0))+'</small>':'')+'</span>','row quiet danger');
 }
-const managerStamp=()=>{const b=branchOf(managed),m=b?.manager;return m?[m.log?.spent,m.fund>=1,!!cityPlan(b,cityList[managed])&&b!==state,cashGift()].join():'none'};
+const managerStamp=()=>{const b=branchOf(managed),m=b?.manager;return m?[m.log?.spent,m.fund>=1,m.study?.region,!!cityPlan(b,cityList[managed])&&b!==state,cashGift()].join():'none'};
 function updateManagers(){
  if(menu==='manager'&&sheet.dataset.staff!==managerStamp()){refresh();return}
  if(menu!=='manager'&&menu!=='company')return;
@@ -210,7 +227,7 @@ function openManagerAction(a,id){
  }else if(a==='dismiss-'+managed){
    if(!m)return true;
    if(!firing)firing=true;
-   else{firing=false;state.balance+=Math.floor(m.fund);delete b.manager}
+   else{firing=false;state.balance+=Math.floor(m.fund+(m.study?.price||0));delete b.manager}
  }else return false;
  plans.delete(b);show('manager');return true;
 }

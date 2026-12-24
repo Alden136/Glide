@@ -19,7 +19,7 @@ const checks={
  },
  async 'the best early buys are listed'({ev}){
   await ev(company,[few,8]);
-  const r=await ev(()=>{state.levels[2]=state.levels[13]=1;return {share:payback(15),repeat:payback(30),listed:quickest().map(([i])=>i),text:estimate(15)}});
+  const r=await ev(()=>{state.levels[2]=state.levels[13]=1;lab().topics.push(15);return {share:payback(15),repeat:payback(30),listed:quickest().map(([i])=>i),text:estimate(15)}});
   assert.ok(r.share>0&&r.share<60,'Ride Sharing '+r.share);assert.ok(r.repeat>0,'Return Trip Matching');assert.ok(r.listed.includes(15),r.listed.join());assert.match(r.text,/Pays back in/);
  },
  async 'a fleet with spare cars is told to find riders'({ev}){
