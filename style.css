@@ -282,6 +282,8 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .op-grid small,.op-grid b{display:block;line-height:1.2}.op-grid b{font-size:18px}
 .city-row{border-radius:19px;background:var(--row)}.city-row+.city-row{margin-top:-5px}
 .city-row .entry{background:none;padding-bottom:6px}
+.game .detail{min-width:0;overflow-wrap:anywhere}.game .round{flex:none;margin-right:-6px}
+#game-name{width:100%;min-width:0;height:40px;margin:0 0 4px -10px;padding:0 10px;border:0;border-radius:12px;background:var(--deep);color:var(--text);font:600 17px Saira}
 .staff{width:100%;min-height:42px;padding:0 14px 8px;display:flex;align-items:center;gap:9px;text-align:left;font-size:15px;color:var(--soft)}
 .staff>svg{flex:none;width:17px;height:17px}.staff .track{margin-top:5px;background:var(--deep)}.staff .track span,.staff-card .track span{transition:width .4s linear}
 .staff-card strong{font-size:22px}.staff-card>small{color:var(--soft)}
@@ -433,7 +435,7 @@ details h3{margin-top:18px}
 .ad-result{padding:0 4px}
 .ad-result b,.ad-result small{display:block;line-height:1.25}
 .file-pick{position:relative;cursor:pointer}
-.file-pick.plain{background:var(--row);color:var(--text)}
+.primary.plain,.file-pick.plain{background:var(--row);color:var(--text)}
 .file-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 .file-pick:focus-within{outline:3px solid var(--mint);outline-offset:2px}
 .file-problem{color:var(--alert)!important;font-weight:700}

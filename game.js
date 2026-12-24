@@ -941,15 +941,20 @@ function show(type,id=0){
  }else if(type==='settings'){
    title='Settings';
    html=mapSettings();
+   html+=button('games',icon('ticket')+'<span class="detail">Your games</span>'+icon('chevron-right'),'row quiet');
    html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>'+icon('chevron-right'),'row quiet');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>'+icon('chevron-right'),'row quiet danger');
    html+='<p>'+(storeOK?'Autosave enabled in this browser.':'Storage unavailable. Progress ends when this page closes.')+'</p>';
    html+='<p class="legal">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike and Overture Maps. Service zones and fares are fictional.</p>';
  }else if(type==='transfer'){
    title='Move game';html=transferPanel();
+ }else if(type==='games'){
+   title='Your games';html=gamesPanel();
+ }else if(type==='dropgame'){
+   title='Delete game?';html=dropPanel(id);
  }else if(type==='reset'){
    title='Reset game?';
-   html='<p>This deletes your cars, upgrades and districts in this browser. It cannot be undone.</p><div class="foot">'+button('settings','Keep playing')+button('erase','Reset game','primary danger')+'</div>';
+   html='<p>This deletes the cars, upgrades and districts of '+state.gameName+'. It cannot be undone.</p><div class="foot">'+button('settings','Keep playing')+button('erase','Reset game','primary danger')+'</div>';
  }
  const scroll=sheet.scrollTop;
  sheet.dataset.menu=type;
@@ -1021,7 +1026,7 @@ function act(a){
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  plans=new WeakMap(); // prices and research may change
- if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)){hud();save();return}
+ if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openGameAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
@@ -1143,6 +1148,7 @@ function act(a){
  }else if(a==='erase'){
     try{
       for(const key of Object.keys(localStorage))if(key===saveKey||key.startsWith(damagedKey))localStorage.removeItem(key);
+      localStorage.setItem(saveKey,JSON.stringify({...initial(),gameId:state.gameId,gameName:state.gameName}));
     }catch{} ready=false;location.reload();return;
  }else show(a);
  hud();save();
@@ -1154,6 +1160,7 @@ async function boot(){
  try{localStorage.setItem(tabKey,tabId)}catch{}
  try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
  try{state=upgradeSave(JSON.parse(stored)||initial())}catch{damagedSave=stored}
+ nameGame(state);
  const damaged=damagedSave!=null;
  const oldSave=state.version<3||(!state.version&&state.trips.length>0);
  if(oldSave)state.version=2;
@@ -1178,6 +1185,7 @@ async function boot(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){sheet.close();playSound('close')}});
  sheet.onchange=e=>{
    if(e.target.id==='buy-qty'){setQuantity(Number(e.target.value));return}
+   if(e.target.id==='game-name'){renameGame(e.target);return}
    if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
    if(isQuantity(e.target)&&(e.target.id!=='sale-qty'||saleLimit())){
      e.target.value=typeQuantity(e.target);return;
@@ -1244,9 +1252,9 @@ async function boot(){
  animate();settleLoad();
  setTimeout(warmOwned,1500);
 }
-boot().catch(e=>{
+boot().catch(async e=>{
  console.error(e);
  // A failed download says nothing about the loaded save, so keep it.
- if(!mapMissing&&restorePrevious())return;
+ if(!mapMissing&&(restorePrevious()||await returnToLast()))return;
  $('loading').textContent='Map unavailable. Reload to retry.';
 });

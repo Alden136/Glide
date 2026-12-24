@@ -46,10 +46,9 @@ async function chooseSave(file){
 function transferPanel(){
  if(chosenSave){
    const s=chosenSave,saved=new Date(s.saved);
-   return '<p>This replaces the game you are playing now.</p>'+
-    entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),)+
+   return entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),)+
     entry(branchSummary(s),Object.entries(s.others||{}).map(([id,b])=>cityList[id].name+': '+branchSummary(b)).join('<br>')||fmt(s.rides)+' rides','')+
-    '<div class="foot">'+button('transfer','Keep my game')+button('loadsave','Replace my game','primary danger')+'</div>';
+    '<div class="foot">'+button('addsave','Add as a new game')+button('loadsave','Replace '+state.gameName,'primary danger')+button('transfer','Cancel','primary plain')+'</div>';
  }
  return '<p>Your game is saved only in this browser. Download a copy to keep it or play elsewhere.</p>'+
   button('download','Download my game')+
@@ -60,6 +59,8 @@ function loadChosenSave(){
  if(!chosenSave)return;
  try{
    if(!save())throw Error('Storage unavailable');
+   // It takes this game's place in the list.
+   Object.assign(chosenSave,{gameId:state.gameId,gameName:state.gameName});
    localStorage.setItem(previousKey,localStorage.getItem(saveKey));
    localStorage.setItem(saveKey,JSON.stringify(chosenSave));
  }catch{
@@ -69,6 +70,7 @@ function loadChosenSave(){
  ready=false;location.reload();
 }
 function settleLoad(){
+ settleGame();
  try{
    if(localStorage.getItem(previousKey)!=null){localStorage.removeItem(previousKey);toast('Saved game loaded')}
    if(sessionStorage.getItem(restoredKey)){sessionStorage.removeItem(restoredKey);toast('That save could not start · Previous game restored')}
