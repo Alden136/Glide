@@ -89,7 +89,7 @@ return function(tier,extras=[],light='day'){
 };
 })();
 // The biggest garage of a district stands for all of them there.
-const garageWidth=(tier,k)=>Math.max(30,Math.min(112,26+k*230))*(.84+tier*.09);
+const garageWidth=(tier,k)=>Math.max(24,Math.min(86,20+k*180))*(.84+tier*.09);
 const garageLight=()=>darkMap()?'night':duskMap()?'dusk':'day';
 const modelCache=new Map();
 function placeGarage(z,zone,k){

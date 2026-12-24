@@ -108,7 +108,7 @@ const checks={
  async 'garages stand on the map as buildings that show what they are'({ev,p}){
   await ev(company,[20,2,[3]]);await ev(()=>{recenter()});
   const look=()=>ev(()=>{drawMap();const g=districts[3].depot;return {hidden:g.hidden,model:g.dataset.model,art:g.innerHTML,wide:g.offsetWidth,count:g.dataset.count}});
-  const day=await look();assert.ok(!day.hidden&&day.wide>=25&&day.art.startsWith('<svg'));
+  const day=await look();assert.ok(!day.hidden&&day.wide>=20&&day.art.startsWith('<svg'));
   // Every size, add-on and time of day looks different.
   const kinds=await ev(()=>[0,1,2,3,4,5].map(t=>garageModel(t,[],'day').svg).concat([0,1,2,3,4].map(a=>garageModel(5,[a],'day').svg),['dusk','night'].map(l=>garageModel(5,[],l).svg)));
   assert.equal(new Set(kinds).size,kinds.length);assert.ok(kinds.every(s=>!/NaN|undefined/.test(s)));
