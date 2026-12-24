@@ -93,10 +93,8 @@ function carryOut(b,c,p){
    if(p.site<0)b.depots.push({zone:p.z,tier:p.tier});else b.depots[p.site].tier=p.tier;
    b.ports[p.z]=(b.ports[p.z]||0)+facilities[p.tier][3]-facilities[p.site<0?0:p.tier-1][3];log.depots++;
  }else{b.ports[p.z]=(b.ports[p.z]||0)+2+(b.ports[p.z]?0:2*level(19));log.plugs+=2}
- // The rate from your last visit already reflects how well the city ran, so
- // growth counts in proportion.
- const after=cityOutlook(...Object.values(citySize(b,c))).income,scale=before>0?Math.max(.5,Math.min(1.5,b.dividend/before)):1;
- b.dividend=Math.max(b.dividend,b.dividend+(after-before)*scale);
+ const after=cityOutlook(...Object.values(citySize(b,c))).income;
+ b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));b.size=(b.size??before)+after-before;
  plans.delete(b);noteGrowth(c,p);
 }
 const cityKeeps=(b,c)=>cityPay(b)*(1-(cityPlan(b,c)?b.manager.share:0));
@@ -184,7 +182,7 @@ function managerPanel(){
 }
 const managerStamp=()=>{const b=branchOf(managed),m=b?.manager;return m?[m.log?.spent,m.fund>=1,!!cityPlan(b,cityList[managed])&&b!==state,cashGift()].join():'none'};
 function updateManagers(){
- if(menu==='manager'&&sheet.dataset.staff!==managerStamp()){show('manager');return}
+ if(menu==='manager'&&sheet.dataset.staff!==managerStamp()){refresh();return}
  if(menu!=='manager'&&menu!=='company')return;
  for(const [c,b] of otherCities()){
    const p=cityPlan(b,c),at=k=>sheet.querySelector('[data-'+k+'="'+c.id+'"]');

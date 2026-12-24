@@ -26,13 +26,25 @@ function recordBackground(d,step){
  state.fractionalPay=amount-paid;fromCities+=paid;
  if(paid){d.dividends=(d.dividends||0)+paid;funds(paid)}
 }
-function delegateRate(){
+// The rate a city keeps when you leave it. Reports from before your last stay
+// describe the city as it was then, so only this visit's fares are measured. A
+// short visit keeps the rate it had, changed by what was bought since.
+function leavingRate(size){
+ const v=state.visit;
+ if(!v)return delegateRate();
+ const days=state.reports.filter(d=>d.day>=v.day),secs=days.reduce((s,d)=>s+d.seconds,0)-v.seconds;
+ const sure=Math.max(0,Math.min(1,(secs-60)/300)),kept=changedRate(v.rate,v.size,size);
+ return Math.round(sure?kept*(1-sure)+delegateRate(v)*sure:kept);
+}
+// Growth counts in proportion to how well the city ran.
+const changedRate=(rate,before,after)=>rate+(after-before)*(before>0?Math.max(.5,Math.min(1.5,rate/before)):1);
+function delegateRate(since){
  // Use completed local fares over up to three days, excluding grants and
  // other-city income. Cap short samples so an express fare cannot dominate.
- const sample=state.reports.slice(0,3);
- const secs=sample.reduce((s,d)=>s+d.seconds,0);
+ const sample=state.reports.slice(0,3).filter(d=>!since||d.day>=since.day),first=since&&sample.some(d=>d.day===since.day)?since:{seconds:0,fares:0};
+ const secs=sample.reduce((s,d)=>s+d.seconds,0)-first.seconds;
  // Campaigns stop when a manager takes over, so leave out what they earned.
- const gross=sample.reduce((s,d)=>s+d.fares-(d.adFares||0),0);
+ const gross=sample.reduce((s,d)=>s+paidFares(d),0)-first.fares;
  const miles=typicalMiles();
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
  const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
@@ -43,6 +55,7 @@ function branchSummary(b){
  return b.cars+(b.cars===1?' car':' cars')+' · '+b.zones.length+(b.zones.length===1?' district':' districts');
 }
 const perMin=n=>(n<0?'−':'+')+tight(Math.abs(Math.round(n)))+'/min';
+const paidFares=d=>d.fares-(d.adFares||0);
 const cityLine=(b,c)=>branchSummary(b)+' · '+perMin(cityKeeps(b,c));
 function costReport(d){
  if(!d.expenses)return '';

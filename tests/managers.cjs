@@ -95,6 +95,25 @@ const checks={
   await ev(()=>switchCity(0));
   assert.deepEqual(await ev(()=>[state.others[1].manager.log.spent,!!cityPlan(state.others[1],cityList[1]),state.manager]),[0,true,undefined]);
  },
+ async 'a short visit keeps the rate a grown city had'({ev}){
+  // A small Aurora that is really played, so it has reports from that time.
+  await ev(async()=>{state.paused=true;state.rides=20000;state.milestone=99;state.rank=3;state.balance=1e7;await switchCity(1);
+   state.zones.push(1,2,3);for(const z of state.zones)state.ports[z]=6;state.depots.push({zone:0,tier:2});initDemand();planCharging();deployCars(11,1);advance(1500,false);await switchCity(0)});
+  await ev(m=>{state.others[1].manager=m;runCities(3600)},staff(0,1,4e6));
+  const grown=await ev(()=>{const b=state.others[1];return {text:JSON.stringify(b),pay:b.dividend,cars:b.cars}});assert.ok(grown.cars>50);
+  const visit=(secs,buy=0)=>ev(async([text,secs,buy])=>{state.others[1]=JSON.parse(text);initDepots(state.others[1]);await switchCity(1);advance(secs,false);
+   if(buy){state.balance=1e9;state.depots.push({zone:0,tier:5});deployCars(buy,1)}
+   await switchCity(0);return state.others[1].dividend},[grown.text,secs,buy]);
+  for(const secs of [0,5,45])assert.ok(Math.abs(await visit(secs)/grown.pay-1)<.02,secs+' s: '+await visit(secs)+' from '+grown.pay);
+  // In between it moves toward what the visit really earned.
+  const long=await visit(1500);assert.ok(long>.6*grown.pay,long+' after a long visit');
+  const mid=await visit(200);assert.ok(mid>=.95*Math.min(grown.pay,long)&&mid<=1.05*Math.max(grown.pay,long),[grown.pay,mid,long].join());
+  // Cars bought on the way out count at once.
+  assert.ok(await visit(5,40)>1.15*grown.pay);
+  // Coming back for a moment again and again changes nothing.
+  const last=await ev(async()=>{const was=state.others[1].dividend;for(let i=0;i<6;i++){await switchCity(1);advance(20,false);await switchCity(0)}return state.others[1].dividend/was});
+  assert.ok(Math.abs(last-1)<.03,'Drifted to '+last);
+ },
  async 'cities grow while the game is closed, on skipped days too'({ev,p,reload}){
   await ev(company,{manager:staff(0,.5),pay:4000});
   await ev(()=>{state.zones=[...Array(12).keys()];for(const z of state.zones)state.ports[z]=6;state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(150,1)});
@@ -130,7 +149,7 @@ const checks={
   for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){
    await p.setViewportSize({width:w,height:h});
    for(const page of ['company','manager-3']){
-    await ev(a=>act(a),page);await p.waitForTimeout(450);
+    await ev(a=>act(a),page);await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(m=>m.id==='tab')&&!sheet.getAnimations({subtree:true}).some(m=>m.playState==='running'&&m.effect.getComputedTiming().iterations<9));
     assert.deepEqual(await ev(()=>[sheet.scrollWidth>sheet.clientWidth+1,[...sheet.querySelectorAll('button,.specs b,.staff-card *')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.textContent)]),[false,[]],page+' at '+w);
    }
   }
@@ -138,6 +157,15 @@ const checks={
   await ev(()=>{runCities(7200);hud()});assert.notEqual(await line(),before);
   await ev(()=>act('manager-1'));const width=await ev(()=>sheet.querySelector('[data-fund]').style.width);
   await ev(()=>{state.others[1].manager.fund=cityPlan(state.others[1],cityList[1]).price*.77;hud()});assert.notEqual(await ev(()=>sheet.querySelector('[data-fund]').style.width),width);
+ },
+ async 'a purchase does not swallow a tap or lose the focus'({ev,p}){
+  await ev(company,{pay:3000,manager:staff(0,.5)});await ev(()=>act('manager-1'));await p.waitForTimeout(400);
+  const buy=()=>ev(()=>{state.others[1].manager.fund=1e5;runCities(1);hud()});
+  const box=await p.locator('[data-action=aim-2]').boundingBox();
+  await p.mouse.move(box.x+20,box.y+20);await p.mouse.down();await buy();await p.mouse.up();
+  assert.equal(await ev(()=>state.others[1].manager.goal),2);
+  await p.locator('[data-action=slice-75]').focus();const text=()=>p.locator('#panel').innerText(),was=await text();await buy();
+  assert.notEqual(await text(),was);assert.equal(await ev(()=>document.activeElement.dataset.action),'slice-75');
  },
  async 'the shared map shows a new district'({ev,p}){
   await ev(company,{pay:3000,manager:staff(1,1,1e5)});

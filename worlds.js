@@ -84,10 +84,18 @@ function leaveFor(to){
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
- branch.dividend=delegateRate();
+ branch.size=cityOutlook(state.zones.length,state.zones.reduce((n,z)=>n+city().demand[z],0),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)).income;
+ branch.dividend=leavingRate(branch.size);
+ delete branch.visit;
  if(branch.manager)branch.manager={...branch.manager,log:freshLog()};
  shared.balance-=permitFor(to);
- return {...(joined||initial(to)),...shared,city:to,others:rest,version:4};
+ return {...(joined?arriveAt(joined,cityList[to]):initial(to)),...shared,city:to,others:rest,version:4};
+}
+// Remember how the city stood, to tell later what this visit brought.
+function arriveAt(b,c){
+ const today=b.reports?.[0];
+ if(!Number.isFinite(b.dividend))return b;
+ return {...b,visit:{rate:b.dividend,size:b.size??cityOutlook(...Object.values(citySize(b,c))).income,day:today?.day??0,seconds:today?.seconds||0,fares:today?paidFares(today):0}};
 }
 // Close panels and forget anything picked, drafted or followed.
 function clearBoard(){

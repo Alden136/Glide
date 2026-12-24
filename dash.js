@@ -54,6 +54,19 @@ function modelButton(action,i,chosen){
 // Short enough for a narrow button: $850, $12.5K, $1.2M.
 const tight=n=>n<1000?'$'+n:n<1e6?'$'+(n<1e4?+(n/1e3).toFixed(1):Math.round(n/1e3))+'K':'$'+(n/1e6).toFixed(n<1e7?1:0)+'M';
 
+// Draw the open page again after something changed by itself. Wait for a tap to
+// finish, or its button would be gone, and keep the keyboard's place.
+let pressing=false;
+document.addEventListener('pointerdown',()=>pressing=true,true);
+document.addEventListener('click',()=>pressing=false,true);
+for(const end of ['pointerup','pointercancel'])document.addEventListener(end,()=>setTimeout(()=>pressing=false),true);
+function refresh(){
+ if(pressing)return;
+ const at=sheet.contains(document.activeElement)&&document.activeElement.dataset.action;
+ show(menu);
+ if(at)sheet.querySelector('[data-action="'+at+'"]')?.focus({preventScroll:true});
+}
+
 // Showroom: choose a car, choose how many, buy.
 let buyQty=1;
 const spaces=()=>capacity()-fleet.length;

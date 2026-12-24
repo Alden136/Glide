@@ -135,7 +135,7 @@ function adHistory(){
 }
 function updateMarketing(){
  if(menu!=='marketing')return;
- if(sheet.dataset.ads!==adStamp()){show('marketing');return}
+ if(sheet.dataset.ads!==adStamp()){refresh();return}
  const launch=sheet.querySelector('[data-action=launchad]'),label='Launch for '+money(campaignPrice(adDraft));
  if(launch&&launch.textContent!==label)launch.textContent=label;
  state.campaigns.forEach((c,i)=>{
