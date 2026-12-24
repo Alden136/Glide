@@ -170,3 +170,31 @@ function drawCrowds(c,k){
  }
  c.globalAlpha=1;
 }
+
+// A rider at the curb who booked a car. They wave until it comes, then step in.
+const riderShirts=['#ff7a3d','#5fb4ff','#ffc814','#ff6fa8','#1dbf8a','#a98ae0','#f0f4f2'],riderHair=['#2a1d16','#5b3a22','#c9a227','#14181a','#8c4a2f'];
+function drawRider(c,x,y,size,seed,boarding){
+ if(boarding>=1)return;
+ const h=Math.min(31,Math.max(21,size*.86)),u=h/20,still=!lively(),beat=state.clock*3.2+seed*1.7;
+ // Now and then the arm rests for a moment.
+ const wave=still?.35:Math.sin(beat*2.4)*.5*Math.max(0,Math.min(1,2.2+2.6*Math.sin(beat*.31)));
+ c.save();c.translate(x,y);
+ if(!boarding){
+   c.strokeStyle='#ffffff';c.fillStyle='#ffffff2e';c.lineWidth=1.5;
+   c.beginPath();c.ellipse(0,0,h*.36,h*.2,0,0,7);c.fill();c.stroke();
+ }
+ c.globalAlpha=1-boarding**2;c.scale(u*(1-.25*boarding),u*(1-.25*boarding));c.lineCap=c.lineJoin='round';
+ const shirt=riderShirts[seed%riderShirts.length],skin=crowdSkins[seed%3],hair=riderHair[seed%riderHair.length],step=boarding?Math.sin(boarding*14)*1.3:0;
+ const shape=(grow,legs,body,arm,face)=>{
+   c.strokeStyle=legs;c.lineWidth=2.7+grow;c.beginPath();c.moveTo(-1.5,-7);c.lineTo(-1.7-step,-.9);c.moveTo(1.5,-7);c.lineTo(1.7+step,-.9);c.stroke();
+   c.strokeStyle=body;c.lineWidth=2.3+grow;c.beginPath();c.moveTo(-3.1,-12);c.lineTo(-4.5,-8);c.stroke();
+   c.beginPath();c.moveTo(3,-12.2);c.lineTo(5.2,-14.4);c.stroke();
+   c.strokeStyle=arm;c.lineWidth=2+grow;c.beginPath();c.moveTo(5.3,-14.6);c.lineTo(5.6+3.6*Math.sin(wave),-14.8-3.7*Math.cos(wave));c.stroke();
+   c.fillStyle=body;c.beginPath();c.roundRect(-3.7-grow/2,-13.6-grow/2,7.4+grow,7.6+grow,2.4);c.fill();
+   c.fillStyle=face;c.beginPath();c.arc(0,-16.6,3+grow/2,0,7);c.fill();
+ };
+ // A dark edge first keeps them clear on any map.
+ shape(1.9,'#0b1012','#0b1012','#0b1012','#0b1012');shape(0,'#33424a',shirt,skin,skin);
+ c.fillStyle=hair;c.beginPath();c.arc(0,-17,3.15,Math.PI*1.02,Math.PI*1.98);c.quadraticCurveTo(1,-17.6,-3.1,-16.9);c.fill();
+ c.restore();
+}

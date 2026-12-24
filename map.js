@@ -435,7 +435,8 @@ function position(route,p){
  const ratio=1-(step.end-s)/step.d;
  return [step.a[0]+step.dx*ratio,step.a[1]+step.dy*ratio,step.angle];
 }
-function drawStop(c,point,pickup,size,detail){
+// Where a ride starts or ends: a waiting rider, or a flag.
+function drawStop(c,point,pickup,size,detail,seed,boarding){
  const [x,y]=screen(...point);
  if(x<-25||y<-25||x>width+25||y>height+40)return;
  c.save();c.translate(x,y);
@@ -444,22 +445,17 @@ function drawStop(c,point,pickup,size,detail){
    c.beginPath();c.arc(0,0,3*detail,0,2*Math.PI);c.fill();
    c.restore();return;
  }
+ if(pickup){c.restore();drawRider(c,x,y,size,seed,boarding);return}
  const r=Math.min(14,Math.max(9,size*.39));
  c.scale(r/13,r/13);
- const color=pickup?'#ffffff':'#1dffb1';
- c.fillStyle=color;c.shadowBlur=6*pixel;c.shadowColor='#06101c';
+ c.fillStyle='#1dffb1';c.shadowBlur=6*pixel;c.shadowColor='#06101c';
  c.beginPath();c.moveTo(0,1);c.lineTo(-7,-10);c.lineTo(7,-10);c.closePath();c.fill();
  c.translate(0,-18);
  c.beginPath();c.arc(0,0,13,0,2*Math.PI);c.fill();
  c.shadowBlur=0;
  c.fillStyle=c.strokeStyle='#14191b';c.lineWidth=2;
- if(pickup){
-   c.beginPath();c.arc(0,-3,3.4,0,Math.PI*2);c.fill();
-   c.beginPath();c.arc(0,6,6,Math.PI,Math.PI*2);c.fill();
- }else{
-   c.beginPath();c.moveTo(-5,6);c.lineTo(-5,-6);c.stroke();
-   c.beginPath();c.moveTo(-5,-6);c.lineTo(7,-3);c.lineTo(-5,1);c.fill();
- }
+ c.beginPath();c.moveTo(-5,6);c.lineTo(-5,-6);c.stroke();
+ c.beginPath();c.moveTo(-5,-6);c.lineTo(7,-3);c.lineTo(-5,1);c.fill();
  c.restore();
 }
 // Small commuter vehicles share the same street geometry and traffic clock.
@@ -608,8 +604,8 @@ function drawTraffic(){
    if(car.waiting||!route.steps?.length)continue;
    const pickup=phase<2;
    if(opts.markers&&!car.power){
-     if(car.pool&&(pickup||progress<car.pool.fraction))markers.push([car.pool.point,true]);
-     markers.push([route.points.at(-1),pickup]);
+     if(car.pool&&(pickup||progress<car.pool.fraction))markers.push([car.pool.point,true,car.drop+3,0]);
+     markers.push([route.points.at(-1),pickup,car.pickup+car.drop,phase===1?Math.min(1,(car.p-car.arrival)/car.board):0]);
    }
    if(opts.routes==='Off'||(opts.routes==='Selected car'&&car!==selectedCar))continue;
    c.globalAlpha=car===selectedCar?1:fade;
@@ -629,7 +625,7 @@ function drawTraffic(){
  }
  c.globalAlpha=1;
  drawMetroCars(c,k,size,detail);
- for(const [pt,pickup] of markers)drawStop(c,pt,pickup,size,detail);
+ for(const [pt,pickup,seed,boarding] of markers)drawStop(c,pt,pickup,size,detail,seed,boarding);
  for(const {x,y,angle,car} of icons){
    c.save();c.translate(x,y);c.rotate(angle);
    if(car===selectedCar){

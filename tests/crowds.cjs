@@ -66,6 +66,24 @@ const checks={
   const r=await ev(()=>{state.paused=true;for(const z of [0,1,2,3,4])if(z!==p.zone)state.zones=state.zones.filter(n=>n!==z);spots().list=[p];drawMap();const grab=()=>{let n=0,x=0;const keep=traffic.drawImage;traffic.drawImage=(...a)=>{if(a[0].width<40*pixel){n++;x+=a[1]}keep.apply(traffic,a)};renderTraffic();delete traffic.drawImage;return [n,x/n]};fleet.length=0;const a=grab();view.x+=20/view.k;drawMap();const b=grab();return [a,b]});
   assert.ok(r[0][0]>30,String(r));assert.equal(r[0][0],r[1][0]);assert.ok(Math.abs(r[0][1]-20-r[1][1])<.6,String(r));
  },
+ async 'a rider waves at the curb, steps in and is gone once on board'({see,ev}){
+  await see(['Coors Field',3,12,.2]);
+  const r=await ev(()=>{
+   const c=fleet[0];clearJourney(c);c.waiting=false;c.power=null;c.pickup=districts[p.zone].stationIds[0];c.from=stops[c.pickup].links[0][0];c.drop=stops[c.pickup].links[1][0];connect(c);[view.x,view.y]=stops[c.pickup].point;selectedCar=c;for(const o of fleet)if(o!==c)o.waiting=true;
+   const calls=[],keep=drawRider;drawRider=(...a)=>{calls.push(a);keep(...a)};
+   const at=p=>{c.p=p;locateCar(c);calls.length=0;drawTraffic();return calls.map(a=>[Math.round(a[1]-screen(...stops[c.pickup].point)[0]),Math.round(a[2]-screen(...stops[c.pickup].point)[1]),+a[5].toFixed(1),a[4]])};
+   const out={coming:at(0),boarding:at(c.arrival+c.board*.5),aboard:at(c.arrival+c.board+.05)};
+   state.display.markers=false;out.off=at(0);state.display.markers=true;drawRider=keep;return out});
+  assert.deepEqual(r.coming.map(a=>a.slice(0,3)),[[0,0,0]]);assert.deepEqual(r.boarding.map(a=>a.slice(0,3)),[[0,0,.5]]);assert.equal(r.coming[0][3],r.boarding[0][3],'The same person');
+  assert.deepEqual(r.aboard,[]);assert.deepEqual(r.off,[]);
+ },
+ async 'riders wave only while the game runs and motion is on'({ev,see}){
+  await see(['Coors Field',3,12]);
+  const r=await ev(()=>{const el=document.createElement('canvas');el.width=el.height=80;const c=el.getContext('2d'),shot=clock=>{const was=state.clock;state.clock=clock;c.clearRect(0,0,80,80);drawRider(c,40,60,30,4,0);state.clock=was;return c.getImageData(0,0,80,80).data.join()};
+   const moves=new Set([1,1.3,1.6,1.9,2.2].map(shot)).size;state.display.motion=true;const still=new Set([1,1.3,1.6,1.9,2.2].map(shot)).size;state.display.motion=false;
+   const looks=new Set(Array.from({length:20},(_,i)=>{c.clearRect(0,0,80,80);drawRider(c,40,60,30,i,0);return c.getImageData(0,0,80,80).data.join()})).size;return [moves,still,looks]});
+  assert.ok(r[0]>=4,String(r));assert.equal(r[1],1);assert.ok(r[2]>12,String(r));
+ },
  async 'the cars do the same with and without them'({ev}){
   const r=await ev(()=>{
    state.balance=1e7;state.zones=[0,1,2,3,4];for(const z of state.zones)state.ports[z]=6;state.depots=[{zone:0,tier:3}];deployCars(11,1);initDemand();planCharging();

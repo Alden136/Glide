@@ -134,6 +134,8 @@ Streetlamps and windows come on block by block between 6 and 9 PM, brightest in 
 
 `crowds.js` shows people going home from the big places in your districts. They come out from under the building, stand by its gates, walk along the streets to its curbs and get into cars. Four figures stand for one rider, up to 70 at a place. Their number follows the riders really waiting: the place's share of its district's requests, plus the riders whose car is on its way. When a car reaches a curb, a group there leaves. About half of the fans at a stadium wear its color. Crowds appear once you zoom in, and not with Reduce motion or Save battery. They only watch the game, so the cars do the same with or without them.
 
+A rider who booked a car waits at the curb as a larger figure with a ring underfoot, waves, and steps in when the car arrives. Passenger markers in Settings turns these and the drop-off flags on or off.
+
 ## Citywide rides
 
 Open Live rides by tapping the ride status on the dash. Select a car to see the rider, origin, destination, distance, fare, battery and estimated remaining time at 1×. Follow this car tracks it on the map. Named landmarks use nearby street stops. The displayed street is the actual stop in the game.
