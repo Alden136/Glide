@@ -85,6 +85,9 @@ b,strong{font-weight:700}
 .wheel,.cabin,.beam{transform-origin:0 0;transform-box:view-box}
 .lively .turns{animation:spin 26s linear infinite}.lively .turns .cabin{animation:spin 26s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Up to the deck of the tower, a short stop, and down again. */
+.lively .runs{animation:lift 16s ease-in-out infinite}
+@keyframes lift{0%,10%,100%{transform:none}50%,62%{transform:translateY(-14.4px)}}
 .beam{transform:rotate(-14deg)}.beam.b1{transform:rotate(14deg)}
 .lively .beam{animation:sweep 7s ease-in-out infinite alternate}.lively .beam.b1{animation-duration:5.6s;animation-direction:alternate-reverse}
 @keyframes sweep{from{transform:rotate(-34deg)}to{transform:rotate(30deg)}}

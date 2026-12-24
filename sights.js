@@ -126,6 +126,9 @@ const sights={
   const px=17.4,py=6.2,half=1.25,top=23.5,step=top/9,steel=on('#eef2f0'),legs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[px+a*half,py+b*half]);
   const braces=(from,to)=>Array.from({length:9},(_,i)=>[[[...from,i*step],[...to,(i+1)*step]],[[...to,i*step],[...from,(i+1)*step]],[[...from,(i+1)*step],[...to,(i+1)*step]]]).flat();
   art+=form([disc(px+3,py-1.2,3.6,1.6,.02,'!'+shadow,10)])+lines([...braces(legs[0],legs[1]),...braces(legs[0],legs[3])],tone('#9fb0b4'),.16)+lines([[[...legs[0],0],[...legs[0],top]]],tone('#9fb0b4'),.32)+
+   // The elevator rides between the back and the front of the lattice.
+   '<g class="lift'+(open?' runs':'')+'">'+form([[[[px-1,py-1,3.7],[px+1,py-1,3.7],[px+1,py+1,3.7],[px-1,py+1,3.7]],(glow?'!':'')+'#ff6a4d',up]])+onFront(px-1,.3,2,3.4,py+1,on('#e8202c'))+onSide(py-1,.3,2,3.4,px+1,on('#c01722'))+
+   onFront(px-.7,1.9,1.4,1,py+1.01,glow?'#ffe9a8':tone('#26343a'))+onSide(py-.7,1.9,1.4,1,px+1.01,glow?'#ffe9a8':tone('#1c282d'))+'</g>'+
    lines([...braces(legs[3],legs[2]),...braces(legs[1],legs[2])],steel,.2)+lines(legs.slice(1).map(leg=>[[...leg,0],[...leg,top]]),steel,.42);
   const deck=(a,za,b,zb,color)=>ring(px,py,[a,a],za,[b,b],zb,color,{n:8});
   art+=form([...deck(1.5,top-.6,4.2,top+1.1,'#c9d2d3'),...deck(4.2,top+1.1,4.2,top+1.8,'#f0f4f2'),...deck(4.2,top+1.8,2.5,top+1.8,'#c9d2d3')])+

@@ -23,6 +23,13 @@ const checks={
   await ev(company,[1,21,'Elitch Gardens']);assert.equal((await read()).on,true);
   await ev(company,[1,23,'Elitch Gardens']);assert.equal((await read()).on,false);
  },
+ async 'the elevator goes up the tower and back while the park is open'({ev}){
+  await ev(company,[1,14,'Elitch Gardens']);
+  const at=s=>ev(s=>{const el=pin('Elitch Gardens'),lift=el.querySelector('.lift'),a=lift.getAnimations()[0];if(!a)return null;a.pause();a.currentTime=s*1000;const k=el.offsetWidth/el.querySelector('svg').viewBox.baseVal.width;return -new DOMMatrix(getComputedStyle(lift).transform).f*k/el.offsetHeight},s);
+  const r=[];for(const s of [1,5,8.5,13,16.5])r.push(await at(s));
+  assert.ok(r[0]===0&&r[1]>.1&&r[2]>.3&&r[2]<.6&&r[3]>.02&&r[3]<r[2]&&r[4]===0,String(r));
+  await ev(company,[1,23,'Elitch Gardens']);assert.equal(await at(5),null,'Closed');
+ },
  async 'the park’s later closing changes no crowds'({ev}){
   const r=await ev(()=>{const p=spots().list.find(p=>p.name==='Elitch Gardens');return [18,19,20,21,22].map(h=>arriving(p,5,h)+leaving(p,5,h))});assert.deepEqual(r,[0,0,0,0,0]);
  },

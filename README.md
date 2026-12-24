@@ -124,7 +124,7 @@ Streetlamps and windows come on block by block between 6 and 9 PM, brightest in 
 
 ### Moving places
 
-`scenes.js` moves parts of the 3D models. The Ferris wheel turns while Elitch Gardens is open, beams sweep over a stadium during a night game, and fireworks go off when a game or show ends in a district you own. A garage door goes up when a car in its district leaves, or arrives to charge or be serviced. Stations glow while a car is plugged in. Twice a second it looks at what the cars are doing, and CSS does the rest. Parts stop with the game, when the map is too small to see them, and with Reduce motion or Save battery.
+`scenes.js` moves parts of the 3D models. The Ferris wheel turns and the tower's elevator goes up and down while Elitch Gardens is open, beams sweep over a stadium during a night game, and fireworks go off when a game or show ends in a district you own. A garage door goes up when a car in its district leaves, or arrives to charge or be serviced. Stations glow while a car is plugged in. Twice a second it looks at what the cars are doing, and CSS does the rest. Parts stop with the game, when the map is too small to see them, and with Reduce motion or Save battery.
 
 ## Citywide rides
 
