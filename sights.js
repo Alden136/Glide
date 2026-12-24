@@ -117,11 +117,20 @@ const sights={
    for(const g of [.5,12.1])art+=line([[x+g,y+2.9,0],[x+g,y+2.9,1.6],[x+g,y+5.5,1.6],[x+g,y+5.5,0]],'#ffffff',.32);
   }
   return art+box(14.6,11.6,2.8,2.4,2,'#c3ccca','#ff7a3d')+tree(1.5,13.2,.8)+tree(30.7,13.4,.8)+masts([[16,23.6]],10)}},
- wheel:{lot:[28,20],ground:'#465359',scale:1.05,draw({form,tone,tint,glow,open,box,tree}){
+ wheel:{lot:[28,20],ground:'#465359',scale:1.05,draw({form,tone,tint,glow,lit,open,box,tree}){
   const x=10.5,z=9,r=7.6,y=10,rim=(r,n=28)=>Array.from({length:n+1},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),y,z+r*Math.sin(2*Math.PI*i/n)]),on=hex=>glow?hex:tone(hex);
   // A coaster behind, the wheel, then tents.
   const track=Array.from({length:25},(_,i)=>[1.5+i*1.04,3,3.6+2.7*Math.sin(i*.62)+(i>14?1.6:0)]);
   let art=track.filter((_,i)=>i%2===0).map(([a,b,c])=>line([[a,b,0],[a,b,c]],tone('#c3ccca',.8),.18)).join('')+line(track,on('#ff7a3d'),.7)+tree(26,5.5,.9);
+  // The lookout tower: a white lattice, a wide deck under a red cabin and a spire.
+  const px=17.4,py=6.2,half=1.25,top=23.5,step=top/9,steel=on('#eef2f0'),legs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[px+a*half,py+b*half]);
+  const braces=(from,to)=>Array.from({length:9},(_,i)=>[[[...from,i*step],[...to,(i+1)*step]],[[...to,i*step],[...from,(i+1)*step]],[[...from,(i+1)*step],[...to,(i+1)*step]]]).flat();
+  art+=form([disc(px+3,py-1.2,3.6,1.6,.02,'!'+shadow,10)])+lines([...braces(legs[0],legs[1]),...braces(legs[0],legs[3])],tone('#9fb0b4'),.16)+lines([[[...legs[0],0],[...legs[0],top]]],tone('#9fb0b4'),.32)+
+   lines([...braces(legs[3],legs[2]),...braces(legs[1],legs[2])],steel,.2)+lines(legs.slice(1).map(leg=>[[...leg,0],[...leg,top]]),steel,.42);
+  const deck=(a,za,b,zb,color)=>ring(px,py,[a,a],za,[b,b],zb,color,{n:8});
+  art+=form([...deck(1.5,top-.6,4.2,top+1.1,'#c9d2d3'),...deck(4.2,top+1.1,4.2,top+1.8,'#f0f4f2'),...deck(4.2,top+1.8,2.5,top+1.8,'#c9d2d3')])+
+   form([...deck(2.5,top+1.8,2.5,top+3.4,i=>glow?'!#ffe9a8':i%2?'#5b7d8a':'#6f929e'),...deck(2.9,top+3.4,2.2,top+4.1,'#f0f4f2')])+form([...deck(2.2,top+4.1,2,top+5.5,(glow?'!':'')+'#d8232f'),disc(px,py,2,2,top+5.5,'#b81c28',8)])+
+   line([[px,py,top+5.5],[px,py,top+10.5]],steel,.34)+line([[px,py,top+10.2],[px,py,top+10.5]],lit?'#ff4b3a':tone('#d8232f'),.8);
   art+=line([[x-4.4,y-1,0],[x,y-1,z],[x+4.4,y-1,0]],tone('#93a5a8'),.55);
   // The wheel is drawn flat and laid into the scene, so that it can turn.
   const [ox,oy]=solid(x,y,z),lay=[solid(1,0,0),solid(0,0,-1)].flat().map(v=>+v.toFixed(4)),mark=v=>+v.toFixed(2);
@@ -132,7 +141,7 @@ const sights={
   for(let i=0;i<12;i++){const a=2*Math.PI*i/12;cabins+='<g transform="translate('+mark(r*Math.cos(a))+' '+mark(r*Math.sin(a))+')"><rect class="cabin" x="-.75" y=".2" width="1.5" height="1.3" fill="'+on(colors[i%6])+'"/></g>'}
   art+=line(rim(r+1),'none',0)+'<g transform="matrix('+[...lay,mark(ox),mark(oy)]+')"><g class="wheel'+(open?' turns':'')+'">'+wheel+cabins+'</g></g>';
   art+=line([[x-4.4,y+1.4,0],[x,y+1.4,z],[x+4.4,y+1.4,0]],tone('#dfe6e4'),.65)+form([disc(x,y+1.4,.01,.01,z,'#ffffff',3)]);
-  for(const [tx,ty,c] of [[20.6,8.4,'#ff7a3d'],[23.6,15.2,tint]])art+=form([...ring(tx,ty,[2.3,2.3],0,[2.3,2.3],2,'#f0f4f2',{n:10}),...ring(tx,ty,[2.8,2.8],2,[.02,.02],4.8,i=>i%2?'#f0f4f2':c,{n:10})]);
+  for(const [tx,ty,c] of [[23.4,10,'#ff7a3d'],[22.6,16,tint]])art+=form([...ring(tx,ty,[2.3,2.3],0,[2.3,2.3],2,'#f0f4f2',{n:10}),...ring(tx,ty,[2.8,2.8],2,[.02,.02],4.8,i=>i%2?'#f0f4f2':c,{n:10})]);
   return art+box(4,15.6,4,2.4,2,'#c3ccca','#ff6fa8')}},
  zoo:{lot:[27,21],ground:'#47794e',scale:1,draw({form,tone,box,tree,glow}){
   const lamp=(x,y)=>(glow?form([disc(x,y,2.6,2,.06,'!#ffdc7a38',12)]):'')+line([[x,y,0],[x,y,3.6]],tone('#dfe6e4'),.3)+box(x-.5,y-.5,1,1,1,'#f0f4f2','#f0f4f2',3.4)+(glow?onFront(x-.5,3.4,1,1,y+.5,'#ffdc7a'):'');
