@@ -122,6 +122,10 @@ Tap a ride in Live rides to select a car. Its gold ring and route have priority 
 
 Streetlamps and windows come on block by block between 6 and 9 PM, brightest in busy districts, and most go out after midnight. Cars have headlights and taillights from dusk to dawn. `lights.js` places about 120,000 lights along Denver's streets the first afternoon, in short steps, and sorts them so that a small map shows only the most important ones. Until lights start going out, each step of the evening paints only the new ones. They have their own canvas between the streets and the cars. Always day turns them off, and Save battery shows about half without glow.
 
+### Moving places
+
+`scenes.js` moves parts of the 3D models. The Ferris wheel turns while Elitch Gardens is open, beams sweep over a stadium during a night game, and fireworks go off when a game or show ends in a district you own. A garage door goes up when a car in its district leaves, or arrives to charge or be serviced. Stations glow while a car is plugged in. Twice a second it looks at what the cars are doing, and CSS does the rest. Parts stop with the game, when the map is too small to see them, and with Reduce motion or Save battery.
+
 ## Citywide rides
 
 Open Live rides by tapping the ride status on the dash. Select a car to see the rider, origin, destination, distance, fare, battery and estimated remaining time at 1×. Follow this car tracks it on the map. Named landmarks use nearby street stops. The displayed street is the actual stop in the game.

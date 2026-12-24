@@ -62,8 +62,15 @@ return function(tier,extras=[],light='day'){
  for(let i=0;i<doors;i++){
   const wash=has(carWash)&&i===doors-1,left=x+bay*i+bay*.14,wide=bay*.72;
   if(lit)art+=paint([[left,front,0],[left+wide,front,0],[left+wide+.4,front+2.6,0],[left-.4,front+2.6,0]],wash?'#5fd0ff40':'#ffdc7a45');
-  art+=onFront(left,0,wide,h*.62,front,wash?tone('#2aa7e0',lit?1.6:1):lit?'#ffdc7a':'#1c2629');
-  for(const z of wash?[]:[.2,.36,.5])art+=onFront(left,h*z,wide,.13,front,lit?'#c79a3a':'#45555a');
+  if(wash)art+=onFront(left,0,wide,h*.62,front,tone('#2aa7e0',lit?1.6:1));
+  else{
+   // Behind the slats is the open hall. They go up one by one from the ground.
+   art+='<g class="door">'+onFront(left,0,wide,h*.62,front,lit?'#fff6d6':'#080c0d')+onFront(left+wide*.2,.3,wide*.6,h*.3,front,lit?'#c79a3a':'#1d2a2e');
+   for(const [n,[from,to]] of [[0,.2],[.2,.36],[.36,.5],[.5,.62]].entries())art+='<g class="slat s'+n+'">'+onFront(left,h*from,wide,h*(to-from)+.02,front,lit?'#ffdc7a':'#1c2629')+(n?onFront(left,h*from,wide,.13,front,lit?'#c79a3a':'#45555a'):'')+'</g>';
+   // Where the way is free, a car comes out.
+   if(tier&&i!==0&&!(i===2&&tier>2))art+='<g class="out">'+car(left+wide/2-.95,front+.2,i%2?'#1fd6a0':'#ffc814')+'</g>';
+   art+='</g>';
+  }
   if(wash)for(const s of [.22,.5,.78])art+=onFront(left+wide*s-.16,.2,.32,h*.52,front,'#dff5ff');
  }
  if(has(solarRoof)){
@@ -119,16 +126,16 @@ return function(size,light='day'){
  let art=lot(lw,ld);
  for(let r=0;r<roofs;r++){
   const x=.8,y=.9+r*deep,d=4.4,front=y+d,z=4;
-  if(lit)art+=paint([[x,y,0],[x+w,y,0],[x+w+.3,front+2.4,0],[x-.3,front+2.4,0]],'#1dffb12e');
+  art+='<g class="hum'+(lit?' lit':'')+'">'+paint([[x,y,0],[x+w,y,0],[x+w+.3,front+2.4,0],[x-.3,front+2.4,0]],lit?'#1dffb12e':'#1dffb166')+'</g>';
   for(let i=0;i<=posts;i++)art+=onTop(x+.2+i*bay,front-.2,.16,4,0,tone('#dfe6e4',.8));
   art+=box(x+.3,y+.3,.4,.4,z,'#c3ccca')+box(x+w-.7,y+.3,.4,.4,z,'#c3ccca');
   for(let i=0;i<posts;i++){
    const px=x+.3+i*bay+bay/2-.55;
-   art+=box(px,front-1.1,1.1,.8,2.7,'#e3e8e4')+onFront(px+.2,1.35,.7,.95,front-.3,lit?'#1dffb1':'#12c98a');
+   art+=box(px,front-1.1,1.1,.8,2.7,'#e3e8e4')+onFront(px+.2,1.35,.7,.95,front-.3,lit?'#1dffb1':'#12c98a')+'<g class="juice">'+onFront(px,1.1,1.1,1.5,front-.29,'#c8ffea')+'</g>';
   }
   art+=onSide(y,z,d,.6,x+w,tone('#ffc814',.66))+onFront(x,z,w,.6,front,tone('#ffc814',.92))+onTop(x,y,w,d,z+.6,tone('#ffc814',lit?1.15:1));
   const tall=3.7,wide=3.5,bx=x+w/2-wide/2,by=y+(d-tall)/2;
-  art+=paint(bolt.map(([a,b])=>[bx+a*wide,by+b*tall,z+.62]),'#14191b');
+  art+=paint(bolt.map(([a,b])=>[bx+a*wide,by+b*tall,z+.62]),'#14191b')+'<g class="juice bolt">'+paint(bolt.map(([a,b])=>[bx+a*wide,by+b*tall,z+.63]),'#ffffff')+'</g>';
   // The first post stays free on a small station.
   for(let i=r?0:1;i<posts;i+=2)art+=car(x+.3+i*bay+bay/2-.95,front+.35,(i+r)%4===1?'#1fd6a0':'#ffc814');
  }

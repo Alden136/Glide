@@ -117,16 +117,20 @@ const sights={
    for(const g of [.5,12.1])art+=line([[x+g,y+2.9,0],[x+g,y+2.9,1.6],[x+g,y+5.5,1.6],[x+g,y+5.5,0]],'#ffffff',.32);
   }
   return art+box(14.6,11.6,2.8,2.4,2,'#c3ccca','#ff7a3d')+tree(1.5,13.2,.8)+tree(30.7,13.4,.8)+masts([[16,23.6]],10)}},
- wheel:{lot:[28,20],ground:'#465359',scale:1.05,draw({form,tone,tint,glow,box,tree}){
+ wheel:{lot:[28,20],ground:'#465359',scale:1.05,draw({form,tone,tint,glow,open,box,tree}){
   const x=10.5,z=9,r=7.6,y=10,rim=(r,n=28)=>Array.from({length:n+1},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),y,z+r*Math.sin(2*Math.PI*i/n)]),on=hex=>glow?hex:tone(hex);
   // A coaster behind, the wheel, then tents.
   const track=Array.from({length:25},(_,i)=>[1.5+i*1.04,3,3.6+2.7*Math.sin(i*.62)+(i>14?1.6:0)]);
   let art=track.filter((_,i)=>i%2===0).map(([a,b,c])=>line([[a,b,0],[a,b,c]],tone('#c3ccca',.8),.18)).join('')+line(track,on('#ff7a3d'),.7)+tree(26,5.5,.9);
   art+=line([[x-4.4,y-1,0],[x,y-1,z],[x+4.4,y-1,0]],tone('#93a5a8'),.55);
-  for(let i=0;i<12;i++){const a=2*Math.PI*i/12;art+=line([[x,y,z],[x+r*Math.cos(a),y,z+r*Math.sin(a)]],on(glow?'#9dffdf':'#c3ccca'),.2)}
-  art+=line(rim(r),on(glow?'#1dffb1':'#f0f4f2'),.62)+line(rim(r*.62),on(glow?'#1dffb1':'#c3ccca'),.28);
+  // The wheel is drawn flat and laid into the scene, so that it can turn.
+  const [ox,oy]=solid(x,y,z),lay=[solid(1,0,0),solid(0,0,-1)].flat().map(v=>+v.toFixed(4)),mark=v=>+v.toFixed(2);
+  let wheel='',cabins='';
+  for(let i=0;i<12;i++){const a=2*Math.PI*i/12;wheel+='<line x2="'+mark(r*Math.cos(a))+'" y2="'+mark(r*Math.sin(a))+'" stroke="'+on(glow?'#9dffdf':'#c3ccca')+'" stroke-width=".2"/>'}
+  for(const [size,color,wide] of [[r,glow?'#1dffb1':'#f0f4f2',.62],[r*.62,glow?'#1dffb1':'#c3ccca',.28]])wheel+='<circle r="'+mark(size)+'" fill="none" stroke="'+on(color)+'" stroke-width="'+wide+'"/>';
   const colors=[tint,'#1fd6a0','#ff7a3d','#5fb4ff','#ff6fa8','#f0f4f2'];
-  for(let i=0;i<12;i++){const a=2*Math.PI*i/12,gx=x+r*Math.cos(a),gz=z+r*Math.sin(a);art+=onFront(gx-.75,gz-1.5,1.5,1.3,y+.3,on(colors[i%6]))}
+  for(let i=0;i<12;i++){const a=2*Math.PI*i/12;cabins+='<g transform="translate('+mark(r*Math.cos(a))+' '+mark(r*Math.sin(a))+')"><rect class="cabin" x="-.75" y=".2" width="1.5" height="1.3" fill="'+on(colors[i%6])+'"/></g>'}
+  art+=line(rim(r+1),'none',0)+'<g transform="matrix('+[...lay,mark(ox),mark(oy)]+')"><g class="wheel'+(open?' turns':'')+'">'+wheel+cabins+'</g></g>';
   art+=line([[x-4.4,y+1.4,0],[x,y+1.4,z],[x+4.4,y+1.4,0]],tone('#dfe6e4'),.65)+form([disc(x,y+1.4,.01,.01,z,'#ffffff',3)]);
   for(const [tx,ty,c] of [[20.6,8.4,'#ff7a3d'],[23.6,15.2,tint]])art+=form([...ring(tx,ty,[2.3,2.3],0,[2.3,2.3],2,'#f0f4f2',{n:10}),...ring(tx,ty,[2.8,2.8],2,[.02,.02],4.8,i=>i%2?'#f0f4f2':c,{n:10})]);
   return art+box(4,15.6,4,2.4,2,'#c3ccca','#ff6fa8')}},
@@ -243,7 +247,7 @@ const sights={
   for(const [x,c] of [[4.4,'#5fb4ff'],[7.4,'#f0f4f2'],[10.4,'#ff5a4d']])art+=line([[x,17.6,0],[x,17.6,5.4]],tone('#dfe6e4'),.26)+onFront(x+.1,3.6,2.3,1.6,17.6,tone(c));
   return art}}
 };
-return function(look,{light='day',open=true,yours=true,partner=false}={}){
+return function(look,{light='day',open=true,yours=true,partner=false,playing=false}={}){
  const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw}=sights[kind],floodlit=light!=='day'&&open&&yours&&['bowl','mile','ballpark','soccer','fields'].includes(kind);
  const k=at(floodlit?'day':light,!yours),{tone,form,box,lot}=k,lit=floodlit||k.lit,glow=lit&&open;
  const pane=glow?'!#ffdc7a':lit?'!'+tone('#4a6169'):'!'+tone('#8fd3dc');
@@ -251,7 +255,12 @@ return function(look,{light='day',open=true,yours=true,partner=false}={}){
  const pine=(x,y,s=1)=>form([disc(x+.9*s,y-.3*s,1.4*s,1*s,.02,'!'+shadow,8),...ring(x,y,[1.4*s,1.4*s],.5*s,[.02,.02],4.8*s,'#2f7a4b',{n:6})]);
  // Floodlights, on while there is a game.
  const masts=(list,z)=>list.map(([x,y])=>line([[x,y,0],[x,y,z]],tone('#aab6b8'),.42)+onFront(x-1.3,z-.4,2.6,1.7,y,glow?'#fffbe0':tone('#dfe6e4'))).join('');
- let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,pane,tree,pine,masts});
+ let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,tree,pine,masts});
+ // Beams sweep the sky during a night game.
+ if(glow&&playing)for(const [i,at] of [[0,[w*.16,d*.2,6]],[1,[w*.84,d*.2,6]]]){
+  const [bx,by]=solid(...at);
+  art+='<g transform="translate('+bx.toFixed(2)+' '+by.toFixed(2)+')"><g class="beam b'+i+'">'+[1,.92,.84,.76,.68,.6,.52,.44,.36,.28,.2].map(s=>'<polygon points="-.5,0 '+(-5.5*s).toFixed(1)+','+(-46*s).toFixed(1)+' '+(5.5*s).toFixed(1)+','+(-46*s).toFixed(1)+' .5,0" fill="#fff6d8" opacity=".085"/>').join('')+'</g></g>';
+ }
  // An official partner flies the yellow flag.
  if(partner)art+=line([[1,d-.8,0],[1,d-.8,8]],tone('#f0f4f2'),.4)+form([[[[1.1,d-.8,4.6],[6.4,d-.8,4.6],[5.3,d-.8,6.2],[6.4,d-.8,7.8],[1.1,d-.8,7.8]],'#ffc814',[0,1,0]]]);
  const spots=[...art.matchAll(/ d="M([^"Z]*)/g)].flatMap(m=>m[1].split(/[LM]/).map(p=>p.split(' ').map(Number)));

@@ -27,6 +27,8 @@ const crowdKinds={
  shops:{open:[10,21],go:{10:.5,11:.8,12:.9,13:1,14:1,15:.8,16:.7,17:.7,18:.5,19:.3},leave:{12:.5,13:.6,14:.8,15:.9,16:1,17:1,18:.9,19:.7,20:.6},days:[.5,.5,.5,.55,.75,1,.8]},
  outdoors:{open:[6,20],go:{6:.6,7:.9,8:1,9:1,10:.7,11:.4,15:.4,16:.4},leave:{9:.5,10:.9,11:1,12:1,13:.7,14:.5,18:.5,19:.4},days:[.3,.3,.3,.3,.45,1,1]}
 };
+// Some stay open longer than most of their kind.
+const openHours=p=>[crowdKinds[p.kind].open[0],p.until||crowdKinds[p.kind].open[1]];
 // Hours counted from the start of a game.
 const gameFlow={go:{'-2':.6,'-1':1,0:.4},leave:{2:.25,3:1,4:.4}};
 const gameOn=(p,day)=>p.games?.find(g=>g[0]===day)?.[1];
@@ -103,7 +105,7 @@ function recordVisits(c,d,riders){
 // While playing: say when a stadium empties.
 function announceCrowds(){
  for(const p of spots().list)if(p.games&&state.zones.includes(p.zone)&&gameOn(p,weekday())===hour()-3){
-   toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('call');return;
+   toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('call');celebrate(p);return;
  }
 }
 
@@ -115,7 +117,7 @@ function placeStatus(p){
    if(start!=null&&h<start+5)return out>=.4?'Crowd heading home':h>=start?game+' on now':into?'Fans arriving':game+' today, '+hourText(start);
    for(let d=1;d<8;d++){const next=gameOn(p,(day+d)%7);if(next!=null)return 'Next '+game.toLowerCase()+' '+(d===1?'tomorrow':dayNames[(day+d)%7])+', '+hourText(next)}
  }
- const {open,go,leave}=crowdKinds[p.kind];
+ const {go,leave}=crowdKinds[p.kind],open=openHours(p);
  if(h<open[0]||h>=open[1])return 'Opens '+hourText(open[0]);
  return leave[h]>=.9?'Crowd heading home':go[h]>=.9?'Crowd arriving':'Open until '+hourText(open[1]);
 }
@@ -169,10 +171,15 @@ function sightLook(look,opts){
  if(!sightCache.has(key))sightCache.set(key,sightModel(look,opts));
  return [key,sightCache.get(key)];
 }
+// A game lasts three hours.
+function playing(p,day=weekday(),h=hour()){
+ const start=p.games&&gameOn(p,day);
+ return start!=null&&h>=start&&h<start+3;
+}
 // Its lights are on during its hours, or while a game lasts.
 function placeLit(p,day=weekday(),h=hour()){
  if(p.games){const start=gameOn(p,day);return start!=null&&h>=start-2&&h<start+4}
- const [from,to]=crowdKinds[p.kind].open;return h>=from&&h<to;
+ const [from,to]=openHours(p);return h>=from&&h<to;
 }
 function placePlacePins(boxes){
  const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06,light=garageLight();
@@ -182,7 +189,7 @@ function placePlacePins(boxes){
      p.el.append(document.createElement('span'));p.el.insertAdjacentHTML('beforeend','<i>'+icon('users-round')+'</i>');
      $('districts').append(p.el);
    }
-   const yours=placeOpen(p),[key,m]=sightLook(p.look,{light,open:placeLit(p),yours,partner:!!partnerLevel(p.i)});
+   const yours=placeOpen(p),[key,m]=sightLook(p.look,{light,open:placeLit(p),yours,partner:!!partnerLevel(p.i),playing:playing(p)});
    const w=Math.max(29,Math.min(92,20+k*200))*m.scale,h=w*m.tall,[sx,sy]=screen(...p.at),x=sx+w*(.5-m.x);
    const y=off||x<-w||x>width+w||sy<-h||sy>height+h?null:freeSpot(x,sy+h/2-w*m.y,w/2-2,h/2-2,boxes);
    p.el.hidden=y==null||x<w*.4||x>width-w*.4||y<h*.4||y>height-h*.4;

@@ -74,7 +74,8 @@ const checks={
  const browser=await chromium.launch(),only=process.argv[2];let failed=0;
  await Promise.all(Object.entries(checks).filter(([n])=>!only||n.includes(only)).map(async([name,run])=>{
   const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  try{await p.goto(process.env.GLIDE_HTML?'file://'+process.env.GLIDE_HTML:url);await p.waitForSelector('#loading',{state:'detached'});
+  try{if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+   await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
    await run({p,ev:(f,a)=>p.evaluate(f,a)});assert.deepEqual(errors,[])}
   catch(e){failed++;console.log('FAIL',name,'\n ',e.message.slice(0,500))}
   await p.close();
