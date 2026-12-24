@@ -1,5 +1,5 @@
 addCity({
- id:3,name:'Colorado Springs',summary:'resort guests, sightseers and flights',permit:50000,
+ id:3,name:'Colorado Springs',summary:'resort guests, sightseers and flights',permit:3e7,
  origin:[38.875,-104.795],
  north:15500,south:15500, // the wide base map goes on to here
  files:['springs','springszones','springsroads'],

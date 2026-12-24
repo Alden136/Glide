@@ -99,7 +99,7 @@ const checks={
   assert.equal(await input.inputValue(),'1');
  },
  async 'typing a quantity cannot enable an unaffordable order'({ev,p}){
-  await stock(ev);await ev(()=>{state.balance=20000;act('bulk')});
+  await stock(ev);await ev(()=>{act('bulk');state.balance=batchQuote().cost+100;act('bulk')});
   const buy=p.locator('[data-action=applybatch]');
   assert.ok(await buy.isEnabled());
   await p.locator('input[data-batch=qty]').fill('200');

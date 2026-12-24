@@ -13,7 +13,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  for(let i=1;i<5;i++)assert.ok(prices[i][0]>prices[i-1][0],'a bigger garage costs more to grow');
 
  const r=await page.evaluate(()=>{
-   ready=false;state.paused=true;state.balance=1e7;state.rides=1200;state.milestone=8;
+   ready=false;state.paused=true;state.balance=1e7;state.rides=1200;state.milestone=8;state.unlocked=5;
    while(state.zones.length<12)state.zones.push(nextZones()[0]);
    for(const z of state.zones)state.ports[z]=6;
    state.depots=[{zone:0,tier:4}];initDepots(state);initDemand();planCharging();

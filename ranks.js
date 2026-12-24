@@ -18,11 +18,11 @@ const projects=[
  ['Factory contracts',85000,'10% off five or more cars at once'],
  ['Regional Fleet Headquarters',350000,'25 more spaces in each city, and depots 25% cheaper'],
  ['Night office',1e6,'Earn for 24 hours while away, up from 8'],
- ['Regional managers',2.5e6,'Cities you are not in earn 25% more'],
- ['Statewide license',4e6,'Company costs down 8 points'],
- ['Car factory',1e7,'Every car costs 20% less'],
- ['Statewide brand',2e7,'10% more riders in every city'],
- ['Colorado’s favorite',4e7,'Fares up 10% in every city']
+ ['Regional managers',1e7,'Cities you are not in earn 25% more'],
+ ['Statewide license',4e7,'Company costs down 8 points'],
+ ['Car factory',2.5e8,'Every car costs 20% less'],
+ ['Statewide brand',1e9,'10% more riders in every city'],
+ ['Colorado’s favorite',4e9,'Fares up 10% in every city']
 ];
 const earnedRank=()=>ranks.findLastIndex(([,cars,zones,sites])=>totalCars()>=cars&&totalZones()>=zones&&totalCities()>=sites);
 const rankIndex=()=>Math.max(Number.isInteger(state.rank)&&ranks[state.rank]?state.rank:0,earnedRank());
@@ -34,12 +34,15 @@ function checkRank(){
  if(!Number.isInteger(state.rank)||!ranks[state.rank])state.rank=Math.max(0,Math.min(4,now));
  if(now<=state.rank)return;
  state.rank=now;announceRank(now);
+ if(sheet.open&&['garage','trade','buy','bulk','upgrades'].includes(menu))refresh();
 }
+// What a rank brings: its project, then cars and big upgrades.
+const rankUnlocks=r=>[...r?[projects[r-1][0]]:[],...models.filter((_,t)=>modelRanks[t]===r&&r&&t>(state.unlocked||0)).map(m=>m[0]),...upgrades.filter(u=>r&&u[8]===r).map(u=>u[0])];
 function announceRank(r){
  $('promotion')?.remove();
  const box=document.createElement('button');
  box.id='promotion';box.dataset.action='company';
- box.innerHTML=rankBadge(r)+'<span><b>'+ranks[r][0]+'</b><small>Unlocks '+projects[r-1][0]+'</small></span>';
+ box.innerHTML=rankBadge(r)+'<span><b>'+ranks[r][0]+'</b><small>Unlocks '+rankUnlocks(r).join(', ')+'</small></span>';
  box.addEventListener('click',()=>box.remove());
  box.onanimationend=e=>{if(e.target===box)box.remove()};
  $('notice').after(box);
@@ -71,7 +74,7 @@ function rankCard(){
 function ranksPanel(){
  const r=rankIndex();
  return ranks.map((rank,i)=>'<div class="entry rank-row'+(i===r?' now':'')+'">'+rankBadge(i,i<=r)+'<div class="detail">'+rank[0]+
-  (i>r?'<small>'+rankNeeds(rank)+'</small>':'')+(i?'<small class="unlocks">'+(i>r?icon('lock-keyhole'):ownedProject(i-1)?icon('check'):'')+projects[i-1][0]+(i<=r&&!ownedProject(i-1)?' · '+short(projects[i-1][1]):'')+'</small>':'')+'</div>'+(i===r?strong('Now'):'')+'</div>').join('');
+  (i>r?'<small>'+rankNeeds(rank)+'</small>':'')+(i?'<small class="unlocks">'+(i>r?icon('lock-keyhole'):ownedProject(i-1)?icon('check'):'')+rankUnlocks(i).map((name,j)=>name+(!j&&i<=r&&!ownedProject(i-1)?' '+short(projects[i-1][1]):'')).join(' · ')+'</small>':'')+'</div>'+(i===r?strong('Now'):'')+'</div>').join('');
 }
 // Projects bought or for sale, and the one after them.
 function projectList(){
@@ -81,5 +84,5 @@ function projectList(){
 }
 function acquireProject(i){
  if(!projects[i]||rankIndex()<i+1||ownedProject(i)||state.balance<projects[i][1])return;
- state.balance-=projects[i][1];(state.projects??=[])[i]=true;markChange('company projects');fillWorkshops(fleet);show('company');
+ state.balance-=projects[i][1];improveCities(()=>{(state.projects??=[])[i]=true});markChange('company projects');fillWorkshops(fleet);show('company');
 }

@@ -27,7 +27,7 @@ const assert=require('node:assert/strict');
   });
   await page.reload();await ready();
   assert.deepEqual(await ev(()=>[fleet[0].pickup,fleet[0].drop,fleet[0].p,fleet[0].fare]),legacy);
-  assert.deepEqual(await ev(()=>[level(0),level(30),state.levels.length]),[2,0,35]);
+  assert.deepEqual(await ev(()=>[level(0),level(30),state.levels.length]),[2,0,43]);
   const mix=await ev(()=>{
    const check=(ok,msg)=>{if(!ok)throw Error(msg)};
    advance(30,false);

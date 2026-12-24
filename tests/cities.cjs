@@ -79,20 +79,20 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$25,000/);assert.match(text,/Colorado Springs\s+35 districts\s+Open · \$50,000/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$75,000/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$100,000/);
+  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+35 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
   await ev(()=>{state.zones=[0,1];initDemand();planCharging();deployCars(3,1)});
   await travel(2);
-  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.balance]),['Boulder',1,cash-37000]);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.balance]),['Boulder',1,cash-3012000]);
   assert.deepEqual(await ev(()=>[totalCars(),totalZones(),Object.keys(state.others)]),[25,6,['0','1']]);
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
   assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),5);
   await travel(0);
-  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-37000]);
+  assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-3012000]);
   await travel(1);
   assert.deepEqual(await ev(()=>[state.cars,state.zones]),[4,[0,1]]);
  },
@@ -137,11 +137,11 @@ const checks={
  async 'a city opens only with the rank and the money'({ev}){
   assert.equal(await ev(()=>{state.balance=1e6;switchCity(1);return ready}),true);
   await company(ev);
-  assert.equal(await ev(()=>{state.balance=24999;switchCity(2);return ready}),true);
+  assert.equal(await ev(()=>{state.balance=2999999;switchCity(2);return ready}),true);
   assert.equal(await ev(()=>{switchCity(9);switchCity(0);return ready}),true);
  },
  async 'every city moves in a saved file'({ev,travel}){
-  await company(ev);await ev(()=>{state.balance=5e5});await travel(1);
+  await company(ev);await ev(()=>{state.balance=1e9});await travel(1);
   for(const [id,kept] of [[3,['0','1']],[4,['0','1','3']],[5,['0','1','3','4']]]){
    await travel(id);
    await ev(()=>{state.zones=districts.map((_,i)=>i);initDemand();planCharging();deployCars(60,2);advance(200,false,true)});
@@ -200,7 +200,7 @@ const checks={
 };
 const company=ev=>ev(()=>{
  state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});
- initDemand();planCharging();deployCars(19,1);state.balance=5e5;hud();save();
+ initDemand();planCharging();deployCars(19,1);state.balance=1e9;hud();save();
 });
 (async()=>{
  checkData();

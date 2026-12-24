@@ -17,7 +17,7 @@ function cityOutlook(zones,demand,counts){
  let able=0,value=0,running=0;
  counts.forEach((n,t)=>{const m=models[t],trips=.87*n*m[5]*60/period;able+=trips;value+=trips*m[4];running+=n*m[7]});
  const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*price(miles,false)/network()*network(zones)*value/able;
- return {able,most,income:.8*(rides*fare*(1-gridOverhead()/100)+400*level(17)*zones/6)-running};
+ return {able,most,income:.8*(rides*fare*(1-gridOverhead()/100)+passes()*zones/6)-running};
 }
 const savedModel=t=>(t?.idle?t.idle[1]:t?.model)||0;
 function citySize(b,c){
@@ -68,7 +68,7 @@ function roomFor(b,c){
 // comes in once it costs little against the rest of the fleet.
 const fleetMix=[1,.4,.2,.12,.12,.15];
 function pickModel(counts,cars){
- const open=models.map((_,t)=>t).filter(t=>state.rides>=models[t][2]&&(!t||counts[t]<fleetMix[t]*(cars+1)&&cars>=[0,0,6,15,25,80][t]));
+ const open=models.map((_,t)=>t).filter(t=>modelOpen(t)&&(!t||counts[t]<fleetMix[t]*(cars+1)&&cars>=[0,0,6,15,25,80][t]));
  return open.reduce((x,y)=>counts[y]/fleetMix[y]<counts[x]/(x?fleetMix[x]:.3)?y:x);
 }
 // Plans are kept until something they depend on may have changed.

@@ -70,36 +70,43 @@ function highwayTrips(trips){
  }finally{state.levels[33]--;[links,trees,markets,hops,streetKey]=own}
 }
 // Minutes to pay back, or null when it cannot be told or would never happen.
-const unknown=[18,19,23,24,28,34];
+const unknown=[18,19,23,24,28,34,39];
 function payback(id,base=dayBase()){
  if(!base||unknown.includes(id)||(id===27&&!city().event)||(id===30&&state.zones.length<2))return null;
  const trips=tripsWith(id,base.trips);
  let gain;
  state.levels[id]++;
- try{gain=dayIncome(trips,[26,27,29].includes(id)?hourlyDemand():base.demands)-base.income}finally{state.levels[id]--}
+ try{gain=dayIncome(trips,[26,27,29,41].includes(id)?hourlyDemand():base.demands)-base.income+awayIncome(base.away)-base.awayIncome}finally{state.levels[id]--}
  return gain>.01?Math.ceil(techPrice(id)/gain):null;
 }
 function dayBase(){
  const trips=sampleTrips();
  if(!trips.length)return null;
  const demands=hourlyDemand();
- return {trips,demands,income:dayIncome(trips,demands)};
+ const away=otherCities().map(([c,b])=>({size:Object.values(citySize(b,c)),rate:b.dividend||0}));
+ for(const a of away)a.income=cityOutlook(...a.size).income;
+ return {trips,demands,income:dayIncome(trips,demands),away,awayIncome:awayIncome(away)};
 }
+// The other cities earn more too.
+const awayIncome=list=>list.reduce((n,a)=>n+cityPay({dividend:changedRate(a.rate,a.income,cityOutlook(...a.size).income)}),0);
 function estimate(id){
  if(id===28&&state.zones.length===districts.length)return 'All districts open';
  if(id===28)return 'Saves '+money(zonePrice()-zonePrice(level(28)+1))+' on the next district';
  if([23,27].includes(id)&&!city()[id===23?'airport':'event'])return 'Applies in '+cityList.filter(c=>c[id===23?'airport':'event']).map(c=>c.name).join(' and ');
  if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
+ if(id===39)return 'Saves '+money(carPrice(models.findLastIndex((_,t)=>modelOpen(t)))*.05/(1-.05*level(39)))+' on the next car';
+ if(id===40&&totalCities()===1)return 'Needs a second city';
  if(id===30&&state.zones.length<2)return 'Needs two districts';
  if(id===34)return 'Up to six cars at once';
  const free=9+projectSavings();
  if(id===10&&totalCars()<free)return 'Applies from '+free+' cars';
  const base=dayBase(),minutes=payback(id,base);
- if(minutes)return 'Pays back in '+fmt(minutes)+' min';
+ if(minutes)return paysBack(minutes);
  if(!base||unknown.includes(id))return '';
  return id===31?'Trips of 3 miles or more':id===33?'No highway on your routes yet':id===13?'Needs a busy district':
-   [25,26,27,29].includes(id)?'Helps once you have spare cars':'Helps when every car is busy';
+   [25,26,27,29,41].includes(id)?'Helps once you have spare cars':'Helps when every car is busy';
 }
+const paysBack=min=>'Pays back in '+(min<600?fmt(min)+' min':min<2880?Math.round(min/60)+' hours':fmt(Math.round(min/1440))+' days');
 function quickest(){
  const base=dayBase();
  return upgrades.map((_,i)=>[i,cost(i)<Infinity?payback(i,base):null]).filter(([,m])=>m).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,6);

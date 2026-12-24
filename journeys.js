@@ -247,7 +247,8 @@ function journeyPeriod(c,boarding=c.boardLevel||0){
  const distance=c.emptyMiles*pickupFactor()*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
  return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5];
 }
-const routeFactor=()=>.9**level(0);
+const driveTime=()=>.9**level(0)*.96**level(35);
+const routeFactor=driveTime;
 // Better dispatch shortens the empty drive to a rider.
 const pickupFactor=()=>1-.15*level(3)-.3*level(7)-.1*level(32);
 function typicalMiles(){

@@ -11,5 +11,7 @@ const inHours=(h,windows)=>windows.some(([from,to])=>h>=from&&h<to);
 function upgradeSave(s){
  if(s.remote)s.others={[s.city?0:1]:s.remote};
  delete s.remote;
+ // Cars used to open by rides alone. Keep the ones an older game had.
+ if(!Number.isInteger(s.unlocked))s.unlocked=oldRides.findLastIndex(n=>(s.rides||0)>=n);
  return s;
 }

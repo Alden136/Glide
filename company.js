@@ -4,9 +4,9 @@ const airportOpen=()=>city().airport?level(23):0;
 const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
 const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
 const ownedProject=i=>!!state.projects?.[i];
-const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-projectSavings()-3*level(10)-level(21));
+const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-projectSavings()-3*level(10)-level(21)-level(36));
 // Smart Charging trims power, Maintenance Centers upkeep, and group insurance covers the insurance.
-const costWeights=()=>[7-3*level(10),6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
+const costWeights=()=>[7-3*level(10)-level(36),6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
 // Points that company projects take off the running costs.
 const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
 // Solar roofs take their cars off the power bill.
@@ -15,7 +15,8 @@ function overhead(){
  return gridOverhead()*(1-share*weights[0]/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
-const cityPay=b=>(b.dividend>0&&ownedProject(4)?Math.round(1.25*b.dividend):b.dividend)||0;
+const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
+const cityPay=b=>(b.dividend>0&&awayBonus()>1?Math.round(awayBonus()*b.dividend):b.dividend)||0;
 // What reaches your balance, after the managers' shares.
 const backgroundRate=()=>otherCities().reduce((n,[c,b])=>n+cityKeeps(b,c),0);
 let fromCities=0;
@@ -25,6 +26,16 @@ function recordBackground(d,step){
  const paid=Math.floor(amount);
  state.fractionalPay=amount-paid;fromCities+=paid;
  if(paid){d.dividends=(d.dividends||0)+paid;funds(paid)}
+}
+// Research and projects help every city, so bring the others' rates along.
+function improveCities(change){
+ const income=(b,c)=>cityOutlook(...Object.values(citySize(b,c))).income,was=otherCities().map(([c,b])=>income(b,c));
+ change();
+ otherCities().forEach(([c,b],i)=>{
+  const now=income(b,c);
+  b.dividend=changedRate(b.dividend||0,was[i],now);b.size=(b.size??was[i])+now-was[i];
+ });
+ plans=new WeakMap();
 }
 // The rate a city keeps when you leave it. Reports from before your last stay
 // describe the city as it was then, so only this visit's fares are measured. A
@@ -95,14 +106,14 @@ function companyPanel(){
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
 // apart as they start.
-const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,Math.min(300,n)))*(ownedProject(6)?.8:1)/5)*5;
+const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;
  const buying=source===-1;
  const ids=buying?[]:fleet.flatMap((c,i)=>(c.model||0)===source?[i]:[]);
  const free=buying?capacity()-fleet.length:ids.length;
- const ok=target!==source&&models[target]&&state.rides>=models[target][2]&&Number.isSafeInteger(qty)&&qty>=1&&qty<=free;
+ const ok=target!==source&&models[target]&&modelOpen(target)&&Number.isSafeInteger(qty)&&qty>=1&&qty<=free;
  let cost=0;
  if(Number.isSafeInteger(qty)&&qty<=free&&models[target]){
    if(buying)for(let i=0;i<qty;i++)cost+=carPrice(target,i);
@@ -121,7 +132,7 @@ function batchPanel(){
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
  '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
  (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small></div>'+
- '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+fmt(Math.max(0,models[batch.target][2]-state.rides))+' more rides to unlock</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+money(q.cost):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
+ '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+modelNeeds(batch.target)+'</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+money(q.cost):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
 }
 function applyBatch(){
  const q=batchQuote();

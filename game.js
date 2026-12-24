@@ -1,7 +1,7 @@
 const saveKey='glide-denver-v1';
-const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
+const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],unlocked:0,rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
 let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
-const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000]];
+const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000],[5000000,5e7],[25000000,5e8],[100000000,5e9]];
 const nextZones=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money(n):'$'+(n/1e6).toFixed(2)+'M';
@@ -14,12 +14,12 @@ function zonePrice(partnerships=level(28),id){
 function districtPrice(c,open,id,partnerships=level(28)){
  const n=open.length+1,[,x,y,stopCount]=c.sites[id];
  let base=c.basePrice;
- for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.18:i<=40?1.10:i<=60?1.06:1.03;
+ for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.20:i<=40?1.12:i<=60?1.07:1.04;
  const distance=Math.min(...open.map(i=>Math.hypot(x-c.sites[i][1],y-c.sites[i][2])));
  const premium=n===2&&c.flatSecond?1:.60+c.demand[id]/60+c.areas[id]*.09+distance/25000+stopCount/900;
  return Math.round(base*premium*(1-.1*partnerships)/25)*25;
 }
-const duration=()=>20*.9**level(0);
+const duration=()=>20*driveTime();
 // Simulated local demand in requests per game minute. Different districts
 // peak at different times. Requests expire once a 30-second backlog builds up.
 // One hour takes 15 simulation seconds. Demand, traffic and light share the
@@ -166,7 +166,7 @@ function pickupMiles(c){
 }
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
-const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29));
+const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
 const appeal=id=>cityAppeal()*perkGain(id,1);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
@@ -177,7 +177,7 @@ const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
-const price=(miles,busy)=>Math.round((5+10*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(busy?1.2+.1*level(13):1));
+const price=(miles,busy)=>Math.round((5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
  return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*(crossing?1.10:1)+3*level(14));
@@ -1086,7 +1086,7 @@ function act(a){
     tradeTarget=id;show('trade');
  }else if(a.startsWith('convert-')){
     const c=fleet[id],t=Number(a.split('-')[2]);
-    if(menu!=='trade'||id!==garageCar||t!==tradeTarget||!models[t]||t===(c.model||0)||state.rides<models[t][2])return;
+    if(menu!=='trade'||id!==garageCar||t!==tradeTarget||!models[t]||t===(c.model||0)||!modelOpen(t))return;
     const price=tradeCost(c,t);
     if(price>state.balance)return;
     state.balance-=price;
@@ -1125,7 +1125,7 @@ function act(a){
     buyPerk(id);
  }else if(a.startsWith('level-')){
     if(state.balance<cost(id))return;
-    markChange('research');state.balance-=cost(id);state.levels[id]++;
+    markChange('research');state.balance-=cost(id);improveCities(()=>state.levels[id]++);
     if(id===18||id===21)fillWorkshops(fleet);
     if(id===33)planStreets();
     if(id===34)toast('Colfax express is online');

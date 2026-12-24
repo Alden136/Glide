@@ -18,7 +18,7 @@ The game saves in local storage for this browser and origin. If the game is open
 
 ## Company and cities
 
-Tap the city name in the top bar. Denver has 81 districts. Expand southeast to Bonnie Brae, University Park, University Hills, Virginia Village and Glendale, east to Lowry, East Colfax and Central Park, on to the Aurora border through Eastbridge, Yosemite, Lowry Field, Windsor, Indian Creek and Dayton Triangle, south to the Denver Tech Center, Southmoor Park and Kennedy, southwest to Bear Valley, Fort Logan, Marston and Grant Ranch, north to Globeville and Elyria-Swansea, or northeast across I-70 to Northfield, Montbello, Gateway, Green Valley Ranch and Peña Station. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its 69 districts run from the Denver border east past E-470 to Monaghan Road, north to the Gaylord Rockies at High Point and south to Southlands, Aurora Reservoir and Inspiration. They include Fitzsimons, with medical shift peaks, City Center, with afternoon shopping, Buckley, with base shifts, and Southlands, with shops and dinner. Boulder costs $25,000 and has 22 districts, from Pearl Street and the CU campus north to the foothills and Boulder Reservoir, east to Gunbarrel and Heatherwood and south to Marshall, with class hours, tech shifts and game nights at Folsom Field. Colorado Springs costs $50,000 and has 35 districts around Downtown, from Manitou Springs and Garden of the Gods in the west to Stetson Hills, Cimarron Hills and the airport in the east, north to Briargate and south to Cheyenne Mountain, with sightseers, resort guests, flights and matches at Weidner Field. Fort Collins costs $75,000 and has 47 districts around Old Town and the CSU campus, from Horsetooth Reservoir in the west to East Mulberry and Fossil Lake in the east, north to Maple Hill and south to Provincetowne, with class hours, brewery visitors, lake days, tech shifts and game nights at Canvas Stadium. Lakewood costs $100,000 and has 46 districts, from Belmar and Denver's western border to Green Mountain, Red Rocks and Morrison, north to Edgewater and Applewood and south to Bear Creek and Friendly Hills, with shopping, office shifts, lake days and show nights at Red Rocks. Denver alone offers airport express routes. Changing tabs slides the page in from that side, unless Save battery or the device's reduced motion setting is on. Hold a district on the map to open its page, where you can send cars, add plugs, build a depot, advertise or move the dispatch center. Three upgrades belong to that district alone, with five levels each: fares (+5% a level for rides that start there), riders (+10%) and speed (+4%). Prices follow how busy the district usually is. The Districts page shows how many square miles you cover across every city.
+Tap the city name in the top bar. Denver has 81 districts. Expand southeast to Bonnie Brae, University Park, University Hills, Virginia Village and Glendale, east to Lowry, East Colfax and Central Park, on to the Aurora border through Eastbridge, Yosemite, Lowry Field, Windsor, Indian Creek and Dayton Triangle, south to the Denver Tech Center, Southmoor Park and Kennedy, southwest to Bear Valley, Fort Logan, Marston and Grant Ranch, north to Globeville and Elyria-Swansea, or northeast across I-70 to Northfield, Montbello, Gateway, Green Valley Ranch and Peña Station. Reach Local Operator with ten cars and three districts, then spend $12,000 to open Aurora with a Compact, a five-space garage and two ports. Its 69 districts run from the Denver border east past E-470 to Monaghan Road, north to the Gaylord Rockies at High Point and south to Southlands, Aurora Reservoir and Inspiration. They include Fitzsimons, with medical shift peaks, City Center, with afternoon shopping, Buckley, with base shifts, and Southlands, with shops and dinner. Boulder costs $3 million and has 22 districts, from Pearl Street and the CU campus north to the foothills and Boulder Reservoir, east to Gunbarrel and Heatherwood and south to Marshall, with class hours, tech shifts and game nights at Folsom Field. Colorado Springs costs $30 million and has 35 districts around Downtown, from Manitou Springs and Garden of the Gods in the west to Stetson Hills, Cimarron Hills and the airport in the east, north to Briargate and south to Cheyenne Mountain, with sightseers, resort guests, flights and matches at Weidner Field. Fort Collins costs $150 million and has 47 districts around Old Town and the CSU campus, from Horsetooth Reservoir in the west to East Mulberry and Fossil Lake in the east, north to Maple Hill and south to Provincetowne, with class hours, brewery visitors, lake days, tech shifts and game nights at Canvas Stadium. Lakewood costs $500 million and has 46 districts, from Belmar and Denver's western border to Green Mountain, Red Rocks and Morrison, north to Edgewater and Applewood and south to Bear Creek and Friendly Hills, with shopping, office shifts, lake days and show nights at Red Rocks. Denver alone offers airport express routes. Changing tabs slides the page in from that side, unless Save battery or the device's reduced motion setting is on. Hold a district on the map to open its page, where you can send cars, add plugs, build a depot, advertise or move the dispatch center. Three upgrades belong to that district alone, with five levels each: fares (+5% a level for rides that start there), riders (+10%) and speed (+4%). Prices follow how busy the district usually is. The Districts page shows how many square miles you cover across every city.
 
 Money, rides, milestone progress, technology, company projects and display settings are shared. Each branch has its own map, fleet, marketing campaigns and dispatch targets, service clock, trip state, stations, reports and schedules. Switching swaps the street network in place. Cities you own are prepared in the background, so the move is immediate. Every managed city earns 80% of its estimated income after fare expenses, then pays full vehicle ownership costs. Its net rate can be negative. The game sets the rate at the time of switching using up to three days of fares or a demand-limited estimate for a new branch. Local trip and shift timers wait for your return. Managed payouts do not count as additional completed rides.
 
@@ -45,13 +45,13 @@ A rank asks for cars, districts and cities across the whole company, and unlocks
 | City Operator | 50 | 10 | 1 | Factory contracts | $85,000 | 10% off five or more cars at once |
 | Regional Operator | 150 | 20 | 2 | Regional Fleet Headquarters | $350,000 | 25 more spaces in each city, and depots 25% cheaper |
 | Metro Network | 200 | 36 | 2 | Night office | $1 million | Earns for up to 24 hours while you are away |
-| Front Range Operator | 350 | 60 | 3 | Regional managers | $2.5 million | Cities you are not in earn 25% more |
-| Statewide Operator | 600 | 100 | 4 | Statewide license | $4 million | Company costs down 8 percentage points |
-| Colorado Leader | 900 | 150 | 5 | Car factory | $10 million | Every car costs 20% less |
-| Colorado Giant | 1,400 | 220 | 6 | Statewide brand | $20 million | 10% more riders in every city |
-| Colorado Legend | 2,000 | 300 | 6 | Colorado’s favorite | $40 million | Fares up 10% in every city |
+| Front Range Operator | 350 | 60 | 3 | Regional managers | $10 million | Cities you are not in earn 25% more |
+| Statewide Operator | 600 | 100 | 4 | Statewide license | $40 million | Company costs down 8 percentage points |
+| Colorado Leader | 900 | 150 | 5 | Car factory | $250 million | Every car costs 20% less |
+| Colorado Giant | 1,400 | 220 | 6 | Statewide brand | $1 billion | 10% more riders in every city |
+| Colorado Legend | 2,000 | 300 | 6 | Colorado’s favorite | $4 billion | Fares up 10% in every city |
 
-Ranks and projects are in `ranks.js`. Saves refer to them by number, so add new ones at the end. A city you are not in picks up new costs, riders and fares the next time you visit it.
+Ranks and projects are in `ranks.js`. Saves refer to them by number, so add new ones at the end. A project or upgrade raises the income of every city as soon as you buy it. Ranks also bring cars and big upgrades, listed on the Ranks page.
 
 ## Fleet size and depots
 
@@ -174,7 +174,7 @@ Buy a partnership on a place's page to become its official ride. Each of its thr
 
 ## Research and vehicles
 
-The Upgrades tabs contain 35 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The Upgrades tabs contain 43 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
 
 ### Marketing campaigns
 
@@ -189,6 +189,21 @@ Open Marketing from the overview, a district's page or a campaign's pin on the m
 Prices follow local demand and the fleet's usual fare. Different campaigns in one district add up. A campaign can repeat when it ends if the balance covers the new price. Campaigns run while the game is away and wait while a manager runs the city. Corporate and express fares keep their full price.
 
 Results count riders the company would not have had otherwise. The game keeps a second request queue without the campaign for each advertised district, and leaves out cars that only swapped one rider for another nearby. Earnings are after company costs and any discount given to riders who would have come anyway, so a campaign with too few cars can lose money. In simulated comparisons these figures were close to the real difference in city fares, but they are estimates.
+
+### Big upgrades
+
+These unlock with a rank and cost more each level. The last levels are meant to take weeks.
+
+| Upgrade | Rank | First level | Levels | Effect a level |
+| --- | --- | ---: | ---: | --- |
+| Glide Black | Regional Operator | $5 million | 10 | 8% higher fares |
+| Robotaxi Lanes | Metro Network | $20 million | 10 | 4% less drive time |
+| Statewide Ads | Front Range Operator | $40 million | 10 | 10% more riders |
+| Parts Supply | Front Range Operator | $100 million | 5 | Cars cost 5% less |
+| Power Plant | Statewide Operator | $400 million | 4 | Company costs down 1 point |
+| Manager Academy | Colorado Leader | $1 billion | 5 | Cities you are not in earn 5% more |
+| Glide Pass | Colorado Giant | $3 billion | 5 | $2,000 a district each midnight |
+| Distance Rates | Colorado Legend | $3 billion | 10 | $1 more a mile |
 
 ### Trips research
 
@@ -206,7 +221,7 @@ Open Garage → My cars and select an existing car to switch it to any unlocked 
 
 Each model has its own body, wheels and lights, drawn as SVG in `cars.js`: from the side for the garage and from above for the map.
 
-The showroom unlocks models at 0, 25, 100, 250, 500, and 1,000 completed passenger rides. Research applies to future purchases.
+A Standard unlocks at 25 rides and a Long Range at 100. Luxury comes with City Operator, RoboVan with Metro Network and Next-Gen with Front Range Operator. Games from before that rule keep the models they had. Each car makes the next one in that city dearer, and faster past 50 cars. Research applies to future purchases.
 
 | Model | Starting price | Best at |
 | --- | ---: | --- |

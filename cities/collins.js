@@ -1,5 +1,5 @@
 addCity({
- id:4,name:'Fort Collins',summary:'students, brewery visitors and lake days',permit:75000,
+ id:4,name:'Fort Collins',summary:'students, brewery visitors and lake days',permit:1.5e8,
  origin:[40.555,-105.065],
  files:['collins','collinszones','collinsroads'],
  firstCharger:7,

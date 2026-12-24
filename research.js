@@ -1,18 +1,23 @@
 // Stable numeric IDs keep existing saves compatible. The first three are legacy upgrades.
 const branches=[
- ['Driving','route',[0,3,4,5,6,7]],['Energy','zap',[1,8,9,10,11,12]],
- ['Revenue','coins',[2,13,14,15,16,17]],['City','map',[18,19,20,21,22,23]],['Growth','trophy',[24,25,26,27,28,29]],
- ['Trips','map-pin',[30,31,32,33,34]]
+ ['Driving','route',[0,3,4,5,6,7,35]],['Energy','zap',[1,8,9,10,11,12,36]],
+ ['Revenue','coins',[2,13,14,15,16,17,37,38]],['City','map',[18,19,20,21,22,23,39,40]],['Growth','trophy',[24,25,26,27,28,29,41]],
+ ['Trips','map-pin',[30,31,32,33,34,42]]
 ];
 const models=[
  // name, price, rides to unlock, range, fare, speed, in a few words, cost to run a minute
  ['Compact',500,0,22,1,1,'Cheapest to buy and run',1],
  ['Standard',1000,25,28,1.18,1.12,'Takes any ride',2],
  ['Long Range',2500,100,48,1.25,1.14,'Long trips',2],
- ['Luxury',7500,250,32,2,1,'Premium riders',3],
- ['RoboVan',18000,500,38,1.35,1.12,'Groups',4],
- ['Next-Gen Robotaxi',60000,1000,64,2.25,1.6,'Fastest on every ride',4]
+ ['Luxury',7500,0,32,2,1,'Premium riders',3],
+ ['RoboVan',18000,0,38,1.35,1.12,'Groups',4],
+ ['Next-Gen Robotaxi',60000,0,64,2.25,1.6,'Fastest on every ride',4]
 ];
+// The dearer models come with a company rank. Older games keep the ones they
+// had opened by rides, up to `state.unlocked`.
+const modelRanks=[0,0,0,2,4,5],oldRides=[0,25,100,250,500,1000];
+const modelOpen=t=>!!models[t]&&(t<=(state.unlocked||0)||state.rides>=models[t][2]&&rankIndex()>=modelRanks[t]);
+const modelNeeds=t=>modelRanks[t]?'Unlocks at '+ranks[modelRanks[t]][0]:fmt(Math.max(0,models[t][2]-state.rides))+' more rides to unlock';
 const model=c=>models[c?.model||0];
 const nextModel=t=>t<models.length-1?t+1:t-1;
 const level=id=>state.levels[id]||0;
@@ -51,16 +56,27 @@ const upgrades=[
  ['Long-Distance Optimization',2100,4,[8],n=>12*n+'% saved','Long trips use less battery.'],
  ['Destination Prediction',3200,1,[3],n=>'-'+10*n+'% pickup time','Prefer rides that end where riders are waiting.'],
  ['Highway Navigation',12500,1,[4,5],null,'Cars take the highway when it is faster.'],
- ['Intercity Service',28000,1,[32,33],null,'Double fares between Denver and Aurora on Colfax.']
+ ['Intercity Service',28000,1,[32,33],null,'Double fares between Denver and Aurora on Colfax.'],
+ // Big upgrades. After the usual fields: how much dearer each level gets, and the rank they need.
+ ['Robotaxi Lanes',2e7,10,[4],n=>'-'+Math.round(100-100*.96**n)+'% drive time','Lanes of their own, on every street.',,2.1,4],
+ ['Power Plant',4e8,4,[10],n=>'-'+n+'% costs','Glide makes its own electricity.',,2.5,6],
+ ['Glide Black',5e6,10,[2],n=>'+'+8*n+'% fares','A finer ride at a finer price.',,2.1,3],
+ ['Glide Pass',3e9,5,[17],n=>'+'+money(2000*n)+'/zone/day','Members pay every midnight.',,2.2,8],
+ ['Parts Supply',1e8,5,[21],n=>'-'+5*n+'% car prices','Every car costs less.',,3.5,5],
+ ['Manager Academy',1e9,5,[],n=>'+'+5*n+'% income','Cities you are not in earn more.',,2.3,7],
+ ['Statewide Ads',4e7,10,[29],n=>'+'+10*n+'% demand','More riders in every city.',,2.1,5],
+ ['Distance Rates',3e9,10,[31],n=>'+$'+n+' a mile','Long rides pay more.',,1.5,9]
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
-const techPrice=i=>Math.round(upgrades[i][1]*1.85**level(i));
+const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
+const rankShort=i=>rankIndex()<(upgrades[i][8]||0);
 // Swapped batteries leave nothing for faster plugs to improve.
 const replaced=i=>i===9&&!!level(12);
 const finished=i=>level(i)>=upgrades[i][2]||replaced(i);
-const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length?Infinity:techPrice(i);
+const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length||rankShort(i)?Infinity:techPrice(i);
 const portLimit=()=>12+4*level(19);
-const dailyPay=()=>400*level(17)*state.zones.length;
+const passes=()=>400*level(17)+2000*level(38);
+const dailyPay=()=>passes()*state.zones.length;
 const storm=()=>Math.floor(state.clock/15)%31===5;
 const eventActive=(id,h=hour())=>city().event?.zone===id&&level(27)&&h>=18&&h<22;
 const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
@@ -74,7 +90,7 @@ function roadSpeed(id){
 const speedFactor=id=>daySpeeds?daySpeeds[id]??=roadSpeed(id):roadSpeed(id);
 // A tab below zero shows the quickest upgrades from every branch.
 let tab=-1,picked=null,selectedModel=0;
-const missingFor=i=>i===34&&!linkedCities()?[...requirements(i),'Montclair and Northwest Aurora']:requirements(i);
+const missingFor=i=>[...requirements(i),...i===34&&!linkedCities()?['Montclair and Northwest Aurora']:[],...rankShort(i)?[ranks[upgrades[i][8]][0]]:[]];
 function pickUpgrade(id){
  const branch=branches.findIndex(([,,ids])=>ids.includes(id));
  if(tab>=0||menu!=='upgrades'||!sheet.querySelector('[data-action=pick-'+id+']'))tab=branch;
@@ -88,7 +104,7 @@ function tree(){
  const row=i=>{
    const n=level(i),max=upgrades[i][2],done=finished(i),locked=!done&&missingFor(i).length;
    const minutes=best.find(([j])=>j===i)?.[1];
-   return '<button data-action="pick-'+i+'" class="row upgrade'+(i===picked?' chosen':'')+(done?' done':locked?' locked':'')+'" aria-pressed="'+(i===picked)+'"><span class="detail"><b>'+upgrades[i][0]+'</b>'+(minutes?'<small>Pays back in '+fmt(minutes)+' min</small>':'')+'</span>'+
+   return '<button data-action="pick-'+i+'" class="row upgrade'+(i===picked?' chosen':'')+(done?' done':locked?' locked':'')+'" aria-pressed="'+(i===picked)+'"><span class="detail"><b>'+upgrades[i][0]+'</b>'+(minutes?'<small>'+paysBack(minutes)+'</small>':'')+'</span>'+
      (done?icon('check'):locked?icon('lock-keyhole'):'<span class="price" data-price="'+techPrice(i)+'">'+money(techPrice(i))+'</span>')+
      '<span class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n||done?'filled':'')+'"></i>').join('')+'</span></button>';
  };
@@ -204,7 +220,7 @@ function tradePanel(){
  return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">From '+models[from][0]+' #'+(garageCar+1)+'</span>'+sideCar(to)+'</section>'+
  '<div class="models">'+models.map((_,i)=>i===from?'':modelButton('target',i,i===to)).join('')+'</div>'+jobLine(to)+
  '<div class="comparison">'+['Range','Usual fare','Speed','Shared riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
- '<div class="foot">'+(state.rides<m[2]?'<p class="lock-note" id="trade-locked">'+fmt(m[2]-state.rides)+' more rides to unlock</p>':
+ '<div class="foot">'+(!modelOpen(to)?'<p class="lock-note" id="trade-locked">'+modelNeeds(to)+'</p>':
  '<small id="trade-short"></small>'+button('convert-'+garageCar+'-'+to,swapText('',price)))+'</div>';
 }
 function updateGarage(){

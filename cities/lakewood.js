@@ -1,5 +1,5 @@
 addCity({
- id:5,name:'Lakewood',summary:'shopping, office shifts and Red Rocks nights',permit:100000,
+ id:5,name:'Lakewood',summary:'shopping, office shifts and Red Rocks nights',permit:5e8,
  origin:[39.7,-105.125],
  files:['lakewood','lakewoodzones','lakewoodroads'],
  firstCharger:10,

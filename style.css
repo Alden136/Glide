@@ -94,7 +94,7 @@ b,strong{font-weight:700}
 .toast{position:absolute;transform:translateX(-50%);white-space:nowrap;padding:12px 20px;border-radius:22px;background:var(--mint);font-size:15px;font-weight:700;box-shadow:0 6px 24px #0008;animation:toast 3s both}
 @keyframes toast{0%,100%{opacity:0;top:-12px}10%,90%{opacity:1;top:0}}
 #promotion{position:fixed;z-index:8;left:50%;top:calc(124px + var(--top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 12px;border-radius:21px;background:var(--ink);color:var(--text);text-align:left;white-space:nowrap;box-shadow:0 0 0 2px var(--sun),0 8px 28px #000a;animation:promotion 6s both}
-#promotion b,#promotion small{display:block;line-height:1.25}#promotion b{font-size:18px;color:var(--sun)}#promotion small{color:var(--soft)}
+#promotion{width:max-content;max-width:calc(100vw - 28px)}#promotion b,#promotion small{display:block;line-height:1.25;white-space:normal}#promotion b{font-size:18px;color:var(--sun)}#promotion small{color:var(--soft)}
 /* Over the title of an open page, where it covers nothing you can use. */
 body:has(#panel[open]) #promotion{top:calc(6px + var(--top));pointer-events:none}
 @keyframes promotion{0%{opacity:0;transform:translateX(-50%) scale(.8)}4%{transform:translateX(-50%) scale(1.04)}7%,94%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%)}}

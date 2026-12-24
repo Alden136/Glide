@@ -48,7 +48,7 @@ const spec=(id,value,label)=>'<div><b'+(id?' id="'+id+'"':'')+'>'+value+'</b><sp
 
 // One car in the strip of models, with what it costs now.
 function modelButton(action,i,chosen){
- const [name,,rides]=models[i],locked=state.rides<rides;
+ const [name]=models[i],locked=!modelOpen(i);
  return '<button data-action="'+action+'-'+i+'" class="model'+(chosen?' chosen':'')+(locked?' locked':'')+'" aria-label="'+name+', '+money(carPrice(i))+(locked?', locked':'')+'" aria-pressed="'+chosen+'">'+miniCar(i)+'<small>'+tight(carPrice(i))+'</small>'+(locked?icon('lock-keyhole'):'')+'</button>';
 }
 // Short enough for a narrow button: $850, $12.5K, $1.2M.
@@ -82,7 +82,7 @@ function mostCars(){
  return best;
 }
 function showroom(){
- const t=selectedModel,m=models[t],locked=state.rides<m[2],full=spaces()<1;
+ const t=selectedModel,m=models[t],locked=!modelOpen(t),full=spaces()<1;
  buyQty=Math.max(1,Math.min(buyQty,Math.max(1,spaces())));
  return garagePages('buy')+'<section class="stage" style="--paint:'+paints[t][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">'+fmt(fleet.filter(c=>(c.model||0)===t).length)+' owned</span>'+sideCar(t)+'</section>'+
  '<div class="models">'+models.map((_,i)=>modelButton('model',i,i===t)).join('')+'</div>'+jobLine(t)+
@@ -125,8 +125,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('.stepper button
 const setText=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
 function updateShowroom(){
  if(menu!=='buy')return;
- const left=models[selectedModel][2]-state.rides;
- setText($('unlock-model'),fmt(Math.max(0,left))+' more rides to unlock');
+ setText($('unlock-model'),modelNeeds(selectedModel));
  const buy=sheet.querySelector('[data-action=purchase]');
  if(!buy)return;
  const cost=batchQuote(buying()).cost;
