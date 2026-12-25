@@ -5,7 +5,11 @@ const url='http://127.0.0.1:3000/';
 // A Denver company with the airport route. Every goal is done, so none finish.
 const company=([zones,cars,type=1])=>{
  Math.random=(seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))(7);
- state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.goals={count:{},done:[0,1,2]};
+ // Start the first trip and clock under the same seed, independent of how
+ // many animation frames the browser ran before the test took control.
+ state={...initial(),paused:true,gameId:state.gameId,gameName:state.gameName};
+ resetFleet();
+ state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.goals={count:{},done:[0,1,2]};
  for(const i of [21,22,23])state.levels[i]=1;
  state.zones=[...Array(zones).keys()];for(const z of state.zones)state.ports[z]=6;
  state.depots=[{zone:0,tier:4}];initDemand();planCharging();if(cars>1)deployCars(cars-1,type);fleet[0].model=type;save();
