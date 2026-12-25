@@ -83,7 +83,7 @@ addCity({
  // model on the map, from sights.js, with a color.
  places:[
   {name:'Old Town Square',kind:'shops',icon:'shopping-bag',look:['street'],at:[-935,-3627],stop:8,size:26},
-  {name:'Canvas Stadium',kind:'stadium',icon:'ticket',look:['bowl','#2f7a4b'],at:[-2042,-1649],stop:97,size:42,games:[[5,17]]},
+  {name:'Canvas Stadium',kind:'stadium',icon:'ticket',look:'canvas',at:[-2042,-1649],stop:97,size:42,games:[[5,17]]},
   {name:'Gardens on Spring Creek',kind:'trip',icon:'flower-2',look:['garden'],at:[-1682,-728],stop:380,size:13},
   {name:'The Shops at Foothills',kind:'shops',icon:'shopping-bag',look:['mall','#4f9e8a'],at:[-987,1364],stop:590,size:20},
   {name:'Horsetooth Reservoir',kind:'outdoors',icon:'waves',look:['lake','#c4704a'],at:[-7421,5543],stop:1365,size:24}
