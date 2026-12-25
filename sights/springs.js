@@ -1,5 +1,78 @@
 // The places of Colorado Springs.
-addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,block,pitched,onWall,patch,grid,flatly,grove,pines,word,beasts,spotlight})=>({
+addSights(({paint,onTop,onFront,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,block,pitched,onWall,patch,grid,flatly,grove,pines,word,beasts,spotlight})=>({
+ // Ford Amphitheater: a stage of black steel on four brick towers, open at the
+ // back toward Pikes Peak. Seats fan out from it and climb to a row of fire
+ // pits, the lawn and the restaurant on the rim.
+ ford:{lot:[39,32],ground:'#93875f',scale:1.4,beams:[[5.4,11.4,10.4],[5.8,20.4,10.4]],draw({form,tone,glow,open,glass,box,car}){
+  const on=(hex,by=1)=>glow?hex:tone(hex,by),black='#2f363b',brick='#b4583e',plaster='#bd7053',cream='#d2c1a3',sand='#d6bb8d',brown='#a3714a';
+  // The stage has a frame of its own, along its front from the south end and
+  // out to the seats. The fan opens from the middle of its front, and its south
+  // side is lower than its north side.
+  const L=13.4,D=8,f=frame(10.2,23,1.6),span=.97;
+  const rise=t=>1-.58*Math.max(0,Math.min(1,(t+.4)/1.2)),high=(r,t)=>r<7?.12:.12+5.1*rise(t)*Math.min(1,(r-7)/12.5);
+  const fan=(t,r,z=high(r,t))=>f(L/2-r*Math.sin(t*span)*.74,r*Math.cos(t*span)-.4,z);
+  const arc=(a,b,r,z,n=16)=>Array.from({length:n+1},(_,i)=>fan(a+(b-a)*i/n,r,z)),band=(a,b,r,s,z,y,n)=>[...arc(a,b,r,z,n),...arc(a,b,s,y,n).reverse()];
+  // Plaster walls on a sandy base, with a cream edge along a flat roof.
+  const hall=(g,a,o,w,d,h,color=plaster)=>form([...block(g,a,o,w,d,1,h-1.35,color),...block(g,a-.05,o+.05,w+.1,d+.1,0,1,sand),...block(g,a-.12,o+.12,w+.24,d+.24,h-.35,.35,cream,'#857f74')]);
+  const flat=frame(0,0);
+  // The plaza by the gate, the road behind the stage, parking, and shadows.
+  let art=paint([[7.4,.1,.02],[30,.1,.02],[30,3.6,.02],[20,3.4,.02],[14.6,11.4,.02],[9.6,11.4,.02],[7.4,8,.02]],tone('#a9a08e'))+
+   panes([[[.1,6,.02],[2,6,.02],[2.2,23.6,.02],[4.8,24,.02],[5.4,27,.02],[9,28.8,.02],[9,31.9,.02],[.1,31.9,.02]],[[34.4,.1,.02],[38.9,.1,.02],[38.9,27.4,.02],[34.4,27.4,.02]]],tone('#6f7577'))+lines([16.6,19.8,23,26.2].map(y=>[[34.8,y,.03],[38.6,y,.03]]),tone('#b9bdb8'),.14);
+  art+=panes([oval(26.5,28,5,.9,.02,12),oval(13,30.4,3,.9,.02,12),oval(33,1.8,1.2,1,.02,10),band(-1.1,1.1,25,20.6,.03,.03)],tone('#7f8a50'))+
+   panes([[[9.8,9.8,.03],[14.2,8.6,.03],[14,5.4,.03],[7.4,6,.03],[4,9.4,.03]]],shadow)+pines([[1.4,2.2,.8],[7.7,2.2,.7]],tone,'#3f6b45')+grove([[22.6,1.9,.7],[26.6,2,.65],[32.4,2.2,.6]],tone);
+  // The low rooms on the north side of the stage, and the gate.
+  art+=hall(flat,3.4,8.4,2.6,6.8,2.8)+panes([[[18.6,4.6,.03],[20.4,3.8,.03],[20.4,.8,.03],[18.6,1.4,.03]]],shadow)+hall(flat,12.2,4.6,6.4,3.2,3.6)+panes(grid(onWall(flat,4.72),12.7,.15,5.4,2.4,4,1,.84,.96),glass)+
+   form([...block(flat,10.3,4.9,2.1,3.7,0,1,sand),...block(flat,10.35,4.85,2,3.6,1,3.6,brick),...block(flat,10.2,5,2.3,3.9,4.6,.4,cream,'#857f74')]);
+  // The slope of grass under the seats, and the wall at their south end.
+  const slope=Array.from({length:18},(_,i)=>{const a=-1.05+2.1*i/18,b=a+2.1/18,u=fan(b,23,0),v=fan(a,23,0);return [[fan(a,20.6),fan(b,20.6),u,v],'#929d5b',[u[0]+v[0]-24,u[1]+v[1]-33,4]]});
+  art+=form(slope)+form([[[fan(1.05,7,0),fan(1.05,20.6,0),fan(1.05,20.6),fan(1.05,7)],sand,[-1,1,0]]]);
+  // The lawn, the fire pits below it, and the rows of seats with their aisles.
+  art+=paint(band(-1.05,1.05,16.6,20.6),tone('#559a50'))+panes([0,2,4,6].map(i=>band(-1.05+i*.3,-1.05+(i+1)*.3,16.6,20.6,undefined,undefined,4)),tone('#5fa658'))+
+   paint(band(-1.05,1.05,14.2,16.6),tone('#c0b196'))+paint(band(-1.05,1.05,6.9,14.2),tone('#6d787e'))+panes(Array.from({length:9},(_,i)=>band(-1.05,1.05,7.1+i*.8,7.5+i*.8)),tone('#47525a'))+
+   lines([-.63,-.21,.21,.63].map(t=>[fan(t,6.9),fan(t,14.2)]),tone('#b9b3a6'),.46)+lines([-1.05,1.05].map(t=>[fan(t,6.95),fan(t,14.2),fan(t,20.6)]).concat([arc(-1.05,1.05,20.6)]),tone(cream),.32);
+  const pits=Array.from({length:11},(_,i)=>-.95+i*.19),near=p=>p[0]*.53+p[1]*.85;
+  art+=lines(pits.slice(1).map(t=>[fan(t-.095,14.5),fan(t-.095,16.5)]).concat([arc(-1.05,1.05,16.6)]),tone('#968a74'),.34)+pits.map(t=>{
+   const [x,y,z]=fan(t,15.1),seat=k=>{const p=fan(t+k,15.95);return [near(p),line([[p[0],p[1],p[2]+.16],[p[0],p[1],p[2]+.34]],tone(brown),.44)]};
+   return [seat(-.05),seat(.05),[near([x,y]),(glow?paint(oval(x,y,1,.85,z+.05,12),'#ffb45a','opacity=".38" '):'')+paint(oval(x,y,.46,.4,z+.2,8),tone('#5b554c'))+(open?paint([[x-.24,y,z+.22],[x+.24,y,z+.22],[x+.05,y,z+.9]],glow?'#ffc163':tone('#ee9a45')):'')]].sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('')}).join('');
+  // The floor before the stage with rows of its own, and the sound desk.
+  art+=paint([f(L,0,.05),...arc(-1.05,1.05,6.95),f(0,0,.05)],tone('#9b9d98'))+panes([4.3,5.1,5.9].map(r=>band(-.72,.72,r,r+.36,.1,.1)),tone('#59646a'))+
+   panes([[f(L/2-.9,9.5,1.1),f(L/2+1.3,9.5,1.1),f(L/2+1.3,7.6,.7),f(L/2-.9,7.6,.7)]],tone('#8d8f8a'))+form([...block(f,L/2-.7,9.3,1.8,1.4,.8,.75,'#454f55'),...block(f,L/2-.85,9.45,2.1,1.7,1.95,.2,'#dcd6c8')]);
+  // A brick tower, and a wall of black steel with crossed braces between two
+  // places on it.
+  const T=2.1,tower=(a,o)=>form([...block(f,a-.04,o+.04,T+.08,T+.08,0,1.2,sand),...block(f,a,o,T,T,1.2,2.5,brick),...block(f,a-.06,o+.06,T+.12,T+.12,3.7,.25,cream),...block(f,a,o,T,T,3.95,.75,brick),...block(f,a-.12,o+.12,T+.24,T+.24,4.7,.35,cream)])+form(block(f,a+.5,o-.5,T-1,T-1,5.05,1.4,black));
+  const braces=(put,list,z,h)=>lines(list.slice(1).flatMap((b,i)=>[[put(list[i],z),put(b,z+h)],[put(list[i],z+h),put(b,z)],[put(b,z),put(b,z+h)]]).concat([[put(list[0],z),put(list.at(-1),z)]]),tone('#59656c'),.17);
+  // The stage: its floor, the wall and towers behind, and the band.
+  art+=form([...block(f,0,0,L,D,0,1.2,sand,'#6d6a64'),...block(f,T,.4-D,L-2*T,.4,1.2,2.4,plaster),...block(f,0,.4-D,L,.4,5.2,3.4,black)])+tower(L-T,T-D)+form(block(f,L-.5,-T,.4,D-2*T,1.2,2.4,plaster))+tower(L-T,0);
+  art+=paint([f(.3,-.2,1.23),f(L-T,-.2,1.23),f(L-T,-T,1.23),f(L-.5,-T,1.23),f(L-.5,.5-D,1.23),f(.3,.5-D,1.23)],on('#5f78c4',.62));
+  const M=L/2;
+  art+=form([...block(f,M+.4,-2.8,2.4,1.9,1.23,.5,'#22272a','#3b444a'),...block(f,M-2.2,-3,1.3,.8,1.23,1.3,'#22272a','#3b444a'),...block(f,M+3.2,-3,1.2,.8,1.23,1.3,'#22272a','#3b444a')])+
+   [M+1.1,M+2.1].map(a=>{const p=f(a,-3.2);return form(ring(p[0],p[1],[.5,.5],1.75,[.5,.5],2.4,'#c65b4e',{n:8}).concat([disc(p[0],p[1],.5,.5,2.4,'#efe9dd',8)]))}).join('');
+  if(open)art+=[[M-1.5,-.4,'#e8c25a'],[M+.4,-.4,'#e9ecec'],[M+2.3,-.5,'#d0604f']].map(([a,o,c])=>lines([[f(a,o,1.5),f(a,o,2.2)]],tone('#2b3338'),.5)+lines([[f(a,o,2.3),f(a,o,2.9)]],on(c),.62)+lines([[f(a,o,3.35),f(a,o,3.4)]],on('#c99572'),.56)).join('');
+  art+=[T+.3,L-T-1].map(a=>form(block(f,a,.3,.8,.7,4.4,2.6,'#22272a'))).join('');
+  // Its south side, and the front with a screen over each tower and the sign.
+  art+=tower(0,T-D)+form([...block(f,0,-T,.4,D-2*T,1.2,2.2,plaster),...block(f,-.05,-T,.5,D-2*T,0,1.2,sand),...block(f,-.1,-T,.6,D-2*T,3.4,.3,cream)])+paint([f(0,-T,3.7),f(0,T-D,3.7),f(0,T-D,5.2),f(0,-T,5.2)],tone('#1c2124'))+tower(0,0);
+  const side=(o,z)=>f(-.02,o,z),front=(a,z)=>f(a,.03,z),roof=a=>a<3.4||a>L-3.4?8.6+.9*Math.min(a+.9,L+.9-a)/4.3:10+.7*(1-Math.abs(a-M)/(M-3.4));
+  art+=paint([side(0,5.2),side(-D,5.2),side(-D,8.7),side(0,8.7)],tone(black,.88))+braces(side,[-D,-D/2,0],5.3,3.3)+paint([front(0,6.5),front(L,6.5),front(L,8.7),front(L-3.4,9.4),front(L-3.4,9.9),front(M,10.6),front(3.4,9.9),front(3.4,9.4),front(0,8.7)],tone(black,.78))+braces(front,[0,3.4,M,L-3.4,L],6.6,2.1);
+  art+=[-.1,L-2.7].map(a=>form(block(f,a,.4,2.8,.4,5.1,2.7,'#1d2225'))+paint([f(a+.15,.43,5.25),f(a+2.65,.43,5.25),f(a+2.65,.43,7.65),f(a+.15,.43,7.65)],open?on('#6f93d6',.86):tone('#2b3a5c'))+(open?paint([f(a+.6,.44,5.25),f(a+2.2,.44,5.25),f(a+1.9,.44,6.3),f(a+.9,.44,6.3)],on('#e8c25a',.86))+line([f(a+1.4,.44,6.8),f(a+1.4,.44,6.85)],on('#d9a582',.9),.8):'')).join('');
+  // The roof: black, highest over the middle.
+  const edge=[-.9,3.4,3.4,M,L-3.4,L-3.4,L+.9],tops=[8.6,9.5,10,10.7,10,9.5,8.6],at=(i,o)=>f(edge[i],o,tops[i]),face=[];
+  for(let i=0;i<6;i++)face.push([[at(i,1.1),at(i+1,1.1),at(i+1,-D-.8),at(i,-D-.8)],i===1||i===4?'#4a545a':'#3b4349',i===1?[0,1,0]:i===4?[0,-1,0]:[0,0,1]]);
+  art+=form(face)+lines([.6,2,4.5,5.6,7.8,8.9].map(a=>[f(a,1.1,roof(a)+.03),f(a,-D-.8,roof(a)+.03)]),tone('#525d63'),.1)+paint([...edge.map((a,i)=>f(a,1.12,tops[i])),...edge.map((a,i)=>f(a,1.12,tops[i]-.45)).reverse()],tone('#59656c'))+paint([at(0,1.1),at(0,-D-.8),f(-.9,-D-.8,8.15),f(-.9,1.1,8.15)],tone('#59656c',1.1));
+  const sign=(r,q,o)=>Array.from({length:24},(_,i)=>f(M+r*Math.cos(i*Math.PI/12),o,8.3+q*Math.sin(i*Math.PI/12)));
+  art+=paint(sign(2.9,1.28,1.2),on('#eef2f6'))+paint(sign(2.66,1.08,1.22),on('#27509c',.95))+word('FORD',(u,v)=>f(M-1.75+u*.64,1.24,7.72+v*.58),on('#ffffff'),.2)+spotlight(5.4,11.4,9.4,glow,box)+spotlight(5.8,20.4,9.4,glow,box);
+  // The low wing south of the stage, which keeps the sound in.
+  const w=frame(10.9,25,-.93);
+  art+=panes([[w(0,0,.04),w(5.6,0,.04),w(6.2,-3.4,.04),w(.6,-3.4,.04)]],shadow)+hall(w,0,0,5.6,2,2.6)+paint([w(5.68,-1.5,0),w(5.68,-.5,0),w(5.68,-.5,1.7),w(5.68,-1.5,1.7)],glass);
+  // The restaurant on the rim, with a deck on its roof.
+  const g=frame(...fan(-.02,20.9,0).slice(0,2),1.78),W=10.4,E=4.6,end=(o,z)=>g(-.1,o,z);
+  art+=hall(g,0,E,W,E,7.7)+panes(grid(onWall(g,E+.02),.5,4.7,W-1,2.2,6,1,.86,.94),glass)+panes(grid(onWall(g,E+.07),.5,1.2,W-1,1.8,6,1,.5,.9),glass)+
+   paint([end(.5,4.7),end(E-.5,4.7),end(E-.5,6.9),end(.5,6.9)],glass)+lines([1.7,2.9].map(o=>[end(o,4.7),end(o,6.9)]),tone(black),.16)+paint([end(1.2,0),end(E-1.2,0),end(E-1.2,2.5),end(1.2,2.5)],glass)+paint([end(0,3.6),end(E,3.6),end(E,4),end(0,4)],tone(cream,.88));
+  art+=lines([[g(W,E,8.5),g(0,E,8.5),g(0,0,8.5),g(W,0,8.5)],...[0,2.6,5.2,7.8,W].flatMap(a=>[0,E].map(o=>[g(a,o,7.7),g(a,o,8.5)]))],tone('#dfe4e2'),.13)+
+   [[2.2,1.5,'#b8574a'],[4.9,3,'#d9c9a3'],[7.5,1.6,'#b8574a']].map(([a,o,c])=>{const [x,y]=g(a,o);return line([[x,y,7.7],[x,y,9.2]],tone('#dfe4e2'),.14)+form(ring(x,y,[1.15,1.15],9,[.02,.02],9.6,c,{n:8}))}).join('');
+  // The name at the entrance, cars, a tour truck and trees.
+  art+=panes([[[25.2,30,.04],[38.4,30,.04],[38.8,29,.04],[25.8,29,.04]]],shadow)+form([...prism([[24.6,30],[38,30],[38,30.7],[24.6,30.7]],0,2.2,brick),...prism([[24.5,29.9],[38.1,29.9],[38.1,30.8],[24.5,30.8]],2.2,.3,cream)])+word('FORD AMPHITHEATER',(u,v)=>[25.05+u*.505,30.72,.5+v*.6],on('#ffffff'),.17);
+  art+=[[35,17.2,'#c9ced0'],[35,20.4,'#3b6ea8'],[35,23.6,'#8f3f38']].map(([x,y,c])=>car(x,y,c,true)).join('')+box(1.9,24.5,2,4.2,2.3,'#e6e8e6','#e6e8e6',.35)+box(2,28.7,1.8,1.2,1.5,'#3b4a55','#3b4a55',.35)+onFront(2.2,1,1.4,.6,29.92,tone('#26343a'))+(glow?onFront(2.1,.5,.4,.25,29.93,'#fff3c4')+onFront(3.3,.5,.4,.25,29.93,'#fff3c4'):'');
+  return art+pines([[22.4,30.9,.6]],tone,'#3f6b45')+grove([[11.6,30.6,.65],[18,30.6,.6]],tone)}},
  // The Olympic and Paralympic Museum: folded silver walls of diamond tiles that
  // lift off the glass at one end, and the looping bridge over the tracks.
  olympic:{lot:[42,29],ground:'#8c9196',scale:1.3,draw({form,tone,glow,glass}){

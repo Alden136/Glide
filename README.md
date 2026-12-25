@@ -253,6 +253,7 @@ Zoos, museums, stadiums, malls and parks draw crowds. A place comes with its dis
 | Weidner Field | Wednesday, 7 PM and Saturday, 6 PM |
 | Canvas Stadium | Saturday, 5 PM |
 | Red Rocks Amphitheatre | Wednesday, Friday and Saturday, 7 PM |
+| Ford Amphitheater | Friday, 7 PM and Sunday, 6 PM |
 
 Each place stands on the map as a small 3D model, modeled on the real one and drawn in `sights/`. Its lights are on during its hours or games, it is gray until its district is open, and a green badge means a crowd is waiting for rides. Its page shows the same model large.
 

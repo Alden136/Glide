@@ -66,8 +66,8 @@ addCity({
   33:[[[7,10],[16,19]],1.75,'Office campuses · 7–10 AM and 4–7 PM'],
   34:[[[6,9],[14,16]],1.6,'Hospital shifts · 6–9 AM and 2–4 PM'],
   35:[[[10,20]],1.65,'Hotels and movies · 10 AM–8 PM'],
-  36:[[[7,9],[16,18]],1.6,'Commuters · 7–9 AM and 4–6 PM'],
-  37:[[[17,23]],1.8,'Concert nights · 5–11 PM'],
+  36:[[[17,23]],1.8,'Concert nights · 5–11 PM'],
+  37:[[[7,9],[16,18]],1.6,'Commuters · 7–9 AM and 4–6 PM'],
   38:[[[7,9],[14,16]],1.6,'High school runs · 7–9 AM and 2–4 PM'],
   39:[[[11,19]],1.55,'Shopping · 11 AM–7 PM'],
   40:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM'],
@@ -83,7 +83,8 @@ addCity({
   {name:'Cheyenne Mountain Zoo',kind:'trip',icon:'paw-print',look:['mountain'],at:[-5096,11554],stop:1726,size:22},
   {name:'Garden of the Gods',kind:'outdoors',icon:'mountain',look:['gods'],at:[-6398,-378],stop:1051,size:26},
   {name:'Weidner Field',kind:'stadium',icon:'ticket',look:['weidner','#2f6fde'],at:[-3255,5111],stop:18,size:32,games:[[2,19],[5,18]]},
-  {name:'Olympic and Paralympic Museum',kind:'trip',icon:'medal',look:['olympic'],at:[-3083,5077],stop:4,size:14}
+  {name:'Olympic and Paralympic Museum',kind:'trip',icon:'medal',look:['olympic'],at:[-3083,5077],stop:4,size:14},
+  {name:'Ford Amphitheater',kind:'stadium',show:true,icon:'ticket',look:['ford'],at:[-2430,-15925],stop:2082,size:32,games:[[4,19],[6,18]]}
  ],
  landmarks:[
   [0,'Pikes Peak Center','en'],[22,'Acacia Park','l'],[1,'Pioneers Museum','l'],[4,'Olympic and Paralympic Museum','le'],
@@ -96,7 +97,7 @@ addCity({
   [1757,'Chapel Hills Mall','l'],[1920,'Promenade Shops','le'],[1975,'St. Francis Hospital','w'],[1551,'First and Main Town Center','le'],
   [1526,'Sand Creek High School','w'],[1646,'Colorado Springs Airport','wle'],[1648,'Peak Innovation Park','w'],[527,'Cheyenne Mountain Resort','en'],
   [896,'Valley Hi Golf Course','h'],[2020,'Great Wolf Lodge','en'],[2017,'Interquest Marketplace','le'],
-  [1990,'Pikes Peak State College','w'],[2071,'Flying Horse Club','l'],[2122,'Ford Amphitheater','en'],[2128,'Mining and Industry Museum','l'],
+  [1990,'Pikes Peak State College','w'],[2071,'Flying Horse Club','l'],[2082,'Ford Amphitheater','en'],[2128,'Mining and Industry Museum','l'],
   [2152,'Pine Creek High School','w'],[2161,'Briargate Crossing','le'],[2169,'Chinook Trail Middle School','w'],[2254,'Gateway Park','h'],
   [2286,'Cumbre Vista Park','h'],[2358,'Banning Lewis Ranch Recreation Center','l'],[2324,'Pride Soccer Complex','l']
  ],

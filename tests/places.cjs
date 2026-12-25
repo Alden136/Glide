@@ -141,9 +141,20 @@ const checks={
    await ev(()=>act('places'));assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1),w+' list');await ev(()=>act('close'));
   }
  },
+ async 'Ford Amphitheater comes with Flying Horse and fills the curb on Spectrum Loop'({ev}){
+  const r=await ev(async at=>{at=eval('('+at+')');state.paused=true;(state.others??={})[3]={...initial(3),cars:1,zones:[0],dividend:0};delete state.others[3].balance;await loadWorld(cityList[3]);await switchCity(3);
+   const p=spots().list.find(p=>p.name==='Ford Amphitheater'),c=city(),read=(d,h)=>{at([d,h]);return [arriving(p),leaving(p),placeStatus(p)]};if(!p)return null;
+   state.zones=[0,p.zone];const [d,h]=p.games[0],said=[],real=toast;const before=read(d,h-1),after=read(d,h+3),quiet=read(2,22);
+   at([d,h+2]);state.clock+=14.5;toast=m=>said.push(m);try{for(let i=0;i<60;i++)advance(1/60,true)}finally{toast=real}
+   return {zone:districts[p.zone].name,curbs:p.curbs,busy:c.peaks[p.zone][2],hall:c.landmarks.find(l=>l[1]===p.name)[0],nights:p.games.map(g=>g[0]),others:spots().list.filter(q=>q.games&&q!==p).flatMap(q=>q.games.map(g=>g[0])),before,after,quiet,said:said.filter(m=>/over at/.test(m))}},String(at));
+  assert.ok(r,'It is on the map');assert.equal(r.zone,'Flying Horse');assert.equal(r.curbs[0],2082);assert.equal(r.hall,2082);assert.match(r.busy,/Concert nights/);
+  assert.ok(r.nights.length>1&&r.nights.every(d=>!r.others.includes(d)),'Not on the nights of Weidner Field: '+r.nights);
+  assert.ok(r.before[0]>0&&r.before[1]===0);assert.match(r.before[2],/Fans arriving/);assert.ok(r.after[1]>20&&/heading home/.test(r.after[2]),r.after.join());assert.equal(r.quiet[1],0);assert.match(r.quiet[2],/Next show/);
+  assert.deepEqual(r.said,['Show over at Ford Amphitheater · Crowd heading home']);
+ },
  async 'every place has a model of its own, and no model is left over'({ev}){
   const r=await ev(()=>({looks:cityList.flatMap(c=>c.places.map(p=>[p.look].flat()[0])),models:Object.keys(sights)}));
-  assert.ok(r.looks.length>=32);assert.deepEqual(r.looks.sort(),r.models.sort());
+  assert.ok(r.looks.length>=33);assert.deepEqual(r.looks.sort(),r.models.sort());
  },
  async 'every place stands on its spot as a model that shows how it is doing'({ev}){
   await ev(company,['all',5]);
