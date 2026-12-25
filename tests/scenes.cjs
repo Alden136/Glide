@@ -14,6 +14,11 @@ const pin=name=>spots().list.find(p=>p.name===name).el;
 const names=()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName);
 const setup=p=>p.evaluate(([a,b])=>{window.pin=eval(a);window.names=eval(b)},[String(pin),String(names)]);
 const checks={
+ async 'Folsom Field lights up for a night game and stays light enough to draw'({ev}){
+  const r=await ev(()=>{const at=o=>sightModel('folsom',{light:'night',...o}).svg;
+   return {open:at({}).includes('#fffbe0'),shut:at({open:false}).includes('#fffbe0'),beams:(at({playing:true}).match(/class="beam/g)||[]).length,day:sightModel('folsom').svg.includes('#fffbe0'),bad:/NaN|undefined/.test(at({})+sightModel('folsom',{yours:false}).svg),size:at({}).length/sightModel(['mile','#fb4f14'],{light:'night'}).svg.length}});
+  assert.deepEqual([r.open,r.shut,r.beams,r.day,r.bad],[true,false,2,false,false]);assert.ok(r.size<1.3,'Compared to Empower Field '+r.size);
+ },
  async 'the wheel turns while the park is open, with its cabins upright'({ev,p}){
   await ev(company,[1,14,'Elitch Gardens']);
   const read=()=>ev(()=>{const w=pin('Elitch Gardens').querySelector('.wheel'),c=w.querySelector('.cabin'),turn=e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return Math.round(Math.atan2(m.b,m.a)*1800/Math.PI)/10};return {on:w.classList.contains('turns'),wheel:turn(w),cabin:turn(c)}});

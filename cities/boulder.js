@@ -52,7 +52,7 @@ addCity({
  places:[
   {name:'Pearl Street Mall',kind:'shops',icon:'shopping-bag',look:['street'],at:[-1456,-111],stop:1,size:26},
   {name:'Chautauqua Park',kind:'outdoors',icon:'mountain',look:['flatirons'],at:[-1670,2000],stop:74,size:20},
-  {name:'Folsom Field',kind:'stadium',icon:'ticket',look:['bowl','#c9a955'],at:[-420,833],stop:112,size:50,games:[[5,13]]},
+  {name:'Folsom Field',kind:'stadium',icon:'ticket',look:'folsom',at:[-420,833],stop:112,size:50,games:[[5,13]]},
   {name:'Boulder Reservoir',kind:'outdoors',icon:'waves',look:['lake'],at:[2484,-6110],stop:693,size:18}
  ],
  landmarks:[
