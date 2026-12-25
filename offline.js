@@ -28,21 +28,36 @@ async function printOf(bytes){
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
  return [...hash.slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-async function readMap(name){
+// A list of districts is up to 10 MB, so it is read a district at a time.
+async function readPieces(text,rest){
+ const gap='},{"name":',list=[];
+ if(!text.startsWith('[{"name":')||!text.includes(gap))return JSON.parse(text);
+ for(let from=1;from;){
+   const end=text.indexOf(gap,from);
+   list.push(JSON.parse(text.slice(from,end<0?text.lastIndexOf(']'):end+1)));
+   from=end<0?0:end+2;await rest();
+ }
+ return list;
+}
+async function readMap(name,rest=()=>{}){
  const url='assets/'+name+'.json',print=mapPrints[name],key=url+'?'+print,store=await mapStore();
  try{
    const copy=await store?.match(key);
-   if(copy)return await copy.json();
+   if(copy)return await readPieces(await copy.text(),rest);
  }catch{store.delete(key).catch(()=>{})}
  const load=async options=>{const r=await fetch(url,options);if(!r.ok)throw Error(name);return r.arrayBuffer()};
  let bytes=await load();
  if(store&&crypto.subtle){
-   let right=await printOf(bytes)===print;
+   await rest();let right=await printOf(bytes)===print;
    // The browser may still hold the file from before an update.
    if(!right)try{const fresh=await load({cache:'reload'});bytes=fresh;right=await printOf(fresh)===print}catch{}
-   if(right)keepMap(store,url,key,bytes).catch(()=>{});
+   await rest();if(right)keepMap(store,url,key,bytes).catch(()=>{});
  }
- return JSON.parse(new TextDecoder().decode(bytes));
+ const decoder=new TextDecoder(),size=1e6;
+ let text='';
+ for(let at=0;at<bytes.byteLength;at+=size){await rest();text+=decoder.decode(new Uint8Array(bytes,at,Math.min(size,bytes.byteLength-at)),{stream:true})}
+ await rest();
+ return readPieces(text+decoder.decode(),rest);
 }
 async function keepMap(store,url,key,bytes){
  await store.put(key,new Response(bytes,{headers:{'content-type':'application/json'}}));

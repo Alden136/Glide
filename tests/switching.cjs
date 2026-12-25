@@ -56,6 +56,25 @@ const checks={
   await ev(()=>{state.paused=true;state.rides=1200;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(19,1);state.balance=5e5;act('company')});
   await p.waitForFunction(()=>worldReady(cityList[1]));
  },
+ async 'cities get ready one at a time, and the one you tap goes first'({p,ev,reload}){
+  await ev(()=>{state.paused=true;state.rides=1200;state.rank=5;state.balance=1e10;save()});await reload();
+  const begun=()=>worlds.filter((w,i)=>w&&!built[i]).length;
+  await ev(()=>act('company'));assert.equal(await ev(begun),0,'The page opens first');
+  // Look at every moment from here until all six are ready.
+  const most=await ev(async()=>{let most=0;while(cityList.some(c=>!worldReady(c))){most=Math.max(most,worlds.filter((w,i)=>w&&!built[i]).length);await new Promise(done=>setTimeout(done,4))}return most});
+  assert.equal(most,1);
+  await reload();const last=await ev(()=>cityList.length-1);
+  const others=await ev(async to=>{act('company');await new Promise(done=>setTimeout(done,900));await switchCity(to);return [city().id,cityList.filter(c=>c.id&&c.id!==to&&worldReady(c)).length]},last);
+  assert.equal(others[0],last);assert.ok(others[1]<=1,others[1]+' other cities went first');
+ },
+ async 'a city file read in pieces is the same file'({ev}){
+  const wrong=await ev(async()=>{const wrong=[];for(const c of cityList)for(const name of c.files){
+   const text=await (await fetch('assets/'+name+'.json')).text();let rests=0;
+   if(JSON.stringify(await readPieces(text,async()=>{rests++}))!==JSON.stringify(JSON.parse(text)))wrong.push(name);
+   if(name.endsWith('zones')&&rests<JSON.parse(text).length-1)wrong.push(name+' in '+rests);
+  }return wrong});
+  assert.deepEqual(wrong,[]);
+ },
  async 'a failed download changes nothing'({p,ev,go}){
   await p.route('**/aurora*.json',r=>r.abort());
   await ev(company);

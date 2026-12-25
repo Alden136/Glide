@@ -104,9 +104,9 @@ function paintedGround(k,tx,ty){
  const room=14/k;
  return [(-marginX-tx)/k-room,(-marginY-ty)/k-room,(width+marginX-tx)/k+room,(height+marginY-ty)/k+room];
 }
-function prepareMap(data,zones){
- const pins=[],reachBox=[0,0,0,0];
- const layers=mapLayers(data);
+async function prepareMap(data,zones,rest){
+ const pins=[],reachBox=[0,0,0,0],layers={};
+ for(const [k,v] of Object.entries(data)){layers[k]=cutLayer(v);await rest()}
  for(const [id,z] of zones.entries()){
    z.area=squareMiles(z.shape);
    const {left,top,right,bottom}=boxOf(z.shape);z.bounds=[left,top,right,bottom];

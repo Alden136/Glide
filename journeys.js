@@ -49,10 +49,11 @@ function replan(c){
  measureJourney(c,ids,c.intercity);
  if(c.power)c.toStation=c.miles;
 }
-function loadStreets(c,[rows,corridor],stops){
+async function loadStreets(c,[rows,corridor],stops,rest){
  const junctions=rows.map(r=>r.slice(0,2));
  const streets=[null]; // zero means unreachable in a shortest-path tree
- rows.forEach((row,a)=>{
+ for(const [a,row] of rows.entries()){
+   if(a%500===499)await rest();
    for(let i=2;i<row.length;i++){
      const edge=row[i], [b,kind,rule]=edge;
      let last=junctions[a],meters=0;
@@ -62,7 +63,7 @@ function loadStreets(c,[rows,corridor],stops){
      }
      streets.push({a,b,kind,rule,edge,meters,cost:meters*(kind===2?.53:kind===1?.84:1),zone:0});
    }
- });
+ }
  // Each crossing ends at a virtual stop, numbered after the city's own.
  const exchange=stops.length;
  const crossings=waysOut(c).map((x,i)=>({...x,express:x===c.express,exchange:exchange+i,out:makeRoute(corridor[2*i]),back:makeRoute(corridor[2*i+1])}));

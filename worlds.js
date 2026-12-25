@@ -3,15 +3,34 @@
 const worlds=[],built=[];
 const worldReady=c=>!!built[c.id];
 function loadWorld(c){
+ rushed.add(c.id);return startWorld(c);
+}
+function startWorld(c){
  return worlds[c.id]??=buildWorld(c).then(w=>{built[c.id]=w;if(ready)drawMap();return w},e=>{worlds[c.id]=null;throw e});
 }
+// Cities the player is waiting for. The rest get ready behind the game.
+const rushed=new Set();
+const pause=ms=>new Promise(done=>setTimeout(done,ms));
+// Work in short steps while a game is running, so its cars keep moving. Work
+// ahead of time takes longer breaks and makes way for taps and rushed cities.
+function pacer(c){
+ let since=performance.now();
+ return async()=>{
+   const rush=rushed.has(c.id);
+   if(!ready||performance.now()-since<(rush?30:6))return;
+   await pause(rush?0:25);
+   while(!rushed.has(c.id)&&(pressing||[...rushed].some(id=>worlds[id]&&!built[id])))await pause(50);
+   since=performance.now();
+ };
+}
 async function buildWorld(c){
- const [base,districts,roads]=await Promise.all(c.files.map(readMap));
- // Work in short steps while a game is running, so its cars keep moving.
- const rest=()=>ready&&new Promise(done=>setTimeout(done));
- await rest();const map=prepareMap(base,districts);lampSources.set(map.layers,{data:base,city:c,zones:districts});
+ const rest=pacer(c),files=[];
+ if(rushed.has(c.id)||!ready)files.push(...await Promise.all(c.files.map(name=>readMap(name,rest))));
+ else for(const name of c.files)files.push(await readMap(name,rest));
+ const [base,districts,roads]=files;
+ await rest();const map=await prepareMap(base,districts,rest);lampSources.set(map.layers,{data:base,city:c,zones:districts});
  await rest();const stops=loadStops(districts),terminal=installTerminal(stops);
- await rest();const network=loadStreets(c,roads,stops);
+ await rest();const network=await loadStreets(c,roads,stops,rest);
  await rest();const commuters=seedCommuters(districts,stops);
  await rest();
  return {...map,districts,stops,terminal,...network,commuters,...prepareStations(c,districts,stops)};
@@ -28,8 +47,16 @@ function enterWorld(w){
  $('map').setAttribute('aria-label',cityName()+' service map');
 }
 // Fetch cities the player is likely to visit next. A failure can wait until
-// they actually go.
-const warm=list=>{if(!navigator.connection?.saveData)for(const c of list)loadWorld(c).catch(()=>{})};
+// they actually go. The page on top opens first, then one city at a time.
+let upNext=[],warming=false;
+async function warm(list){
+ if(navigator.connection?.saveData)return;
+ upNext=[...new Set([...list,...upNext])].filter(c=>!worlds[c.id]);
+ if(warming||!upNext.length)return;
+ warming=true;await pause(600);
+ for(let c;c=upNext.shift();)await startWorld(c).catch(()=>{});
+ warming=false;
+}
 const warmOwned=()=>warm(otherCities().map(([c])=>c));
 
 const permitFor=to=>state.others?.[to]?0:cityList[to].permit||0;
