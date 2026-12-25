@@ -132,6 +132,25 @@ const checks={
   });
   assert.deepEqual(r,[false,true,.2]);
  },
+ async 'holding a district upgrade keeps buying it'({ev,down,up,wait}){
+  await ev(company);await ev(()=>{state.balance=1e8;show('district',8)});await wait(500);
+  const at=k=>ev(k=>{const b=sheet.querySelector('[data-action=perk-'+k+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]},k),levels=()=>ev(()=>[0,1,2].map(k=>perk(8,k)));
+  // A short tap buys one.
+  await down(await at(1));await wait(60);await up();await wait(500);assert.deepEqual(await levels(),[0,1,0]);
+  // A hold goes on until it is let go, without one more on release.
+  await down(await at(0));await wait(850);await up();const some=await levels();assert.ok(some[0]>=2&&some[0]<5,'After a moment: '+some);
+  await wait(500);assert.deepEqual(await levels(),some);
+  // It ends at the last level, and pays the right price for each.
+  await ev(()=>{state.perks={};state.balance=1e8;show('district',8)});const due=await ev(()=>{let sum=0;for(let n=0;n<5;n++){state.perks={8:[0,0,n]};sum+=perkPrice(8,2)}state.perks={};return sum});
+  await down(await at(2));await wait(2600);await up();await wait(100);
+  assert.deepEqual(await levels(),[0,0,5]);assert.equal(await ev(()=>1e8-state.balance),due);
+  // It ends when the money does, and when the panel closes.
+  await ev(()=>{state.perks={};state.balance=perkPrice(8,1)+1;show('district',8)});await down(await at(1));await wait(1100);await up();assert.deepEqual(await levels(),[0,1,0]);
+  await ev(()=>{state.perks={};state.balance=1e8;show('district',8)});await down(await at(0));await wait(500);await ev(()=>sheet.close());const shut=await levels();await wait(600);assert.deepEqual(await levels(),shut);await up();
+  // A player who wants to be asked first is asked, and nothing is spent meanwhile.
+  await ev(()=>{state.perks={};state.display.confirm='Always';show('district',8)});await down(await at(0));await wait(900);await up();await wait(100);
+  assert.deepEqual(await levels(),[0,0,0]);assert.equal(await ev(()=>document.querySelectorAll('.confirm').length),1);
+ },
  async 'holding plus or minus keeps counting until it is let go'({ev,p,down,up,move,wait}){
   await ev(()=>{state.paused=true;state.balance=1e9;state.depots.push({zone:0,tier:5});act('buy')});await wait(500);
   const at=a=>ev(a=>{const b=sheet.querySelector('[data-action='+a+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]},a),qty=()=>ev(()=>buyQty);

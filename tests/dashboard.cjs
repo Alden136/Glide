@@ -212,6 +212,15 @@ const checks={
   const before=await ev(i=>[level(i),state.balance,cost(i)],list[1]);
   await p.locator('#panel [data-action=level-'+list[1]+']').click();
   assert.deepEqual(await ev(i=>[level(i),state.balance,sheet.open],list[1]),[before[0]+1,before[1]-before[2],true]);
+  // The box that is picked buys as well. Another box is only picked by the first tap.
+  const box=i=>p.locator('#panel .upgrade[data-action=pick-'+i+']'),had=()=>ev(()=>[state.balance,picked,state.levels.join()]);
+  await ev(()=>{state.balance=1e7;act('tab-1');act('pick-5')});const start=await had();
+  await box(0).click();assert.deepEqual(await had(),[start[0],0,start[2]]);
+  const was=await ev(()=>[level(0),state.balance,cost(0)]);await box(0).click();
+  assert.deepEqual(await ev(()=>[level(0),state.balance,picked,sheet.open]),[was[0]+1,was[1]-was[2],0,true]);
+  // Not without the money, not when locked, and not from a link elsewhere.
+  await ev(()=>{state.balance=cost(0)-1;show('upgrades')});const short=await had();await box(0).click();assert.deepEqual(await had(),short);
+  await ev(()=>{state.balance=1e8;act('pick-12')});const shut=await had();await box(12).click();assert.deepEqual(await had(),shut);
   // A locked upgrade points at what it needs.
   await ev(()=>{act('tab-1');act('pick-12')});
   await p.locator('#panel .need').first().click();assert.equal(await ev(()=>picked),10);

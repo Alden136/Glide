@@ -1258,7 +1258,8 @@ async function boot(){
     // The lit key puts its own panel away. From an inner page it leads back.
     const root=target.dataset.action==='garage'?['buy','garage','depots']:target.dataset.action==='expand'?['expand','demand','places']:[target.dataset.action];
     const away=target.closest('.keys')&&sheet.open&&root.includes(menu);
-    const action=target.dataset.action;
+    // The box that is picked buys its upgrade, like the button below the list.
+    const action=target.matches('.upgrade.chosen')&&!target.matches('.done,.locked')?'level-'+picked:target.dataset.action;
     if(away)withSound(action,()=>sheet.close());else spendCheck(action,()=>withSound(action,()=>act(action)));
  };
  document.addEventListener('visibilitychange',async()=>{

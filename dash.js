@@ -116,12 +116,26 @@ document.addEventListener('pointerdown',e=>{
  counting=setTimeout(next,400);
 });
 for(const end of ['pointerup','pointercancel','blur'])window.addEventListener(end,stopCounting);
+// Holding a district upgrade keeps buying it, level by level.
+document.addEventListener('pointerdown',e=>{
+ const tile=e.button?null:e.target.closest('.perk');
+ if(!tile)return;
+ const a=tile.dataset.action,kind=+a.split('-')[1],z=zoneId;
+ const next=()=>{
+   const price=perkPrice(z,kind);
+   // Whoever wants to be asked first is asked, on letting go.
+   if(!sheet.open||menu!=='district'||zoneId!==z||document.hidden||document.querySelector('dialog:modal')||price>state.balance||worthAsking(price))return stopCounting();
+   counted=true;
+   withSound(a,()=>act(a));counting=setTimeout(next,260);
+ };
+ counting=setTimeout(next,400);
+});
 // Letting go is not one more tap.
 document.addEventListener('click',e=>{
- if(counted&&e.detail&&e.target.closest('.stepper'))e.stopPropagation();
+ if(counted&&e.detail&&e.target.closest('.stepper,.perks'))e.stopPropagation();
  counted=false;
 },true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.stepper button'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stepper button,.perk'))e.preventDefault()});
 const setText=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
 function updateShowroom(){
  if(menu!=='buy')return;

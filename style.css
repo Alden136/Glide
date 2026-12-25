@@ -339,6 +339,7 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .hour-now span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .perks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .perk{position:relative;min-width:0;min-height:84px;padding:9px 10px 19px;border-radius:20px;background:var(--row);color:var(--text);text-align:left;line-height:1.2}
+.perk{-webkit-touch-callout:none}
 .perk b,.perk>span{display:block;white-space:nowrap}
 .perk b{display:flex;align-items:center;gap:5px;font-size:16px}
 .perk b svg{flex:none;width:17px;height:17px;color:var(--sun)}
