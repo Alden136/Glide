@@ -242,7 +242,94 @@ function drawDistrictPreview(canvas,z){
 const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
 // Express routes stay in the background, behind riders and borders.
 const expressColor='#8fb3a9';
-function drawMap(preview=false){
+// The streets, districts and express lines, or the part of them in one area.
+function paintStreets(c,picture,area,left=0,top=0){
+ const {tx,ty,k,ground,express,corridor,portrait,detail}=picture;
+ c.setTransform(pixel,0,0,pixel,marginX*pixel-left,marginY*pixel-top);c.fillStyle=groundColor();c.fillRect(-marginX,-marginY,width+2*marginX,height+2*marginY);
+ c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
+ function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
+ function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
+ const seen=area||paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
+ // A whole city can be wider than its own map. The region goes on from there.
+ const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
+ if(past)loadRegion();
+ picture.past=past;
+ if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
+ {
+   const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
+   fill(poly,'rgba(255,200,20,.055)');
+   c.save(); c.clip(poly,'evenodd');
+   for(const j of [0,1,2,3])line(nearPath(layers[j],seen,owned),'rgba(255,214,90,.26)',[1.4,2,2.3,2.6][j]*a);
+   c.restore();
+   c.save();
+   // Clip traffic highlights to the service districts using those speeds.
+   for(const level of [1,2]){
+     const areas=new Path2D(),bounds=[];
+     for(const id of state.zones)if(trafficLevel(id)===level){
+       areas.addPath(districts[id].outline);bounds.push(districts[id].bounds);
+     }
+     if(!bounds.length)continue;
+     c.save();c.clip(areas);
+     line(nearPath(layers['3'],seen,bounds),level===2?'#ff7038a0':'#ffb05f40',2.5*a);
+     if(level===2)line(nearPath(layers['2'],seen,bounds),'#ff703860',1.9*a);
+     c.restore();
+   }
+   // Thin layers of light look like a blur, which phones are slow to draw.
+   for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
+   line(poly,'#ffc814',2.6*detail);
+   c.restore();
+ }
+ c.setTransform(pixel,0,0,pixel,marginX*pixel-left,marginY*pixel-top);
+ for(const {points} of express){
+   c.beginPath();
+   for(const pt of points)c.lineTo(...screen(...pt));
+   c.strokeStyle='#0f1315b0';c.lineWidth=3.6;c.stroke();
+   c.strokeStyle=expressColor+'b8';c.lineWidth=1.5;c.stroke();
+   const [x,y]=screen(...points.at(-1));
+   c.fillStyle=expressColor;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
+ }
+}
+// Traffic and daylight change the colors of the whole map. That takes a phone
+// a second or more, so paint the new picture a piece at a time out of sight.
+let nextPicture=null;
+const mapTones=()=>[darkMap(),duskMap(),state.zones.map(trafficLevel).join('')].join('|');
+const pieceSize=130;
+function startPicture(picture){
+ const {width:w,height:h}=road.canvas,size=Math.ceil(pieceSize*pixel),pieces=[];
+ for(let y=0;y<h;y+=size)for(let x=0;x<w;x+=size)pieces.push([x,y,Math.min(size,w-x),Math.min(size,h-y)]);
+ const mine=nextPicture={...picture,over:painted,done:[]},began=performance.now();
+ let last=began,rest=0;
+ requestAnimationFrame(function step(){
+   // A moved map or another change starts over with a picture of its own.
+   if(nextPicture!==mine)return;
+   if(painted!==mine.over){nextPicture=null;return}
+   if(mine.key!==mine.spot+'|'+mapTones()){nextPicture=null;drawMap(false,true);return}
+   // After a slow piece, let the cars move for as long as it took. Not for too
+   // long in all, or the next change could come before this picture is done.
+   const now=performance.now(),took=now-last;last=now;
+   if(rest>0)rest-=took;else if(took>60)rest=took;
+   if(rest>0&&now-began<2000){requestAnimationFrame(step);return}
+   if(!pieces.length){finishPicture(mine);return}
+   mine.done.push(paintPiece(mine,pieces.pop()));
+   requestAnimationFrame(step);
+ });
+}
+// Each piece has a small canvas of its own until all are done.
+function paintPiece(picture,[x,y,w,h]){
+ const {tx,ty,k}=picture,room=14/k,at=(v,margin,t)=>(v/pixel-margin-t)/k,canvas=document.createElement('canvas');
+ canvas.width=w;canvas.height=h;
+ paintStreets(canvas.getContext('2d'),picture,[at(x,marginX,tx)-room,at(y,marginY,ty)-room,at(x+w,marginX,tx)+room,at(y+h,marginY,ty)+room],x,y);
+ return [canvas,x,y];
+}
+function finishPicture({key,spot,tx,ty,k,done,express,boxes,past}){
+ nextPicture=null;painted={key,spot,tx,ty,k,past};
+ road.setTransform(1,0,0,1,0,0);
+ for(const [canvas,x,y] of done){road.drawImage(canvas,x,y);canvas.width=0}
+ road.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
+ nameStreets(road,k,express,boxes);
+ paintLights();
+}
+function drawMap(preview=false,gently=false){
  trafficDirty=true;wakeMap();
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
@@ -271,65 +358,27 @@ function drawMap(preview=false){
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const key=[tx,ty,k,view.auto,corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),darkMap(),duskMap(),state.zones.join(','),state.zones.map(trafficLevel).join('')].join('|');
+ const spot=[tx,ty,k,view.auto,corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),state.zones.join(',')].join('|'),key=spot+'|'+mapTones();
  const canvas=c.canvas,slide=transform=>{canvas.style.transform=$('lights').style.transform=transform};
  let redraw=painted?.key!==key;
- if(preview&&painted&&redraw){
+ // Only the colors changed, so the old picture can stay until the new one is done.
+ const recolor=redraw&&painted?.spot===spot&&(gently||nextPicture?.key===key);
+ if(recolor)redraw=false;
+ else if(preview&&painted&&redraw){
    const ratio=k/painted.k,dx=tx-painted.tx*ratio,dy=ty-painted.ty*ratio;
    // Repaint at once if the gesture is about to outrun the painted area.
    redraw=dx>ratio*marginX||dy>ratio*marginY||dx+ratio*(width+marginX)<width||dy+ratio*(height+marginY)<height;
    if(!redraw){
      slide('translate('+dx+'px,'+dy+'px) scale('+ratio+')');
-     settleMap=setTimeout(()=>drawMap(),90);
+     settleMap=setTimeout(()=>drawMap(false,true),90);nextPicture=null;
    }
  }
- if(redraw||painted?.key===key)slide('');
+ const picture={key,spot,tx,ty,k,ground,express,corridor,portrait,detail};
+ if(redraw||recolor||painted?.key===key)slide('');
  if(redraw){
-   painted={key,tx,ty,k};
+   painted={key,spot,tx,ty,k};nextPicture=null;
    $('receipts').replaceChildren();
-   c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);c.fillStyle=groundColor();c.fillRect(-marginX,-marginY,width+2*marginX,height+2*marginY);
-   c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
-   function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
-   function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
-   const seen=paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
-   // A whole city can be wider than its own map. The region goes on from there.
-   const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
-   if(past)loadRegion();
-   painted.past=past;
-   if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
-   {
-     const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
-     fill(poly,'rgba(255,200,20,.055)');
-     c.save(); c.clip(poly,'evenodd');
-     for(const j of [0,1,2,3])line(nearPath(layers[j],seen,owned),'rgba(255,214,90,.26)',[1.4,2,2.3,2.6][j]*a);
-     c.restore();
-     c.save();
-     // Clip traffic highlights to the service districts using those speeds.
-     for(const level of [1,2]){
-       const areas=new Path2D(),bounds=[];
-       for(const id of state.zones)if(trafficLevel(id)===level){
-         areas.addPath(districts[id].outline);bounds.push(districts[id].bounds);
-       }
-       if(!bounds.length)continue;
-       c.save();c.clip(areas);
-       line(nearPath(layers['3'],seen,bounds),level===2?'#ff7038a0':'#ffb05f40',2.5*a);
-       if(level===2)line(nearPath(layers['2'],seen,bounds),'#ff703860',1.9*a);
-       c.restore();
-     }
-     // Thin layers of light look like a blur, which phones are slow to draw.
-     for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
-     line(poly,'#ffc814',2.6*detail);
-     c.restore();
-   }
-   c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
-   for(const {points} of express){
-     c.beginPath();
-     for(const pt of points)c.lineTo(...screen(...pt));
-     c.strokeStyle='#0f1315b0';c.lineWidth=3.6;c.stroke();
-     c.strokeStyle=expressColor+'b8';c.lineWidth=1.5;c.stroke();
-     const [x,y]=screen(...points.at(-1));
-     c.fillStyle=expressColor;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
-   }
+   paintStreets(c,picture);painted.past=picture.past;
  }else if(preview)$('receipts').replaceChildren();
  const boxes=placeMetroLabels(),beyond=[];
  for(const [i,z] of districts.entries()){
@@ -379,8 +428,9 @@ function drawMap(preview=false){
  }
  placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
  if(ready)drawTraffic();
- if(!redraw)return;
  boxes.push(...beyond);
+ if(recolor&&nextPicture?.key!==key)startPicture({...picture,boxes});
+ if(!redraw)return;
  nameStreets(c,k,express,boxes);
  // In the same frame as the streets, or the lights would flash in the old place.
  paintLights();

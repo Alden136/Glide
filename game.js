@@ -739,7 +739,7 @@ function advance(seconds,live,intermediate=false){
    if(!idx&&previous[i]!==c.phase)changed=true;
  });
  currentDay();
- if(market)drawMap();
+ if(market)drawMap(false,true);
  if(live&&oldRun&&state.lastPlan?.start===oldPlan?.start&&!state.plan){toast('Priority complete · View strategy recap');playSound('call')}
  // Model unlocks and rewards always refresh an open purchase screen.
  const unlocked=count&&models.some(m=>state.rides<m[2]&&state.rides+count>=m[2]);

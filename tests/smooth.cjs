@@ -42,6 +42,39 @@ const checks={
    const c=$('streets'),d=road.getImageData(0,0,c.width,c.height).data;let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const w=d[i]-d[i+2];if(d[i]>240&&w>180)bright++;else if(w>60)soft++}return {blurs,bright,soft}});
   assert.equal(r.blurs,0);assert.ok(r.bright>500&&r.soft>r.bright,JSON.stringify(r));
  },
+ async 'new traffic and daylight colors are painted in pieces and then shown at once'({p,ev}){
+  await ev(company);
+  const r=await ev(async()=>{ready=false;state.paused=true;const c=$('streets'),read=()=>road.getImageData(0,0,c.width,c.height).data,frame=()=>new Promise(requestAnimationFrame);
+   const differ=(a,b,limit=3)=>{let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>limit)n++;return n/a.length},at=h=>{state.clock=360*8+(h-9)*15+1};
+   const out=[],whole=paintStreets;let pieces=0,most=0,big=0;
+   paintStreets=(...a)=>{if(a[2])pieces++;else big++;return whole(...a)};
+   for(const [k,x,y,from,to] of [[.05,800,900,12,17],[.14,0,0,17,18],[.35,-1300,-300,18,22]]){
+    view.auto=false;Object.assign(view,{k,x,y});at(from);painted=null;drawMap();const old=read();at(to);pieces=big=0;most=0;let shown=0,half=0;
+    drawMap(false,true);
+    while(nextPicture){const was=pieces;await frame();most=Math.max(most,pieces-was);if(nextPicture&&pieces%9===4&&differ(old,read()))half++}
+    const slow=read(),key=painted.key,made=pieces,inOne=big;painted=null;drawMap();const now=read();
+    out.push({same:differ(slow,now,24),changed:differ(old,now),half,most,made,inOne,key:key===painted.key,lights:$('lights').hidden||lampsShown.startsWith(painted.key)})}
+   paintStreets=whole;return out});
+  for(const v of r){assert.ok(v.same<1e-4&&v.changed>.004,JSON.stringify(v));assert.equal(v.half,0,'Nothing half done');assert.ok(v.most<=2&&v.made>8,JSON.stringify(v));assert.equal(v.inOne,0);assert.ok(v.key&&v.lights,JSON.stringify(v))}
+ },
+ async 'moving the map or another change while colors are painted leaves the right picture'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{ready=false;state.paused=true;const c=$('streets'),read=()=>road.getImageData(0,0,c.width,c.height).data,wait=ms=>new Promise(d=>setTimeout(d,ms)),at=h=>{state.clock=360*8+(h-9)*15+1};
+   const settled=async()=>{await wait(150);while(nextPicture)await wait(30);const a=read(),key=painted.key,shift=c.style.transform;painted=null;drawMap();const b=read();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;return [n/a.length<1e-4,key===painted.key,shift]};
+   const begin=()=>{view.auto=false;Object.assign(view,{k:.14,x:0,y:0});at(12);painted=null;drawMap();at(17);drawMap(false,true)},out={};
+   begin();await wait(80);view.x+=30/view.k;drawMap(true);out.drag=await settled();
+   begin();await wait(80);view.x+=300;drawMap();out.jump=await settled();
+   begin();await wait(80);at(18);out.later=await settled();
+   begin();await wait(80);drawMap();out.asked=!!nextPicture;out.again=await settled();
+   begin();await wait(80);state.zones.push(5);drawMap();out.bought=await settled();return out});
+  assert.equal(r.asked,true,'Another look at the same map lets the picture finish');delete r.asked;
+  for(const [name,v] of Object.entries(r))assert.deepEqual(v,[true,true,''],name);
+ },
+ async 'the hour changes the map in pieces while the game runs'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{const whole=paintStreets;let pieces=0,big=0;paintStreets=(...a)=>{a[2]?pieces++:big++;return whole(...a)};state.paused=false;state.clock=360*8+134.7;painted=null;drawMap();const was=painted.key;for(let i=0;i<160&&(painted.key===was||nextPicture);i++)await new Promise(d=>setTimeout(d,50));paintStreets=whole;return {at:Math.floor(state.clock%360/45),pieces:pieces>8,big:big-1,done:painted.key!==was&&painted.key.endsWith(mapTones())}});
+  assert.deepEqual(r,{at:3,pieces:true,big:0,done:true});
+ },
  async 'a paused map stops asking for frames, and a running one does not'({p,ev}){
   await ev(company);await ev(()=>{state.paused=false;hud()});assert.ok(await ev(frames,700)>8,'Running');
   await ev(()=>act('pause'));assert.equal(await ev(()=>state.paused),true);await p.waitForTimeout(1500);
