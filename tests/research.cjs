@@ -24,6 +24,25 @@ const checks={
   await ev(()=>act('zone-9'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);assert.equal(await p.locator('[data-action=unlock]').count(),0);
   assert.equal(await ev(()=>{const n=state.zones.length;zoneId=9;act('unlock');return state.zones.length-n}),0);
  },
+ async 'tapping the picked box starts that research and buys nothing else'({ev,p}){
+  await ev(company);
+  for(const kind of ['region','topic']){
+   await ev(kind=>{lab().now=null;state.balance=1e9;hud();act('pick-0');act('research');if(kind==='topic'){for(let need;(need=requirements(15)).length;)for(const i of need)state.levels[i]++;act('topic-15')}},kind);
+   const box=p.locator('#panel .row.upgrade.chosen');assert.match(await box.getAttribute('data-action'),RegExp('^'+kind));
+   const want=await ev(()=>({name:studyName(chosenStudy),price:studyPrice(),levels:state.levels.join(),had:state.balance}));assert.ok(want.price>0);
+   await box.click();
+   const got=await ev(()=>({name:lab().now&&studyName(lab().now),paid:state.balance,levels:state.levels.join(),menu}));
+   assert.deepEqual(got,{name:want.name,paid:want.had-want.price,levels:want.levels,menu:'research'});
+   // Tapping it again while it runs, or another box, spends nothing.
+   await box.click();for(const other of [1,2])await p.locator('#panel .row.upgrade').nth(other).click();await p.locator('#panel .row.upgrade.chosen').click();
+   assert.deepEqual(await ev(()=>({name:studyName(lab().now),paid:state.balance,levels:state.levels.join(),menu})),got);
+  }
+  // Without the money, or out of reach, a tap leaves everything as it was.
+  await ev(()=>{lab().now=null;state.balance=5;hud();act('research')});await p.locator('#panel .row.upgrade.chosen').click();
+  assert.deepEqual(await ev(()=>[lab().now,state.balance,menu]),[null,5,'research']);
+  await ev(()=>{state.balance=1e9;hud();act('research')});const far=p.locator('#panel .row.upgrade.locked').first();await far.click();await p.locator('#panel .row.upgrade.chosen').click();
+  assert.deepEqual(await ev(()=>[lab().now,state.balance,menu]),[null,1e9,'research']);
+ },
  async 'an area is paid for, needs rides and then opens'({ev,p}){
   await ev(company);await ev(()=>act('research'));await p.locator('[data-action=region-1]').first().click();
   const r=await ev(()=>{const was=state.balance,o=studyOffer({city:0,region:1});act('study');return [was-state.balance===o.price,o.price>0,state.research.now.region,state.research.now.left===o.rides,o.rides,o.seconds]});
