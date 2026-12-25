@@ -145,16 +145,20 @@ function placePanel(i){
  const days=dayNames.map((_,d)=>{let n=0;for(let h=0;h<24;h++)n+=leaving(p,d,h);return n}),most=Math.max(...days);
  const offer=(action,ic,name,line)=>button(action,icon(ic)+'<b>'+name+'</b><span>'+line+'</span>','offer');
  const next=nextCrowd(p);
- return '<p data-place="'+i+'"></p>'+(open?'<div class="specs">'+spec('place-out','','leaving a minute')+spec('place-rides','','rides today')+spec('place-fares','','fares today')+'</div>':'')+
- (Math.max(...hours)?'<div class="hours" role="img" aria-label="Crowds by hour today">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>':'')+
- '<div class="week">'+days.map((n,d)=>'<div class="'+(d===today?'now':'')+'"><i><i style="height:'+Math.round(100*n/most)+'%"></i></i><b>'+shortDay(d)+'</b>'+(p.games?'<small>'+(gameOn(p,d)==null?'':hourText(gameOn(p,d)))+'</small>':'')+'</div>').join('')+'</div>'+
+ return '<p data-place="'+i+'"></p><div class="place-top">'+(open?'<div class="specs">'+spec('place-out','','leaving a minute')+spec('place-rides','','rides today')+spec('place-fares','','fares today')+'</div>':'')+'<div id="place-art"></div></div>'+
  '<div class="offers">'+(open?partnerTile(i)+offer('crowd-'+i,'navigation','Send cars',next<0?'For a few hours':next?'Crowd leaves at '+hourText((hour()+next)%24):'Crowd is leaving now')+
-  offer('district-'+p.zone,'map-pin',byName(p.zone),'See the district'):offer('zone-'+p.zone,'lock-keyhole',byName(p.zone),'Open this district to serve it'))+'</div>';
+  offer('district-'+p.zone,'map-pin',byName(p.zone),'See the district'):offer('zone-'+p.zone,'lock-keyhole',byName(p.zone),'Open this district to serve it'))+'</div>'+
+ (Math.max(...hours)?'<div class="hours" role="img" aria-label="Crowds by hour today">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>':'')+
+ '<div class="week">'+days.map((n,d)=>'<div class="'+(d===today?'now':'')+'"><i><i style="height:'+Math.round(100*n/most)+'%"></i></i><b>'+shortDay(d)+'</b>'+(p.games?'<small>'+(gameOn(p,d)==null?'':hourText(gameOn(p,d)))+'</small>':'')+'</div>').join('')+'</div>';
 }
 function updatePlaces(){
  sheet.querySelectorAll('[data-place]').forEach(el=>setText(el,placeStatus(spots().list[el.dataset.place])));
  if(menu!=='place'||!sheet.open)return;
  const p=spots().list[zoneId],row=currentDay().places?.[zoneId]||[0,0];
+ // In full color even where its district is still closed.
+ const [key,m]=placeModel(p,{...placeLook(p),yours:true}),art=$('place-art');
+ if(art.dataset.model!==key){art.dataset.model=key;art.innerHTML=m.svg}
+ art.classList.toggle('lively',lively());
  if($('place-out')){setText($('place-out'),fmt(Math.round(appeal(p.zone)*leaving(p))));setText($('place-rides'),fmt(row[0]));setText($('place-fares'),short(row[1]))}
  markHour();
  sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
@@ -177,12 +181,16 @@ function placeLit(p,day=weekday(),h=hour()){
 }
 // How a place looks right now, which is what its model is drawn from.
 const placeLook=p=>({light:garageLight(),open:placeLit(p),yours:placeOpen(p),partner:!!partnerLevel(p.i),playing:playing(p)});
-const lookKey=p=>[p.look,...Object.values(placeLook(p))].join();
+const lookKey=(p,look=placeLook(p))=>[p.look,...Object.values(look)].join();
 const sightCache=new Map();
+function placeModel(p,look=placeLook(p)){
+ const key=lookKey(p,look);
+ if(!sightCache.has(key))sightCache.set(key,sightModel(p.look,look));
+ return [key,sightCache.get(key)];
+}
 function dressPlace(p){
- const key=lookKey(p);
- if(!sightCache.has(key))sightCache.set(key,sightModel(p.look,placeLook(p)));
- p.model=sightCache.get(key);p.el.dataset.model=key;p.el.firstChild.innerHTML=p.model.svg;
+ const [key,m]=placeModel(p);
+ p.model=m;p.el.dataset.model=key;p.el.firstChild.innerHTML=m.svg;
 }
 // Models take a moment to draw. When the light changes they take turns, those
 // in sight first, so that the map keeps moving.

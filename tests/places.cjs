@@ -104,6 +104,24 @@ const checks={
   await go('place-'+zoo);await go('crowd-'+zoo);assert.deepEqual(await ev(()=>[menu,draft.z]),['strategy',6]);await p.locator('#panel .back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['place',zoo]);
   assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),'expand');
  },
+ async 'the page of a place shows its model large, as it looks right now'({ev,p}){
+  await ev(company,['all',5]);const i=await ev(spot=>eval('('+spot+')')('Denver Zoo').i,String(spot)),art=()=>ev(()=>({key:$('place-art').dataset.model,svg:$('place-art').innerHTML}));
+  await ev(([at,i])=>{eval('('+at+')')([2,12]);act('place-'+i)},[String(at),i]);
+  const day=await art();assert.match(day.key,/day/);assert.match(day.svg,/<svg/);
+  // With the browser's own bars a phone has little more than 660 pixels.
+  for(const h of [844,664]){
+   await p.setViewportSize({width:390,height:h});await ev(i=>act('place-'+i),i);
+   const box=await p.locator('#place-art svg').boundingBox(),button=await p.locator('[data-action=crowd-'+i+']').boundingBox(),keys=await p.locator('.keys').boundingBox();
+   assert.ok(box.width>=200,'Wide '+box.width);assert.ok(button.y+button.height<=keys.y+1,'Send cars is in sight without scrolling at '+h);
+  }
+  await ev(at=>{eval('('+at+')')([2,22]);updatePanel()},String(at));const night=await art();assert.match(night.key,/night/);assert.notEqual(night.svg,day.svg);
+  await ev(i=>act('partner-'+i),i);const flag=await art();assert.notEqual(flag.svg,night.svg);
+  // The searchlights of a night game sweep behind the words, not past the page.
+  const wide=await ev(async([at,spot])=>{const c=eval('('+spot+')')('Coors Field'),[d,h]=c.games[0];eval('('+at+')')([d,h+1]);act('place-'+c.i);const beams=document.querySelectorAll('#place-art.lively .beam').length;let most=0;for(let i=0;i<50;i++){for(const a of $('place-art').getAnimations({subtree:true}))a.currentTime=i*160;most=Math.max(most,sheet.scrollWidth-sheet.clientWidth)}return [beams,most,h]},[String(at),String(spot)]);
+  assert.equal(wide[0],2);assert.ok(wide[1]<=1,'Sideways '+wide[1]);
+  // A closed district shows what there is to win, in full color.
+  await ev(([at,i])=>{eval('('+at+')')([2,12]);state.partners={};state.zones=[0];act('place-'+i)},[String(at),i]);assert.equal((await art()).svg,day.svg);
+ },
  async 'cars can be booked ahead for the way home'({ev}){
   await ev(company,[[0,1,5],10]);
   assert.deepEqual(await ev(([at,spot])=>{eval('('+at+')')([5,9]);const p=eval('('+spot+')')('Denver Zoo')||spots().list[0];const c=eval('('+spot+')')('Coors Field'),[d,h]=c.games[0];eval('('+at+')')([d,9]);act('place-'+c.i);act('crowd-'+c.i);return [draft.z,draft.when===h+3,draft.length]},[String(at),String(spot)]),[0,true,2]);

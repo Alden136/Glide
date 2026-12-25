@@ -184,7 +184,7 @@ Zoos, museums, stadiums, malls and parks draw crowds. A place comes with its dis
 | Canvas Stadium | Saturday, 5 PM |
 | Red Rocks Amphitheatre | Wednesday, Friday and Saturday, 7 PM |
 
-Each place stands on the map as a small 3D model, modeled on the real one and drawn in `sights/`. Its lights are on during its hours or games, it is gray until its district is open, and a green badge means a crowd is waiting for rides.
+Each place stands on the map as a small 3D model, modeled on the real one and drawn in `sights/`. Its lights are on during its hours or games, it is gray until its district is open, and a green badge means a crowd is waiting for rides. Its page shows the same model large.
 
 Tap a place on the map, on its district's page or in Districts → Places. Its page shows the busy hours and days, and the rides and fares to or from it since 9 AM. Send cars books them for the next time the crowd leaves. A place's usual visitors are taken out of its district's other requests, so it changes when people travel more than how many do. Hours and schedules are simulated.
 
