@@ -77,7 +77,7 @@ return {solid,onTop,onFront,onSide,paint,up,shadow,ring,oval,disc,lines,line,pan
 const sights={};
 const addSights=models=>Object.assign(sights,models(sightTools));
 const sightModel=(()=>{
-const {solid,onFront,paint,ring,disc,line,lines,shadow,block,prism,panes,patch,grid,arch,onWall}=sightTools,{at,toward}=blocks;
+const {solid,onFront,paint,ring,disc,line,lines,shadow,block,prism,panes,patch,grid,arch,onWall,beasts}=sightTools,{at,toward}=blocks;
 return function(look,{light='day',open=true,yours=true,partner=false,playing=false}={}){
  const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw,flood}=sights[kind],floodlit=light!=='day'&&open&&yours&&!!flood;
  const k=at(floodlit?'day':light,!yours),{tone,form,box,lot}=k,lit=floodlit||k.lit,glow=lit&&open;
@@ -89,6 +89,12 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
  const figure=(points,x,y,color,{size=1,depth=.8,flip=1,z=0}={})=>{
   const at=([u,v],o)=>[x+u*size*flip,y+o,z+v*size],next=i=>points[(i+1)%points.length],turn=Math.sign(points.reduce((sum,[a,b],i)=>sum+a*next(i)[1]-next(i)[0]*b,0))*flip;
   return form(points.map((p,i)=>{const q=next(i);return [[at(p,0),at(q,0),at(q,depth),at(p,depth)],color,[(q[1]-p[1])*turn*flip,0,(p[0]-q[0])*turn*flip]]}))+paint(points.map(p=>at(p,depth)),tone(color,.88));
+ };
+ // A giraffe with its far legs and its spots.
+ const giraffe=(x,y,size,flip=1,z=0)=>{
+  const o=.63*size,far=u=>line([[x+(u-.05)*size*flip,y-.1,z],[x+u*size*flip,y,z+2*size]],tone('#cf9a45'),+(.34*size).toFixed(2)),blot=[[-.17,-.12],[-.03,-.17],[.15,-.1],[.17,.09],[.02,.17],[-.15,.1]];
+  return far(.55)+far(1.4)+figure(beasts.giraffe,x,y,'#edb44e',{size,depth:.62*size,flip,z})+
+   panes([[.3,2.2],[.75,2.7],[.8,2.15],[1.25,2.75],[1.35,2.25],[1.5,3.2],[1.72,3.8],[1.9,4.35],[.15,1.3],[1.5,1.4]].map(([u,v])=>blot.map(([a,b])=>[x+(u+a)*size*flip,y+o,z+(v+b)*size])),tone('#9c5a2a'));
  };
  // A rock from its foot to its uneven top, which falls away from a `peak` if it
  // has one. Beds of rock run through it, `step` apart; `dip` is how much they
@@ -122,7 +128,7 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
  };
  // Floodlights, on while there is a game.
  const masts=(list,z)=>list.map(([x,y])=>line([[x,y,0],[x,y,z]],tone('#aab6b8'),.42)+onFront(x-1.3,z-.4,2.6,1.7,y,glow?'#fffbe0':tone('#dfe6e4'))).join('');
- let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,glass,tree,pine,figure,rock,boat,shop,masts});
+ let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,glass,tree,pine,figure,giraffe,rock,boat,shop,masts});
  // Beams sweep the sky during a night game.
  if(glow&&playing)for(const [i,at] of (sights[kind].beams||[]).entries()){
   const [bx,by]=solid(...at);

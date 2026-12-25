@@ -1,16 +1,5 @@
 // The places of Colorado Springs.
-addSights(({onFront,paint,up,shadow,ring,oval,disc,lines,line,panes,frame,block,onWall,patch,grid,grove,pines,word})=>({
- spires:{lot:[31,22],ground:'#6b7a4a',scale:1.1,draw({form,pine}){
-  const red=['#d9653f','#c9542f','#e07a50'],rock=(x,y,w,d,h,lean=0,c=0)=>form([disc(x+h*.16,y-h*.06,w,d,.01,'!'+shadow,7),...ring(x,y,[w,d],0,[w*.72,d*.7],h*.5,i=>red[(i+c)%3],{n:7}),...ring(x,y,[w*.72,d*.7],h*.5,[w*.1,d*.1],h,i=>red[(i+c+1)%3],{n:7})].map(([p,...rest])=>[p.map(([a,b,z])=>[a+lean*z,b,z]),...rest]));
-  return form([disc(15.5,11,13.4,8.6,.02,'#b9683f')])+pine(3,4,1.1)+pine(28,4.4,1.1)+rock(8.4,6.4,2.8,1.6,8.6,.05)+rock(13.4,5.4,2.5,1.5,11.4,-.04,1)+rock(18.4,6,3,1.6,9.6,.06,2)+rock(23.2,7.6,2.2,1.4,7,-.03)+
-   rock(6.4,12.4,2.2,1.3,4.2,.05,1)+rock(20.4,13.6,2.6,1.4,5.2,-.05)+pine(12.4,14,.9)+pine(25.6,15.6,1.1)+pine(3.4,17,1)+pine(15.6,17.6,.8)}},
- modern:{lot:[25,20],ground:'#5a686d',scale:.95,draw({form,tone,pane}){
-  // Folded silver walls around a tall middle.
-  const block=(points,tops,color)=>{const mid=points.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]);return [...points.map((p,i)=>{const j=(i+1)%4,q=points[j];return [[[...p,0],[...q,0],[...q,tops[j]],[...p,tops[i]]],color,[(p[0]+q[0])/2-mid[0],(p[1]+q[1])/2-mid[1],0]]}),[[0,1,2].map(i=>[...points[i],tops[i]]),'#f4f7f8',up],[[0,2,3].map(i=>[...points[i],tops[i]]),'#dbe3e8',up]]};
-  let art=form([disc(14.4,8,10,6,.01,'!'+shadow)])+form(block([[8,2],[20,3],[18,9],[7,7.6]],[9.6,7.4,9,11],'#cdd8de'))+form(block([[3,5],[10,7],[9.6,14],[2.6,12]],[7.6,6.4,4.2,6],'#dbe3e8'))+form(block([[13,8],[21.4,6.4],[22,13],[14,14.4]],[6.8,7.8,4.6,5.6],'#c4d0d7'))+
-   form([[[[9.8,13,0],[14,14,0],[14,14,4],[9.8,13,3.8]],pane,[0,1,0]]]);
-  for(const [x,c] of [[4.4,'#5fb4ff'],[7.4,'#f0f4f2'],[10.4,'#ff5a4d']])art+=line([[x,17.6,0],[x,17.6,5.4]],tone('#dfe6e4'),.26)+onFront(x+.1,3.6,2.3,1.6,17.6,tone(c));
-  return art}},
+addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,block,pitched,onWall,patch,grid,flatly,grove,pines,word,beasts,spotlight})=>({
  // The Olympic and Paralympic Museum: folded silver walls of diamond tiles that
  // lift off the glass at one end, and the looping bridge over the tracks.
  olympic:{lot:[42,29],ground:'#8c9196',scale:1.3,draw({form,tone,glow,glass}){
@@ -83,5 +72,74 @@ addSights(({onFront,paint,up,shadow,ring,oval,disc,lines,line,panes,frame,block,
   const v=frame(24.4,25.4,.12);
   art+=paint([[21.6,26.2,.04],[38.4,26.2,.04],[38.4,29.4,.04],[21.6,29.4,.04]],tone('#6a7274'))+panes([[v(10,.2,.05),v(12,-1,.05),v(12,-4,.05),v(10,-4,.05)]],shadow)+form(block(v,0,0,10,3.6,0,2.2,'#c9a981','#a99678'))+panes(grid(onWall(v,.02),.4,.3,9.2,1.6,6,1,.84,.95),glass)+form(block(v,-.6,.7,11.2,4.8,2.2,.4,'#8c5a42','#b8a58a'))+form(block(v,3.4,-.8,3.2,2,2.6,1.3,'#c9a981','#b8a58a'))+panes([patch(onWall(v,-.78),3.8,2.9,2.4,.8)],glass);
   art+=car(23,26.8,'#c9ced0')+car(26.4,26.8,'#b33a35')+car(33,26.8,'#3b6ea8');
-  return art+grove([[2.4,17.6,.6],[13.2,27,.6],[17.4,27.6,.6]],tone,'#5f8a4a')+pines([[8,21.6,.75],[31.4,17.4,.8],[34,19.6,.75],[36.4,22.4,.7],[33.4,12.4,.65],[36,10.6,.6]],tone,'#47734a')}}
+  return art+grove([[2.4,17.6,.6],[13.2,27,.6],[17.4,27.6,.6]],tone,'#5f8a4a')+pines([[8,21.6,.75],[31.4,17.4,.8],[34,19.6,.75],[36.4,22.4,.7],[33.4,12.4,.65],[36,10.6,.6]],tone,'#47734a')}},
+ // Cheyenne Mountain Zoo, on its mountainside: the giraffe herd under a red
+ // sail, the log lodge, the chairlift, and the Shrine of the Sun high above.
+ mountain:{lot:[38,30],ground:'#6f8f52',scale:1.3,draw({form,tone,glow,glass,figure,giraffe,rock}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),slope=['#6d8f8c','#628381','#799b95','#577775'],logs='#9a6a40',stone='#9c8c78',stones=['#a89a88','#94867a','#9f917f','#887b6d'];
+  // A tree standing `z` high looks like one on the ground further back.
+  const high=(list,z)=>list.map(([x,y,...rest])=>[x-.629*z,y-1.003*z,...rest]);
+  let art=rock([[1,8],[.8,.8],[27,.8],[27,4.6],[17,6.4],[8,7.6]],[[3.6,5.6,3.6],[5,2,6.4],[21,1.6,6],[22,3.2,4.6],[16,4.6,6],[8.6,5.6,5]],slope,{peak:[13,3,13.4]})+
+   rock([[20,2.4],[22,.8],[37.2,.8],[37.4,4.8],[30,6.2],[22,5.6]],[[22,2.4,5],[23,1.6,6.6],[32,1.6,4.4],[33,3.2,2.8],[29,4.6,3.8],[23.4,4.2,4.8]],slope.slice(1).concat(slope[0]),{peak:[25.6,2.6,8.4]});
+  // The Shrine of the Sun: a granite tower with a turret at its corner.
+  const sx=25.4,sy=2.9,tower=(q,z,h,c)=>form(prism([[sx-q,sy-q],[sx+q,sy-q],[sx+q,sy+q],[sx-q,sy+q]],z,h,glow?i=>'!'+['#c9a47e','#a98462','#e8c39a','#c9a47e'][i]:c,glow?'!#f3d9b6':'#d8c2ac'));
+  art+=tower(1.15,7.4,1,'#b79a82')+tower(.75,8.4,3.6,'#c4a78e')+panes([[[sx-.28,sy+.77,10],[sx+.28,sy+.77,10],[sx+.28,sy+.77,11.3],[sx-.28,sy+.77,11.3]]],glow?'#fff1c0':tone('#4a4440'))+tower(.95,12,.7,'#b79a82')+form(prism([[sx+.3,sy+.3],[sx+.95,sy+.3],[sx+.95,sy+.95],[sx+.3,sy+.95]],12.7,1.3,glow?'!#e8c39a':'#c4a78e'));
+  // The upper terrace on its stone wall.
+  art+=form(prism([[1,7.6],[37.2,6],[37.2,13],[25,14.4],[13,13.2],[1,14.4]],0,1.6,i=>stones[i%4],'#7d9a58'));
+  art+=paint([[13.6,13,1.62],[24.6,14.1,1.62],[36.8,12.8,1.62],[36.8,11.6,1.62],[24,12.4,1.62],[14,11.8,1.62]],tone('#bca88c'));
+  art+=pines(high([[2.4,9.4,.85],[11,8.6,1],[13.4,7.8,.95],[16,7.8,1.05],[19,7.4,.95],[34.6,7.6,.9]],1.6),tone,'#3c6e4a');
+  // The round pavilion and the lodge of logs and stone under green roofs.
+  art+=panes([oval(8,10.2,2.8,1.7,1.63,12)],shadow)+lines([[4.4,11.6],[6.4,12.4],[8.4,11.6]].map(([x,y])=>[[x,y,1.6],[x,y,4]]),tone(logs),.34)+form(ring(6.4,10.6,[3.1,2.7],3.9,[.5,.45],6.1,i=>i%2?'#6f5141':'#7b5b49',{n:10}).concat(ring(6.4,10.6,[.7,.6],6.1,[.05,.05],7,'#6f5141',{n:8})));
+  const f=frame(20.4,11.8,.06);
+  art+=panes([[f(12,0,1.63),f(14.2,-1,1.63),f(14.2,-5,1.63),f(12,-5,1.63)]],shadow)+form([...block(f,0,0,12,4.8,1.6,1,stone),...block(f,.1,-.1,11.8,4.6,2.6,2,logs)])+panes(grid(onWall(f,0),.3,2.5,11.4,2,8,1,.72,.85),glass)+form(pitched(f,-.7,.8,13.4,6.4,4.4,2.6,'#5d9783','#5d9783',{hip:3}));
+  const g=frame(22.2,12.8,.06);
+  art+=form(block(g,0,0,4.2,2,1.6,3.2,logs).concat([[[g(0,0,4.8),g(4.2,0,4.8),g(2.1,0,6.6)],logs,[0,1,0]]]))+paint([g(.5,.03,1.8),g(3.7,.03,1.8),g(3.7,.03,4.7),g(2.1,.03,6),g(.5,.03,4.7)],glass)+lines([[g(2.1,.05,1.8),g(2.1,.05,6)],[g(.5,.05,3.7),g(3.7,.05,3.7)]],tone('#6b4a2c'),.2)+form(pitched(g,-.6,.6,5.4,3.4,4.6,2.4,'#4f8673','#4f8673',{across:true}).slice(0,2));
+  art+=rock([[32.6,11.2,1.6],[36.4,10.4,1.6],[36.6,12.4,1.6],[33.4,12.6,1.6]],[[33.4,11.2,2.6],[35.6,10.8,2.7],[35.8,11.8,2.5],[33.8,12,2.4]],stones)+figure(beasts.bear,33.4,11,'#6f4a30',{size:.75,depth:.75,z:2.6});
+  // The yard: a pool among boulders, the sail and the herd.
+  art+=paint([[1.4,16.4,.03],[8,15.2,.03],[21,15.4,.03],[25,17.6,.03],[24,23.6,.03],[16,26.8,.03],[4,27,.03],[1.2,23,.03]],tone('#c2a480'))+paint(oval(19.4,19.2,3.7,2.1,.04,14),tone('#8b7d6c'))+paint(oval(19.4,19.2,3.1,1.6,.05,14),on('#4f97a6',.95));
+  art+=[[15.8,18],[17,20.6],[22.6,17.4],[23.2,19.8],[21,21.4]].map(([x,y],i)=>rock([[x-.9,y-.5],[x+.7,y-.6],[x+1,y+.4],[x-.5,y+.6]],[[x-.5,y-.2,.9+i%3*.3],[x+.4,y-.3,1+i%2*.4],[x+.5,y+.2,.8],[x-.2,y+.3,.7]],stones)).join('');
+  art+=panes([[[5.4,17.4,.05],[13.4,16.4,.05],[14.4,19.6,.05],[6.4,21.2,.05]],oval(14.4,23.9,2.3,.9,.05,10),oval(9.2,20.8,2.2,.9,.05,10),oval(5.6,24.8,1.5,.6,.05,10),oval(20.4,24,2.1,.8,.05,10)],shadow);
+  art+=giraffe(8.2,20.6,1.1,1)+lines([[3.4,17.6],[11.6,16.2],[12.8,19.4],[4.4,21.4]].map(([x,y],i)=>[[x,y,0],[x,y,[5.8,6.4,5.4,5][i]]]),tone('#a87444'),.42)+form([[[[3.4,17.6,5.8],[11.6,16.2,6.4],[12.8,19.4,5.4],[4.4,21.4,5]],'#b8483e',up]])+giraffe(13.2,24.2,1.25,1)+giraffe(21.8,23.8,1.15,-1)+giraffe(4.6,25,.72,1);
+  // The entry plaza, its sign and the ride's station.
+  art+=paint([[26.4,15.6,.03],[37.8,14.4,.03],[37.8,29.8,.03],[25.2,29.8,.03],[25,24,.03]],tone('#b9aa94'));
+  const h=frame(33,19.6,0);
+  art+=panes([[[36.6,19.4,.04],[37.8,19,.04],[37.8,16.6,.04],[36.6,17,.04]]],shadow)+form(block(h,0,0,3.6,2.6,0,2.4,logs))+panes([patch(onWall(h,.02),.5,.8,2.6,1.2)],glass)+form(pitched(h,-.5,.6,4.6,3.8,2.4,1.4,'#5d9783','#8a5c36'));
+  // The chairlift over the treetops, all the way up.
+  const way=[[34.6,17.6,5.4],[28.8,13.2,9],[18.4,8,11.6],[11.6,4,12.6]],along=(k,o)=>{const i=Math.min(2,Math.floor(k)),t=k-i,a=way[i],b=way[i+1];return [a[0]+(b[0]-a[0])*t+o*.5,a[1]+(b[1]-a[1])*t-o*.9,a[2]+(b[2]-a[2])*t-1.1*t*(1-t)]};
+  art+=lines([[way[0],2.4],[way[1],1.6],[way[2],1.6]].flatMap(([[x,y,z],low])=>[[[x,y,low],[x,y,z]],[[x-.7,y+1.2,z],[x+.7,y-1.2,z]]]),tone('#6d7f86'),.32)+lines([-1,1].map(o=>Array.from({length:19},(_,i)=>along(i/6,o))),tone('#2e3a3e'),.11);
+  art+=[[.45,-1],[.8,1],[1.4,-1],[1.75,1],[2.4,-1],[2.7,1]].map(([k,o])=>{const [x,y,z]=along(k,o);return line([[x,y,z],[x,y,z-1.3]],tone('#dfe5e4'),.13)+paint([[x-.75,y,z-1.3],[x+.75,y,z-1.3],[x+.75,y,z-2],[x-.75,y,z-2]],tone('#22302f'))+line([[x-.4,y,z-1.2],[x-.4,y,z-1.21]],on('#e2574c'),.42)+line([[x+.35,y,z-1.2],[x+.35,y,z-1.21]],on('#f0b83c'),.42)}).join('');
+  // The sign at the gate and the log fence.
+  art+=lines([[1.2,28.4],[5,28.4],[8.8,28.4],[12.6,28.4],[16.4,28.4],[20.2,28.4],[24,28.4]].map(([x,y])=>[[x,y,0],[x,y,1.2]]),tone('#7a5636'),.3)+lines([.5,1].map(z=>[[1.2,28.4,z],[24,28.4,z]]),tone('#8d6540'),.2);
+  art+=form([...prism([[26.2,27.8],[36.8,27.8],[36.8,28.8],[26.2,28.8]],0,.8,stone,'#b0a08c'),...prism([[26.8,28],[36.2,28],[36.2,28.6],[26.8,28.6]],.8,2.5,'#4b6e4e')])+word('CHEYENNE',(u,v)=>[27.4+u*.73,28.63,2.15+v*.42],on('#f4ead2',1),.24)+word('MOUNTAIN ZOO',(u,v)=>[27.4+u*.485,28.63,1.1+v*.31],on('#f2c04a',1),.17);
+  return art+pines([[26.4,18,.75],[29.6,17,.8]],tone,'#3c6e4a')+grove([[27.4,24.4,.65],[35.6,24,.7]],tone,'#5f8f4c')}},
+ // Weidner Field: the tall west stand with its suites, low stands on two more
+ // sides, and the Epicenter, a steel sphere under two rings, at the entrance.
+ weidner:{lot:[40,31],ground:'#6b7276',scale:1.35,beams:[[10.4,2.4,11.2],[27.4,2.4,11.2]],draw({form,tone,tint,glow,lit,glass,box,masts}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),seat=tint||'#2f6fde',steel='#aeb8bc',dark='#30383d',x0=7.4,x1=29.6,y0=9.6,y1=22.6,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  // The plaza, the shadows and the pitch.
+  let art=paint([[30.6,7,.02],[39.8,7,.02],[39.8,30.8,.02],[28.4,30.8,.02],[28.4,24.4,.02],[30.6,24.4,.02]],tone('#b7ad9d'))+panes([[[31,2,.03],[34.6,1.2,.03],[34.6,5.4,.03],[31,7,.03]]],shadow);
+  art+=paint([[6.4,8.8,.02],[30.6,8.8,.02],[30.6,23.6,.02],[6.4,23.6,.02]],tone('#3d8a4a'))+panes(Array.from({length:6},(_,i)=>{const w=(x1-x0)/11,x=x0+i*2*w;return [[x,y0,.03],[x+w,y0,.03],[x+w,y1,.03],[x,y1,.03]]}),on('#4aa356',.96));
+  const loop=(x,y,r,a=0,b=2*Math.PI,n=18)=>Array.from({length:n+1},(_,i)=>[x+r*Math.cos(a+(b-a)*i/n),y+r*Math.sin(a+(b-a)*i/n),.05]),rect=(a,b,c,d)=>[[a,b,.05],[c,b,.05],[c,d,.05],[a,d,.05],[a,b,.05]];
+  art+=lines([rect(x0+.3,y0+.3,x1-.3,y1-.3),[[cx,y0+.3,.05],[cx,y1-.3,.05]],loop(cx,cy,1.9),rect(x0+.3,cy-3.4,x0+3.4,cy+3.4),rect(x0+.3,cy-1.5,x0+1.4,cy+1.5),rect(x1-3.4,cy-3.4,x1-.3,cy+3.4),rect(x1-1.4,cy-1.5,x1-.3,cy+1.5)],on('#f2f7f2',.98),.16);
+  const goal=(x,k)=>lines([[[x,cy-1,0],[x,cy-1,1.1],[x,cy+1,1.1],[x,cy+1,0]],[[x,cy-1,1.1],[x+k,cy-1,0],[x+k,cy+1,0],[x,cy+1,1.1]]],tone('#f2f7f2'),.15);
+  // Rows of seats between two edges, cut by their aisles.
+  const rows=(a,b,c,d,n,by)=>{const mix=(p,q,t)=>p.map((v,k)=>v+(q[k]-v)*t);return paint([a,b,c,d],tone(seat,by))+lines([...[.25,.5,.75].map(t=>[mix(a,d,t),mix(b,c,t)])],tone(seat,by*.72),.1)+lines(Array.from({length:n-1},(_,i)=>[mix(a,b,(i+1)/n),mix(d,c,(i+1)/n)]),tone('#d5dcdd',by),.2)};
+  // The west stand: two decks with a glass row of suites, under a roof.
+  art+=form(prism([[7,1],[30,1],[30,8.8],[7,8.8]],0,.7,steel))+form([[[[30,8.8,0],[30,8.8,.9],[30,4.8,4.3],[30,4.4,5.9],[30,1.8,8.4],[30,1,8.4],[30,1,0]],dark,[1,0,0]]])+rows([7,8.7,.9],[30,8.7,.9],[30,4.8,4.3],[7,4.8,4.3],9,.98)+paint([[7,4.8,4.3],[30,4.8,4.3],[30,4.8,5.9],[7,4.8,5.9]],tone(dark,.9))+panes(grid((a,z)=>[a,4.82,z],7.2,4.4,22.6,1.4,13,1,.82,.86),glow?'#ffd98a':lit?glass:tone('#8fd3dc'))+line([[7,4.84,5.95],[30,4.84,5.95]],tone(steel,1.1),.3)+rows([7,4.4,5.9],[30,4.4,5.9],[30,1.8,8.4],[7,1.8,8.4],9,.9);
+  art+=lines([7.4,13,18.5,24,29.6].map(x=>[[x,1.4,8.2],[x,1.4,10.4],[x,5.4,10.1]]),tone(steel,.9),.3)+form([[[[6.6,.9,10.6],[30.4,.9,10.6],[30.4,5.8,10.1],[6.6,5.8,10.1]],'#c3cbce',up],[[[6.6,5.8,10.1],[30.4,5.8,10.1],[30.4,5.8,9.7],[6.6,5.8,9.7]],seat,[0,1,0]],[[[30.4,.9,10.6],[30.4,5.8,10.1],[30.4,5.8,9.7],[30.4,.9,10.2]],seat,[1,0,0]]])+lines([12.5,18.5,24.5].map(x=>[[x,.9,10.62],[x,5.8,10.12]]),tone('#98a4a9'),.12)+spotlight(10.4,2.4,10.5,glow,box)+spotlight(27.4,2.4,10.5,glow,box);
+  // The south stand, and the deck and the scoreboard at the north end.
+  art+=form(prism([[1.8,9],[2.4,9],[2.4,23.4],[1.8,23.4]],0,4.1,dark))+form([[[[2.4,23.4,0],[6.2,23.4,0],[6.2,23.4,.8],[2.4,23.4,3.8]],steel,[0,1,0]]])+rows([6.2,23.4,.8],[6.2,9,.8],[2.4,9,3.8],[2.4,23.4,3.8],5,.86)+goal(x0+.2,-.9);
+  art+=form(prism([[31.4,2],[36.6,2],[36.6,6.4],[31.4,6.4]],0,2.6,'#8b5b45','#a99a86'))+panes(grid((a,z)=>[a,6.42,z],31.6,.2,4.8,2,3,1,.8,.95),glass)+lines([32.4,35.6].map(x=>[[x,2.8,2.6],[x,2.8,9.4]]),tone(dark),.4)+form(prism([[31,2.6],[37,2.6],[37,3.1],[31,3.1]],5.8,3.7,dark))+paint([[31.4,3.12,6.2],[36.6,3.12,6.2],[36.6,3.12,9.1],[31.4,3.12,9.1]],on(seat,.95))+lines([[[33.2,3.14,8.3],[33.2,3.14,7]],[[34.8,3.14,8.3],[34.8,3.14,7]]],on('#ffffff',1),.5);
+  art+=goal(x1-.2,.9)+masts([[5,8.2],[31,8.2]],10.4);
+  // The low east stand from behind, with the name along its wall.
+  art+=rows([7,23.5,.7],[27.4,23.5,.7],[27.4,26.4,3.1],[7,26.4,3.1],8,1.12)+line([[27.4,23.5,.7],[27.4,26.4,3.1]],tone(steel),.3)+form([[[[27.4,23.5,0],[27.4,23.5,.7],[27.4,26.4,3.1],[27.4,26.4,0]],dark,[1,0,0]],...prism([[6.6,26.4],[27.8,26.4],[27.8,27.2],[6.6,27.2]],0,3.7,dark,'#59646a')])+panes([7.2,24.6].map(a=>patch((u,z)=>[u,27.22,z],a,.1,2.6,2)),glass)+line([[6.6,27.24,3.5],[27.8,27.24,3.5]],on(seat,1),.34)+word('WEIDNER FIELD',(u,v)=>[10.6+u*.72,27.24,1.05+v*.85],on('#ffffff',1),.25);
+  art+=grove([[4,28.8,.7],[9.4,29.4,.65],[15.4,29.4,.65],[21.4,29.4,.65],[37.8,9.4,.7],[37.8,14.4,.7]],tone);
+  // The path that winds up to the Epicenter, its sphere, columns and rings.
+  const ex=34.2,ey=23.6,ez=5.3,tilt=(k,r=3.7)=>Array.from({length:29},(_,i)=>{const a=2*Math.PI*i/28;return [ex+r*Math.cos(a),ey+r*Math.sin(a),ez+k*(1.15*Math.cos(a)-.5*Math.sin(a))]});
+  art+=line([[29.4,29.6,.05],[37.6,29.6,.05],[37.6,27.8,.05],[30.6,27.8,.05],[30.6,26,.05]],tone('#8d6f5c'),.55)+panes([oval(ex+1.2,ey-.5,3.4,2.4,.04,16)],shadow)+form([...ring(ex,ey,[3,2.6],0,[3,2.6],.5,'#8d877d',{n:16}),disc(ex,ey,3,2.6,.5,'#c9c0b2',16)]);
+  const rings=[[1,glow?'#8fd0ff':tone('#dfe7ea')],[-1,glow?'#c59bff':tone('#c5d0d5')]],ball=flatly(ex,ey,2.4,2.05),dot=(r,u=0,v=0,n=20)=>Array.from({length:n},(_,i)=>[u+r*Math.cos(2*Math.PI*i/n),v+r*Math.sin(2*Math.PI*i/n)]);
+  art+=lines([2.6,3.7,4.8].map(a=>[[ex+3.3*Math.cos(a),ey+3.3*Math.sin(a),0],[ex+3.7*Math.cos(a),ey+3.7*Math.sin(a),ez-.2]]),tone(steel),.18)+rings.map(([k,c])=>line(tilt(k).slice(13,28),c,.5)).join('');
+  art+=paint(dot(1).map(ball),tone('#7f8f98',glow?1.5:1))+paint(dot(.86,-.1,.12).map(ball),tone('#b9c7ce',glow?1.35:1))+paint(dot(.52,-.22,.34,14).map(ball),tone('#e3ecef',glow?1.3:1))+paint([[-.95,-.28],[-.4,-.42],[.3,-.42],[.95,-.26],[.8,-.6],[.3,-.94],[-.3,-.94],[-.8,-.6]].map(ball),tone('#66757d',glow?1.4:1))+paint(dot(.13,-.4,.56,8).map(ball),on('#ffffff',1));
+  art+=lines([.2,1.1,2].map(a=>[[ex+3.3*Math.cos(a),ey+3.3*Math.sin(a),0],[ex+3.7*Math.cos(a),ey+3.7*Math.sin(a),ez-.2]]),tone(steel,1.05),.18)+rings.map(([k,c])=>line([...tilt(k).slice(27),...tilt(k).slice(0,15)],c,.5)).join('');
+  return art}}
 }));

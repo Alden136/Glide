@@ -334,9 +334,8 @@ addSights(({solid,onTop,onFront,onSide,paint,up,shadow,ring,oval,disc,lines,line
   return art+tower(6,32.6)+tower(31.4,32.8)}},
  // Denver Zoo: the ticket pavilion under its shingle roofs, the carousel, Bear
  // Mountain, and yards for the giraffes and the elephants.
- zoo:{lot:[36,28.6],ground:'#4c7f50',scale:1.2,draw({form,tone,glow,pane,glass,figure}){
+ zoo:{lot:[36,28.6],ground:'#4c7f50',scale:1.2,draw({form,tone,glow,pane,glass,figure,giraffe}){
   const pi=Math.PI,on=(hex,by)=>glow?hex:tone(hex,by),sand='#c9a877',path='#b9ab95',eight=(x,y,r,z,q,h,color,o={})=>ring(x,y,[r,r],z,[q,q],h,color,{n:8,from:pi/8,to:pi*2.125,...o});
-  const spots=(list,x,y,size,flip,color,r=.2)=>panes(list.map(([u,v])=>[[-1,-.7],[-.2,-1],[.9,-.6],[1,.5],[.1,1],[-.9,.6]].map(([a,b])=>[x+(u+a*r)*size*flip,y,(v+b*r)*size])),color);
   // Paths, yards and ponds.
   let art=form([[[[14.6,28.4,.02],[22,28.4,.02],[20.6,18,.02],[24.4,14.6,.02],[33.6,17.6,.02],[33.6,15.4,.02],[25,12.4,.02],[14.8,13,.02],[11.6,10.4,.02],[9.6,11.6,.02],[13,16.4,.02],[11,19,.02],[11,23,.02],[14,24.6,.02]],path,up]])+
    form([[[[14,2.6,.03],[23.6,2.6,.03],[25,11.4,.03],[15,11.8,.03],[12.8,8.6,.03]],sand,up],[[[26,3,.03],[35,3,.03],[35,14.4,.03],[33,14.8,.03],[26.2,12.2,.03]],'#b98f63',up],disc(31.4,11,3,1.9,.05,'#3b93bd',14),[[[1.6,12.6,.03],[5,10.8,.03],[8.6,12.2,.03],[9,15.6,.03],[5.4,17.4,.03],[1.8,16,.03]],'#3b93bd',up]]);
@@ -349,8 +348,6 @@ addSights(({solid,onTop,onFront,onSide,paint,up,shadow,ring,oval,disc,lines,line
   art+=pines([[10.6,1.6,1]],tone)+figure(beasts.bear,8.6,8,'#7a5236',{size:.95,depth:.9});
   // The giraffes, their brick house and the wooden shade.
   art+=form(prism([[15.4,1.6],[22.4,1.6],[22.4,4.4],[15.4,4.4]],0,3,'#a4553c','#7d8c86'))+panes([arch((a,z)=>[a,4.42,z],16.2,0,1.5,2.4),arch((a,z)=>[a,4.42,z],20,0,1.5,2.4)],glass)+form([[[[18,4.4,2.5],[19.8,4.4,2.5],[19.8,5.4,1.9],[18,5.4,1.9]],'#2f9a86',[0,1,1]]]);
-  const giraffe=(x,y,size,flip)=>line([[x+.5*size*flip,y-.1,0],[x+.55*size*flip,y,2*size]],tone('#cf9a45'),.34*size)+line([[x+1.35*size*flip,y-.1,0],[x+1.35*size*flip,y,2*size]],tone('#cf9a45'),.34*size)+figure(beasts.giraffe,x,y,'#edb44e',{size,depth:.62*size,flip})+
-   spots([[.3,2.2],[.75,2.7],[.8,2.15],[1.25,2.75],[1.35,2.25],[1.5,3.2],[1.72,3.8],[1.9,4.35],[.15,1.3],[1.5,1.4]],x,y+.63*size,size,flip,tone('#9c5a2a'),.17);
   art+=lines([[20.7,8.4],[21.4,8.2],[20.9,9],[21.5,8.9]].map(([x,y])=>[[x,y,0],[x,y,4.7]]),tone('#6b4a30'),.3)+form([...eight(21.1,8.6,2.9,4.6,2.5,5.2,'#8a6242'),disc(21.1,8.6,2.5,2.5,5.2,'#9a7050',8)]);
   art+=giraffe(14.4,8,1.2,1)+giraffe(24.6,10.6,1,-1);
   // The elephants at their pool.

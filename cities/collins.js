@@ -80,7 +80,7 @@ addCity({
  hubs:[0,2,17,24],central:[0,2,4],nightlife:[0,3],
  // Big places that draw crowds, where they stand, and the nearest curb.
  // Games are a weekday from Monday, 0, and the hour they start. `look` is the
- // model on the map, from sights.js, with a color.
+ // model on the map, from sights/, with a color.
  places:[
   {name:'Old Town Square',kind:'shops',icon:'shopping-bag',look:['street'],at:[-935,-3627],stop:8,size:26},
   {name:'Canvas Stadium',kind:'stadium',icon:'ticket',look:'canvas',at:[-2042,-1649],stop:97,size:42,games:[[5,17]]},

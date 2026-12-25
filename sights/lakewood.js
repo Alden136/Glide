@@ -85,7 +85,7 @@ addSights(({onTop,onFront,paint,up,shadow,ring,oval,disc,lines,line,panes,frame,
   art+=lines([[[19.6,22.6,.35],[19.6,16.8,.35]],[[19.6,18.4,.35],[23.8,18.4,.35]],[[19.6,20.4,.35],[23.8,20.4,.35]]],tone('#8a6a4c'),.72)+boat(21.2,17.5,'#46b8dc',{size:.72})+boat(22.2,19.4,'#46b8dc',{size:.72})+boat(17.4,19,'#f0b83c',{size:.62})+boat(12.6,13.8,'#46b8dc',{size:.8})+boat(24.4,12.6,'#e2574c',{sail:'#f5f1e6',size:.95})+boat(17,11.4,'#f5f1e6',{sail:'#f0b83c',size:-.8});
   const f=frame(20.4,25.4);
   art+=panes([[[26.6,25.2,.03],[28,24.6,.03],[28,22,.03],[26.6,22.4,.03]]],shadow)+form(block(f,0,0,6.2,3,0,2.1,'#8a6a4c'))+panes(grid(onWall(f,.02),.3,.4,5.6,1.4,4,1,.7,.9),glass)+form(pitched(f,-.5,.6,7.2,4.2,2.1,1.7,'#4d7f78','#8a6a4c'));
-  return art+grove([[3,10,.8,'#6f9a4c'],[1.8,17.4,.75,'#7fa04e'],[17.6,26.4,.7,'#6f9a4c'],[28.6,25.6,.85,'#6f9a4c'],[2.4,26.2,.7,'#7fa04e']],tone)}},
+  return art+grove([[3,10,.8,'#6f9a4c'],[1.8,14.6,.7,'#7fa04e'],[17.6,26.4,.7,'#6f9a4c'],[28.6,25.6,.85,'#6f9a4c'],[2.4,26.2,.7,'#7fa04e']],tone)}},
  // Colorado Mills: the long sign wall under its pines at the light on Colfax,
  // and the wide low mall with a bright door for each side.
  mills:{lot:[39,29],ground:'#5b6468',scale:1.25,draw({form,tone,glow,lit,glass,car}){
