@@ -129,6 +129,68 @@ const checks={
   await reload();
   assert.equal(await ev(()=>{save();return localStorage.getItem(saveKey)}),damaged);
  },
+ async 'valid JSON with missing game fields is backed up'({ev,reload}){
+  const partial='{"cars":12,"balance":2000}';
+  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},partial);
+  await reload();
+  assert.deepEqual(await ev(()=>[fleet.length,localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith(damagedKey)))]),[1,partial]);
+ },
+ async 'an unreadable replacement restores the previous game'({ev,p}){
+  // Failing to queue the notification must not undo a successful restore.
+  await p.addInitScript(()=>{
+   const write=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+    if(k==='glide-denver-v1-restored')throw Error('Quota');
+    return write.call(this,k,v);
+   };
+  });
+  await ev(()=>{
+   state.paused=true;state.balance=23890;save();ready=false;
+   localStorage.setItem(previousKey,localStorage.getItem(saveKey));
+   localStorage.setItem(saveKey,'null');
+  });
+  await p.reload();
+  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
+  assert.deepEqual(await ev(()=>[state.balance,localStorage.getItem(previousKey)]),[23890,null]);
+ },
+ async 'a blocked rollback keeps the previous game for a retry'({ev,p}){
+  const previous=await ev(()=>{
+   state.paused=true;state.balance=92831;save();ready=false;
+   const text=localStorage.getItem(saveKey);
+   localStorage.setItem(previousKey,text);localStorage.setItem(saveKey,'{}');return text;
+  });
+  await p.addInitScript(()=>{
+   const write=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+    if(k==='glide-denver-v1'&&!sessionStorage.retried){sessionStorage.retried='1';throw Error('Quota')}
+    return write.call(this,k,v);
+   };
+  });
+  await p.reload();
+  await p.waitForFunction(()=>/storage/.test(document.getElementById('loading')?.textContent));
+  assert.equal(await ev(()=>localStorage.getItem(previousKey)),previous);
+  await p.reload();
+  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
+  assert.equal(await ev(()=>state.balance),92831);
+ },
+ async 'a rejected reset leaves the original save intact'({ev}){
+  assert.deepEqual(await ev(()=>{
+   state.paused=true;state.balance=76543;save();
+   const before=localStorage.getItem(saveKey),write=Storage.prototype.setItem;
+   Storage.prototype.setItem=()=>{throw Error('Quota')};
+   try{act('erase')}finally{Storage.prototype.setItem=write}
+   return [ready,localStorage.getItem(saveKey)===before];
+  }),[true,true]);
+ },
+ async 'an old tab cannot reset a newer game'({ev}){
+  assert.deepEqual(await ev(()=>{
+   state.paused=true;state.balance=76543;save();
+   const before=localStorage.getItem(saveKey);
+   localStorage.setItem(tabKey,'newer-tab');
+   act('erase');
+   return [ready,!!$('elsewhere'),localStorage.getItem(saveKey)===before];
+  }),[false,true,true]);
+ },
  async 'reset also clears damaged copies'({ev,p,reload,ready}){
   await ev(()=>{ready=false;localStorage.setItem(saveKey,'{"cars":')});
   await reload();

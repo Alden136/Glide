@@ -89,7 +89,9 @@ function spaceMeter(){
 function depotPanel(){
  const focus=depotDraft.zone;
  let html=garagePages('depots')+spaceMeter()+
- (state.zones.some(buildable)?button('newdepot',icon('plus')+'Build a depot'):button('expand',icon('map-pin')+'Open another district'));
+ (state.zones.some(buildable)?button('newdepot',icon('plus')+'Build a depot'):
+   state.zones.length<districts.length?button('expand',icon('map-pin')+'Open another district'):
+   '<p>Upgrade a depot to make room for more cars.</p>');
  const sites=state.depots.map((s,i)=>({...s,i})).sort((a,b)=>Number(b.zone===focus)-Number(a.zone===focus));
  for(const s of sites){
    html+=button('site-'+s.i,depotArt(s.tier,s.addons)+'<div class="detail"><small>'+byName(s.zone)+' · #'+(s.i+1)+'</small><b>'+facilities[s.tier][0]+'</b><small>'+fmt(siteSpaces(s,s.i))+' spaces</small>'+addonSlots(s)+'</div>'+icon('chevron-right'),'site');
@@ -224,6 +226,11 @@ function indexFleet(){
 }
 function dispatchStandby(idx,available){
  const priority=state.plan?.z;
+ // A change in reserve can make a parked car need power even without
+ // a waiting passenger. Its charge can only increase while it is parked.
+ const reserve=lowEnough(),check=reserve!==idx.reserve,topUp=topUpAt();
+ idx.reserve=reserve;
+ const spare=topUp?freePlugs(idx.active):null;
  for(const z of state.zones){
    const q=idx.idle[z];
    if(!q.size)continue;
@@ -231,10 +238,17 @@ function dispatchStandby(idx,available){
    // Try one nearby or scheduled booking as well. This keeps very large
    // queues from all driving toward a single open pickup.
    if(priority!=null||city().neighbors[z].some(i=>state.queue[i]>=1)||level(3)&&state.clock%5===0)remaining++;
-   const ready=[...q];
-   if(jobs.some((_,job)=>jobWaiting(job,z)))ready.sort((a,b)=>jobWaiting(jobOf(b),z)-jobWaiting(jobOf(a),z));
+   if(!remaining&&!check&&!topUp)continue;
+   const ready=jobs.some((_,job)=>jobWaiting(job,z))?
+     [...q].sort((a,b)=>jobWaiting(jobOf(b),z)-jobWaiting(jobOf(a),z)):q;
    for(const c of ready){
-     if(remaining--<=0)break;
+     if(!check&&!topUp&&remaining<=0)break;
+     if(!check||!needsCharge(c)){
+       const station=topUp&&nearest[c.drop].station;
+       if(topUp&&c.battery<topUp&&spare[station]>0)spare[station]--;
+       else if(remaining>0)remaining--;
+       else continue;
+     }
      q.delete(c);idx.active.add(c);available.push(c);
    }
  }

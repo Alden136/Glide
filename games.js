@@ -83,12 +83,9 @@ function settleGame(){
 async function returnToLast(){
  try{
    const id=+sessionStorage.getItem(cameFromKey);
-   sessionStorage.removeItem(cameFromKey);
    const text=id&&await readGame(id);
-   if(!text)return false;
-   ready=false;localStorage.setItem(saveKey,text);sessionStorage.setItem(restoredKey,'1');
+   return !!text&&resumePrevious(text);
  }catch{return false}
- location.reload();return true;
 }
 
 async function openGames(){

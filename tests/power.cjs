@@ -72,6 +72,53 @@ const checks={
    requestRide=real;return out});
   assert.deepEqual(r,[.05,0,.05]);
  },
+ async 'parked cars charge and pay only for the right side of an hour boundary'({ev}){
+  const results=await ev(()=>{
+   state.paused=true;state.levels[11]=1;state.charging=offPeak;
+   const original=requestRide,rows=[];
+   requestRide=(c,from)=>park(c,from);
+   try{
+    for(const n of [33,120]){
+     for(const [start,elapsed,bank=false] of [[104,2],[179,2],[104,77],[104,2,true],[179,2,true]]){
+      state.depots=[{zone:0,tier:4,addons:bank?[powerBank]:[]}];
+      state.charging=bank?anytime:offPeak;
+      state.clock=start;state.cars=n;state.accruedPower=0;state.reports=[];state.queue[0]=0;
+      fleet=Array.from({length:n},()=>{const c={battery:.5,model:0};park(c,chargers[0]);return c});
+      invalidateFleet();
+      advance(elapsed,false);
+      rows.push({n,start,elapsed,bank,charge:fleet.reduce((v,c)=>v+c.battery,0)/n,
+       cost:((currentDay().power||0)+state.accruedPower)/(n*batteryRange(fleet[0])*powerRate(12))});
+     }
+    }
+   }finally{requestRide=original}
+   return rows;
+  });
+  for(const r of results){
+   const fraction=r.elapsed===77||r.bank?.02:.01;
+   close(r.charge,.5+fraction,.00001);
+   // With a bank, one second is at daytime rates and one at half price.
+   close(r.cost,r.bank?.015:fraction,.00001);
+  }
+ },
+ async 'Smart Charging reserves the last plug for an empty battery'({ev}){
+  const rows=await ev(()=>{
+   state.paused=true;state.levels[10]=1;state.charging=smartPlan;state.ports[0]=1;
+   const original=requestRide,rows=[];
+   requestRide=(c,from)=>park(c,from);
+   try{
+    for(const count of [2,96,97,120])for(const requests of [0,1]){
+     for(const levels of [[.4,.2],[.2,.4],[.4,.9]]){
+      state.clock=223;state.cars=count;state.queue[0]=requests;state.arrivalCarry={};state.reports=[];
+      fleet=Array.from({length:count},(_,i)=>{const c={battery:levels[i]??1,model:0};park(c,chargers[0]);return c});
+      invalidateFleet();advance(2,false); // Midnight raises the reserve and enables top-ups.
+      rows.push({count,requests,levels,result:fleet.slice(0,2).map(c=>c.power||'idle')});
+     }
+    }
+   }finally{requestRide=original}
+   return rows;
+  });
+  for(const row of rows)assert.deepEqual(row.result,row.levels[1]===.2?['idle','charging']:['charging','idle'],JSON.stringify(row));
+ },
  async 'Smart Charging starts by itself and pays the least'({ev}){
   await ev(company,[8,120,6]);
   assert.equal(await ev(()=>chargePlan()),0);

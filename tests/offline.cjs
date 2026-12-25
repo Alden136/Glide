@@ -74,7 +74,7 @@ const checks={
  }
 };
 (async()=>{
- const browser=await chromium.launch(),only=process.argv[2],list=Object.entries(checks).filter(([n])=>!only||n.includes(only));let failures=0;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),only=process.argv[2],list=Object.entries(checks).filter(([n])=>!only||n.includes(only));let failures=0;
  const one=async([name,run])=>{
   const site=await serve(),errors=[],failed=[],context=await browser.newContext({viewport:{width:390,height:844}});
   const open=async block=>{const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('requestfailed',r=>failed.push(r.url()));if(block)await p.addInitScript(block);await p.goto(site.url);await ready(p);return p};

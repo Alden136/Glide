@@ -44,6 +44,7 @@ function trafficLevel(id,day=weekday()){
 const trafficNames=['Light','Moderate','Heavy'];
 const delays=[.88,1,1.45];
 const rangeMiles=c=>model(c)[3]*(1+.15*level(1));
+const airportRange=27; // Minimum miles for one express leg, including its reserve.
 // The airport's terminal has fast plugs too.
 const chargeSeconds=(fast=level(9))=>fillTime(fastHub,fast);
 // Wireless pads top a car up at each curb where riders get in or out.
@@ -373,7 +374,7 @@ function requestRide(car,from,occupied){
  const finishedRide=car.justDropped;delete car.justDropped;
  clearJourney(car);
  const originRange=car.battery*batteryRange(car);
- if(airportOpen()&&originRange>=27&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=27+l[1]/1609.344))&&
+ if(airportOpen()&&originRange>=airportRange&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=airportRange+l[1]/1609.344))&&
     state.queue[0]>=1&&airportTurn()){
    state.queue[0]--;served();express(car,from,false);creditAds(0,1,adRiders(0),car.fare,car.fare);schedule(car);return;
  }
@@ -457,7 +458,7 @@ function newCar(index,type=0){
  else{
    const busy=new Set(fleet.flatMap(v=>[v.from,v.pickup,v.drop]));
    const ids=districts[zone].stationIds;
-   const launch=airportOpen()&&rangeMiles(c)>=27&&airportTurn();
+   const launch=airportOpen()&&rangeMiles(c)>=airportRange&&airportTurn();
    requestRide(c,launch?33:pick(ids.filter(id=>!busy.has(id)))??pick(ids),busy);
  }
  c.battery??=1;
@@ -568,8 +569,9 @@ function advance(seconds,live,intermediate=false){
    c.battery=Math.min(1,was+part);
    meter.use((c.battery-was)*batteryRange(c),c.power==='terminal'?-1:c.power?c.station:stops[c.drop].zone,d);
  };
- // Pads rest in the evening, unless cars may charge at any time.
- const pads=()=>wireless&&!(chargePlan()&&isPeak());
+ // Large fleets settle parked cars in batches. Never carry their charging
+ // time over an hour boundary, where the tariff or charging plan can change.
+ let padStart=started;
  const pace=c=>c.power==='terminal'?fills[fastHub]:usesPacks(c.station)?fills[swapStation]:fx?.plugs.has(c.station)?fills[kindAt(c.station)]/2:fills[kindAt(c.station)];
  const previous=idx?null:fleet.map(c=>c.phase);
  const oldPlan=state.plan,oldRun=oldPlan?.run;
@@ -599,6 +601,7 @@ function advance(seconds,live,intermediate=false){
    }
    if(idle)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
    if(recalc)meter.tick();
+   const pads=wireless&&!(chargePlan()&&isPeak());
    for(const id of state.zones){
      if(recalc)requestsByZone[id]=demand(id);
      const requests=requestsByZone[id];
@@ -623,11 +626,19 @@ function advance(seconds,live,intermediate=false){
    }
    const available=[];
    let portsChanged=false,workChanged=false;
-   if(idx)d.wait+=step*(fleet.length-cars.size);
+   if(idx){
+     d.wait+=step*(fleet.length-cars.size);
+     if(state.clock>=nextHour||seconds<=1e-8){
+       if(pads)for(const queue of idx.idle)for(const c of queue){
+         if(c.battery<1)charge(c,.01*(state.clock-Math.max(padStart,c.waitingSince)),d);
+       }
+       padStart=state.clock;
+     }
+   }
    for(const c of cars){
      if(c.waiting){
        d.wait+=step;
-       if(pads())charge(c,step*.01,d);
+       if(pads)charge(c,step*.01,d);
        if(Number.isInteger(state.clock))available.push(c);
        continue;
      }
@@ -648,7 +659,9 @@ function advance(seconds,live,intermediate=false){
        d.charge+=step;
        charge(c,step/pace(c),d);
        if(c.battery>=1-1e-9){
-         delete c.packBase;
+         // A smaller replacement pack must still get the booked return
+         // passenger from DEN to Downtown. Retire the old pack back in town.
+         if(c.power!=='terminal'||rangeMiles(c)>=airportRange)delete c.packBase;
          if(c.power==='terminal'){
            delete c.chargeNext;
            c.battery=1;c.power=null;c.station=null;express(c,terminal,true);schedule(c);c.period=0;continue;
@@ -681,7 +694,7 @@ function advance(seconds,live,intermediate=false){
      if(c.power==='moving'){c.power=null;c.station=null;available.push(c);continue}
      if(live&&seconds<1)receipt(c);
      recordJourney(c,d);
-     if(pads())charge(c,curbCharge(c),d);
+     if(pads)charge(c,curbCharge(c),d);
      const passengers=1+(c.pool?.extra||0);
      recordVisits(c,d,passengers);countGoals(c,passengers);
      const expense=chargeExpense(d,c.fare,operatingPercent);
@@ -716,16 +729,26 @@ function advance(seconds,live,intermediate=false){
      for(const c of cars)if(!c.power&&!c.waiting&&c.p<1-1e-9)occupied.add(c.pickup);
      const suited=c=>jobWaiting(jobOf(c),stops[c.drop]?.zone);
      if(idle)available.sort((a,b)=>suited(b)-suited(a)||(a.waitingSince??state.clock)-(b.waitingSince??state.clock));
-     const topUp=topUpAt(),free=topUp?freePlugs(cars):null;
+     // Reserve plugs for every car that needs one before offering top-ups.
      for(const c of available){
        if(idx&&c.waiting&&wireless){
-         if(pads())charge(c,.01*(state.clock-Math.max(started,c.waitingSince)),d);
+         if(pads&&state.clock>padStart)charge(c,.01*(state.clock-Math.max(padStart,c.waitingSince)),d);
          c.waitingSince=state.clock;
        }
        c.p=0;c.period=0;
-       if(needsCharge(c)||topUp&&c.battery<topUp&&free[nearest[c.drop].station]-->0){delete c.justDropped;sendToStation(c);portsChanged=true;continue}
+       if(needsCharge(c)){delete c.justDropped;sendToStation(c);portsChanged=true}
+     }
+     const topUp=topUpAt(),free=topUp?freePlugs(cars):null;
+     for(const c of available){
+       if(c.power)continue;
+       if(topUp&&c.battery<topUp&&free[nearest[c.drop].station]>0){
+         delete c.justDropped;sendToStation(c);free[c.station]--;portsChanged=true;continue;
+       }
        requestRide(c,c.drop,occupied);
-       if(c.power){portsChanged=true;continue}
+       if(c.power){
+         if(free&&(c.power==='queue'||c.power==='heading'))free[c.station]--;
+         portsChanged=true;continue;
+       }
        if(!c.waiting){
          occupied.add(c.pickup);
          c.needsRoute=true;
@@ -739,10 +762,6 @@ function advance(seconds,live,intermediate=false){
    profit-=meter.pay(d);
  }
  workingCars=null;allocation=null;
- if(idx&&pads())for(const c of fleet)if(c.waiting&&c.battery<1){
-   charge(c,.01*(state.clock-Math.max(started,c.waitingSince)),currentDay());
- }
- profit-=meter.pay(currentDay());
  // During long catch-up, settle each batch exactly but defer route
  // geometry, layout and map drawing until the final batch.
  if(intermediate){
@@ -1139,7 +1158,7 @@ function act(a){
     const c=fleet[id],t=Number(a.split('-')[2]);
     if(menu!=='trade'||id!==garageCar||t!==tradeTarget||!models[t]||t===(c.model||0)||!modelOpen(t))return;
     const price=tradeCost(c,t);
-    if(price>state.balance)return;
+    if(price>0&&price>state.balance)return;
     state.balance-=price;
     // Keep enough range for trips already accepted, even for a smaller pack.
     convertCar(c,t);markChange('models');
@@ -1194,9 +1213,12 @@ function act(a){
     loadChosenSave();return;
  }else if(a==='erase'){
     try{
-      for(const key of Object.keys(localStorage))if(key===saveKey||key.startsWith(damagedKey))localStorage.removeItem(key);
+      if(takenOver()){stepAside();return}
+      // Replacing a value is atomic. If storage rejects the reset, keep playing.
       localStorage.setItem(saveKey,JSON.stringify({...initial(),gameId:state.gameId,gameName:state.gameName}));
-    }catch{} ready=false;location.reload();return;
+    }catch{toast('Browser storage unavailable · Game unchanged');return}
+    try{for(const key of Object.keys(localStorage))if(key.startsWith(damagedKey))localStorage.removeItem(key)}catch{}
+    ready=false;location.reload();return;
  }else show(a);
  hud();save();
 }
@@ -1206,7 +1228,18 @@ async function boot(){
  let stored=null;
  try{localStorage.setItem(tabKey,tabId)}catch{}
  try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
- try{state=upgradeSave(JSON.parse(stored)||initial())}catch{damagedSave=stored}
+ try{
+   const s=stored===null?state:JSON.parse(stored);
+   // New games have no trips yet. Older games may lack newer features,
+   // but all playable local saves have these core fields.
+   if(!Array.isArray(s?.trips)||!Array.isArray(s.levels)||!Array.isArray(s.zones)||!s.zones.length||
+      !Number.isInteger(s.cars)||s.cars<1||!Number.isFinite(s.balance))throw Error('Incomplete save');
+   state=upgradeSave(s);
+ }catch{
+   if(restorePrevious()||await returnToLast())return;
+   damagedSave=stored;
+   state=upgradeSave(initial());
+ }
  nameGame(state);
  const damaged=damagedSave!=null;
  const oldSave=state.version<3||(!state.version&&state.trips.length>0);

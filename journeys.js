@@ -278,6 +278,7 @@ function moveInto(c,from,z,limit){
    best=trip;limit=time;
  }
  if(!best)return false;
+ delete c.waitingSince;
  Object.assign(c,{from,drop:best.drop,roadIds:best.roadIds,parts:best.parts,station:z,
    power:'moving',toStation:best.miles,p:0,waiting:false,needsRoute:true,fare:0,justMoved:true});
  return true;
