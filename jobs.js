@@ -18,12 +18,13 @@ function jobShare(job,z,h=hour()){
  return eventActive(z,h)?.30:peak?.14:.06;
 }
 const jobWaiting=(job,z)=>job>=0&&(state.calls?.[z]?.[job]||0)>=1;
-// Like the riders themselves, a call waits for about 30 seconds.
+// Like the riders themselves, a call waits for about 30 seconds, or longer
+// once a city goal has made riders more patient.
 function jobArrivals(z,rate,seconds){
  const waiting=(state.calls??={})[z]??=[0,0,0];
  for(let job=0;job<jobs.length;job++){
    const calls=rate*jobShare(job,z);
-   waiting[job]=calls?Math.min(Math.max(1,calls/2),waiting[job]+calls*seconds/60):0;
+   waiting[job]=calls?Math.min(Math.max(1,calls/2*riderPatience()),waiting[job]+calls*seconds/60):0;
  }
 }
 // How many cars a job keeps busy through a usual day.

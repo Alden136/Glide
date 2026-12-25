@@ -38,13 +38,17 @@ function checkRank(){
 }
 // What a rank brings: its project, then cars and big upgrades.
 const rankUnlocks=r=>[...r?[projects[r-1][0]]:[],...models.filter((_,t)=>modelRanks[t]===r&&r&&t>(state.unlocked||0)).map(m=>m[0]),...upgrades.filter(u=>r&&u[8]===r).map(u=>u[0])];
-function announceRank(r){
- $('promotion')?.remove();
- const box=document.createElement('button');
- box.id='promotion';box.dataset.action='company';
- box.innerHTML=rankBadge(r)+'<span><b>'+ranks[r][0]+'</b><small>Unlocks '+rankUnlocks(r).join(', ')+'</small></span>';
+const announceRank=r=>announce({badge:rankBadge(r),title:ranks[r][0],text:'Unlocks '+rankUnlocks(r).join(', '),action:'company'});
+// Good news, one at a time. A tap leads to its page, which nothing covers.
+const waitingNews=[],newsPages=['company','ranks','goals'];
+function announce(news){waitingNews.push(news);nextNews()}
+function nextNews(){
+ if($('promotion')||!waitingNews.length||sheet.open&&newsPages.includes(menu))return;
+ const {badge,title,text,action}=waitingNews.shift(),box=document.createElement('button');
+ box.id='promotion';box.dataset.action=action;
+ box.innerHTML=badge+'<span><b>'+title+'</b><small>'+text+'</small></span>';
  box.addEventListener('click',()=>box.remove());
- box.onanimationend=e=>{if(e.target===box)box.remove()};
+ box.onanimationend=e=>{if(e.target===box){box.remove();nextNews()}};
  $('notice').after(box);
  setTimeout(()=>playSound('milestone'),350); // after the sound of the purchase
 }

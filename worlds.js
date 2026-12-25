@@ -41,10 +41,15 @@ function enterWorld(w){
  $('districts').replaceChildren(...w.pins);
  routeCache.clear();streetKey=null;coverageKey='';painted=null;lastClock=-1;
  convertRoads();
- const place=document.querySelector('.city');
- place.dataset.city=cityName();place.classList.toggle('long',cityName().length>10);place.innerHTML=icon('map-pin')+'<span>'+cityName()+'</span>';
+ cityButton();
  document.title='Glide · '+cityName();
  $('map').setAttribute('aria-label',cityName()+' service map');
+}
+// The city's name at the top. A finished one wears its gold badge.
+function cityButton(){
+ const place=document.querySelector('.city');
+ place.dataset.city=cityName();place.classList.toggle('long',cityName().length>10);
+ place.innerHTML=(cityDone(city().id)?goldBadge():icon('map-pin'))+'<span>'+cityName()+'</span>';
 }
 // Fetch cities the player is likely to visit next. A failure can wait until
 // they actually go. The page on top opens first, then one city at a time.
@@ -107,7 +112,7 @@ function leaveFor(to){
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','unlocked','gameId','gameName','research','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
- branch.size=cityOutlook(state.zones.length,state.zones.reduce((n,z)=>n+city().demand[z],0),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)).income;
+ branch.size=cityOutlook(state.zones.length,goalRiders(state,city().id)*state.zones.reduce((n,z)=>n+city().demand[z],0),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)).income;
  branch.dividend=leavingRate(branch.size);
  delete branch.visit;
  if(branch.manager)branch.manager={...branch.manager,log:freshLog()};

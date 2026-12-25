@@ -30,8 +30,8 @@ const checks={
  async 'every rank from the third brings something to buy'({ev,p}){
   const r=await ev(()=>ranks.map((_,i)=>rankUnlocks(i)));
   r.forEach((list,i)=>assert.ok(i<1||list.length>=(i>=3?2:1),i+': '+list));assert.equal(new Set(r.flat()).size,r.flat().length);
-  for(const w of [320,390]){await p.setViewportSize({width:w,height:844});await ev(()=>{act('ranks');announceRank(5)});await p.waitForTimeout(500);
-   assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1&&$('promotion').getBoundingClientRect().right<=innerWidth));await ev(()=>$('promotion').remove())}
+  for(const w of [320,390]){await p.setViewportSize({width:w,height:844});await ev(()=>act('ranks'));await p.waitForTimeout(500);assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1));
+   await ev(()=>{act('close');announceRank(5)});await p.waitForTimeout(500);assert.ok(await ev(()=>{const r=$('promotion').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));await ev(()=>$('promotion').remove())}
  },
  async 'a big upgrade waits for its rank and then costs more each time'({ev,p}){
   await ev(company,2);

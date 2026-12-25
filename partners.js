@@ -9,7 +9,7 @@ function partnerPrice(i){
  const p=spots().list[i],n=partnerLevel(i);
  if(!p||n>=partnerMax)return Infinity;
  let visitors=0;
- for(let d=0;d<7;d++)for(let h=0;h<24;h++)visitors+=leaving(p,d,h);
+ for(let d=0;d<7;d++)for(let h=0;h<24;h++)visitors+=usualLeaving(p,d,h);
  return Math.round(80*Math.sqrt(visitors)*2.2**n/25)*25;
 }
 // What a trip pays on top. Between two partners, the better deal counts.

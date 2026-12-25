@@ -48,7 +48,8 @@ const chargeSeconds=(fast=level(9))=>level(12)?1:32*(1-.2*fast);
 // Wireless pads top a car up at each curb where riders get in or out.
 const curbCharge=c=>.01*level(11)*(c.pool?3:2);
 const percent=c=>Math.round(100*c.battery)+'%';
-const portCost=i=>state.ports[i]?450*state.ports[i]:1200;
+const plugPrice=(n,deal)=>Math.round(deal*(n?450*n:1200));
+const portCost=i=>plugPrice(state.ports[i],chargingDeal());
 const atHub=(id,mode)=>fleet.filter(c=>c.station===id&&c.power===mode).length;
 let chargers=[],reverseLinks=[],nearest=[];
 function prepareStations(c,districts,stops){
@@ -172,7 +173,7 @@ function pickupMiles(c){
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
 const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
-const appeal=id=>cityAppeal()*perkGain(id,1);
+const appeal=id=>cityAppeal()*perkGain(id,1)*goalRiders(state,city().id);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
  return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]+crowdIn(id,day,h));
@@ -185,7 +186,7 @@ const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math
 const price=(miles,busy)=>Math.round((5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;
@@ -218,7 +219,7 @@ function initDemand(){
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
- state.perks??={};state.partners??={};state.campaigns??=[];state.adResults??=[];state.adBase??={};
+ state.perks??={};state.partners??={};goalsOf(state);state.campaigns??=[];state.adResults??=[];state.adBase??={};
  state.legacyFare??=level(1);
  while(state.levels.length<upgrades.length)state.levels.push(0);
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
@@ -287,7 +288,7 @@ function refreshIncome(){
  if(sheet.open&&menu==='stats')$('projection').textContent=money(estimate)+'/min';
 }
 function hud(){
- checkRank();
+ checkRank();checkGoals();nextNews();
  trafficDirty=true;
  refreshClock(true);
  $('balance').textContent=short(state.balance);
@@ -602,6 +603,7 @@ function advance(seconds,live,intermediate=false){
    if(state.clock>=nextHour){
      market=true;
      if(hour()===0)d.subs+=dailyPay();
+     if((index+1)%24===0)dayOver(d);
      dailyEvents();
      if(live)announceCrowds();
    }
@@ -667,7 +669,7 @@ function advance(seconds,live,intermediate=false){
      recordJourney(c,d);
      c.battery=Math.min(1,c.battery+curbCharge(c));
      const passengers=1+(c.pool?.extra||0);
-     recordVisits(c,d,passengers);
+     recordVisits(c,d,passengers);countGoals(c,passengers);
      const expense=chargeExpense(d,c.fare,operatingPercent);
      profit+=c.fare-expense;count+=passengers;
      d.rides+=passengers;d.fares+=c.fare;h.fares+=c.fare;
@@ -830,7 +832,7 @@ function refreshClock(force=false){
  if(sheet.open){
    updatePowerPanel();
    if(menu==='garage')updateGarage();
-   updateDistrict();updateSite();updatePlaces();
+   updateDistrict();updateSite();updatePlaces();updateGoals();
    const plan=$('fleet-plan');
    if(plan&&plan.dataset.hour!==String(hour()))plan.outerHTML=fleetGuide(+plan.dataset.add);
  }
@@ -905,6 +907,8 @@ function show(type,id=0){
    title='Company';html=companyPanel();warm(cityList.filter((_,i)=>canMove(i)));
  }else if(type==='manager'){
    title='City manager';html=managerPanel();sheet.dataset.staff=managerStamp();
+ }else if(type==='goals'){
+   title=cityList[id].name;html=goalsPanel(id);
  }else if(type==='ranks'){
    title='Ranks';html=ranksPanel();
  }else if(type==='bulk'){
@@ -975,7 +979,7 @@ function show(type,id=0){
  }
  const scroll=sheet.scrollTop;
  sheet.dataset.menu=type;
- if(type==='company'||type==='ranks')$('promotion')?.remove();
+ if(newsPages.includes(type))$('promotion')?.remove();
  sheet.innerHTML=panelHead(title)+'<div class="body">'+html+'</div>';
  if(type==='zone')drawDistrictPreview($('district-preview'),districts[id]);
  updatePanel();
@@ -1009,7 +1013,7 @@ function typeQuantity(input){
 }
 function updatePanel(){
  updateGarage();updateMarketing();updateManagers();
- updateShowroom();updateDistrict();updateSite();updatePlaces();
+ updateShowroom();updateDistrict();updateSite();updatePlaces();updateGoals();
  updatePowerPanel();
  if($('projection'))$('projection').textContent=money(rate())+'/min';
  if($('request-rate'))$('request-rate').textContent=fmt(totalDemand());
@@ -1027,7 +1031,7 @@ function updatePanel(){
    $('rides').textContent=state.rides.toLocaleString();
    $('total').textContent=money(state.earned);
    let r=rewards[state.milestone];
-   $('reward').innerHTML='<div class="goal">'+icon('trophy')+'<span class="detail"><b>'+(r?fmt(r[0])+' rides':'Every goal reached')+'</b><span class="track"><span style="width:'+(r?100*state.rides/r[0]:100)+'%"></span></span></span>'+(r?'<b>+'+money(r[1])+'</b>':'')+'</div>';
+   $('reward').innerHTML='<div class="goal">'+icon('trophy')+'<span class="detail"><b>'+(r?fmt(r[0])+' rides':'Every ride reward earned')+'</b><span class="track"><span style="width:'+(r?100*state.rides/r[0]:100)+'%"></span></span></span>'+(r?'<b>+'+money(r[1])+'</b>':'')+'</div>';
  }
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
@@ -1087,6 +1091,7 @@ function act(a){
  }else if(a.startsWith('zone-'))show('zone',id);
  else if(a==='best'||a.startsWith('tab-')){tab=a==='best'?-1:id;picked=null;show('upgrades');sheet.scrollTop=0}
  else if(a.startsWith('pick-')&&upgrades[id]){pickUpgrade(id)}
+ else if(a.startsWith('goals-')){if(cityList[id])show('goals',id)}
  else if(a.startsWith('place-')){if(spots().list[id])show('place',id)}
  else if(a.startsWith('crowd-'))sendToPlace(id);
  else if(a.startsWith('district-')&&state.zones.includes(id))show('district',id);

@@ -169,7 +169,7 @@ function drawMetroCars(c,k,size,detail){
    c.globalAlpha=1;
    for(const [car,x,y,angle] of seen){
      c.save();c.translate(x,y);c.rotate(angle);
-     c.drawImage(carSprite(car.model,size),-size,-size,size*2,size*2);c.restore();
+     c.drawImage(carSprite(car.model,size,n.city.id),-size,-size,size*2,size*2);c.restore();
    }
  }
 }

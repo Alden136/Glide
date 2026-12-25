@@ -311,6 +311,20 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .staff>svg{flex:none;width:17px;height:17px}.staff .track{margin-top:5px;background:var(--deep)}.staff .track span,.staff-card .track span{transition:width .4s linear}
 .staff-card strong{font-size:22px}.staff-card>small{color:var(--soft)}
 .rank-badge{flex:none;width:44px;height:50px}
+.gold-badge{flex:none;width:24px;height:24px}#promotion .gold-badge{width:42px;height:42px}#promotion .symbol{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--deep);color:var(--mint)}
+.goal-marks{flex:none;display:inline-flex;gap:2px}.goal-marks svg{width:15px;height:15px;fill:#4a575c}.goal-marks .won{fill:#ffd34d}
+.goal-card{display:block;width:100%;margin-top:3px;text-align:left}
+.goal-head{display:flex;align-items:center;gap:9px}.goal-head strong{flex:1;margin:0;font-size:19px;color:var(--text)}.goal-head>svg:last-child{flex:none;width:19px;height:19px;color:var(--soft)}
+.goal-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;line-height:1.25}.goal-line b{font-weight:600}.goal-line i{width:auto;height:auto;flex:none;font-size:15px;color:var(--soft)}.goal-line.done i{color:var(--mint)}
+.goal-card .goal-line{margin-top:11px}
+.goal-bars{display:flex;gap:4px;margin-top:6px}.goal-bars .track{flex:1;margin:0;background:var(--deep)}.goal-line.done+.goal-bars .track span,.goal-page.done .track span{background:var(--mint)}
+.goal-page+.goal-page{margin-top:-1px}.goal-top{display:flex;gap:12px;align-items:center}.goal-top .detail{flex:1;min-width:0}.goal-top small{display:block;margin-top:2px;color:var(--soft)}
+.goal-top .symbol{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--deep);color:var(--sun)}.goal-page.done .symbol{color:var(--mint)}.goal-top .symbol svg,#promotion .symbol svg{width:21px;height:21px}
+.goal-page>.goal-bars{margin:11px 0 9px}
+.goal-place{width:100%;min-height:38px;white-space:normal;display:flex;align-items:center;gap:9px;padding:0;text-align:left;font-size:15px}.goal-place+.goal-place{border-top:1px solid #ffffff12}.goal-place .detail{flex:1;min-width:0}.goal-place b{font-weight:500}.goal-place i{width:auto;height:auto;font-size:15px;color:var(--soft)}.goal-place>svg{flex:none;width:17px;height:17px;color:var(--soft)}
+.goal-gain{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:15px;font-weight:600}.done .goal-gain{color:var(--mint)}.goal-gain svg{flex:none;width:17px;height:17px}
+.goal-prize>svg.mini{width:74px;height:auto;color:inherit}.goal-prize>.gold-badge{width:34px;height:34px}
+.city-name{flex:1;min-width:0;min-height:44px;padding:0;text-align:left;font-weight:600}.city-name>span{display:flex;align-items:center;gap:8px}.city-name small{display:block;font-weight:400;color:var(--soft)}.city-name .gold-badge{width:21px;height:21px}
 .rank-card{display:block;width:100%;text-align:left}
 .rank-title{display:flex;align-items:center;gap:13px;margin-bottom:14px}
 .rank-title .rank-badge{width:52px;height:58px}

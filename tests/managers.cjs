@@ -62,7 +62,7 @@ const checks={
   assert.ok(mixed.zones>0&&mixed.cars>0,JSON.stringify(mixed));assert.equal(cars.zones,0);assert.ok(cars.cars>zones.cars);assert.ok(zones.zones>mixed.zones,JSON.stringify([mixed,zones,cars]));
  },
  async 'a finished city sends everything to you'({ev}){
-  await ev(company,{id:2,cars:900,zones:[...Array(22).keys()],pay:9000,depots:[{zone:0,tier:5}],ports:Object.fromEntries([...Array(22).keys()].map(z=>[z,12])),manager:staff(1,1,500)});
+  await ev(company,{id:2,cars:900,zones:[...Array(22).keys()],pay:9000,depots:[{zone:0,tier:5}],ports:Object.fromEntries([...Array(22).keys()].map(z=>[z,12])),manager:staff(1,1,500),goals:{count:{},done:[0]}});
   const r=await ev(()=>{const b=state.others[2],goals=[1,2].map(g=>{b.manager.goal=g;plans=new WeakMap();return cityPlan(b,cityList[2])});b.manager.goal=2;return {goals,kept:runCities(60),fund:b.manager.fund,rate:backgroundRate()}});
   assert.equal(r.kept,9500);assert.equal(r.fund,0);assert.equal(r.rate,9000);
   // A city that loses money has nothing to spend.

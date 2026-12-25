@@ -24,10 +24,14 @@ function lightStrip(){
 // Each panel belongs to one of the four keys. Inner pages lead back.
 const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'upgrades',report:'report'};
 const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',ranks:'company',manager:'company',transfer:'settings',reset:'settings',games:'settings',dropgame:'games'};
-let backTo=null;
+let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){
  if(type===prev)return;
- backTo=prev==='district'&&['marketing','strategy','construction','power','site','place'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
+ if(type==='goals'){
+   if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
+   backTo=goalsFrom;return;
+ }
+ backTo=prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -84,7 +88,7 @@ function mostCars(){
 function showroom(){
  const t=selectedModel,m=models[t],locked=!modelOpen(t),full=spaces()<1;
  buyQty=Math.max(1,Math.min(buyQty,Math.max(1,spaces())));
- return garagePages('buy')+'<section class="stage" style="--paint:'+paints[t][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">'+fmt(fleet.filter(c=>(c.model||0)===t).length)+' owned</span>'+sideCar(t)+'</section>'+
+ return garagePages('buy')+'<section class="stage" style="--paint:'+carPaint(t)[0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">'+fmt(fleet.filter(c=>(c.model||0)===t).length)+' owned</span>'+sideCar(t)+'</section>'+
  '<div class="models">'+models.map((_,i)=>modelButton('model',i,i===t)).join('')+'</div>'+jobLine(t)+
  '<div class="specs">'+spec('',money(price(typicalMiles(),false)*m[4]),'a ride')+spec('',rangeMiles({model:t}).toFixed(0)+' mi','a charge')+spec('',m[5]+'×','speed')+spec('','$'+m[7],'a min to run')+'</div>'+
  '<div class="foot">'+(locked?'':fleetGuide(buyQty))+
@@ -290,7 +294,7 @@ const fold=(name,html)=>'<details data-fold="'+name+'"'+(openFolds.has(name)?' o
 function overviewPanel(){
  const tile=(action,ic,name)=>button(action,icon(ic)+name,'tile');
  return '<div id="reward"></div><div class="tiles">'+tile('dispatch','radio','Live rides')+tile('strategy','navigation','Send cars')+tile('power','plug-zap','Charging')+tile('marketing','megaphone','Marketing')+
- tile('conditions','clock-3','Traffic')+tile('company','trophy','Company')+'</div>'+
+ tile('conditions','clock-3','Traffic')+tile('company','trophy','Company')+'</div>'+goalCard(city().id)+
  summaryRow('Income','<span id="projection"></span>')+(level(17)?summaryRow('Subscriptions',money(dailyPay())+' a day'):'')+summaryRow('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces')+
  summaryRow('Coverage',coverage().toFixed(1)+' square miles')+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
 }

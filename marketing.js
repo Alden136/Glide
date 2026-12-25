@@ -67,7 +67,7 @@ function adArrivals(z,seconds){
  if(now!==adHour){adHour=now;adRates={}}
  const rate=adRates[z]??=Math.round(marketDemand(z));
  const pending=base.carry+seconds*rate/60,added=Math.floor(pending+1e-9);
- base.carry=pending-added;base.queue=Math.min(Math.ceil(rate/2),base.queue+added);
+ base.carry=pending-added;base.queue=Math.min(queueLimit(rate),base.queue+added);
 }
 // Riders the company would not have had without its campaigns, out of n
 // bookings. When neighboring districts are turning riders away, part of that

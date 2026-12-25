@@ -133,7 +133,7 @@ function express(car,from,inbound){
  Object.assign(car,{from,pickup:inbound?terminal:33,drop:inbound?33:terminal,airport:true,
    miles:airportRoads[+inbound][0]/1609.344,rider:pick(riders),busy:false,waiting:false,p:0,needsRoute:true});
  car.emptyMiles=pickupMiles(car);
- car.fare=Math.round(price(car.miles,false)*model(car)[4]*(car.model===2?jobs[0][2]:1)+3*level(14)); // always a long trip
+ car.fare=Math.round(price(car.miles,false)*model(car)[4]*(car.model===2?jobs[0][2]:1)*goalPay(car,car.miles)+3*level(14)); // always a long trip
 }
 function pool(car){
  if(!(level(15)||car.model>=4)||car.intercity||car.airport||car.call>1)return;
@@ -217,7 +217,7 @@ function tradePanel(){
    '<b class="'+(a>b?'loss':a<b?'gain':'')+'">'+b+suffix+'</b></div>';
  const stats=t=>[rangeMiles({model:t}).toFixed(1),models[t][4],models[t][5],t>=4?3:level(15)?2:1];
  const a=stats(from),b=stats(to);
- return '<section class="stage" style="--paint:'+paints[to][0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">From '+models[from][0]+' #'+(garageCar+1)+'</span>'+sideCar(to)+'</section>'+
+ return '<section class="stage" style="--paint:'+carPaint(to)[0]+'"><div class="stage-name"><h3>'+m[0]+'</h3></div><span class="owned-count">From '+models[from][0]+' #'+(garageCar+1)+'</span>'+sideCar(to)+'</section>'+
  '<div class="models">'+models.map((_,i)=>i===from?'':modelButton('target',i,i===to)).join('')+'</div>'+jobLine(to)+
  '<div class="comparison">'+['Range','Usual fare','Speed','Shared riders'].map((label,j)=>compare(label,+a[j],+b[j],[' mi','×','×',''][j])).join('')+'</div>'+
  '<div class="foot">'+(!modelOpen(to)?'<p class="lock-note" id="trade-locked">'+modelNeeds(to)+'</p>':

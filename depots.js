@@ -139,7 +139,7 @@ function arrivals(d,z,rate,seconds){
  const pending=(carry[z]||0)+seconds*rate/60;
  const added=Math.floor(pending+1e-9);
  carry[z]=pending-added;
- const requests=state.queue[z]+added,limit=Math.ceil(rate/2);
+ const requests=state.queue[z]+added,limit=queueLimit(rate);
  if(requests>limit){
    d.missed=(d.missed||0)+requests-limit;
    const where=d.missedIn??={};

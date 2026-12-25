@@ -1,0 +1,275 @@
+// City goals: three in every city, each with a lasting reward there.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+// A company in one city, with some or all of its districts.
+const company=([id,zones,cars=1])=>{
+ state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.goals={count:{},done:[]};
+ state.zones=zones==='all'?districts.map((_,i)=>i):zones;for(const z of state.zones)state.ports[z]=6;
+ state.depots=[{zone:0,tier:4}];initDemand();planCharging();if(cars>1)deployCars(cars-1,1);save();
+};
+const move=async id=>{
+ state.paused=true;state.balance=1e7;state.rank=5;state.others={[id]:{...initial(id),cars:1,zones:[0],dividend:0}};
+ for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k];
+ await loadWorld(cityList[id]);await switchCity(id);if(city().id!==id)throw Error('Still in '+cityName());
+};
+// Set the clock to a weekday (0 is Monday) and hour in the second week.
+const at=([day,h])=>{state.clock=360*7+((day-3+7)%7)*360+((h-9)*15);if(weekday()!==day||hour()!==h)throw Error('Clock '+[weekday(),hour()])};
+const finish=list=>{state.goals.done=list};
+// Finish rides between curbs, as the ride loop does. Places go by their number.
+const ride=trips=>{for(const [from,to,extra={},riders=1] of trips){
+ const curb=x=>typeof x==='string'?spots().list[+x].curbs[0]:x;
+ countGoals({model:1,pickup:curb(from),drop:curb(to),miles:2,...extra},riders);
+}};
+const table=[
+ ['Denver',['Open 40 districts','5% more riders'],['Season tickets','Game rides pay 25% more'],['20 airport rides','Airport rides pay 15% more']],
+ ['Aurora',['Open 35 districts','5% more riders'],['Shopping spree','Both get 20% more visitors'],['Good neighbors','Those rides pay 15% more']],
+ ['Boulder',['Open all 22 districts','10% more riders'],['Game day','Folsom rides pay 25% more'],['Sunny city','Charging costs 25% less']],
+ ['Colorado Springs',['Open 20 districts','5% more riders'],['Sightseeing','All three get 20% more visitors'],['Long roads','Long rides pay 10% more']],
+ ['Fort Collins',['Open 25 districts','5% more riders'],['Old Town nights','Evening rides pay 10% more'],['Nobody left behind','Riders wait longer']],
+ ['Lakewood',['Open 25 districts','5% more riders'],['Encore','Red Rocks rides pay 25% more'],['Dinner rush','Casa Bonita gets 25% more visitors']]
+];
+const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
+const checks={
+ async 'every city has the three goals it was promised'({ev}){
+  const r=await ev(()=>cityList.map((c,i)=>[c.name,...cityGoals[i].map(g=>[g.name,g.gain])]));
+  assert.deepEqual(r.map(c=>c[0]),table.map(c=>c[0]));
+  r.forEach((c,i)=>c.slice(1).forEach(([name,gain],k)=>{assert.equal(name,table[i][k+1][0]);assert.ok(gain.startsWith(table[i][k+1][1]),gain)}));
+  const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
+ },
+ async 'opening districts finishes the first goal of every city'({ev}){
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25],out=[];
+   for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
+    if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
+    checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
+   return out});
+  for(const x of r)assert.deepEqual(x,[false,true,true,true],JSON.stringify(r));
+  assert.equal(await ev(()=>cityList[2].neighbors.length),22);
+ },
+ async 'more riders come once the districts are open'({ev}){
+  await ev(company,[0,'all']);
+  const r=await ev(()=>{const sum=()=>state.zones.reduce((n,z)=>n+marketDemand(z),0),a=sum();state.goals.done=[1,2];const b=sum();state.goals.done=[0];return [a,b,sum()]});
+  assert.equal(r[0],r[1]);close(r[2]/r[0],1.05,1e-6);
+  // A city without you grows by the same share.
+  const o=await ev(()=>{const b=state.others={2:{...initial(2),zones:[...Array(22).keys()],cars:20,goals:{count:{},done:[]}}},was=citySize(b[2],cityList[2]).demand;b[2].goals.done=[0];return citySize(b[2],cityList[2]).demand/was});close(o,1.1,1e-6);
+ },
+ async 'season tickets need all four places'({ev}){
+  await ev(company,[0,'all']);
+  await ev(ride,Array(25).fill(['6',300]));await ev(ride,Array(20).fill([300,'4']));await ev(ride,Array(20).fill(['5',300]));
+  assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(0,1)]),[[20,20,20,0],false]);
+  await ev(ride,Array(18).fill(['9',300]));await ev(ride,[['9',300,{},2]]);
+  assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(0,1)]),[[20,20,20,20],true]);
+  await ev(ride,[['6',300]]);assert.deepEqual(await ev(()=>state.goals.done),[1]);
+  // From one of them to another is a ride for both.
+  await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[['6','5']]);assert.deepEqual(await ev(()=>state.goals.count[1]),[1,0,1,0]);
+ },
+ async 'game rides pay more around a game, at every ground'({ev}){
+  await ev(company,[0,'all']);
+  const fare=()=>ev(()=>{const f=(a,b)=>passengerFare({model:1,pickup:a,drop:b},4,false,true,3),far=300,[coors,ball]=[4,5].map(i=>spots().list[i].curbs[0]);return [f(far,coors),f(coors,far),f(far,ball),f(far,301)]});
+  const see=async when=>{await ev(at,when);await ev(finish,[]);const a=await fare();await ev(finish,[1]);const b=await fare();return b.map((v,i)=>+(v/a[i]).toFixed(2))};
+  assert.deepEqual(await see([1,17]),[1.25,1.25,1,1]); // Tuesday, before Coors Field at 6 PM
+  assert.deepEqual(await see([1,21]),[1.25,1.25,1,1]);
+  assert.deepEqual(await see([1,11]),[1,1,1,1]);assert.deepEqual(await see([0,18]),[1,1,1,1]);
+  assert.deepEqual(await see([3,20]),[1,1,1.25,1]); // Thursday at Ball Arena
+ },
+ async 'airport rides count both ways and then pay more'({ev}){
+  await ev(company,[0,'all']);
+  await ev(()=>{for(let i=0;i<9;i++){countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);countGoals({pickup:terminal,drop:33,airport:true,miles:25},1)}});
+  assert.deepEqual(await ev(()=>state.goals.count[2]),[18]);
+  await ev(ride,[[300,301,{miles:25}]]);assert.deepEqual(await ev(()=>state.goals.count[2]),[18]);
+  const fare=()=>ev(()=>{const c={model:1,tripsDone:0,battery:1};state.levels[23]=1;express(c,33,false);return c.fare}),was=await fare();
+  await ev(()=>{for(let i=0;i<2;i++)countGoals({pickup:33,drop:terminal,airport:true,miles:25},1)});assert.ok(await ev(()=>goalDone(0,2)));
+  close(await fare()/was,1.15);
+ },
+ async 'the ride loop counts what it brings, and saves keep it'({ev,p}){
+  await ev(company,[0,'all',160]);
+  await ev(()=>advance(1440,false));
+  const r=await ev(()=>[state.goals.count[1],[6,4,5,9].map(i=>state.reports.reduce((n,d)=>n+(d.places?.[i]?.[0]||0),0))]);
+  assert.ok(r[1].some(n=>n>3),JSON.stringify(r));assert.deepEqual(r[0],r[1].map(n=>Math.min(20,n)));
+  await ev(()=>{save()});await p.reload();await p.waitForSelector('#loading',{state:'detached'});assert.deepEqual(await ev(()=>state.goals.count[1]),r[0]);
+ },
+ async 'rides between Aurora and Denver count from both sides'({ev}){
+  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=6;state.depots=[{zone:0,tier:4}];
+   state.others={1:{...initial(1),cars:1,zones:cityList[1].neighbors.map((_,i)=>i),dividend:0}};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[1][k];
+   await loadWorld(cityList[1]);initDemand();planCharging();deployCars(150,2);advance(600,false)});
+  const from=await ev(()=>({n:state.others[1].goals.count[2]?.[0]||0,own:state.goals.count[2],rides:currentDay().accepted}));
+  assert.ok(from.n>10&&from.n<=300,JSON.stringify(from));assert.equal(from.own,undefined);
+  const pay=()=>ev(()=>{const i=crossings.findIndex(x=>x.to===1&&!x.express),f=o=>passengerFare({model:1,pickup:300,drop:301,...o},4,false,true,3);return [f({intercity:1,crossing:i}),f({intercity:2,crossing:i}),f({})]});
+  const was=await pay();await ev(()=>{state.others[1].goals.done=[2]});const now=await pay();close(now[0]/was[0],1.15);close(now[1]/was[1],1.15);assert.equal(now[2],was[2]);
+  await ev(()=>{state.others[1].goals.done=[]});await ev(()=>switchCity(1));assert.equal(await ev(()=>city().id),1);
+  assert.equal(await ev(()=>state.goals.count[2][0]),from.n);
+  await ev(()=>{countGoals({pickup:5,drop:6,intercity:1,crossing:crossings.findIndex(x=>x.to===0),miles:3},1)});assert.equal(await ev(()=>state.goals.count[2][0]),Math.min(300,from.n+1));
+  // Lakewood also touches Denver, and has nothing to do with it.
+  assert.equal(await ev(()=>cityList[1].crossings.every(x=>x.to===0)),true);
+ },
+ async 'shopping in Aurora brings its malls more visitors'({ev}){
+  await ev(move,1);await ev(company,[1,'all']);
+  await ev(ride,Array(80).fill(['0',300]));await ev(ride,Array(69).fill([300,'1']));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(1,1)]),[[149],false]);
+  const crowd=()=>ev(()=>spots().list.map(p=>{let n=0;for(let d=0;d<7;d++)for(let h=0;h<24;h++)n+=leaving(p,d,h)+arriving(p,d,h);return n}));
+  const town=()=>ev(()=>{let n=0;for(let c=0;c<7*360;c+=15)for(const z of state.zones)n+=marketDemand(z,c)/4;return n}),price=()=>ev(()=>[0,1].map(partnerPrice));
+  const [a,wasTown,wasPrice]=[await crowd(),await town(),await price()];await ev(ride,[['0','1']]);assert.ok(await ev(()=>goalDone(1,1)));const b=await crowd();
+  assert.deepEqual(b.map((n,i)=>+(n/a[i]).toFixed(2)),[1.2,1.2,1,1]);
+  // They come on top of the riders the city already had, and a partnership costs the same.
+  const more=await town()-wasTown,visitors=await ev(()=>{let n=0;for(const p of spots().list.slice(0,2))for(let d=0;d<7;d++)for(let h=0;h<24;h++)n+=leaving(p,d,h)/4;return n/6});
+  assert.ok(Math.abs(more/visitors-1)<.05,more+' of '+visitors);assert.deepEqual(await price(),wasPrice);
+ },
+ async 'Boulder counts its game days, and every ride there pays more after'({ev}){
+  await ev(move,2);await ev(company,[2,'all']);
+  await ev(at,[1,13]);await ev(ride,[['2',50]]);assert.equal(await ev(()=>state.goals.count[1]),undefined);
+  await ev(at,[5,12]);await ev(ride,Array(10).fill([50,'2']));await ev(at,[5,17]);await ev(ride,Array(4).fill(['2',50]));assert.deepEqual(await ev(()=>state.goals.count[1]),[14]);
+  await ev(at,[5,8]);await ev(ride,[['2',50]]);assert.deepEqual(await ev(()=>state.goals.count[1]),[14]);
+  await ev(at,[5,13]);await ev(ride,[['2',50]]);assert.ok(await ev(()=>goalDone(2,1)));
+  await ev(at,[1,10]);const f=()=>ev(()=>{const a=spots().list[2].curbs[0];return [passengerFare({model:1,pickup:a,drop:50},4,false,true,3),passengerFare({model:1,pickup:51,drop:50},4,false,true,3)]});
+  const now=await f();await ev(finish,[]);const was=await f();close(now[0]/was[0],1.25);assert.equal(now[1],was[1]);
+ },
+ async 'three solar roofs make charging cheaper in Boulder, for good'({ev}){
+  await ev(move,2);await ev(company,[2,'all',40]);
+  const costs=()=>ev(()=>{const d={fares:0};chargeExpense(d,10000,overhead());return [overhead(),d.ledger,portCost(3),portCost(4)]});
+  await ev(()=>{state.depots=[{zone:0,tier:4,addons:[3]},{zone:1,tier:1,addons:[3]},{zone:2,tier:1,addons:[0]}];state.ports[4]=0;hud()});assert.equal(await ev(()=>goalDone(2,2)),false);
+  await ev(()=>{state.depots[2].addons=[3];hud()});assert.ok(await ev(()=>goalDone(2,2)));
+  await ev(()=>{state.depots=[{zone:0,tier:4}];hud()});assert.ok(await ev(()=>goalDone(2,2)),'It was taken back');
+  const now=await costs();await ev(finish,[]);const was=await costs();
+  // Power and stations are a quarter cheaper, and nothing else changes.
+  const part=i=>now[1][i]/was[1][i];close(part(0),.75);close(part(3),.75);for(const i of [1,2,4])close(part(i),1);
+  assert.ok(now[0]<was[0]);assert.deepEqual(now.slice(2),was.slice(2).map(n=>.75*n));
+  close(now[1].reduce((a,b)=>a+b)/100,now[0],.02);
+  assert.equal(await ev(()=>'deal' in window),false,'A stray global');
+  // Prices stay whole dollars, and a manager pays the same as you.
+  const plugs=await ev(()=>{state.goals.done=[2];state.ports[5]=3;const cost=portCost(5),c=cityList[2],b={cars:200,zones:[0,1],ports:{0:2,1:2},depots:[{zone:0,tier:5}]},ask=done=>roomFor({...b,goals:{count:{},done}},c);return [cost,ask([]),ask([2])]});
+  assert.equal(plugs[0],1013);assert.equal(plugs[1].kind,'plug');assert.equal(plugs[2].price,.75*plugs[1].price);
+  // What the roofs save is not mixed up with the reward.
+  const saved=await ev(()=>{state.goals.done=[2];state.depots[0].addons=[3];const none=overhead(0);return [addonEffects().saves,none-overhead()]});close(saved[0],saved[1],1e-9);
+ },
+ async 'sights and long roads around Colorado Springs'({ev}){
+  await ev(move,3);await ev(company,[3,'all']);
+  await ev(ride,[...Array(50).fill(['1',200]),...Array(30).fill(['0',200]),...Array(29).fill([200,'3'])]);assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(3,1)]),[[30,30,29],false]);
+  const crowd=()=>ev(()=>spots().list.map(p=>arriving(p,5,10)+leaving(p,5,15))),a=await crowd();await ev(ride,[['3',200]]);assert.ok(await ev(()=>goalDone(3,1)));
+  const b=await crowd();[0,1,3].forEach(i=>close(b[i]/a[i],1.2));assert.equal(a[2],b[2]);
+  await ev(ride,[[200,201,{miles:5}],[200,201,{miles:4}]]);assert.equal(await ev(()=>state.goals.count[2]),undefined);
+  await ev(ride,[[200,201,{miles:5.1},3]]);assert.deepEqual(await ev(()=>state.goals.count[2]),[3]);
+  const f=()=>ev(()=>[3,8].map(m=>passengerFare({model:1,pickup:200,drop:201},m,false,true,3)));const was=await f();await ev(finish,[2]);const now=await f();assert.equal(now[0],was[0]);close(now[1]/was[1],1.1);
+ },
+ async 'evenings in Old Town Square'({ev}){
+  await ev(move,4);await ev(company,[4,'all']);
+  await ev(at,[2,14]);await ev(ride,[['0',200]]);await ev(at,[2,19]);await ev(ride,[[200,'0']]);assert.equal(await ev(()=>state.goals.count[1]),undefined);
+  await ev(ride,Array(40).fill(['0',200]));assert.ok(await ev(()=>goalDone(4,1)));
+  const f=()=>ev(()=>passengerFare({model:1,pickup:200,drop:201},3,false,true,3)),now=await f();await ev(at,[2,14]);const noon=await f();await ev(finish,[]);assert.equal(await f(),noon);await ev(at,[2,19]);close(now/await f(),1.1);
+ },
+ async 'a full day with few riders missed, and then more patience'({ev}){
+  await ev(move,4);await ev(company,[4,[0,1]]);
+  const day=(missed,seconds=360)=>ev(([missed,seconds])=>{state.goals.done=state.goals.done.filter(k=>k!==2);dayOver({seconds,accepted:100-missed,missed});return [goalDone(4,2),state.goals.count[2]?.[0]]},[missed,seconds]);
+  assert.deepEqual(await day(0,200),[false,undefined]);assert.deepEqual(await day(20),[false,200]);assert.deepEqual(await day(30),[false,200]);assert.deepEqual(await day(8),[false,80]);assert.deepEqual(await day(5),[false,50]);
+  assert.equal((await day(4))[0],true);
+  assert.equal(await ev(()=>{state.goals={count:{},done:[]};dayOver({seconds:360});return goalDone(4,2)}),false,'A day without riders');
+  const queue=()=>ev(()=>{const d={};state.queue[1]=0;state.arrivalCarry={};state.calls={};arrivals(d,1,40,120);return [state.queue[1],d.missed]});
+  const was=await queue();await ev(finish,[2]);const now=await queue();assert.deepEqual(was,[20,60]);assert.deepEqual(now,[30,50]);
+  // So do riders who want a certain kind of car.
+  const calls=()=>ev(()=>{state.calls={};jobArrivals(1,200,600);return state.calls[1][1]}),longer=await calls();await ev(finish,[]);close(longer/await calls(),1.5);
+  // The real day ends at 9 AM.
+  await ev(()=>{state.goals={count:{},done:[]};state.clock=360*8;state.reports=[];advance(361,false)});assert.ok(await ev(()=>state.goals.count[2]?.[0]>0||goalDone(4,2)));
+ },
+ async 'shows at Red Rocks and dinner at Casa Bonita'({ev}){
+  await ev(move,5);await ev(company,[5,'all']);
+  await ev(at,[2,18]);await ev(ride,Array(30).fill([200,'1']));assert.ok(await ev(()=>goalDone(5,1)));
+  await ev(ride,Array(74).fill(['3',200]));assert.equal(await ev(()=>goalDone(5,2)),false);const a=await ev(()=>arriving(spots().list[3],5,13));
+  await ev(ride,[[200,'3']]);assert.ok(await ev(()=>goalDone(5,2)));close(await ev(()=>arriving(spots().list[3],5,13))/a,1.25);
+  await ev(at,[0,10]);const f=()=>ev(()=>passengerFare({model:1,pickup:spots().list[1].curbs[0],drop:200},4,false,true,3)),now=await f();await ev(finish,[]);close(now/await f(),1.25);
+ },
+ async 'days that were averaged while you were away count as well'({ev}){
+  await ev(company,[0,'all']);
+  const r=await ev(()=>{state.goals.count={1:[2,0,0,5],2:[2]};const since=mark();state.goals.count={1:[4,1,0,20],2:[7]};state.clock+=720;payDays(4,since);return [state.goals.count,state.goals.done]});
+  assert.deepEqual(r,[{1:[8,3,0,20],2:[17]},[]]);
+  assert.deepEqual(await ev(()=>{const since=mark();state.goals.count[2]=[18];state.clock+=720;payDays(4,since);return [state.goals.count[2],state.goals.done]}),[[20],[2]]);
+ },
+ async 'the card shows three bars on the city page, and its own page explains them'({ev,p}){
+  await ev(company,[0,[0,1,2,3,4,5,6,7,8,9]]);await ev(()=>{state.goals.count={1:[20,8,0,2],2:[5]}});await ev(()=>{act('stats')});
+  const card=p.locator('#panel .goal-card');assert.equal(await card.count(),1);assert.equal(await card.locator('.goal-bars').count(),3);
+  const text=await card.innerText();for(const t of ['Open 40 districts','10 / 40','Season tickets','30 / 80','20 airport rides','5 / 20'])assert.ok(text.includes(t),t+' in '+text);
+  await ev(()=>{state.goals.count[2]=[6];updatePanel()});assert.match(await card.innerText(),/6 \/ 20/);
+  await card.click();assert.deepEqual(await ev(()=>[menu,zoneId]),['goals',0]);assert.equal(await p.locator('#title').innerText(),'Denver');
+  const page=await p.locator('#panel .body').innerText();for(const t of ['5% more riders','Game rides pay 25% more','Airport rides pay 15% more','Coors Field','8 / 20'])assert.ok(page.includes(t),t+' in '+page);
+  await ev(()=>{countGoals({pickup:spots().list[4].curbs[0],drop:300,miles:2},1);updatePanel()});assert.match(await p.locator('#panel .body').innerText(),/9 \/ 20/);
+  // A place leads to its own page, and back.
+  await p.locator('#panel [data-action=place-4]').click();assert.equal(await ev(()=>menu),'place');await p.locator('.back').click();assert.deepEqual(await ev(()=>[menu,zoneId]),['goals',0]);
+  await p.locator('.back').click();assert.equal(await ev(()=>menu),'stats');
+  for(const w of [320,390,1200]){await p.setViewportSize({width:w,height:760});for(const id of [0,1,2,3,4,5]){await ev(id=>act('goals-'+id),id);if(!id)await p.waitForTimeout(500);assert.ok(await ev(()=>{const b=sheet.querySelector('.body');return b.scrollWidth<=b.clientWidth+1}),'Too wide at '+w+' in '+id)}}
+ },
+ async 'the Company page shows how far each city is'({ev,p}){
+  await ev(company,[0,[0,1]]);await ev(()=>{state.others={2:{...initial(2),cars:3,zones:[0,1],dividend:50,goals:{count:{1:[12]},done:[1]}}};act('company')});
+  assert.deepEqual(await ev(()=>[0,2].map(id=>sheet.querySelectorAll('[data-action="goals-'+id+'"] .won').length)),[0,1]);
+  await p.locator('#panel [data-action=goals-2]').click();assert.deepEqual(await ev(()=>[menu,zoneId,$('title').textContent]),['goals',2,'Boulder']);
+  // Its places cannot be opened from here.
+  assert.equal(await p.locator('#panel .body [data-action^=place-]').count(),0);await p.locator('.back').click();assert.equal(await ev(()=>menu),'company');
+  // A goal finished meanwhile leaves you on the page you are reading.
+  await ev(()=>{show('goals',2);state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.deepEqual(await ev(()=>[menu,zoneId,$('title').textContent]),['goals',2,'Boulder']);await ev(()=>act('company'));
+  await ev(()=>act('goals-9'));assert.equal(await ev(()=>menu),'company');
+ },
+ async 'a finished goal says so once, one after another'({ev,p}){
+  await ev(company,[0,[0,1,2,3]]);await ev(()=>{hud();state.goals.count={1:[20,20,20,19]};countGoals({pickup:spots().list[9].curbs[0],drop:300,miles:2},1);hud()});
+  const note=p.locator('#promotion');assert.match(await note.innerText(),/Season tickets[\s\S]*Game rides pay 25% more/);
+  await ev(()=>{state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.match(await note.innerText(),/Season tickets/);
+  await note.click();assert.deepEqual(await ev(()=>[menu,zoneId]),['goals',0]);await ev(()=>hud());assert.equal(await note.count(),0,'It covers the page it opens');
+  await ev(()=>act('close'));assert.match(await note.innerText(),/20 airport rides/);
+  await ev(()=>$('promotion').click());await ev(()=>act('close'));assert.equal(await note.count(),0);
+ },
+ async 'an older company hears about its districts in one message'({ev,p}){
+  await ev(company,[0,'all']);
+  await ev(()=>{delete state.goals;state.others={2:{...initial(2),cars:3,zones:[...Array(22).keys()],dividend:500,size:400}};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[2][k];save()});
+  await p.reload();await p.waitForSelector('#loading',{state:'detached'});await ev(()=>hud());
+  assert.match(await p.locator('#promotion').innerText(),/2 city goals[\s\S]*Denver[\s\S]*Boulder/);assert.deepEqual(await ev(()=>[goalDone(0,0),goalDone(2,0),state.others[2].dividend>500]),[true,true,true]);
+  await p.locator('#promotion').click();assert.equal(await ev(()=>menu),'company');
+ },
+ async 'all three bring a gold badge and city paint, only there'({ev,p}){
+  await ev(company,[0,[0,1,2]]);
+  const look=()=>ev(()=>({badge:!!document.querySelector('.city .gold-badge'),paint:carPaint(1)[0],side:sideCar(1).includes(cityPaints[0][0]),map:carArt(1,0)===vehicles[1]}));
+  assert.deepEqual(await look(),{badge:false,paint:await ev(()=>paints[1][0]),side:false,map:true});
+  await ev(()=>{state.goals.done=[0,1];state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});
+  const r=await look();assert.ok(r.badge&&r.side&&!r.map);assert.equal(r.paint,await ev(()=>cityPaints[0][0]));
+  assert.match(await p.locator('#promotion').innerText(),/20 airport rides/);await ev(()=>$('promotion').click());await ev(()=>act('close'));assert.match(await p.locator('#promotion').innerText(),/Denver complete[\s\S]*paint/i);await ev(()=>$('promotion').click());
+  await ev(()=>act('stats'));assert.equal(await p.locator('.goal-card .gold-badge').count(),1);
+  assert.notEqual(await ev(()=>carPaint(1,2)[0]),r.paint);assert.ok(await ev(()=>carPaint(1,2)===paints[1]));
+  // Every model is told apart by its shape, and every city by its color.
+  assert.equal(await ev(()=>new Set(cityPaints.map(c=>c[0])).size),6);
+  // The painted cars reach the map.
+  await p.waitForFunction(()=>carArt(1,0).naturalWidth>0);
+  const rgb=await ev(()=>{sheet.close();sprites=[];const c=carSprite(1,60),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;const want=[1,3,5].map(i=>parseInt(cityPaints[0][0].slice(i,i+2),16));for(let i=0;i<d.length;i+=4)if(d[i+3]>250&&want.every((v,k)=>Math.abs(v-d[i+k])<26))n++;return n});assert.ok(rgb>40,'Painted pixels '+rgb);
+  // The next city has its own cars.
+  await ev(move,2);assert.deepEqual(await ev(()=>[!!document.querySelector('.city .gold-badge'),carPaint(1)[0]===paints[1][0]]),[false,true]);
+ },
+ async 'cities keep their own, and saves hold only sound ones'({ev}){
+  await ev(company,[0,[0,3]]);await ev(()=>{state.goals={count:{1:[1,2,3,4]},done:[2]}});await ev(move,2);
+  assert.deepEqual(await ev(()=>[state.goals,state.others[0].goals]),[{count:{},done:[]},{count:{1:[1,2,3,4]},done:[2]}]);
+  const file=change=>ev(change=>{save();const s=JSON.parse(localStorage.getItem('glide-denver-v1'));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).others[0].goals)}catch(e){return 'refused'}},change);
+  assert.equal(await file(''),'{"count":{"1":[1,2,3,4]},"done":[2]}');assert.equal(await file('delete s.others[0].goals;delete s.goals'),undefined);
+  for(const bad of ['s.goals=5','s.goals=[]','s.goals={}','s.goals={count:{},done:[3]}','s.goals={count:{},done:[1,1]}','s.goals={count:{7:[1]},done:[]}','s.goals={count:{1:5},done:[]}','s.goals={count:{1:[-1]},done:[]}','s.goals={count:{1:[1,2]},done:[]}','s.others[0].goals={count:{1:[.5]},done:[]}'])assert.equal(await file(bad),'refused',bad);
+ },
+ async 'a manager who opens the last district earns the goal while you are away'({ev}){
+  const r=await ev(()=>{state.rank=5;const b=(state.others={2:{...initial(2),cars:30,zones:[...Array(21).keys()],dividend:5000,manager:{goal:1,share:1,fund:0,log:freshLog()}}})[2];
+   for(const k of ['balance','earned','rides','levels','milestone'])delete b[k];b.depots=[{zone:0,tier:4}];const c=cityList[2];b.goals={count:{},done:[]};
+   const was=b.dividend,plain=cityOutlook(...Object.values(citySize({...b,zones:[...b.zones,21]},c))).income-cityOutlook(...Object.values(citySize(b,c))).income;
+   carryOut(b,c,{kind:'district',z:21,price:1000});return [goalDone(2,0),b.dividend-was,plain]});
+  assert.equal(r[0],true);assert.ok(r[1]>r[2]*1.5,JSON.stringify(r));
+ }
+};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const only=process.argv[2],queue=Object.entries(checks).filter(([name])=>!only||name.includes(only));let failed=0;
+ async function worker(){
+  for(let next;next=queue.shift();){
+   const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await context.newPage(),errors=[];
+    p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
+    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+    await p.goto(url);await p.waitForSelector('#loading',{state:'detached',timeout:15000});
+    await check({p,ev:(f,arg)=>p.evaluate(f,arg)});
+    assert.deepEqual(errors,[]);
+   }catch(error){failed++;console.error('FAILED · '+name+'\n  '+error.message.split('\n').slice(0,8).join('\n  '))}
+   finally{await context.close()}
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);
+ await browser.close();
+ if(failed){console.error(failed+' failed');process.exit(1)}
+ console.log('City goals passed');
+})().catch(e=>{console.error(e);process.exit(1)});

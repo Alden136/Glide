@@ -1,6 +1,7 @@
 const $ = id=>document.getElementById(id);
 const icon = name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[name]+'</svg>';
-const vehicles=paints.map((_,t)=>{const img=new Image();img.onload=()=>{sprites=[];trafficDirty=true};img.src=topCar(t);return img});
+const carImage=(t,skin)=>{const img=new Image();img.onload=()=>{sprites=[];trafficDirty=true};img.src=topCar(t,skin);return img};
+const vehicles=paints.map((skin,t)=>carImage(t,skin));
 let spriteKey='',sprites=[],trafficDirty=true,selectedCar=null,following=false;
 const lastVisible=new Set();
 function fleetLimit(k){
@@ -584,8 +585,9 @@ function drawCommuters(c,k){
  }
 }
 // Cache a single set at the current zoom.
-function carSprite(type,size){
- if(sprites[type])return sprites[type];
+function carSprite(type,size,id=city().id){
+ const key=cityDone(id)?id+'-'+type:type,art=carArt(type,id);
+ if(sprites[key])return sprites[key];
  const img=document.createElement('canvas');
  img.width=img.height=Math.ceil(2*size*pixel);
  const c=img.getContext('2d'),scale=img.width/(2*size);
@@ -599,8 +601,7 @@ function carSprite(type,size){
      }
    }else carBeam(c,size*.4,size,0,size*.16,size*.37,.3);
    c.shadowColor='#030d17';c.shadowBlur=4*pixel;c.shadowOffsetY=2*pixel;
-   const art=vehicles[type];
-   if(art.naturalWidth){c.drawImage(art,-size/2,-size*.3,size,size*.6);sprites[type]=img}
+   if(art.naturalWidth){c.drawImage(art,-size/2,-size*.3,size,size*.6);sprites[key]=img}
  return img;
 }
 // Select only on-screen vehicles. Keep the previous frame's choices to avoid

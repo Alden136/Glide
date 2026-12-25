@@ -58,7 +58,7 @@ function addonEffects(){
  const solar=[],shiny={},wash=servedBy(carWash);let room=0;
  state.depots.forEach((s,i)=>{if(hasAddon(s,solarRoof)){const n=siteSpaces(s,i);solar.push([i,n]);room+=n}});
  if(wash.size)for(const c of fleet)if(c.shine)increase(shiny,c.washer,1);
- return {wash,shiny,workshop:servedBy(workshop),plugs:servedBy(quickPlugs),solar,room,rented:rentedSpaces(),rate:parkingRate(),saves:gridOverhead()-overhead()};
+ return {wash,shiny,workshop:servedBy(workshop),plugs:servedBy(quickPlugs),solar,room,rented:rentedSpaces(),rate:parkingRate(),saves:overhead(0)-overhead()};
 }
 function rentSpaces(fx,d,step){
  if(!fx?.rate)return 0;

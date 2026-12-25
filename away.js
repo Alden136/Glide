@@ -17,11 +17,12 @@ function skipDays(days){
  for(const p of [state.plan,...state.campaigns])if(p){p.start+=shift;p.end+=shift}
 }
 // Pay for skipped days what the days since a mark brought in on average.
-const mark=()=>({clock:state.clock,balance:state.balance,rides:state.rides,milestone:state.milestone,cities:fromCities});
+const mark=()=>({clock:state.clock,balance:state.balance,rides:state.rides,milestone:state.milestone,cities:fromCities,goals:goalCounts()});
 function payDays(days,since){
  const share=days*dayLength/(state.clock-since.clock);
  const bonus=rewards.slice(since.milestone,state.milestone).reduce((sum,r)=>sum+r[1],0);
  funds(Math.round((state.balance-since.balance-bonus-(fromCities-since.cities))*share));
+ repeatGoals(since.goals,share);
  state.rides+=Math.round((state.rides-since.rides)*share);
  while(rewards[state.milestone]?.[0]<=state.rides)funds(rewards[state.milestone++][1]);
 }

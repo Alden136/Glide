@@ -38,8 +38,10 @@ function flow(p,way,day,h){
  return (kind[way][h]||0)*kind.days[day];
 }
 // Riders a minute on their way there, and waiting there for a ride home.
-const arriving=(p,day=weekday(),h=hour())=>p.size*flow(p,'go',day,h);
-const leaving=(p,day=weekday(),h=hour())=>p.size*flow(p,'leave',day,h);
+const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*p.size*flow(p,'go',day,h);
+const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*usualLeaving(p,day,h);
+// Before the visitors that a finished goal brings.
+const usualLeaving=(p,day,h)=>p.size*flow(p,'leave',day,h);
 
 // The places of this city with the curbs that serve them. The nearest curb is
 // in the data, and up to three more close to it share the crowd.
@@ -58,18 +60,18 @@ function spots(){
  spotsFor=stops;
  return spotData={list,byZone,byStop,usual:{}};
 }
-function crowdIn(z,day,h){
+function crowdIn(z,day,h,crowd=leaving){
  const here=spots().byZone[z];
  if(!here)return 0;
- if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=crowdIn(z,d,h);return sum/7}
- return here.reduce((sum,p)=>sum+leaving(p,day,h),0);
+ if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=crowdIn(z,d,h,crowd);return sum/7}
+ return here.reduce((sum,p)=>sum+crowd(p,day,h),0);
 }
 // Visitors were always part of their district's riders. They only gather
 // at certain hours and days now, so its other riders are that many fewer.
 function usualVisitors(z){
  const {byZone,usual}=spots();
  if(!byZone[z])return 0;
- if(usual[z]==null){let sum=0;for(let h=0;h<24;h++)sum+=crowdIn(z,-1,h);usual[z]=Math.min(city().demand[z]*.6,sum/24)}
+ if(usual[z]==null){let sum=0;for(let h=0;h<24;h++)sum+=crowdIn(z,-1,h,usualLeaving);usual[z]=Math.min(city().demand[z]*.6,sum/24)}
  return usual[z];
 }
 // How much a car should favor a curb because a crowd is waiting there.

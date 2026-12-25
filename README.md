@@ -34,6 +34,35 @@ All three also build the depots and plugs the cars need. A finished city sends y
 
 Managers are in `managers.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
 
+### City goals
+
+Each city has three goals, and each one brings a lasting reward in that city. Rides add up from day to day and nothing runs out. A finished goal stays finished.
+
+| City | Goal | What it takes | Reward there |
+| --- | --- | --- | --- |
+| Denver | Open 40 districts | | 5% more riders |
+| | Season tickets | 20 rides each to or from Empower Field, Coors Field, Ball Arena and Dick’s Sporting Goods Park | Game rides pay 25% more |
+| | 20 airport rides | | Airport rides pay 15% more |
+| Aurora | Open 35 districts | | 5% more riders |
+| | Shopping spree | 150 rides to or from Southlands and Town Center | Both get 20% more visitors |
+| | Good neighbors | 300 rides between Aurora and Denver, counted from both sides | Those rides pay 15% more |
+| Boulder | Open all 22 districts | | 10% more riders |
+| | Game day | 15 rides to or from Folsom Field games | Folsom rides pay 25% more |
+| | Sunny city | Solar roofs on three depots | Power, stations and new plugs cost 25% less |
+| Colorado Springs | Open 20 districts | | 5% more riders |
+| | Sightseeing | 30 rides each to or from Garden of the Gods, the zoo and the Olympic museum | All three get 20% more visitors |
+| | Long roads | 300 rides over 5 miles | Long rides pay 10% more |
+| Fort Collins | Open 25 districts | | 5% more riders |
+| | Old Town nights | 40 rides from Old Town Square after 5 PM | Evening rides pay 10% more |
+| | Nobody left behind | One full day, 9 AM to 9 AM, with under 5% of riders missed | Riders wait 45 seconds instead of 30 |
+| Lakewood | Open 25 districts | | 5% more riders |
+| | Encore | 30 rides to or from Red Rocks shows | Red Rocks rides pay 25% more |
+| | Dinner rush | 75 rides to or from Casa Bonita | Casa Bonita gets 25% more visitors |
+
+The card on the city’s page (tap your balance) shows how far you are, and a tap opens the full list. The Company page shows a star for each finished goal. Finish all three and the city gets a gold badge, and the cars there wear its colors, such as orange and blue in Denver. Around a game means from two hours before it until the last fans are home.
+
+Goals, rewards and paints are in `goals.js`. Saves refer to a goal by its number, so add new ones at the end of a city’s list.
+
 ### Company ranks
 
 A rank asks for cars, districts and cities across the whole company, and unlocks a project. Once reached it stays, even if you sell cars. Tap your rank on the Company page to see them all.

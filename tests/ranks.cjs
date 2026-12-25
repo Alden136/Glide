@@ -10,6 +10,8 @@ const grow=([cars,zones,sites])=>{
  for(const [id,b] of otherCities().map(([c,b])=>[c.id,b]))while(left>0&&b.zones.length<cityList[id].neighbors.length){b.zones.push(b.zones.length);left--}
  for(const z of state.zones)state.ports[z]??=2;initDemand();planCharging();
  state.others[1]?(state.others[1].cars+=cars-totalCars()):(state.depots.push({zone:0,tier:5}),deployCars(cars-1,0));
+ // City goals have their own tests. Here, the districts opened earlier.
+ for(const [c,b] of ownedCities())goalsOf(b).done.push(...goalsDue(c,b));
 };
 const checks={
  async 'every rank asks for more, can be reached and unlocks a project'({ev}){

@@ -9,10 +9,11 @@ const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-projectSavings()-3*
 const costWeights=()=>[7-3*level(10)-level(36),6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
 // Points that company projects take off the running costs.
 const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
-// Solar roofs take their cars off the power bill.
-function overhead(){
- const share=solarShare(),weights=costWeights();
- return gridOverhead()*(1-share*weights[0]/sumValues(weights));
+// Solar roofs take their cars off the power bill, and a goal in Boulder makes
+// power and stations cheaper.
+function overhead(share=solarShare()){
+ const weights=costWeights(),deal=chargingDeal();
+ return gridOverhead()*(1-((1-(1-share)*deal)*weights[0]+(1-deal)*weights[3])/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
 const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
@@ -80,7 +81,7 @@ function chargeExpense(d,fare,percent){
  if(!fee)return 0;
  // Allocate by cumulative thresholds, leaving no rounding remainder.
  const ledger=d.ledger??=[0,0,0,0,0];
- const shares=costWeights();shares[0]*=1-solarShare();
+ const shares=costWeights(),deal=chargingDeal();shares[0]*=(1-solarShare())*deal;shares[3]*=deal;
  let sum=0;const weights=shares.map(n=>sum+=n);
  const prior=(d.expenses||0)-(d.ownership||0);
  const after=prior+fee;
@@ -95,7 +96,7 @@ function chargeExpense(d,fare,percent){
  return fee;
 }
 function companyPanel(){
- const row=(c,b,end)=>'<section class="city-row">'+entry(c.name,'<span data-city="'+c.id+'">'+(b===state?branchSummary(b):cityLine(b,c))+'</span>',end)+(totalCities()>1?managerLine(c.id):'')+'</section>';
+ const row=(c,b,end)=>'<section class="city-row"><div class="entry">'+button('goals-'+c.id,'<span>'+c.name+goalMarks(c.id)+'</span><small data-city="'+c.id+'">'+(b===state?branchSummary(b):cityLine(b,c))+'</small>','city-name')+end+'</div>'+(totalCities()>1?managerLine(c.id):'')+'</section>';
  let html=rankCard()+'<h3>Cities</h3>'+row(city(),state,strong('Here'));
  for(const [c,b] of otherCities())html+=row(c,b,button('switchcity-'+c.id,'Go there','cost'));
  for(const c of cityList){

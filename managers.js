@@ -23,7 +23,7 @@ const savedModel=t=>(t?.idle?t.idle[1]:t?.model)||0;
 function citySize(b,c){
  const counts=models.map(()=>0);
  for(let i=0;i<b.cars;i++)counts[savedModel(b.trips?.[i])]++;
- return {zones:b.zones.length,demand:b.zones.reduce((n,z)=>n+c.demand[z],0),counts};
+ return {zones:b.zones.length,demand:goalRiders(b,c.id)*b.zones.reduce((n,z)=>n+c.demand[z],0),counts};
 }
 const citySpaces=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i),0);
 
@@ -34,7 +34,7 @@ function choosePurchase(b,c){
  const thin=now.able<.25*now.most; // far too few cars for its districts
  if(goal!==2&&!(goal===1&&thin)){
    const next=new Set(b.zones.flatMap(z=>c.neighbors[z]).filter(z=>!b.zones.includes(z)&&districtOpen(c,b,z)));
-   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:1200),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
+   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:plugPrice(0,goalGain(b,c.id,'charging'))),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
    // With few districts left to open, look for the next area as well. It is
    // judged by the first district it leads to.
    if(next.size<3&&!b.manager.study)regions[c.id].forEach(([,ids],region)=>{
@@ -73,7 +73,7 @@ function roomFor(b,c){
  const open=b.zones.filter(z=>plugs(z)<limit(z)&&(total<need||few(z)));
  if(!open.length)return null;
  const z=open.reduce((x,y)=>c.demand[y]/(plugs(y)+1)>c.demand[x]/(plugs(x)+1)?y:x);
- return {kind:'plug',z,price:plugs(z)?450*plugs(z):1200,gain:0};
+ return {kind:'plug',z,price:plugPrice(plugs(z),goalGain(b,c.id,'charging')),gain:0};
 }
 // A mixed fleet, so there is a car for every kind of rider. The top model only
 // comes in once it costs little against the rest of the fleet.
@@ -106,6 +106,7 @@ function carryOut(b,c,p){
    if(p.site<0)b.depots.push({zone:p.z,tier:p.tier});else b.depots[p.site].tier=p.tier;
    b.ports[p.z]=(b.ports[p.z]||0)+facilities[p.tier][3]-facilities[p.site<0?0:p.tier-1][3];log.depots++;
  }else{b.ports[p.z]=(b.ports[p.z]||0)+2+(b.ports[p.z]?0:2*level(19));log.plugs+=2}
+ for(const k of goalsDue(c,b))finishGoal(c.id,k);
  const after=cityOutlook(...Object.values(citySize(b,c))).income;
  b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));b.size=(b.size??before)+after-before;
  plans.delete(b);noteGrowth(c,p);

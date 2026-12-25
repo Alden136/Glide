@@ -45,8 +45,8 @@ const bodies=[
   head:'M322 80C346 81 368 88 383 102L373 99C357 90 340 85 322 80Z',tail:'M27 80C52 75 79 77 102 83L101 86C77 81 50 82 23 87Z',hood:'M300 76C308 76 315 78 324 81'}
 ];
 const turn=(n,shape,x,y)=>Array.from({length:n},(_,i)=>'<use href="#'+shape+'" transform="rotate('+(360*i/n).toFixed(1)+' '+x+' '+y+')"/>').join('');
-function carWheel(b,t,x){
- const [main,light,dark]=paints[t],y=130-b.r,R=b.r,r=R-5.5,id='s'+t+x;
+function carWheel(b,t,x,main){
+ const y=130-b.r,R=b.r,r=R-5.5,id='s'+t+x;
  // One spoke, pointing up, repeated around the hub.
  const spoke={
   split:'<path d="M-1 -4L-4.6 -'+(r-1)+'H-2L0 -7L2 -'+(r-1)+'H4.6L1 -4Z"/>',
@@ -63,8 +63,8 @@ function carWheel(b,t,x){
  (b.glow?'<circle r="'+(r-1.4)+'" fill="none" stroke="#1dffb1" stroke-width="1.8"/><circle r="'+(r-1.4)+'" fill="none" stroke="#1dffb1" stroke-width="5" opacity=".22"/>':'')+
  '<circle r="4.6" fill="#1a2023" stroke="#8b969b" stroke-width=".8"/><circle r="2.2" fill="'+main+'"/><path d="M-'+(R-1)+' -5A'+R+' '+R+' 0 0 1 -5 -'+(R-1)+'" fill="none" stroke="#fff" stroke-width="1.1" opacity=".28" stroke-linecap="round"/></g>';
 }
-function sideCar(t){
- const b=bodies[t],[main,light,dark]=paints[t],id=n=>n+t,url=n=>'url(#'+n+t+')',stop=(at,color,o=1)=>'<stop offset="'+at+'" stop-color="'+color+'" stop-opacity="'+o+'"/>';
+function sideCar(t,skin=carPaint(t)){
+ const b=bodies[t],[main,light,dark,second]=skin,id=n=>n+t,url=n=>'url(#'+n+t+')',stop=(at,color,o=1)=>'<stop offset="'+at+'" stop-color="'+color+'" stop-opacity="'+o+'"/>';
  const line=(d,color,w,o=1)=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+o+'"/>';
  const across=(y,bend)=>'M0 '+(y+4)+'C120 '+(y-bend)+' 270 '+(y-bend)+' 400 '+(y+11);
  const down=(n,stops,extra='')=>'<linearGradient id="'+id(n)+'" x2="0" y2="1"'+extra+'>'+stops+'</linearGradient>';
@@ -75,7 +75,7 @@ function sideCar(t){
  const car='<path d="'+b.body+'" fill="'+url('paint')+'"/><g clip-path="'+url('shell')+'">'+
   // Sky above the shoulder, the dark floor below, and rounded ends.
   '<path d="'+across(k+1,5)+'V'+(k+19)+'C270 '+(k+10)+' 120 '+(k+14)+' 0 '+(k+18)+'Z" fill="'+url('sky')+'"/>'+
-  '<path d="M0 104C90 98 180 107 260 101S360 100 400 106V130H0Z" fill="'+dark+'" opacity=".75"/><path d="M0 111H400V130H0Z" fill="#0c1113" opacity=".82"/>'+
+  (second?'<path d="M0 0H400V'+(k-3)+'C270 '+(k-10)+' 120 '+(k-10)+' 0 '+(k-4)+'Z" fill="'+second+'"/>':'')+'<path d="M0 104C90 98 180 107 260 101S360 100 400 106V130H0Z" fill="'+(second||dark)+'" opacity="'+(second?1:.75)+'"/><path d="M0 111H400V130H0Z" fill="#0c1113" opacity=".82"/>'+
   '<rect width="400" height="130" fill="'+url('ends')+'"/>'+
   line(across(k,5),light,1.5,.95)+line(across(k+2,5),'#000',1.3,.28)+line('M'+(backX+32)+' 101C'+(backX+90)+' 95 '+(frontX-90)+' 98 '+(frontX-31)+' 93',light,1,.6)+line('M'+(backX+32)+' 102.4C'+(backX+90)+' 96.4 '+(frontX-90)+' 99.4 '+(frontX-31)+' 94.4','#000',1.2,.25)+
   [backX,frontX].map(x=>'<circle cx="'+x+'" cy="'+y+'" r="'+(b.r+4.6)+'" fill="none" stroke="'+light+'" stroke-width="1.4" opacity=".5"/><circle cx="'+x+'" cy="'+y+'" r="'+(b.r+3.4)+'" fill="#07090a"/>').join('')+
@@ -98,7 +98,7 @@ function sideCar(t){
   '<path d="M'+(backX+34)+' 117H'+(frontX-34)+'" stroke="#1dffb1" stroke-width="2.2" stroke-linecap="round"/>'+
   '<g transform="translate('+b.pod+')"><path d="M-5 1L-2 -7H12L16 1Z" fill="#0e1416"/><rect x="-3" y="-11" width="16" height="5.5" rx="2.4" fill="#1b2326" stroke="#4b575c" stroke-width=".6"/><path d="M0 -8.2H10" stroke="#1dffb1" stroke-width="1.7" stroke-linecap="round"/></g>'+
   '<g transform="translate('+b.sign+')"><path d="M4 13H36L34 9H6Z" fill="#0b0f11"/><rect x="-3" y="-3" width="46" height="13" rx="4.5" fill="#101618" stroke="#ffc814" stroke-width="1.1"/><text x="20" y="6.9" text-anchor="middle" font-size="10.6" font-weight="800" letter-spacing=".5" fill="#ffe58a">Glide</text></g>'+
-  carWheel(b,t,backX)+carWheel(b,t,frontX);
+  carWheel(b,t,backX,main)+carWheel(b,t,frontX,main);
  return '<svg class="side-car" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><defs>'+
   '<linearGradient id="'+id('paint')+'" gradientUnits="userSpaceOnUse" x2="0" y1="28" y2="120">'+stop(0,light)+stop(.2,main)+stop(.55,main)+stop(1,dark)+'</linearGradient>'+
   down('sky',stop(0,'#fff',.5)+stop(.35,light,.42)+stop(1,light,.12))+
@@ -119,9 +119,9 @@ function sideCar(t){
   '<g id="'+id('car')+'">'+car+'</g><g clip-path="'+url('shell')+'"><path class="gleam" d="M-90 0H-20L-65 130H-135Z" fill="'+url('sweep')+'"/></g></svg>';
 }
 // The same outline, small and flat, for buttons and lists.
-function miniCar(t){
- const b=bodies[t],[main,light,dark]=paints[t],y=130-b.r;
- return '<svg class="mini" viewBox="12 14 376 120" aria-hidden="true"><path d="'+b.body+'" fill="'+main+'"/><path d="M'+b.wheels[0]+' 105H'+b.wheels[1]+'V119H'+b.wheels[0]+'Z" fill="'+dark+'"/><path d="'+b.glass+'" fill="#14191b"/><path d="'+b.posts+'" stroke="'+main+'" stroke-width="7"/>'+
+function miniCar(t,skin=carPaint(t)){
+ const b=bodies[t],[main,light,dark,second=dark]=skin,y=130-b.r;
+ return '<svg class="mini" viewBox="12 14 376 120" aria-hidden="true"><path d="'+b.body+'" fill="'+main+'"/><path d="M'+b.wheels[0]+' 105H'+b.wheels[1]+'V119H'+b.wheels[0]+'Z" fill="'+second+'"/><path d="'+b.glass+'" fill="#14191b"/><path d="'+b.posts+'" stroke="'+(skin[3]||main)+'" stroke-width="7"/>'+
  '<path d="M'+(b.wheels[0]+40)+' '+(b.belt+8)+'H'+(b.wheels[1]-10)+'" stroke="'+light+'" stroke-width="6" stroke-linecap="round"/><path d="'+b.head+'" fill="#fff"/><path d="'+b.tail+'" fill="#ff5a3c"/>'+
  b.wheels.map(x=>'<circle cx="'+x+'" cy="'+y+'" r="'+(b.r+5)+'" fill="#0d1112"/><circle cx="'+x+'" cy="'+y+'" r="'+(b.r-9)+'" fill="#aeb8bc"/>').join('')+'</svg>';
 }
@@ -153,14 +153,14 @@ function mirrored([start,...curves]){
  for(let i=curves.length-1;i>=0;i--){const [a,b,c,e]=curves[i],[x,y]=i?curves[i-1].slice(4):start;d+='C'+[c,-e,a,-b,x,-y]}
  return d+'Z';
 }
-function topCar(t){
- const b=tops[t],[main,light,dark]=paints[t],body=mirrored(b.body),cabin=mirrored(b.cabin),roof=mirrored(b.roof);
+function topCar(t,skin=paints[t]){
+ const b=tops[t],[main,light,dark,second]=skin,body=mirrored(b.body),cabin=mirrored(b.cabin),roof=mirrored(b.roof);
  const back=b.body[0][0],front=b.body.at(-1)[4],glass=b.cabin.at(-1)[4],half=Math.max(...b.body.slice(1).map(c=>-c[5])),both=f=>f(1)+f(-1);
  // Light falls evenly on both sides, because the car turns with the street.
  const shade=(id,stops)=>'<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x2="0" y1="'+-half+'" y2="'+half+'">'+[...stops,...stops.slice(0,-1).reverse().map(([at,c])=>[1-at,c])].map(([at,c])=>'<stop offset="'+at+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
  const checks=[...Array(6).keys()].map(i=>'M'+(b.sign-6.4+(i%2?1.5:0))+' '+(-4.5+1.5*i)+'h1.5v1.5h-1.5z').join('');
  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="144" viewBox="-30 -18 60 36"><defs>'+
-  shade('b',[[0,dark],[.13,main],[.2,light],[.29,main],[.5,main]])+shade('r',[[0,dark],[.3,light],[.42,main],[.5,main]])+
+  shade('b',[[0,dark],[.13,main],[.2,light],[.29,main],[.5,main]])+shade('r',second?[[0,second],[.5,second]]:[[0,dark],[.3,light],[.42,main],[.5,main]])+
   '<clipPath id="s"><path d="'+body+'"/></clipPath><clipPath id="n"><path d="M'+(front-6)+' -18H30V'+-half*.36+'H'+(front-6)+'ZM'+(front-6)+' 18H30V'+half*.36+'H'+(front-6)+'Z"/></clipPath><clipPath id="t"><path d="M-30 -18H'+(back+4)+'V'+-half*.3+'H-30ZM-30 18H'+(back+4)+'V'+half*.3+'H-30Z"/></clipPath></defs>'+
   // Tires and mirrors reach out from under the body
   '<g fill="#0b0f11">'+b.wheels.map(x=>both(s=>'<rect x="'+(x-4)+'" y="'+(s*(half-.9)-1.5)+'" width="8" height="3" rx="1"/>')).join('')+'</g>'+

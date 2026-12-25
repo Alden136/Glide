@@ -1,0 +1,198 @@
+// City goals. Every city has three, and each brings a lasting reward there.
+// Nothing runs out or starts over: rides add up from day to day, and a goal
+// stays finished. A city keeps its own in state.goals, where `count` holds the
+// rides so far and `done` lists what is finished, both by the goal's number.
+const goalPlace=(c,...list)=>{const {byStop}=spots();return list.includes(byStop.get(c.pickup))||list.includes(byStop.get(c.drop))};
+// From two hours before a game until the last fans are home. After midnight,
+// it is still the night of the day before.
+function goalGame(c,late=4){
+ const {byStop,list}=spots(),day=weekday(),h=hour();
+ return [c.pickup,c.drop].some(stop=>{
+   const p=list[byStop.get(stop)];
+   return !!p?.games&&[[day,h],[(day+6)%7,h+24]].some(([d,h])=>{const start=gameOn(p,d);return start!=null&&h>=start-2&&h<=start+late});
+ });
+}
+const eveningStart=17,longRide=5;
+// Finished by districts open (zones), solar roofs, a day with few riders
+// missed, or rides. `need` is how many rides each part takes, and `ride` tells
+// which ones count. A fare is settled at the pickup and a ride counts at the
+// end, so rides home from a game count a little longer. `places` are the ones
+// to visit. In played weeks, most goals take a city two to ten days.
+const cityGoals=[
+ [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
+  {name:'Season tickets',text:'20 rides to or from each',icon:'ticket',need:[20,20,20,20],places:[6,4,5,9],ride:(c,i)=>goalPlace(c,[6,4,5,9][i]),
+   gain:'Game rides pay 25% more',pay:[1.25,c=>goalGame(c)]},
+  {name:'20 airport rides',icon:'route',need:[20],ride:c=>!!c.airport,gain:'Airport rides pay 15% more',pay:[1.15,c=>!!c.airport]}],
+ [{name:'Open 35 districts',icon:'map',zones:35,gain:'5% more riders',riders:1.05},
+  {name:'Shopping spree',text:'150 rides to or from Southlands and Town Center',icon:'shopping-bag',need:[150],places:[0,1],ride:c=>goalPlace(c,0,1),
+   gain:'Both get 20% more visitors',crowd:[1.2,[0,1]]},
+  // These count and pay from the other side of the border too.
+  {name:'Good neighbors',text:'300 rides between Aurora and Denver',icon:'handshake',need:[300],shared:true,ride:c=>!!c.intercity,
+   gain:'Those rides pay 15% more',pay:[1.15,c=>!!c.intercity]}],
+ [{name:'Open all 22 districts',icon:'map',zones:22,gain:'10% more riders',riders:1.1},
+  {name:'Game day',text:'15 rides to or from Folsom Field games',icon:'ticket',need:[15],places:[2],ride:c=>goalPlace(c,2)&&goalGame(c,6),
+   gain:'Folsom rides pay 25% more',pay:[1.25,c=>goalPlace(c,2)]},
+  {name:'Sunny city',text:'Solar roofs on three depots',icon:'sun',roofs:3,gain:'Charging costs 25% less',charging:.75}],
+ [{name:'Open 20 districts',icon:'map',zones:20,gain:'5% more riders',riders:1.05},
+  {name:'Sightseeing',text:'30 rides to or from each',icon:'mountain',need:[30,30,30],places:[1,0,3],ride:(c,i)=>goalPlace(c,[1,0,3][i]),
+   gain:'All three get 20% more visitors',crowd:[1.2,[0,1,3]]},
+  {name:'Long roads',text:'300 rides over 5 miles',icon:'route',need:[300],ride:c=>c.miles>longRide,gain:'Long rides pay 10% more',pay:[1.1,(c,miles)=>miles>longRide]}],
+ [{name:'Open 25 districts',icon:'map',zones:25,gain:'5% more riders',riders:1.05},
+  {name:'Old Town nights',text:'40 rides from Old Town Square after 5\u00a0PM',icon:'moon',need:[40],places:[0],ride:c=>spots().byStop.get(c.pickup)===0&&hour()>=eveningStart,
+   gain:'Evening rides pay 10% more',pay:[1.1,()=>hour()>=eveningStart]},
+  {name:'Nobody left behind',text:'One full day with under 5% of riders missed',icon:'users-round',missed:50,gain:'Riders wait longer before you miss them',wait:1.5}],
+ [{name:'Open 25 districts',icon:'map',zones:25,gain:'5% more riders',riders:1.05},
+  {name:'Encore',text:'30 rides to or from Red Rocks shows',icon:'ticket',need:[30],places:[1],ride:c=>goalPlace(c,1)&&goalGame(c,6),
+   gain:'Red Rocks rides pay 25% more',pay:[1.25,c=>goalPlace(c,1)]},
+  {name:'Dinner rush',text:'75 rides to or from Casa Bonita',icon:'landmark',need:[75],places:[3],ride:c=>goalPlace(c,3),
+   gain:'Casa Bonita gets 25% more visitors',crowd:[1.25,[3]]}]
+];
+const noGoals=()=>({count:{},done:[]});
+const goalsOf=b=>b.goals??=noGoals();
+const goalDone=(id,k)=>!!branchOf(id)?.goals?.done.includes(k);
+const cityDone=id=>branchOf(id)?.goals?.done.length===cityGoals[id].length;
+const ownedCities=()=>[[city(),state],...otherCities()];
+
+// What the finished goals of a city bring, as something to multiply by.
+function goalGain(b,id,kind){
+ let gain=1;
+ for(const k of b.goals?.done||[])gain*=cityGoals[id][k][kind]||1;
+ return gain;
+}
+const goalRiders=(b,id)=>goalGain(b,id,'riders');
+const chargingDeal=()=>goalGain(state,city().id,'charging');
+// Riders wait half a minute, or longer after a goal in Fort Collins. That
+// limits how long a district's queue can grow.
+const riderPatience=()=>goalGain(state,city().id,'wait');
+const queueLimit=rate=>Math.ceil(rate/2*riderPatience());
+function visitorGain(place){
+ let gain=1;
+ for(const k of state.goals?.done||[]){const crowd=cityGoals[city().id][k].crowd;if(crowd?.[1].includes(place))gain*=crowd[0]}
+ return gain;
+}
+function goalPay(c,miles){
+ let gain=1;
+ const add=(id,done,shared)=>{for(const k of done){const g=cityGoals[id][k];if(g.pay&&(!shared||g.shared)&&g.pay[1](c,miles))gain*=g.pay[0]}};
+ add(city().id,state.goals?.done||[]);
+ if(c.intercity){const {to}=crossingOf(c);add(to,state.others?.[to]?.goals?.done||[],true)}
+ return gain;
+}
+
+// Goals finished since the last message, as [city, goal].
+let won=[];
+function finishGoal(id,k){
+ const {done}=goalsOf(branchOf(id));
+ if(done.includes(k))return;
+ done.push(k);done.sort();won.push([id,k]);adRates={};
+}
+function addRides(id,k,i,n){
+ const {need}=cityGoals[id][k],count=goalsOf(branchOf(id)).count[k]??=need.map(()=>0);
+ count[i]=Math.min(need[i],count[i]+n);
+ if(count.every((have,i)=>have>=need[i]))finishGoal(id,k);
+}
+// A ride has ended.
+function countGoals(c,riders){
+ const add=(id,shared)=>cityGoals[id].forEach((g,k)=>{
+   if(!g.need||shared&&!g.shared||goalDone(id,k))return;
+   g.need.forEach((_,i)=>{if(g.ride(c,i))addRides(id,k,i,riders)});
+ });
+ add(city().id);
+ if(c.intercity){const {to}=crossingOf(c);if(state.others?.[to])add(to,true)}
+}
+// The share of riders missed, in tenths of a percent. A day's report ends at
+// 9 AM, and only a day spent here from start to end counts.
+const missedShare=d=>{const missed=d.missed||0,all=missed+(d.accepted||0);return all?1000*missed/all:null};
+function dayOver(d){
+ const id=city().id,share=missedShare(d);
+ if(share==null||d.seconds<359)return;
+ cityGoals[id].forEach((g,k)=>{
+   if(!g.missed||goalDone(id,k))return;
+   const best=goalsOf(state).count[k]??=[1000];
+   best[0]=Math.min(best[0],Math.round(share));
+   if(share<g.missed)finishGoal(id,k);
+ });
+}
+// Days that were averaged count like the ones they stand for.
+const goalCounts=()=>Object.fromEntries(ownedCities().map(([c,b])=>[c.id,structuredClone(b.goals?.count||{})]));
+function repeatGoals(since,share){
+ for(const [c,b] of ownedCities())cityGoals[c.id].forEach((g,k)=>{
+   if(g.need&&!goalDone(c.id,k))b.goals?.count[k]?.forEach((n,i)=>addRides(c.id,k,i,Math.round(share*(n-(since[c.id]?.[k]?.[i]||0)))));
+ });
+}
+const solarRoofs=b=>(b.depots||[]).filter(s=>hasAddon(s,solarRoof)).length;
+const goalMet=(g,b)=>g.zones?b.zones.length>=g.zones:g.roofs?solarRoofs(b)>=g.roofs:false;
+const goalsDue=(c,b)=>cityGoals[c.id].flatMap((g,k)=>!goalDone(c.id,k)&&goalMet(g,b)?[k]:[]);
+// Managers open districts too, so look at every city.
+function checkGoals(){
+ if(!ready)return;
+ const due=ownedCities().flatMap(([c,b])=>goalsDue(c,b).map(k=>[c.id,k]));
+ if(due.length)improveCities(()=>due.forEach(d=>finishGoal(...d)));
+ if(!won.length)return;
+ const news=won,ids=[...new Set(news.map(([id])=>id))];won=[];
+ if(news.length===1){const [[id,k]]=news,g=cityGoals[id][k];announce({badge:'<span class="symbol">'+icon(g.icon)+'</span>',title:g.name,text:g.gain,action:'goals-'+id})}
+ else announce({badge:goldBadge(),title:news.length+' city goals finished',text:ids.map(id=>cityList[id].name).join(', '),action:ids.length>1?'company':'goals-'+ids[0]});
+ for(const id of ids)if(cityDone(id))announce({badge:goldBadge(),title:cityList[id].name+' complete',text:'Gold badge and city paint for your cars',action:'goals-'+id});
+ cityButton();trafficDirty=true;
+ // Bars turn into check marks, and a finished city changes its cars' paint.
+ if(sheet.open&&!pressing&&(['stats','goals','company'].includes(menu)||menu==='buy'&&cityDone(city().id)))show(menu,zoneId);
+}
+
+// Cars wear the city's own colors once it is complete: main, light, dark and
+// a second color for the roof and the sills.
+const cityPaints=[
+ ['#ff6a2b','#ffb48f','#c23f0a','#123a7a'],['#8a6bff','#cbbcff','#5a3fd0','#1fc7b6'],['#d8b765','#f3e2b0','#a3833a','#1d2125'],
+ ['#3f7bf0','#a9c6ff','#2450b0','#e4ebf2'],['#1f9d63','#8fe0b8','#0f6a41','#f2c43d'],['#ff7fb0','#ffc6dc','#cf4a80','#7a1f3d']
+];
+const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
+const paintedArt={};
+const carArt=(t,id=city().id)=>cityDone(id)?paintedArt[id+'-'+t]??=carImage(t,cityPaints[id]):vehicles[t];
+
+// Pages. The small card sits on the city's page and leads to the full one.
+const goldBadge=()=>'<svg class="gold-badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13 3.500 22.500 8 21l3 3 1-6 1 6 3-3 4.500 1.500L18 13z" fill="#c98f00"/><circle cx="12" cy="9.500" r="9.300" fill="#c98f00"/><circle cx="12" cy="9.500" r="7.600" fill="#ffd34d"/><path d="'+starPath(12,9.7,5.2)+'" fill="#7d5600"/></svg>';
+const goalMarks=(id,n=branchOf(id)?.goals?.done.length||0)=>cityDone(id)?goldBadge():'<span class="goal-marks" role="img" aria-label="'+n+' of 3 goals finished">'+
+ cityGoals[id].map((_,k)=>'<svg viewBox="0 0 24 24" aria-hidden="true"'+(k<n?' class="won"':'')+'><path d="'+starPath(12,12.6,11)+'"/></svg>').join('')+'</span>';
+// Each part of a goal as [so far, needed].
+function goalParts(id,k){
+ const g=cityGoals[id][k],b=branchOf(id),need=g.zones?[g.zones]:g.roofs?[g.roofs]:g.need||[1];
+ if(goalDone(id,k))return need.map(n=>[n,n]);
+ if(g.zones)return [[b?.zones.length||0,g.zones]];
+ if(g.roofs)return [[b?solarRoofs(b):0,g.roofs]];
+ const count=b?.goals?.count[k];
+ // The closer the best day came, the fuller the bar.
+ if(g.missed)return [[count?Math.min(.99,g.missed/Math.max(1,count[0])):0,1]];
+ return need.map((n,i)=>[count?.[i]||0,n]);
+}
+function goalText(id,k){
+ const g=cityGoals[id][k],parts=goalParts(id,k);
+ if(goalDone(id,k))return 'Done';
+ if(g.missed){const best=branchOf(id)?.goals?.count[k];return best?'Best day '+best[0]/10+'%':'No full day yet'}
+ return parts.reduce((n,[have])=>n+Math.min(have,1e6),0)+' / '+parts.reduce((n,[,need])=>n+need,0);
+}
+const goalShare=([have,need])=>(100*Math.min(1,have/need)).toFixed(1)+'%';
+const goalBars=(id,k)=>'<span class="goal-bars">'+goalParts(id,k).map((part,i)=>'<span class="track"><span data-bar="'+[id,k,i].join('-')+'" style="width:'+goalShare(part)+'"></span></span>').join('')+'</span>';
+const goalLine=(id,k)=>'<span class="goal-line'+(goalDone(id,k)?' done':'')+'"><b>'+cityGoals[id][k].name+'</b><i data-goal="'+id+'-'+k+'">'+goalText(id,k)+'</i></span>';
+const goalCard=id=>button('goals-'+id,'<span class="goal-head"><strong>City goals</strong>'+goalMarks(id)+icon('chevron-right')+'</span>'+
+ cityGoals[id].map((_,k)=>goalLine(id,k)+goalBars(id,k)).join(''),'op-card goal-card');
+function goalsPanel(id){
+ const here=id===city().id;
+ return cityGoals[id].map((g,k)=>{
+   const parts=goalParts(id,k),places=(g.places||[]).map((p,i)=>{
+     const name=cityList[id].places[p].name,part=g.need.length>1?parts[i]:null;
+     const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+part.join(' / ')+'</i>':'')+(here?icon('chevron-right'):'');
+     return here?button('place-'+p,inner,'goal-place'):'<div class="goal-place">'+inner+'</div>';
+   }).join('');
+   return '<section class="op-card goal-page'+(goalDone(id,k)?' done':'')+'"><div class="goal-top"><span class="symbol">'+icon(g.icon)+'</span><div class="detail">'+goalLine(id,k)+(g.text?'<small>'+g.text+'</small>':'')+'</div></div>'+
+    goalBars(id,k)+places+'<p class="goal-gain">'+icon(goalDone(id,k)?'circle-check':'trophy')+g.gain+'</p></section>';
+ }).join('')+'<div class="entry goal-prize">'+miniCar(1,cityPaints[id])+'<div class="detail">'+(cityDone(id)?'City complete':'Finish all three')+'<small>Gold badge and city paint</small></div>'+goldBadge()+'</div>';
+}
+function updateGoals(){
+ if(!sheet.open)return;
+ sheet.querySelectorAll('[data-goal]').forEach(el=>setText(el,goalText(...el.dataset.goal.split('-').map(Number))));
+ sheet.querySelectorAll('[data-bar]').forEach(el=>{const [id,k,i]=el.dataset.bar.split('-').map(Number);el.style.width=goalShare(goalParts(id,k)[i])});
+ sheet.querySelectorAll('[data-part]').forEach(el=>{const [id,k,i]=el.dataset.part.split('-').map(Number);setText(el,goalParts(id,k)[i].join(' / '))});
+}
+const soundGoals=(b,id)=>{
+ const g=b.goals,list=cityGoals[id];
+ return g===undefined||!!g&&!!g.count&&typeof g.count==='object'&&Array.isArray(g.done)&&g.done.every(k=>whole(k)&&k<list.length)&&new Set(g.done).size===g.done.length&&
+  Object.entries(g.count).every(([k,n])=>list[k]&&Array.isArray(n)&&n.length===(list[k].need?.length||1)&&n.every(whole));
+};
