@@ -151,6 +151,16 @@ const checks={
   }
   assert.deepEqual([shapes.size,small.size],[6,6]);
  },
+ async 'cars are folded from flat panels, and none is lime green'({ev}){
+  await ev(company);
+  const r=await ev(()=>{
+   const hue=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),x=Math.max(r,g,b),d=x-Math.min(r,g,b)||1;return ((x===r?(g-b)/d:x===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360};
+   const box=document.createElement('div');
+   return {hues:paints.map(p=>hue(p[0])),far:Math.min(...paints.flatMap((p,i)=>paints.slice(i+1).map(q=>Math.hypot(...[1,3,5].map(k=>parseInt(p[0].slice(k,k+2),16)-parseInt(q[0].slice(k,k+2),16)))))),
+    side:bodies.map((_,t)=>{box.innerHTML=sideCar(t);return box.querySelector('clipPath path').getAttribute('d')}),map:bodies.map((_,t)=>{box.innerHTML=decodeURIComponent(topCar(t).split(',').slice(1).join(','));return box.querySelector('clipPath path').getAttribute('d')})}});
+  assert.ok(r.hues.every(h=>h<65||h>150),'Hues '+r.hues);assert.ok(r.far>70,'Two paints are alike: '+r.far);
+  for(const d of [...r.side,...r.map])assert.doesNotMatch(d,/[CSQA]/i,'A curve in '+d);
+ },
  async 'cars on the map match their models, even when tiny'({ev}){
   const all=await ev(async()=>{
    const out=[];

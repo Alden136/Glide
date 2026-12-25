@@ -293,7 +293,7 @@ Denver shares a border with Aurora, with 23 crossings, and with Lakewood, with 1
 
 Open Garage → My cars and select an existing car to switch it to any unlocked model, even at full capacity. A dearer model costs the difference between the two current prices. A cheaper one pays back half the difference between the two starting prices. The car keeps its number, charge, active trip and booked fare. When moving to a smaller battery, the lower range takes effect after the next charge. Garage → Buy adds another vehicle.
 
-Each model has its own body, wheels and lights, drawn as SVG in `cars.js`: from the side for the garage and from above for the map.
+Each model is folded from flat panels, with its own body and square lights, drawn as SVG in `cars.js`: from the side for the garage and from above for the map.
 
 A Standard unlocks at 25 rides and a Long Range at 100. Luxury comes with City Operator, RoboVan with Metro Network and Next-Gen with Front Range Operator. Games from before that rule keep the models they had. Each car makes the next one in that city dearer, and faster past 50 cars. Research applies to future purchases.
 
