@@ -112,7 +112,7 @@ const checks={
 };
 (async()=>{
  const browser=await chromium.launch(),only=process.argv[2];let failed=0;
- await Promise.all(Object.entries(checks).filter(([n])=>!only||n.includes(only)).map(async([name,run])=>{
+ const check=async([name,run])=>{
   const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
   try{
    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
@@ -120,6 +120,10 @@ const checks={
    await run({p,ev:(f,a)=>p.evaluate(f,a)});assert.deepEqual(errors,[])}
   catch(e){failed++;console.log('FAIL',name,'\n ',e.message.slice(0,500))}
   await p.close();
- }));
+ };
+ // The one that counts frames runs last, as the others keep the computer busy.
+ const list=Object.entries(checks).filter(([n])=>!only||n.includes(only)),counts=([n])=>n.includes('asking for frames');
+ await Promise.all(list.filter(c=>!counts(c)).map(check));
+ for(const c of list.filter(counts))await check(c);
  await browser.close();if(failed)process.exit(1);console.log('Smooth map passed');
 })();
