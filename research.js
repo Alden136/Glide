@@ -139,6 +139,7 @@ function airportTurn(){
 }
 function express(car,from,inbound){
  clearJourney(car);
+ delete car.waitingSince;
  Object.assign(car,{from,pickup:inbound?terminal:33,drop:inbound?33:terminal,airport:true,
    miles:airportRoads[+inbound][0]/1609.344,rider:pick(riders),busy:false,waiting:false,p:0,needsRoute:true});
  car.emptyMiles=pickupMiles(car);
@@ -240,7 +241,7 @@ function updateGarage(){
    });
  }
  if(menu==='trade'){
-   const shortfall=tradeCost(fleet[garageCar],tradeTarget)-state.balance;
-   if($('trade-short'))$('trade-short').textContent=shortfall>0?money(shortfall)+' more needed':'';
+   const price=tradeCost(fleet[garageCar],tradeTarget);
+   if($('trade-short'))$('trade-short').textContent=price>0&&price>state.balance?money(price-state.balance)+' more needed':'';
  }
 }

@@ -25,7 +25,8 @@ b,strong{font-weight:700}
 #map{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;background:#13181a}
 #map:active{cursor:grabbing}
 #traffic,#receipts{z-index:1;pointer-events:none}
-#districts{z-index:1;pointer-events:none}
+/* Keyboard focus on a distant station must not scroll the pins off their roads. */
+#districts{z-index:1;pointer-events:none;overflow:clip}
 #loading{background:var(--sun);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:9}
 #world:before{content:'';position:absolute;inset:0 0 auto;height:96px;background:linear-gradient(#0d1112cc,#0d111200);pointer-events:none;z-index:1}
 

@@ -1,7 +1,7 @@
 // Prices stay in proportion and each specialist gets its own kind of rider.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch(),page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const open=async()=>{await page.goto('http://127.0.0.1:3000/');await page.waitForSelector('#loading',{state:'detached'})};
  await open();

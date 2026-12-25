@@ -37,15 +37,15 @@ function freePlugs(cars){
 
 // Add up what cars charge, then pay in whole dollars.
 function meterPower(fx){
- let due=0,rate=powerRate();
+ let due=0,rate=powerRate(),peak=isPeak();
  const sun=solarShare(),bank=fx?.bank.size?fx.bank:null;
  return {
-  tick(){rate=powerRate()},
+  tick(){rate=powerRate();peak=isPeak()},
   // Miles into a battery, in a district. The roofs and the banks pay their part.
   use(miles,z,d){
    let cost=miles*rate;
    if(!(cost>0))return;
-   if(bank?.has(z)&&isPeak()){tally(d,bank.get(z),powerBank,cost*.75);cost/=4}
+   if(bank?.has(z)&&peak){tally(d,bank.get(z),powerBank,cost*.75);cost/=4}
    if(sun&&fx?.room){for(const [i,n] of fx.solar)tally(d,i,solarRoof,cost*sun*n/fx.room);cost*=1-sun}
    due+=cost;
   },

@@ -67,7 +67,7 @@ for(const end of ['pointerup','pointercancel'])document.addEventListener(end,()=
 function refresh(){
  if(pressing)return;
  const at=sheet.contains(document.activeElement)&&document.activeElement.dataset.action;
- show(menu);
+ show(menu,zoneId);
  if(at)sheet.querySelector('[data-action="'+at+'"]')?.focus({preventScroll:true});
 }
 

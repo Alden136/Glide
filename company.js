@@ -130,7 +130,7 @@ function batchPanel(){
  const sources=[[-1,'Buy new cars'],...models.flatMap(([name],i)=>{
   const n=fleet.filter(c=>(c.model||0)===i).length;return n?[[i,name+' × '+n]]:[];
  })];
- const targets=models.flatMap(([name,,rides],i)=>i!==batch.source?[[i,name+(rides>state.rides?' · '+rides+' rides':'')]]:[]);
+ const targets=models.flatMap(([name],i)=>i!==batch.source?[[i,name+(modelOpen(i)?'':' · '+modelNeeds(i))]]:[]);
  const q=batchQuote(),buy=batch.source===-1;
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
  '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
@@ -139,7 +139,7 @@ function batchPanel(){
 }
 function applyBatch(){
  const q=batchQuote();
- if(!q.ok||q.cost>state.balance)return;
+ if(!q.ok||(q.cost>0&&q.cost>state.balance))return;
  state.balance-=q.cost;
  if(batch.source===-1){
    markChange('fleet size');

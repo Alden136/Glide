@@ -769,7 +769,7 @@ function bindMap(){
    }
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    // Preserve taps on a marker even if the pointer ends outside the map.
-   const target=e.target.closest('[data-zone],.hub,.garage,.city-marker,.ad-pin,.place-pin')||el;
+   const target=e.target.closest('[data-zone],[data-action]')||el;
    target.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{

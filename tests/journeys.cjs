@@ -36,6 +36,22 @@ const assert=require('node:assert/strict');
      state={...initial(),paused:true,zones,legacyFare:0,balance:1e8};
      resetFleet();
    };
+   // Trading down on the outbound leg must not leave an undersized battery
+   // for the reserved flight back. The next local charge ends the exception.
+   setup([0]);state.levels[23]=1;
+   const expressCar=fleet[0];
+   expressCar.model=1;park(expressCar,33);express(expressCar,33,false);connect(expressCar);
+   check(expressCar.waitingSince==null,'Airport departure still parked');
+   advance(10,false);convertCar(expressCar,0);
+   for(let i=0;i<300&&expressCar.pickup!==terminal;i++)advance(1,false);
+   check(expressCar.pickup===terminal&&batteryRange(expressCar)>=expressCar.miles,'Airport return pack');
+   for(let i=0;i<300&&expressCar.airport;i++){
+     advance(1,false);
+     check(expressCar.battery>0,'Airport car stranded on return');
+   }
+   check(!expressCar.airport&&expressCar.power==='charging','Airport car did not reach Downtown charger');
+   for(let i=0;i<80&&expressCar.power==='charging';i++)advance(1,false);
+   check(batteryRange(expressCar)===22,'Temporary airport pack kept after charging in town');
    setup([0,3,8,20]);
    check(!roadPath(14,stops.find(s=>s.zone===6).id),'Locked district reachable');
    const routed=roadPath(14,districts[20].stationIds[0]);
@@ -98,9 +114,10 @@ const assert=require('node:assert/strict');
      requestRide(match,14);
    }
    check(match.returning&&match.emptyMiles===0,'Curb return match');
-   const stage={model:5,battery:1,p:0};
+   const stage={model:5,battery:1,p:0,waiting:true,waitingSince:state.clock};
    state.plan={z:20,cap:1,start:0,end:60,run:emptyWindow()};
    check(stageCar(stage,14,20),'Priority staging across districts');
+   check(stage.waitingSince==null,'Staging drive still counts as parked time');
    powerPosition(stage);
    check(stage.power==='moving'&&Math.abs(stage.route.len/mile-stage.toStation)<1e-8,'Staging distance');
    state.plan=null;

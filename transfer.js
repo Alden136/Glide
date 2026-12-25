@@ -77,12 +77,23 @@ function settleLoad(){
  }catch{}
 }
 function restorePrevious(){
+ let previous;
+ try{previous=localStorage.getItem(previousKey)}catch{return false}
+ return previous!=null&&resumePrevious(previous);
+}
+// A rollback owns startup once we find a previous game. Leave its copy
+// available for a retry if storage is full, even when the bad save is tiny.
+function resumePrevious(text){
+ ready=false;
  try{
-   const previous=localStorage.getItem(previousKey);
-   if(previous==null)return false;
-   ready=false;
-   localStorage.setItem(saveKey,previous);localStorage.removeItem(previousKey);
-   sessionStorage.setItem(restoredKey,'1');
- }catch{return false}
+   if(takenOver()){stepAside();return true}
+   localStorage.setItem(saveKey,text);
+ }catch{
+   $('loading').textContent='Free up browser storage and reload to restore your previous game.';
+   return true;
+ }
+ try{localStorage.removeItem(previousKey)}catch{}
+ try{sessionStorage.removeItem(cameFromKey)}catch{}
+ try{sessionStorage.setItem(restoredKey,'1')}catch{}
  location.reload();return true;
 }
