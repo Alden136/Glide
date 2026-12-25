@@ -99,7 +99,7 @@ const sights={
    :gable(x-.2,y-.2,w+.4,d+.4,h,peak,tile,stone));
   const glassFront=(x,z,w,h,y,n)=>Array.from({length:n},(_,i)=>form([[[[x+i*w/n+.12,y,z],[x+(i+1)*w/n-.12,y,z],[x+(i+1)*w/n-.12,y,z+h],[x+i*w/n+.12,y,z+h]],pane,[0,1,0]]])).join('');
   const glassSide=(y,z,d,h,x,n)=>Array.from({length:n},(_,i)=>form([[[[x,y+i*d/n+.12,z],[x,y+(i+1)*d/n-.12,z],[x,y+(i+1)*d/n-.12,z+h],[x,y+i*d/n+.12,z+h]],pane,[1,0,0]]])).join('');
-  let art=form([[[[1,24,.02],[7,30,.02],[1,30.2,.02]],'#4a8a50',up],[[[31,30.2,.02],[38.2,22.5,.02],[38.2,30.2,.02]],'#4a8a50',up],[[[31,.8,.02],[38.2,.8,.02],[38.2,9,.02]],'#4a8a50',up]])+pine(35,2.4,1.1)+pine(36.8,5,.9)+pine(32.6,1.8,.9);
+  let art=form([[[[1,24,.02],[7,30,.02],[1,30.2,.02]],'#4a8a50',up],[[[31,30.2,.02],[38.2,22.5,.02],[38.2,30.2,.02]],'#4a8a50',up],[[[31,.8,.02],[38.2,.8,.02],[38.2,9,.02]],'#4a8a50',up]])+pine(32,1.9,1)+pine(36,3.7,.95);
   // The hall past the north end of the tall stand, with its square tower.
   art+=box(4.6,1,2,2,8.2,stone)+form(gable(4.4,.8,2.4,2.4,8.2,1,tile,stone))+hall(1.4,2.4,8,3.6,5.6,1.5)+glassFront(2,3.4,6.8,1.3,6.02,7)+glassFront(2,1,6.8,1.4,6.02,7);
   // The tall stand: a back wall, two decks and the club levels above them.
@@ -125,7 +125,12 @@ const sights={
   // The hall at the open end, with two gables and the video board.
   art+=hall(1.4,cy-7.4,3.6,14.8,4.8,1.4,true)+glassSide(cy-6.8,2.9,13.6,1.1,5.03,13)+glassSide(cy-6.8,.9,13.6,1.2,5.03,13);
   for(const y of [cy-6.6,cy+3])art+=form([[[[5.3,y,4.6],[5.3,y+3.6,4.6],[5.3,y+1.8,6.6]],stone,[1,0,0]],[[[5.4,y+3.8,4.4],[5.4,y+1.8,6.7],[2.9,y+1.8,6.7],[2.9,y+3.8,4.4]],'#a84a34',[0,1,1]],[[[5.4,y-.2,4.4],[5.4,y+1.8,6.7],[2.9,y+1.8,6.7],[2.9,y-.2,4.4]],tile,[0,-1,1]]]);
-  art+=box(4.2,cy-2.9,.8,5.8,3.7,'#23282b','#23282b',5.9)+onSide(cy-2.5,6.3,5,2.9,5.03,on(lit?'#ffd257':'#cfa63f'))+onSide(cy-1.1,6.9,2.2,1.7,5.05,on('#1c1a17'))+lines([-2,0,2].map(k=>[[4.6,cy+k,9.6],[4.6,cy+k,11.6]]),tone('#dfe6e4'),.16);
+  art+=box(4.2,cy-2.9,.8,5.8,3.7,'#23282b','#23282b',5.9)+onSide(cy-2.5,6.3,5,2.9,5.03,on(lit?'#ffd257':'#cfa63f'))+onSide(cy-1.1,6.9,2.2,1.7,5.05,on('#1c1a17'));
+  // Three flags over the board, with Colorado's in the middle.
+  for(const k of [-2,0,2]){
+   const y=cy+k,cloth=(from,to,color)=>paint([[0,to],[.8,to+.18],[1.6,to-.06],[2.4,to+.1],[2.4,from+.1],[1.6,from-.06],[.8,from+.18],[0,from]].map(([a,z])=>[4.6+a,y,z]),on(color));
+   art+=line([[4.6,y,9.6],[4.6,y,14.2]],tone('#dfe6e4'),.18)+(k?cloth(12.7,14.1,'#ffc83d'):cloth(12.7,14.1,'#2f62b8')+cloth(13.16,13.64,'#ffffff')+line([[5.75,y,13.72],[5.3,y,13.72],[5.2,y,13.42],[5.35,y,13.14],[5.75,y,13.14]],on('#d8342c'),.26));
+  }
   art+=form([[[[8.4,cy-3.8,.8],[8.4,cy+3.8,.8],[5.6,cy+3.8,2.4],[5.6,cy-3.8,2.4]],'#b9bcb6',up],[[[8.4,cy+3.8,0],[8.4,cy+3.8,.8],[5.6,cy+3.8,2.4],[5.6,cy+3.8,0]],'#8d918b',[0,1,0]],[[[8.4,cy-3.8,0],[8.4,cy+3.8,0],[8.4,cy+3.8,.8],[8.4,cy-3.8,.8]],'#1d1d1f',[1,0,0]]]);
   // From outside: brick between pale piers.
   art+=form([...band(5.8,0,5.8,3.5,i=>i%2?stone:'#b68b6e',{from:1.08,wall:1,n:72}),[[[9,cy+5,0],[9,cy+10.8,0],[9,cy+10.8,3.5],[9,cy+5.3,1]],stoneDark,[-1,0,0]]]);
