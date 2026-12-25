@@ -123,6 +123,10 @@ const checks={
    await ev(()=>act('places'));assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1),w+' list');await ev(()=>act('close'));
   }
  },
+ async 'every place has a model of its own, and no model is left over'({ev}){
+  const r=await ev(()=>({looks:cityList.flatMap(c=>c.places.map(p=>[p.look].flat()[0])),models:Object.keys(sights)}));
+  assert.ok(r.looks.length>=32);assert.deepEqual(r.looks.sort(),r.models.sort());
+ },
  async 'every place stands on its spot as a model that shows how it is doing'({ev}){
   await ev(company,['all',5]);
   for(let n=0;n<6;n++){
@@ -133,8 +137,7 @@ const checks={
     const bad=[],list=spots().list;
     for(const p of list){
      const svgs=[{},{partner:true},{yours:false},{light:'night'},{light:'night',open:false}].map(o=>sightModel(p.look,o).svg);
-     // Water and rocks have no lights.
-     if(new Set(svgs).size<(['lake','spires'].includes(p.look[0])?4:5)||svgs.some(s=>/NaN|undefined|Infinity/.test(s)))bad.push(p.name+' looks');
+     if(new Set(svgs).size<5||svgs.some(s=>/NaN|undefined|Infinity/.test(s)))bad.push(p.name+' looks');
      for(const k of [.065,.1,.2,.4]){
       Object.assign(view,{x:p.at[0],y:p.at[1],k,auto:false});drawMap();
       const [x,y]=screen(...p.at),l=parseFloat(p.el.style.left),t=parseFloat(p.el.style.top),h=parseFloat(p.el.style.height);
