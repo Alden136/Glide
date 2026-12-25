@@ -25,8 +25,8 @@ const checks={
   for(const name of night)assert.ok(far.some(f=>f[0]===name),name+' has night events but no check');
   for(const [name,beams,gap] of far){assert.equal(beams,2,name);assert.ok(gap<.6,name+' has a beam '+gap+' away from its lamps')}
  },
- async 'the college stadiums light up for a night game and stay light enough to draw'({ev}){
-  for(const name of ['folsom','canvas']){
+ async 'the detailed stadiums light up for a night game and stay light enough to draw'({ev}){
+  for(const name of ['folsom','canvas',['ballpark','#7a4fc4']]){
    const r=await ev(name=>{const at=o=>sightModel(name,{light:'night',...o}).svg;
     return {open:at({}).includes('#fffbe0'),shut:at({open:false}).includes('#fffbe0'),beams:(at({playing:true}).match(/class="beam/g)||[]).length,day:sightModel(name).svg.includes('#fffbe0'),bad:/NaN|undefined/.test(at({})+sightModel(name,{yours:false}).svg),size:at({}).length/sightModel(['mile','#fb4f14'],{light:'night'}).svg.length}},name);
    assert.deepEqual([r.open,r.shut,r.beams,r.day,r.bad],[true,false,2,false,false],name);assert.ok(r.size<1.3,name+' compared to Empower Field '+r.size);

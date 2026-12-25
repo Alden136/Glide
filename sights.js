@@ -18,7 +18,7 @@ const gable=(x,y,w,d,z,h,color,wall=color)=>[
  [[[x+w,y,z],[x+w,y+d,z],[x+w,y+d/2,z+h]],wall,[1,0,0]]];
 
 // Letters of a few strokes, one wide and two tall.
-const letters={C:[[[1,0],[0,0],[0,2],[1,2]]],O:[[[0,0],[1,0],[1,2],[0,2],[0,0]]],L:[[[0,0],[0,2],[1,2]]],R:[[[0,2],[0,0],[1,0],[1,1],[0,1]],[[.4,1],[1,2]]],A:[[[0,2],[.5,0],[1,2]],[[.2,1.3],[.8,1.3]]],D:[[[0,0],[.7,0],[1,.5],[1,1.5],[.7,2],[0,2],[0,0]]],B:[[[0,0],[.8,0],[.8,1],[0,1],[0,0]],[[0,1],[1,1],[1,2],[0,2],[0,1]]],U:[[[0,0],[0,2],[1,2],[1,0]]],F:[[[1,0],[0,0],[0,2]],[[0,1],[.8,1]]],E:[[[1,0],[0,0],[0,2],[1,2]],[[0,1],[.8,1]]],S:[[[1,0],[0,0],[0,1],[1,1],[1,2],[0,2]]],N:[[[0,2],[0,0],[1,2],[1,0]]],V:[[[0,0],[.5,2],[1,0]]],T:[[[0,0],[1,0]],[[.5,0],[.5,2]]],I:[[[.5,0],[.5,2]]],M:[[[0,2],[0,0],[.5,1],[1,0],[1,2]]],' ':[]};
+const letters={K:[[[0,0],[0,2]],[[1,0],[0,1.1],[1,2]]],C:[[[1,0],[0,0],[0,2],[1,2]]],O:[[[0,0],[1,0],[1,2],[0,2],[0,0]]],L:[[[0,0],[0,2],[1,2]]],R:[[[0,2],[0,0],[1,0],[1,1],[0,1]],[[.4,1],[1,2]]],A:[[[0,2],[.5,0],[1,2]],[[.2,1.3],[.8,1.3]]],D:[[[0,0],[.7,0],[1,.5],[1,1.5],[.7,2],[0,2],[0,0]]],B:[[[0,0],[.8,0],[.8,1],[0,1],[0,0]],[[0,1],[1,1],[1,2],[0,2],[0,1]]],U:[[[0,0],[0,2],[1,2],[1,0]]],F:[[[1,0],[0,0],[0,2]],[[0,1],[.8,1]]],E:[[[1,0],[0,0],[0,2],[1,2]],[[0,1],[.8,1]]],S:[[[1,0],[0,0],[0,1],[1,1],[1,2],[0,2]]],N:[[[0,2],[0,0],[1,2],[1,0]]],V:[[[0,0],[.5,2],[1,0]]],T:[[[0,0],[1,0]],[[.5,0],[.5,2]]],I:[[[.5,0],[.5,2]]],M:[[[0,2],[0,0],[.5,1],[1,0],[1,2]]],' ':[]};
 const word=(text,put,color,width)=>[...text].map((ch,i)=>lines(letters[ch].map(s=>s.map(([a,b])=>put(i*1.5+a,2-b))),color,width)).join('');
 
 // A small searchlight that shines from the top.
@@ -214,17 +214,118 @@ const sights={
   art+=word('CANVAS',(a,b)=>[18.7+a*.42,ey+eh+.06,1.72+b*.38],on('#ffffff'),.19)+mark(22.9,ey+eh+.06,1.75,.95);
   art+=box(26.6,ey+.5,1.7,eh+.4,5.4,stone)+form([[Array.from({length:14},(_,i)=>[27.45+.66*Math.cos(2*pi*i/14),ey+eh+.92,4.5+.66*Math.sin(2*pi*i/14)]),'#2b2f33',[0,1,0]]])+ram((a,b)=>[27.45+a*.34,ey+eh+.94,4.5-b*.42],on('#ffffff'),'#2b2f33');
   return art+tree(5.4,27.2,.9)+tree(38.4,28.4,1)}},
- ballpark:{lot:[29,27],ground:'#38454a',scale:1.25,beams:[[2.4,4,11.5],[26.6,4,11.5]],draw({form,tone,tint,glow,masts}){
-  const x=14.5,y=12.5,arc={from:Math.PI*.93,to:Math.PI*2.07,n:13},grass=glow?1.3:1;
-  let art=masts([[2.4,4],[26.6,4]],11)+form([disc(x,y,11.4,11.4,.1,'#2f7d45'),disc(x,y,8.6,8.6,.12,'#3d9455')]);
-  const base=(r,z,fill)=>paint([[x,y-1-r,z],[x+r,y-1,z],[x,y-1+r,z],[x-r,y-1,z]],fill);
-  art+=base(4.9,.13,tone('#b9794a',grass))+base(3.2,.14,tone('#4aa65a',grass))+form([disc(x,y-1,.9,.9,.15,'#b9794a',8)]);
-  for(const [a,b] of [[0,-4.1],[4.1,0],[0,4.1],[-4.1,0]])art+=onTop(x+a-.4,y-1+b-.4,.8,.8,.16,'#ffffff');
-  const end=(a,s)=>{const c=Math.cos(a),r=Math.sin(a);return [[[x+9*c,y+9*r,.3],[x+12.6*c,y+12.6*r,4.8],[x+12.8*c,y+12.8*r,0],[x+9*c,y+9*r,0]],'#8d4a33',[s*r,-s*c,0]]};
-  art+=form([...ring(x,y,[9,9],.3,[11,11],2.6,'#2f6b50',{...arc,inside:true}),...ring(x,y,[11,11],2.6,[12.3,12.3],4.4,'#2f6b50',{...arc,inside:true}),...ring(x,y,[12.3,12.3],4.4,[12.6,12.6],4.8,tint,{...arc,inside:true}),
-   ...ring(x,y,[12.6,12.6],4.8,[13.2,13.2],4.8,'#e2d3bd',arc),...ring(x,y,[12.9,12.9],0,[13.2,13.2],4.8,i=>i%2?'#a5573b':'#b8674a',arc),end(arc.from,-1),end(arc.to,1),
-   ...ring(x,y,[11.4,11.4],0,[11.4,11.4],1.3,'#1f5a3a',{from:Math.PI*.09,to:Math.PI*.91,n:9}),...ring(x,y,[11.4,11.4],1.3,[11.9,11.9],1.3,tint,{from:Math.PI*.09,to:Math.PI*.91,n:9})]);
-  return art+masts([[2.4,23],[26.6,23]],11)}},
+ // Coors Field from the home plate corner: brick and the clock in front, steel
+ // stands around the field, the mountain board and the Rockpile past the outfield.
+ ballpark:{lot:[43.6,40.4],ground:'#6d6863',scale:1.45,beams:[[18.1,1,13.6],[26.4,1,13.6]],draw({form,tone,tint,glow,lit,tree,pine,box}){
+  const pi=Math.PI,on=(hex,by)=>glow?hex:tone(hex,by),steel='#2c564c',steelDark='#1f423a',roof='#a3b2b9',brick='#a4563f',brickDark='#8f4835',tan='#dcc6a4',stone='#a58474',seat=['#23614c','#1f5844'],aisle='#cfc7b4';
+  const window=glow?'#ffd98a':lit?tone('#3d5560'):tone('#4c86a6');
+  // The stands, from left field around home plate to right field.
+  const inner=[[11.4,26.9],[17.1,28],[26.6,29.2],[30.2,28.5],[31.9,25.4],[30.9,14.4],[29.6,9.4],[28.2,7.9],[16.9,7.7]],outer=[[10.2,33],[16,34.2],[26.2,35],[33.6,33.4],[38,26.6],[38.4,14.6],[38.2,6.8],[33,1.4],[16.6,1.4]];
+  const mix=(a,b,t)=>a+(b-a)*t,rises=u=>.82+.3*Math.max(0,Math.min(1,(u-4)/2));
+  const spot=(u,r,z)=>{const i=Math.min(7,Math.floor(u)),t=u-i,p=[0,1].map(k=>mix(mix(inner[i][k],inner[i+1][k],t),mix(outer[i][k],outer[i+1][k],t),r));return [...p,z*rises(u)]};
+  const out=u=>{const a=spot(u,0,0),b=spot(u,1,0),d=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/d,(b[1]-a[1])/d,0]};
+  const cuts=[5,8,4,4,9,5,3,9],stops=(from,to)=>{const list=[];for(let i=from;i<to;i++)for(let j=0;j<cuts[i];j++)list.push(i+j/cuts[i]);return [...list,to]};
+  const band=(from,to,r0,z0,r1,z1,color,wall=0,n=1)=>Array.from({length:(to-from)*n},(_,i)=>{const a=from+i/n,b=a+1/n;return [[spot(a,r0,z0),spot(b,r0,z0),spot(b,r1,z1),spot(a,r1,z1)],typeof color==='function'?color(i):color,wall?out((a+b)/2).map(v=>v*wall):up]});
+  const along=(from,to,r,z)=>Array.from({length:to-from+1},(_,i)=>spot(from+i,r,z)),steps=(from,to,r0,z0,r1,z1)=>lines(stops(from,to).slice(1,-1).map(u=>[spot(u,r0,z0),spot(u,r1,z1)]),tone(aisle),.13);
+  // Three decks under a narrow roof, with a purple row a mile above the sea.
+  const stand=(from,to)=>form([...band(from,to,0,0,0,.7,'#1f4a3b',-1),...band(from,to,0,.7,.45,2.4,seat[0])])+steps(from,to,0,.72,.45,2.42)+
+   form([...band(from,to,.45,2.4,.45,3.1,'#26302f',-1),...band(from,to,.38,2.9,.38,3.25,steelDark,-1),...band(from,to,.38,3.25,.56,4,seat[0])])+steps(from,to,.38,3.27,.56,4.02)+
+   form([...band(from,to,.56,4,.56,4.5,'#26302f',-1),...band(from,to,.5,4.35,.5,4.75,steel,-1),...band(from,to,.5,4.75,.97,6.9,seat[0])])+steps(from,to,.5,4.77,.97,6.92)+line(along(from,to,.86,6.42),on(tint),.26);
+  const canopy=(from,to)=>form(band(from,to,.8,7.25,.8,7.55,steelDark,-1))+paint([...along(from,to,.8,7.55),...along(from,to,1.06,7.35).reverse()],tone(roof,.98),'stroke="'+tone(roof,.98)+'" stroke-width=".12" stroke-linejoin="round" ');
+  // A row of lamps on lattice legs.
+  const lamps=(x,y,X,Y,z0,z1,front)=>{const at=(t,z)=>[mix(x,X,t),mix(y,Y,t),z],legs=[0,.33,.67,1];let s='';
+   for(const t of legs){const e=.028;s+=lines([[at(t-e,z0),at(t-e,z1)],[at(t+e,z0),at(t+e,z1)]],tone(steel),.17)+line(Array.from({length:9},(_,i)=>at(t+(i%2?e:-e),mix(z0,z1,i/8))),tone(steel),.1)}
+   s+=paint([at(-.03,z1),at(1.03,z1),at(1.03,z1+1.5),at(-.03,z1+1.5)],tone(steelDark,1.05));
+   for(let r=0;r<2;r++)for(let i=0;i<14;i++){const a=(i+.12)/14,b=(i+.8)/14,z=z1+.18+r*.66;s+=paint([at(a,z),at(b,z),at(b,z+.5),at(a,z+.5)],front?glow?'#fffbe0':tone('#e6ecee'):tone('#48655d'))}
+   return s};
+  // Grass and gardens around the lot.
+  let art=form([[[[27.6,39.8,.02],[43,39.8,.02],[43,25,.02],[40.4,25,.02],[31,37.6,.02],[27.6,37.6,.02]],'#8a6555',up],[[[.8,29,.02],[7.6,29,.02],[7.6,39.6,.02],[.8,39.6,.02]],'#4a8a50',up]]);
+  // Right field: its lights stand behind the seats.
+  art+=lamps(17,1,27.5,1,4,12.6,true);
+  // The field: a track of red clay around checkered grass.
+  const field=[[30.1,28.1],[26.8,28.8],[17.1,27.5],[11.1,26.4],[10.8,14.1],[16.8,8.1],[28.6,8.3],[30.5,14.4],[31.5,25.4]],mid=[21.6,19],lawn=field.map(p=>p.map((v,k)=>mix(mid[k],v,.925)));
+  const cut=(points,k,at,side)=>points.flatMap((p,i)=>{const q=points[(i+1)%points.length],a=(p[k]-at)*side>=0,b=(q[k]-at)*side>=0,t=(at-p[k])/(q[k]-p[k]);return [...(a?[p]:[]),...(a!==b?[[mix(p[0],q[0],t),mix(p[1],q[1],t)]]:[])]});
+  const flat=(points,z,fill)=>paint(points.map(([x,y])=>[x,y,z]),fill),turf=glow?1.32:1;
+  art+=flat(field,.05,tone('#9a5743',glow?1.2:1))+flat(lawn,.08,tone('#3d8a4b',turf));
+  for(let x=11,i=0;x<32;x+=2.3,i++)for(let y=8,j=0;y<29;y+=2.3,j++)if((i+j)%2){const p=cut(cut(cut(cut(lawn,0,x,1),0,x+2.3,-1),1,y,1),1,y+2.3,-1);if(p.length>2)art+=flat(p,.09,tone('#4c9c56',turf))}
+  const [hx,hy]=[28,26],clay=tone('#cf966c',glow?1.2:1),chalk=on('#ffffff');
+  art+=flat([[hx+.35,hy+.35],...Array.from({length:13},(_,i)=>{const a=pi*(.826+.848*i/12);return [hx-2.1+4.72*Math.cos(a),hy-2.1+4.72*Math.sin(a)]})],.1,clay)+flat([[hx-1.1,hy-1.1],[hx-4,hy-1.1],[hx-4,hy-4],[hx-1.1,hy-4]].map(([x,y])=>[x+.35,y+.35]),.12,tone('#4c9c56',turf));
+  for(const [a,r] of [[2.1,.5],[0,1.25]])art+=flat(Array.from({length:14},(_,i)=>[hx-a+r*Math.cos(pi*i/7),hy-a+r*Math.sin(pi*i/7)]),.13,clay);
+  art+=lines([[[hx,hy,.15],[11.4,hy-.1,.15]],[[hx,hy,.15],[hx+.1,8.7,.15]]],chalk,.15);
+  for(const [a,b] of [[0,0],[0,-4.4],[-4.4,-4.4],[-4.4,0]])art+=onTop(hx+a-.24,hy+b-.24,.48,.48,.16,chalk);
+  // Right field, seen from the plate: decks, brick rooftop rooms and the roof.
+  art+=stand(5,8);
+  const deck=(x,w,h,c)=>box(x,2.4,w,1.5,h,c,'#c9cfd2',6.2)+onFront(x+.25,6.5,w-.5,h-.65,3.92,window);
+  art+=box(16.6,2.2,9.8,2.6,.9,steel,'#b9a88c',5.3)+deck(17,2.6,1.7,brick)+deck(20.4,2.2,2,steel)+deck(23.4,2.6,1.7,brick)+canopy(6,8);
+  // Past center field: the Rockpile between two steel towers.
+  const tower=(x,y)=>{const z=6.6;return lines([[[x,y+2.2,0],[x,y+2.2,z]],[[x+2.2,y+2.2,0],[x+2.2,y+2.2,z]],[[x+2.2,y,0],[x+2.2,y,z]],[[x,y+2.2,2.2],[x+2.2,y+2.2,2.2],[x+2.2,y,2.2]],[[x,y+2.2,4.4],[x+2.2,y+2.2,4.4],[x+2.2,y,4.4]],[[x,y+2.2,2.2],[x+2.2,y+2.2,4.4],[x+2.2,y,2.2]],[[x,y+2.2,4.4],[x+2.2,y+2.2,6.6],[x+2.2,y,4.4]]],tone(steel),.24)+box(x-.3,y-.3,2.8,2.8,.35,steelDark,roof,z)};
+  const rock=(a,b,z)=>{const c=[8.3,6.3],w=3.6+1.1*b,bow=b*(1-a*a)*1.1;return [c[0]+a*w*.707+(1-2*b)*1.5-bow*.707,c[1]-a*w*.707+(1-2*b)*1.5-bow*.707,z]};
+  art+=tower(9.6,.7)+tower(1.6,7.4);
+  const seats=Array.from({length:8},(_,i)=>{const a=-1+i/4,b=a+.25;return [[rock(a,0,2.9),rock(b,0,2.9),rock(b,1,5.9),rock(a,1,5.9)],seat[i%2],up]});
+  art+=lines([-1,-.6,-.2,.2,.6,1].map(a=>[rock(a,1,5.9),rock(a,1,7.7)]),tone('#dfe6e4'),.13)+[-1,-.6,-.2,.2,.6,1].map((a,i)=>{const [x,y]=rock(a,1,0);return paint([[x,y,7.7],[x+.95,y-.5,7.55],[x+.95,y-.5,7.05],[x,y,7.1]],on(i%2?'#ffffff':tint))}).join('');
+  art+=form([[[rock(-1,0,0),rock(1,0,0),rock(1,0,2.9),rock(-1,0,2.9)],'#303b3a',[1,1,0]],[[rock(-1,-.02,2.1),rock(1,-.02,2.1),rock(1,-.02,2.9),rock(-1,-.02,2.9)],steel,[1,1,0]],...seats])+line([rock(-.96,-.04,2.45),rock(.96,-.04,2.45)],on('#c23a44'),.3)+lines([-.98,-.5,0,.5,.98].map(a=>[rock(a,-.03,0),rock(a,-.03,2.1)]),tone(steel),.22)+lines([-.75,-.25,.25,.75].map(a=>[rock(a,0,2.95),rock(a,1,5.95)]),tone(aisle),.14);
+  // The hedge, pines and fountains below it.
+  art+=form([[[[10.3,12.6,0],[15.2,7.7,0],[15.2,7.7,2.1],[10.3,12.6,2.1]],'#2a6042',[1,1,0]],[[[10.3,12.6,2.1],[15.2,7.7,2.1],[14.6,7.1,2.1],[9.7,12,2.1]],'#3f8a55',up]]);
+  const stones=(x,y,s)=>form([...ring(x,y,[.9*s,.7*s],.05,[.5*s,.4*s],.8*s,'#b09a86',{n:6}),disc(x,y,.5*s,.4*s,.8*s,'#c9b8a4',6)]);
+  art+=pine(12.6,10.9,.5)+stones(13.4,10.7,.9)+pine(14.6,9,.55)+stones(12,12,.8);
+  for(const [x,y] of [[13.3,10.5],[12.1,11.9]])art+=lines([-1,-.45,.45,1].map(k=>[[0,.6],[.12,1.5],[.3,1.85],[.5,1.6],[.6,.8]].map(([a,z])=>[x+a*k*.8,y-a*k*.8,z+(1-Math.abs(k))*.5])),on('#d6f1f7'),.1);
+  // Left field: the board shaped like the mountains, with its own lights.
+  const bx=4.2,face=(y,z)=>[bx,y,z],peak=[[21.4,3.2],[21.4,7.7],[20.6,8.2],[19.8,7.9],[18.8,8.8],[18,8.5],[16.6,10],[15.9,10.7],[15.2,9.9],[14.4,10.1],[13.4,8.8],[12.6,9],[11.6,7.8],[11,7.9],[11,3.2]];
+  for(const y of [21.9,18.6,13.4,10.6])art+=lines([[face(y,0),face(y,8)]],tone(steel),.42);
+  for(const y of [18.2,13.8])art+=line([face(y,8),face(y,14.6)],tone(steel),.34);
+  art+=line([face(18.2,8.6),face(13.8,10.6),face(18.2,12),face(13.8,14)],tone(steel),.14)+onSide(13.5,12.6,5,2.2,bx+.05,tone(steelDark));
+  for(let r=0;r<3;r++)for(let i=0;i<8;i++)art+=onSide(13.66+i*.6,12.75+r*.68,.46,.5,bx+.1,glow?'#fffbe0':tone('#dfe6e4'));
+  art+=paint(peak.map(([y,z])=>[bx+.1,(y-16.2)*1.05+16.2,z+(z>4?.25:-.2)]),tone('#6c5a9e',.8))+paint(peak.map(p=>[bx+.16,...p]),lit?'#1c1636':tone('#20242c'));
+  art+=paint([[20.6,3.8],[20.6,6.6],[18.6,7.7],[17.4,6.9],[15.9,9],[14.3,7],[13.2,7.6],[11.8,6.4],[11.8,3.8]].map(p=>[bx+.2,...p]),on('#6b47b8',.9))+paint([[17.1,7.3],[15.9,9],[14.8,7.6],[15.4,7.3],[15.9,7.8],[16.5,7.2]].map(p=>[bx+.22,...p]),on('#ffffff',.9));
+  art+=word('ROCKIES',(a,b)=>[bx+.24,20.15-a*.75,4.5+b*.75],on('#ffffff',.95),.26);
+  for(const [y,c] of [[22.4,'#b5303c'],[8.6,'#2f8a55']])art+=onSide(y,3.4,2,1.5,bx+.1,on(c,.85))+onSide(y,5.1,2,1.5,bx+.1,on('#e8edee',.8));
+  // The seats below it.
+  const bleacher=(i,r)=>[mix(10.8,5.8,r),12.9+i*1.5,mix(1,2.7,r)];
+  art+=form([[[[10.85,12.7,0],[10.85,26.4,0],[10.85,26.4,1],[10.85,12.7,1]],'#1f4a3b',[1,0,0]],...Array.from({length:9},(_,i)=>[[bleacher(i,0),bleacher(i+1,0),bleacher(i+1,1),bleacher(i,1)],seat[i%2],up])])+lines(Array.from({length:8},(_,i)=>[bleacher(i+1,.02),bleacher(i+1,1)]),tone(aisle),.13);
+  // The low wall in center and right, the scores and the foul poles.
+  art+=form([[[[10.8,14.1,0],[16.8,8.1,0],[16.8,8.1,.9],[10.8,14.1,.9]],'#1f4a3b',[1,1,0]],[[[16.8,8.1,0],[28.6,8.3,0],[28.6,8.3,1.35],[16.8,8.1,1.35]],'#1f4a3b',[0,1,0]]])+onFront(21.4,.35,6,.75,8.32,on(lit?'#d8433a':'#b5303c'));
+  for(let i=0;i<9;i++)art+=onFront(21.65+i*.63,.5,.4,.42,8.35,on('#f4e9c8'));
+  for(const [x,y] of [[28.2,8.4],[11.2,26]])art+=line([[x,y,0],[x,y,4.6]],on('#ffd23d'),.24);
+  // First base side, then home plate and third, seen from behind.
+  const back=(from,to)=>form(band(from,to,1,2.4,1,6.95,i=>i%2?'#cdbb9f':steel,1,4))+line(Array.from({length:8*(to-from)+1},(_,i)=>spot(from+i/8,1.02,i%2?4.6:6.8)),tone(steelDark),.16)+line(along(from,to,1.02,4.6),tone(steelDark),.22);
+  art+=stand(3,5)+back(4,6)+canopy(3,6)+lamps(38,24,38.3,14.4,6.4,10.4,false);
+  art+=back(0,4)+canopy(0,3)+lamps(12.4,33.2,21.6,34.2,6,9.9,false);
+  // Brick along both streets: piers, tall windows and purple banners.
+  const street=(x,w,h)=>{let s=box(x,34.9,w,2.3,h,brick,'#8e9498');s+=onFront(x,0,w,.5,37.22,tone(stone,.9))+onFront(x,1.3,w,.2,37.22,tone(tan,.92))+onFront(x,h-.28,w,.28,37.22,tone(tan,.95));
+   const n=Math.round(w/1.9);for(let i=0;i<n;i++){const a=x+(i+.5)*w/n;s+=onFront(a-.6,0,1.2,1.15,37.23,glow?'#ffcf7a':tone('#262b2e'))+onFront(a-.62,1.62,.55,1.35,37.23,window)+onFront(a+.07,1.62,.55,1.35,37.23,window)+(i?onFront(a-w/n/2-.17,1.55,.34,1.5,37.26,on(i%2?tint:'#f0f0f4',.95)):'')}
+   return s};
+  const lantern=(x,y,w,d,h)=>box(x,y,w,d,h,brickDark,brick)+onFront(x,1.3,w,.2,y+d+.02,tone(tan,.92))+onSide(y,1.3,d,.2,x+w+.02,tone(tan,.68))+box(x+.15,y+.15,w-.3,d-.3,.8,glow?'#ffe3a0':'#9fb0b8',roof,h);
+  const side=(y,d,h)=>{let s=box(38.1,y,2.3,d,h,brick,'#8e9498');s+=onSide(y,0,d,.5,40.42,tone(stone,.66))+onSide(y,1.3,d,.2,40.42,tone(tan,.7))+onSide(y,h-.28,d,.28,40.42,tone(tan,.72));
+   const n=Math.round(d/1.9);for(let i=0;i<n;i++){const a=y+(i+.5)*d/n;s+=onSide(a-.6,0,1.2,1.15,40.43,glow?'#e8b765':tone('#1d2224'))+onSide(a-.62,1.62,.55,1.35,40.43,glow?'#e6bd70':tone('#3a6a86'))+onSide(a+.07,1.62,.55,1.35,40.43,glow?'#e6bd70':tone('#3a6a86'))}return s};
+  art+=lantern(37.9,4.4,2.9,2.9,4.6)+side(7.3,7.4,3.4);
+  // The first base gate under its round roof.
+  const arch=Array.from({length:9},(_,i)=>[17+1.9*Math.cos(pi*i/8),4.4+1.5*Math.sin(pi*i/8)]);
+  art+=box(37.4,14.7,4,4.6,4.4,brick)+form([...arch.slice(1).map(([y,z],i)=>[[[37.4,...arch[i]],[41.4,...arch[i]],[41.4,y,z],[37.4,y,z]],roof,[0,(arch[i][0]+y)/2-17,.4+(z-4.4)]]),[arch.map(p=>[41.42,...p]),glow?'!#ffd98a':'#5f8797',[1,0,0]]])+onSide(15.5,0,3,3.6,41.43,glow?'#ffcf7a':tone('#1d2224'))+lines([[[41.45,17,0],[41.45,17,5.7]],[[41.45,15.5,1.9],[41.45,18.5,1.9]],[[41.45,15.3,4.4],[41.45,18.7,4.4]]],tone(steel,.9),.2);
+  art+=side(19.3,8.4,3.4)+lantern(10.6,34.6,2.9,2.9,4.6)+street(13.5,16.6,3.4);
+  // The corner entrance, set at an angle.
+  const q=Math.SQRT1_2,e=(a,o,z)=>[31+(a+o)*q,37.6+(o-a)*q,z],panel=(a,z,w,h,o,fill)=>paint([e(a,o,z),e(a+w,o,z),e(a+w,o,z+h),e(a,o,z+h)],fill);
+  const block=(a,w,o,d,z,h,color,top=color)=>form([[[e(a,o,z),e(a+w,o,z),e(a+w,o,z+h),e(a,o,z+h)],color,[1,1,0]],[[e(a,o,z),e(a,o-d,z),e(a,o-d,z+h),e(a,o,z+h)],color,[-1,1,0]],[[e(a,o,z+h),e(a+w,o,z+h),e(a+w,o-d,z+h),e(a,o-d,z+h)],top,up]]);
+  art+=block(0,13,0,3.4,0,4.4,brick,'#8e9498');
+  for(const a of [1.15,7.95]){
+   art+=panel(a,0,3.9,1.3,.02,glow?'#ffcf7a':tone('#1d2224'))+panel(a,1.05,3.9,.3,.05,tone('#23282b'));
+   for(const z of [1.95,3.05])for(let i=0;i<3;i++)art+=panel(a+.15+i*1.3,z,1,.85,.03,window)+(z<2&&i<3?paint([e(a+.15+i*1.3,.04,z),e(a+1.15+i*1.3,.04,z),e(a+.65+i*1.3,.04,z+.6)],on(tint,.9)):'');
+   for(const p of [.2,1.95,3.7])art+=line([e(a+p,-.7,4.4),e(a+p,-.7,5.3)],tone(steel),.2);
+   art+=block(a-.05,4,-.1,1.6,5.3,.22,steel,'#3d6c60');
+  }
+  for(const z of [1.45,1.8,4.15])art+=panel(0,z,13,z>4?.25:.13,.06,tone(tan,.86));
+  for(const a of [0,12])art+=block(a,1,.35,.35,0,4.4,brickDark)+block(a,1,.35,1.4,4.4,.6,brickDark,tan);
+  art+=block(5.05,2.9,.5,.5,0,4.4,brick)+block(5.05,2.9,.5,2.6,4.4,1.2,brick,tan)+panel(6,0,1,1.3,.52,glow?'#ffcf7a':tone('#1d2224'))+panel(6,1.95,1,.85,.52,window)+panel(6,3.05,1,.85,.52,window)+panel(5.05,1.45,2.9,.13,.53,tone(tan,.86))+panel(5.05,4.15,2.9,.2,.53,tone(tan,.86));
+  // The clock under its arch, and the flag.
+  const cx=6.5,cz=6.8,round=(r,o,n=20)=>Array.from({length:n},(_,i)=>e(cx+r*Math.cos(2*pi*i/n),o,cz+r*Math.sin(2*pi*i/n)));
+  art+=line([e(cx,-.6,7.8),e(cx,-.6,11)],tone('#dfe6e4'),.18)+paint([e(cx,-.6,11),e(cx+2.1,-.6,10.8),e(cx+2.1,-.6,9.6),e(cx,-.6,9.75)],on('#d8433a'))+lines([.3,.62,.94].map(k=>[e(cx,-.6,11-k*1.22),e(cx+2.1,-.6,10.8-k*1.2)]),on('#ffffff'),.14)+paint([e(cx,-.6,11),e(cx+.9,-.6,10.92),e(cx+.9,-.6,10.25),e(cx,-.6,10.35)],on('#2f4a8f'));
+  art+=block(5.4,2.2,.3,1.8,5.6,1.7,brick)+form(Array.from({length:8},(_,i)=>{const p=k=>[cx+1.55*Math.cos(pi*k/8),6.7+1.55*Math.sin(pi*k/8)],[a,z]=p(i),[b,y]=p(i+1);return [[e(a,.7,z),e(b,.7,y),e(b,-1.4,y),e(a,-1.4,z)],'#3d6c60',[-(a+b-13)*-q,(a+b-13)*-q,1]]}))+paint([...Array.from({length:9},(_,i)=>e(cx+1.5*Math.cos(pi*i/8),.5,6.7+1.5*Math.sin(pi*i/8)))],tone(steelDark));
+  art+=paint(round(1.03,.72),tone('#7d8a8f'))+paint(round(.9,.74),glow?'#fff6d8':tone('#f6f4ec'))+lines([[e(cx,.76,cz),e(cx-.32,.76,cz+.45)],[e(cx,.76,cz),e(cx+.62,.76,cz-.2)]],'#23282b',.16);
+  // The name over both wings.
+  for(const [text,a] of [['COORS',.95],['FIELD',8.2]])for(const [k,c,w] of [[.09,tone(tint),.28],[0,on('#ffffff'),.2]])art+=word(text,(x,y)=>e(a+x*.56+k,-.4,5.8+y*.62-k),c,w);
+  // The brick plaza with its statue.
+  const man=(a,z)=>e(6.5+a,2.8,.7+z),bronze=tone('#4b3c30');
+  art+=block(6.05,.9,3.25,.9,0,.7,'#33383b','#4a5054')+lines([[man(-.14,0),man(-.05,.95)],[man(.16,0),man(.05,.95)]],bronze,.17)+line([man(0,.95),man(0,1.5)],bronze,.32)+line([man(0,1.88),man(0,1.9)],bronze,.3)+line([man(0,1.5),man(.32,1.35),man(.1,1.2)],bronze,.13)+line([man(.3,1.35),man(-.35,2.15)],bronze,.1);
+  return art+tree(3,31,1)+tree(5,36.8,.95)}},
  arena:{lot:[27,24],ground:'#414f54',scale:1.15,beams:[[10.4,11.5,8.9],[16.6,11.5,8.9]],draw({form,tint,pane,box,glow}){
   const x=13.5,y=11.5;
   return form([disc(x+1.8,y-1,11.5,10,0,'!'+shadow),...ring(x,y,[10.6,9.2],0,[10.6,9.2],1.6,'#7e8f94'),...ring(x,y,[10.6,9.2],1.6,[11,9.6],4.6,i=>i%3?pane:'#c3ccca',{n:30}),...ring(x,y,[11,9.6],4.6,[11.6,10.2],5.6,tint),
