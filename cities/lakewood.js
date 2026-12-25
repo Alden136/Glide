@@ -79,14 +79,14 @@ addCity({
  hubs:[0,12,27,28],central:[0,1,2],nightlife:[0,6],
  // Big places that draw crowds, where they stand, and the nearest curb.
  // Games are a weekday from Monday, 0, and the hour they start, called shows
- // where `show` is set. `look` is the model on the map, from sights.js, with a
+ // where `show` is set. `look` is the model on the map, from sights/, with a
  // color.
  places:[
-  {name:'Belmar',kind:'shops',icon:'shopping-bag',look:['street'],at:[4040,-950],stop:28,size:26},
-  {name:'Red Rocks Amphitheatre',kind:'stadium',show:true,icon:'ticket',look:['amphitheater'],at:[-6873,3827],stop:1333,size:36,games:[[2,19],[4,19],[5,19]]},
-  {name:'Colorado Mills',kind:'shops',icon:'shopping-bag',look:['mall','#e0a12b'],at:[-2859,-3569],stop:862,size:24},
+  {name:'Belmar',kind:'shops',icon:'shopping-bag',look:['belmar'],at:[4040,-950],stop:28,size:26},
+  {name:'Red Rocks Amphitheatre',kind:'stadium',show:true,icon:'ticket',look:['redrocks'],at:[-6873,3827],stop:1333,size:36,games:[[2,19],[4,19],[5,19]]},
+  {name:'Colorado Mills',kind:'shops',icon:'shopping-bag',look:['mills'],at:[-2859,-3569],stop:862,size:24},
   {name:'Casa Bonita',kind:'shops',icon:'landmark',look:['casita'],at:[4650,-4638],stop:293,size:15},
-  {name:'Bear Creek Lake',kind:'outdoors',icon:'waves',look:['lake','#6f9455'],at:[-1750,5300],stop:1371,size:16}
+  {name:'Bear Creek Lake',kind:'outdoors',icon:'waves',look:['bearcreek'],at:[-1750,5300],stop:1371,size:16}
  ],
  landmarks:[
   [28,'Belmar','lne'],[54,'Lakewood Cultural Center','en'],[57,'Heritage Lakewood','l'],[55,'Belmar Library','l'],

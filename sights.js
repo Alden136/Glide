@@ -77,7 +77,7 @@ return {solid,onTop,onFront,onSide,paint,up,shadow,ring,oval,disc,lines,line,pan
 const sights={};
 const addSights=models=>Object.assign(sights,models(sightTools));
 const sightModel=(()=>{
-const {solid,onFront,paint,ring,disc,line,shadow,block,panes,patch,grid,arch,onWall}=sightTools,{at}=blocks;
+const {solid,onFront,paint,ring,disc,line,lines,shadow,block,prism,panes,patch,grid,arch,onWall}=sightTools,{at,toward}=blocks;
 return function(look,{light='day',open=true,yours=true,partner=false,playing=false}={}){
  const [kind,tint]=[look].flat(),{lot:[w,d],ground,scale,draw,flood}=sights[kind],floodlit=light!=='day'&&open&&yours&&!!flood;
  const k=at(floodlit?'day':light,!yours),{tone,form,box,lot}=k,lit=floodlit||k.lit,glow=lit&&open;
@@ -90,6 +90,28 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
   const at=([u,v],o)=>[x+u*size*flip,y+o,z+v*size],next=i=>points[(i+1)%points.length],turn=Math.sign(points.reduce((sum,[a,b],i)=>sum+a*next(i)[1]-next(i)[0]*b,0))*flip;
   return form(points.map((p,i)=>{const q=next(i);return [[at(p,0),at(q,0),at(q,depth),at(p,depth)],color,[(q[1]-p[1])*turn*flip,0,(p[0]-q[0])*turn*flip]]}))+paint(points.map(p=>at(p,depth)),tone(color,.88));
  };
+ // A rock from its foot to its uneven top, which falls away from a `peak` if it
+ // has one. Beds of rock run through it, `step` apart; `dip` is how much they
+ // sink to the right and to the front.
+ const rock=(foot,top,colors,{peak,step=0,dip=[0,0],seam='#7a3d28',width=.16}={})=>{
+  const n=foot.length,mid=k=>foot.reduce((sum,p)=>sum+p[k],0)/n,[cx,cy]=[mid(0),mid(1)],next=i=>(i+1)%n,low=foot.map(p=>[p[0],p[1],p[2]||0]);
+  const faces=[...low.map((p,i)=>[[p,low[next(i)],top[next(i)],top[i]],colors[i%colors.length],[(p[0]+low[next(i)][0])/2-cx,(p[1]+low[next(i)][1])/2-cy,.4]]),
+   ...(peak?top.map((p,i)=>[[p,top[next(i)],peak],colors[(i+1)%colors.length],[(p[0]+top[next(i)][0]-2*peak[0])*.2,(p[1]+top[next(i)][1]-2*peak[1])*.2,1]]):[[top,colors[0],[0,0,1]]])];
+  const seen=([points,,out])=>{const [a,b]=points,d=points.at(-1),u=b.map((v,k)=>v-a[k]),v=d.map((v,k)=>v-a[k]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],by=w=>m.reduce((sum,x,k)=>sum+x*w[k],0);return Math.sign(by(out))*by(toward)>.1*Math.hypot(...m)};
+  const seams=!step?[]:faces.slice(0,peak?undefined:n).filter(seen).flatMap(([points])=>{
+   const level=points.map(([x,y,z])=>(z+dip[0]*x+dip[1]*y)/step),found=[];
+   for(let k=Math.ceil(Math.min(...level));k<Math.max(...level);k++){
+    const cut=points.flatMap((p,i)=>{const j=(i+1)%points.length,a=level[i]-k,b=level[j]-k;return a*b<0?[p.map((v,m)=>v+(points[j][m]-v)*a/(a-b))]:[]});if(cut.length===2)found.push(cut);
+   }
+   return found;
+  });
+  return form(faces)+(seams.length?lines(seams,tone(seam,.9),width):'');
+ };
+ // A boat with its bow to the right, or to the left with a size below zero.
+ const boat=(x,y,color,{sail,size=1}={})=>{
+  const s=Math.abs(size),flip=Math.sign(size),hull=[[-1.5,-.5],[.9,-.5],[1.7,0],[.9,.5],[-1.5,.5]].map(([u,v])=>[x+u*size,y+v*s]),up=(u,z)=>[x+u*size,y,z*s];
+  return panes([hull.map(([u,v])=>[u+.4*s,v-.15*s,.05])],shadow)+form(prism(hull,.05,.55*s,color,'#f0ece0'))+(sail?line([up(.15,.5),up(.15,4.4)],tone('#e9e4d6'),.16*s)+paint([up(0,1),up(-1.35,1),up(0,4.2)],tone(sail,flip>0?.98:.9))+paint([up(.3,1),up(1.45,.8),up(.3,3.5)],tone('#f5f3ec',.95)):line([up(-.5,.75),up(.1,.75)],tone('#7a5a3c'),.3*s));
+ };
  // A building on a shopping street: glass below, rows of windows above, a
  // cornice, and an awning of its color.
  const shop=(f,a,o,w,d,h,color,{trim='#e6dcc8',roof='#96938b',awning,floors=1,cols=Math.round(w/1.3),arched=false,base=2.3,wide=.5}={})=>{
@@ -100,7 +122,7 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
  };
  // Floodlights, on while there is a game.
  const masts=(list,z)=>list.map(([x,y])=>line([[x,y,0],[x,y,z]],tone('#aab6b8'),.42)+onFront(x-1.3,z-.4,2.6,1.7,y,glow?'#fffbe0':tone('#dfe6e4'))).join('');
- let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,glass,tree,pine,figure,shop,masts});
+ let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,glass,tree,pine,figure,rock,boat,shop,masts});
  // Beams sweep the sky during a night game.
  if(glow&&playing)for(const [i,at] of (sights[kind].beams||[]).entries()){
   const [bx,by]=solid(...at);

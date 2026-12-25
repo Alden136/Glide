@@ -38,7 +38,7 @@ function at(light,faded=false){
  }).filter(Boolean).sort((a,b)=>a[0]-b[0]).map(f=>f[1]).join('');
  return {lit,tone,box,car,lot,form};
 }
-return {solid,shade,paint,onTop,onFront,onSide,at};
+return {solid,shade,paint,onTop,onFront,onSide,toward,at};
 })();
 const garageModel=(()=>{
 const {solid,shade,paint,onTop,onFront,onSide,at}=blocks;
