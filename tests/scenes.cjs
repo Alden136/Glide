@@ -14,6 +14,17 @@ const pin=name=>spots().list.find(p=>p.name===name).el;
 const names=()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName);
 const setup=p=>p.evaluate(([a,b])=>{window.pin=eval(a);window.names=eval(b)},[String(pin),String(names)]);
 const checks={
+ async 'searchlights shine from lamps that are lit'({ev}){
+  const far=await ev(()=>['mile','folsom','canvas','ballpark','soccer','fields','arena','amphitheater'].map(name=>{
+   const svg=sightModel([name,'#7a4fc4'],{light:'night',playing:true}).svg,box=document.createElement('div');box.innerHTML=svg;document.body.append(box);
+   const lamps=[...box.querySelectorAll('path')].filter(p=>[p.getAttribute('fill'),p.getAttribute('stroke')].includes('#fffbe0')).map(p=>p.getBBox()),beams=[...box.querySelectorAll('.beam')].map(b=>b.parentNode.getAttribute('transform').match(/-?[\d.]+/g).map(Number));
+   box.remove();
+   return [name,beams.length,Math.max(...beams.map(([x,y])=>Math.min(...lamps.map(l=>Math.hypot(Math.max(l.x-x,0,x-l.x-l.width),Math.max(l.y-y,0,y-l.y-l.height))))))]}));
+  const dir=require('path').join(__dirname,'../cities'),night=require('fs').readdirSync(dir).flatMap(f=>[...require('fs').readFileSync(dir+'/'+f,'utf8').matchAll(/look:\[?'(\w+)'[^{}]*games:/g)].map(m=>m[1]));
+  assert.ok(night.length>6);
+  for(const name of night)assert.ok(far.some(f=>f[0]===name),name+' has night events but no check');
+  for(const [name,beams,gap] of far){assert.equal(beams,2,name);assert.ok(gap<.6,name+' has a beam '+gap+' away from its lamps')}
+ },
  async 'the college stadiums light up for a night game and stay light enough to draw'({ev}){
   for(const name of ['folsom','canvas']){
    const r=await ev(name=>{const at=o=>sightModel(name,{light:'night',...o}).svg;
