@@ -18,9 +18,9 @@ const mapPrints={
  lakewoodroads:'29db6118c315abe4',
  lakewoodzones:'62a47d8905b6b750',
  region:'4a27852048bab79b',
- springs:'03afff4acdefea0b',
- springsroads:'9d3261eb114648a2',
- springszones:'8df1b74f3931d602',
+ springs:'e4b75b2d564557ee',
+ springsroads:'e28b6584910c4c03',
+ springszones:'44c6aa4cf1756a1c',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);

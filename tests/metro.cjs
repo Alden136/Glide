@@ -131,7 +131,8 @@ const checks={
    for(const [x,y] of [[-1e6,0],[1e6,0],[0,-1e6],[0,1e6]]){view.auto=false;view.k=.05;view.x=x;view.y=y;drawMap();out.push([view.x-width/2/view.k,view.x+width/2/view.k].map(Math.round))}
    return out;
   });
-  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>14200&&edge[1][1]<=27500,'Edges '+edge);
+  // Boulder reaches furthest west, Banning Lewis Ranch in Colorado Springs furthest east.
+  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>29800&&edge[1][1]<=30500,'Edges '+edge);
  },
  async 'the streets have no blank patch between the cities'({p,ev,both}){
   await ev(company);await p.setViewportSize({width:1280,height:800});await both();

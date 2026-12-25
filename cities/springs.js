@@ -1,7 +1,7 @@
 addCity({
  id:3,name:'Colorado Springs',summary:'resort guests, sightseers and flights',permit:3e7,
  origin:[38.875,-104.795],
- north:15500,south:15500, // the wide base map goes on to here
+ north:19500,south:15500,east:15000, // the wide base map goes on to here
  files:['springs','springszones','springsroads'],
  firstCharger:12,
  basePrice:12000,
@@ -9,11 +9,12 @@ addCity({
   [1,2,3,4,5,11],[0,3,5,6,12],[0,5,7,11,15],[0,1,6,8,19,20],[0,8,9,10,11],[0,1,2,7,12,13],[1,3,19],[2,5,13,14,15],[3,4,9,20],
   [4,8,10,30],[4,9,11,16,30],[0,2,4,10,15,16],[1,5,13,18,21],[5,7,12,21,24,25],[7,15,24,28],[2,7,11,14,16,17],[10,11,15,17],[15,16,29],
   [12,19,22],[3,6,18,20,23],[3,8,19],[12,13,22,25,31],[18,21,23],[19,22],[13,14,25,26,27],[13,21,24,26,31,32],[24,25,32,34],
-  [24,28,34],[14,27],[17],[9,10],[21,25,32,33],[25,26,31,33],[31,32],[26,27]
+  [24,28,34],[14,27],[17],[9,10],[21,25,32,33],[25,26,31,33,41],[31,32,35,38,39],[26,27,41,42,43],[33,36],
+  [35,37],[36],[33],[33,40,41],[39,41],[32,34,39,40,42],[34,41,43],[34,42]
  ],
- demand:[24,16,15,18,14,12,10,14,10,16,13,12,13,12,17,14,13,12,13,15,17,19,12,9,13,14,12,14,13,20,11,17,12,15,13],
+ demand:[24,16,15,18,14,12,10,14,10,16,13,12,13,12,17,14,13,12,13,15,17,19,12,9,13,14,12,14,13,20,11,17,12,15,13,17,14,18,10,15,13,13,12,10],
  // Square miles of each district.
- areas:[1.13,1.98,2.35,1.97,2.42,3.04,1.86,2.81,5.32,4.01,3.63,2.81,3.04,4.02,3.66,5.43,3.51,2.79,1.1,6.45,4.69,5.19,7.08,3.12,3.95,6.63,4.31,4.21,4.11,6.88,3.47,3.65,2.58,4.65,5.7],
+ areas:[1.13,1.98,2.35,1.97,2.42,3.04,1.86,2.81,5.32,4.01,3.63,2.81,3.04,4.02,3.66,5.43,3.51,2.79,1.1,6.45,4.69,5.19,7.08,3.12,3.95,6.63,4.31,4.21,4.11,6.88,3.47,3.65,2.58,4.98,5.69,3.1,3.08,2.02,0.79,1.33,2.55,3.1,1.92,3.3],
  // Name, center, stops and charger stop of each district, from tools/sites.py.
  sites:[
   ['Downtown',-2560,4880,40,12],['Old North End',-2610,1860,57,55],['Hillside',-250,4950,58,100],['Old Colorado City',-4540,3560,60,166],
@@ -24,7 +25,9 @@ addCity({
   ['Manitou Springs',-9020,2220,59,1120],['University',-710,-3870,60,1177],['Rockrimmon',-3990,-5100,60,1235],['Mountain Shadows',-6680,-4920,56,1301],
   ['Village Seven',4720,-640,60,1349],['Vista Grande',2420,-4420,57,1409],['Old Farm',5310,-4800,59,1465],['Springs Ranch',8130,-1020,60,1529],
   ['Cimarron Hills',7990,2340,60,1588],['Airport',7110,9300,45,1643],['Cheyenne Mountain',-2950,12470,60,1693],['Chapel Hills',1060,-7920,59,1752],
-  ['Fairfax',4490,-8110,57,1810],['Briargate',2180,-10390,60,1869],['Stetson Hills',7990,-4980,59,1928]
+  ['Fairfax',4490,-8110,57,1810],['Briargate',2180,-10390,60,1869],['Stetson Hills',7990,-4980,59,1928],['Interquest',50,-12880,42,1996],
+  ['Flying Horse',-720,-15220,59,2033],['Northgate',-830,-16870,51,2088],['North Fork',2550,-13070,21,2148],['Cordera',4820,-11000,45,2167],
+  ['Wolf Ranch',6850,-10800,60,2205],['Woodmen Heights',8090,-8310,57,2267],['Banning Lewis Ranch',11220,-6510,57,2332],['Banning Lewis South',10940,-4230,39,2374]
  ],
  peaks:{
   0:[[[17,24]],1.5,'Tejon Street evenings · 5 PM–midnight'],
@@ -61,7 +64,16 @@ addCity({
   31:[[[11,19]],1.55,'Shopping · 11 AM–7 PM'],
   32:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM'],
   33:[[[7,10],[16,19]],1.75,'Office campuses · 7–10 AM and 4–7 PM'],
-  34:[[[6,9],[14,16]],1.6,'Hospital shifts · 6–9 AM and 2–4 PM']
+  34:[[[6,9],[14,16]],1.6,'Hospital shifts · 6–9 AM and 2–4 PM'],
+  35:[[[10,20]],1.65,'Hotels and movies · 10 AM–8 PM'],
+  36:[[[7,9],[16,18]],1.6,'Commuters · 7–9 AM and 4–6 PM'],
+  37:[[[17,23]],1.8,'Concert nights · 5–11 PM'],
+  38:[[[7,9],[14,16]],1.6,'High school runs · 7–9 AM and 2–4 PM'],
+  39:[[[11,19]],1.55,'Shopping · 11 AM–7 PM'],
+  40:[[[7,9],[14,16]],1.55,'School runs · 7–9 AM and 2–4 PM'],
+  41:[[[16,20]],1.55,'Homeward commute · 4–8 PM'],
+  42:[[[9,13],[17,20]],1.55,'Pool and soccer · 9 AM–1 PM and 5–8 PM'],
+  43:[[[6,9]],1.6,'Morning commute · 6–9 AM']
  },
  hubs:[0,7,21,29],central:[0,1,2],nightlife:[0,3],
  // Big places that draw crowds, where they stand, and the nearest curb.
@@ -83,14 +95,18 @@ addCity({
   [1147,'Manitou Penny Arcade','le'],[1166,'Pikes Peak Cog Railway','l'],[1091,'Space Foundation Center','l'],[1519,'Doherty High School','w'],
   [1757,'Chapel Hills Mall','l'],[1920,'Promenade Shops','le'],[1975,'St. Francis Hospital','w'],[1551,'First and Main Town Center','le'],
   [1526,'Sand Creek High School','w'],[1646,'Colorado Springs Airport','wle'],[1648,'Peak Innovation Park','w'],[527,'Cheyenne Mountain Resort','en'],
-  [896,'Valley Hi Golf Course','h']
+  [896,'Valley Hi Golf Course','h'],[2020,'Great Wolf Lodge','en'],[2017,'Interquest Marketplace','le'],
+  [1990,'Pikes Peak State College','w'],[2071,'Flying Horse Club','l'],[2122,'Ford Amphitheater','en'],[2128,'Mining and Industry Museum','l'],
+  [2152,'Pine Creek High School','w'],[2161,'Briargate Crossing','le'],[2169,'Chinook Trail Middle School','w'],[2254,'Gateway Park','h'],
+  [2286,'Cumbre Vista Park','h'],[2358,'Banning Lewis Ranch Recreation Center','l'],[2324,'Pride Soccer Complex','l']
  ],
  event:{zone:0,stops:[24,29]},
  streetLabels:[
   [-2335,1200,'Nevada Ave',-90],[30,2300,'Union Blvd',-90],[1644,2700,'Circle Dr',-90],[3242,2700,'Academy Blvd',-90],[6421,-900,'Powers Blvd',-90],[2400,4000,'Platte Ave'],
-  [-4000,2950,'Uintah St'],[-1200,-60,'Fillmore St'],[-3900,-2440,'Garden of the Gods Rd'],[1100,-6440,'Woodmen Rd'],[1300,5515,'Airport Rd'],[-1300,8720,'Lake Ave'],[-9600,1900,'Manitou Ave']
+  [-4000,2950,'Uintah St'],[-1200,-60,'Fillmore St'],[-3900,-2440,'Garden of the Gods Rd'],[1100,-6440,'Woodmen Rd'],[1300,5515,'Airport Rd'],[-1300,8720,'Lake Ave'],[-9600,1900,'Manitou Ave'],
+  [150,-12860,'Interquest Pkwy'],[-900,-16930,'North Gate Blvd'],[-1190,-15600,'Voyager Pkwy',-90],[6600,-10960,'Briargate Pkwy'],[8700,-9240,'Research Pkwy'],[9620,-4900,'Marksheffel Rd',-90],[10900,-5740,'Dublin Blvd']
  ],
- highways:[[-3330,1690,25],[-2150,-4950,25],[300,9550,25],[-5300,4060,24],[5000,3960,24],[6421,-4200,21],[5520,8600,21],[-2000,10500,115]],
+ highways:[[-3330,1690,25],[-2150,-4950,25],[300,9550,25],[-5300,4060,24],[5000,3960,24],[6421,-4200,21],[5520,8600,21],[-2000,10500,115],[-1950,-13900,25],[1900,-12950,21]],
  labelAnchors:{},
- roadVersion:1
+ roadVersion:2
 });

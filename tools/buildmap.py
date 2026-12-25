@@ -647,8 +647,8 @@ main_roads=('secondary','primary','trunk','motorway')
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
 south={'aurora':22500,'denver':15500,'springs':15500}
-east={'denver':23500,'aurora':21000}     # as in the city's file, where it goes past the wide map
-north={'denver':15500,'aurora':15500,'springs':15500}    # the same for the north
+east={'denver':23500,'aurora':21000,'springs':15000}     # as in the city's file, where it goes past the wide map
+north={'denver':15500,'aurora':15500,'springs':19500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
