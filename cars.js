@@ -1,8 +1,8 @@
 // Car art. Every model is folded from flat panels, drawn from the side for the
 // showroom and lists, and from above for the map. Loaded first: it only builds text.
 
-// One color per car model: main, light and dark.
-const paints=[['#ffc814','#ffe58a','#d99a00'],['#36d6c3','#a6f5ea','#149a8b'],['#5aa9f7','#bcdcff','#2c74bd'],['#d9d3bf','#f6f1de','#9d9883'],['#ff7a45','#ffc0a3','#c94b19'],['#a970ff','#dcc4ff','#6f35cc']];
+// One color per car model: main, light and dark. Muted on purpose: no neon.
+const paints=[['#e0b44a','#f3dfa8','#a37c22'],['#3f8f84','#a3cfc7','#275f57'],['#6a93c4','#bcd0e8','#416592'],['#d9d3bf','#f6f1de','#9d9883'],['#cb6f45','#ecbb9f','#8c4425'],['#9c3a56','#d79bab','#672238']];
 // Side views face right and stand on y=130. body and glass are outlines, belt
 // is the lower edge of the windows, fold and crease are the bends in the flank.
 // doors are the back, middle and front edges of the two sliding doors, and lamps
@@ -39,7 +39,7 @@ function carWheel(b,t,x,main){
  const R=b.r,r=R-7.4;
  return '<g transform="translate('+x+' '+(130-R)+')"><circle r="'+R+'" fill="#14181a"/><circle r="'+(R-1.2)+'" fill="none" stroke="#3a4448" stroke-width=".8"/><circle r="'+(R-4)+'" fill="#0c1012"/>'+
  [0,1,2,3,4,5].map(i=>'<g transform="rotate('+60*i+')"><path d="M-7.4 -'+r+'H7.4L4 -7.4H-4Z" fill="url(#rim'+t+')"/><path d="M7.4 -'+r+'L4 -7.4" stroke="#0c1012" stroke-width=".8"/></g>').join('')+
- '<circle r="'+(R-3.8)+'" fill="none" stroke="#1dffb1" stroke-width="1.5"/><path d="'+hexagon(6)+'" fill="'+main+'"/><path d="M-'+(R-1)+' -5A'+R+' '+R+' 0 0 1 -5 -'+(R-1)+'" fill="none" stroke="#fff" stroke-width="1.1" opacity=".28" stroke-linecap="round"/></g>';
+ '<circle r="'+(R-3.8)+'" fill="none" stroke="#dbe6e2" stroke-width="1.5"/><path d="'+hexagon(6)+'" fill="'+main+'"/><path d="M-'+(R-1)+' -5A'+R+' '+R+' 0 0 1 -5 -'+(R-1)+'" fill="none" stroke="#fff" stroke-width="1.1" opacity=".28" stroke-linecap="round"/></g>';
 }
 function sideCar(t,skin=carPaint(t)){
  const b=bodies[t],[main,light,dark,second]=skin,id=n=>n+t,url=n=>'url(#'+n+t+')',stop=(at,color,o=1)=>'<stop offset="'+at+'" stop-color="'+color+'" stop-opacity="'+o+'"/>';
@@ -51,7 +51,7 @@ function sideCar(t,skin=carPaint(t)){
  const arch=x=>'<path d="M'+(x-R-6)+' 131L'+(x-R-1)+' '+(wy-9)+'L'+(x-R*.52)+' '+(wy-R-5)+'H'+(x+R*.52)+'L'+(x+R+1)+' '+(wy-9)+'L'+(x+R+6)+' 131Z" fill="#07090a"/>';
  const lights=(list,color)=>list.map(([x,y])=>'<path d="M'+(x-1.5)+' '+(y-1.5)+'h9v8.4h-9z" fill="#0b0f11"/>').join('')+list.map(([x,y])=>'<path d="M'+x+' '+y+'h6v5.4h-6z" fill="'+color+'"/>').join('');
  const handle=x=>'<path d="M'+x+' '+(k+12)+'h4.6v11h-4.6z" fill="'+(b.chrome?'#eef3f4':dark)+'"/>';
- const pod=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M-9 1L-6 -4H6L9 1Z" fill="#0e1416"/><rect x="-6" y="-9" width="12" height="6" rx="2" fill="#1b2326" stroke="#4b575c" stroke-width=".6"/><path d="M-3.5 -6H3.5" stroke="#1dffb1" stroke-width="1.7" stroke-linecap="round"/></g>';
+ const pod=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M-9 1L-6 -4H6L9 1Z" fill="#0e1416"/><rect x="-6" y="-9" width="12" height="6" rx="2" fill="#1b2326" stroke="#4b575c" stroke-width=".6"/><path d="M-3.5 -6H3.5" stroke="#dbe6e2" stroke-width="1.7" stroke-linecap="round"/></g>';
  const checks=Array.from({length:Math.min(11,Math.floor((mid-back-17)/4))},(_,i)=>'<path d="M'+(back+4+i*4)+' '+(k+15+i%2*4)+'h4v4h-4z" opacity="'+(1-i*.06).toFixed(2)+'"/>').join('');
  const car='<path d="'+b.body+'" fill="'+url('paint')+'"/><g clip-path="'+url('shell')+'">'+(second?'<path d="M0 0H400V'+(k-1)+'H0Z" fill="'+second+'"/>':'')+
   // Folds: a bright shoulder, the plain flank, and a dark wedge below
@@ -62,16 +62,16 @@ function sideCar(t,skin=carPaint(t)){
   // One band of glass from end to end
   '<g clip-path="'+url('panes')+'"><rect width="400" height="130" fill="'+url('cabin')+'"/><g fill="#0a0f11">'+b.seats.map(seat).join('')+'</g><path d="M0 '+(k-4)+'H400V'+(k+6)+'H0Z" fill="#0a0e10" opacity=".7"/>'+
   '<g fill="#dff3ff"><path d="M130 0H170L128 110H88Z" opacity=".14"/><path d="M180 0H190L148 110H138Z" opacity=".1"/><path d="M250 0H292L250 110H208Z" opacity=".15"/></g><path d="M0 0H400V'+(b.top+(k-b.top)*.42)+'H0Z" fill="#cfe9f7" opacity=".12"/>'+line(b.doors.map(x=>'M'+x+' 14V80').join(''),'#090d0f',2.2)+'</g>'+
-  line(b.glass,b.chrome?'#eef3f4':'#0a0e10',b.chrome?1.8:2.2)+lights(b.lamps,'#f4fdff')+lights(b.tail,'#ff4a35')+'<circle cx="'+(right-12)+'" cy="'+(b.lamps[0][1]+8)+'" r="17" fill="'+url('flare')+'"/>'+
+  line(b.glass,b.chrome?'#eef3f4':'#0a0e10',b.chrome?1.8:2.2)+lights(b.lamps,'#f4fdff')+lights(b.tail,'#d8503f')+'<circle cx="'+(right-12)+'" cy="'+(b.lamps[0][1]+8)+'" r="17" fill="'+url('flare')+'"/>'+
   '<g fill="'+trim+'">'+checks+'</g>'+handle(mid-9)+handle(mid+4.4)+pod(b.sign-38,b.pods[0])+pod(b.sign+38,b.pods[1])+
-  '<path d="M'+(backX+R+10)+' 118H'+(frontX-R-10)+'" stroke="#1dffb1" stroke-width="2.2" stroke-linecap="round"/>'+
-  '<g transform="translate('+(b.sign-20)+' '+(b.top-10)+')"><path d="M4 13H36V8H4Z" fill="#0b0f11"/><rect x="-3" y="-3" width="46" height="13" rx="4.5" fill="#101618" stroke="#ffc814" stroke-width="1.1"/><text x="20" y="6.9" text-anchor="middle" font-size="10.6" font-weight="800" letter-spacing=".5" fill="#ffe58a">Glide</text></g>'+
+  '<path d="M'+(backX+R+10)+' 118H'+(frontX-R-10)+'" stroke="#dbe6e2" stroke-width="2.2" stroke-linecap="round"/>'+
+  '<g transform="translate('+(b.sign-20)+' '+(b.top-10)+')"><path d="M4 13H36V8H4Z" fill="#0b0f11"/><rect x="-3" y="-3" width="46" height="13" rx="4.5" fill="#101618" stroke="#e0b44a" stroke-width="1.1"/><text x="20" y="6.9" text-anchor="middle" font-size="10.6" font-weight="800" letter-spacing=".5" fill="#f3dfa8">Glide</text></g>'+
   carWheel(b,t,backX,main)+carWheel(b,t,frontX,main);
  return '<svg class="side-car" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><defs>'+
   gradient('paint',stop(0,light)+stop(.3,main)+stop(1,main),fall(b.top,120))+gradient('edge',stop(0,'#fff',.85)+stop(1,'#fff',0),fall(b.top,96))+gradient('cabin',stop(0,'#4d626b')+stop(.45,'#26343a')+stop(1,'#131b1f'),fall(b.top,k))+
   gradient('ends',stop(0,'#000',.42)+stop(.15,'#000',0)+stop(.87,'#000',0)+stop(1,'#000',.34),'gradientUnits="userSpaceOnUse" x1="'+left+'" x2="'+right+'"')+
   gradient('rim',stop(0,'#fff')+stop(.5,'#b4bec2')+stop(1,'#657076'),'x2=".3" y2="1"')+gradient('sweep',stop(.1,'#fff',0)+stop(.5,'#fff')+stop(.9,'#fff',0))+
-  round('flare',stop(0,'#fff',.8)+stop(.3,'#cfeeff',.32)+stop(1,'#cfeeff',0))+round('glow',stop(0,'#1dffb1',.5)+stop(1,'#1dffb1',0))+round('shade',stop(0,'#000',.85)+stop(.7,'#000',.6)+stop(1,'#000',0))+
+  round('flare',stop(0,'#fff',.8)+stop(.3,'#cfeeff',.32)+stop(1,'#cfeeff',0))+round('glow',stop(0,'#dbe6e2',.22)+stop(1,'#dbe6e2',0))+round('shade',stop(0,'#000',.85)+stop(.7,'#000',.6)+stop(1,'#000',0))+
   gradient('fade',stop(0,'#fff',.34)+stop(1,'#fff',0),'x2="0" y2="1"')+'<mask id="'+id('mirror')+'" maskUnits="userSpaceOnUse" x="0" y="130" width="400" height="40"><rect y="130" width="400" height="38" fill="'+url('fade')+'"/></mask>'+
   '<clipPath id="'+id('shell')+'"><path d="'+b.body+'"/></clipPath><clipPath id="'+id('panes')+'"><path d="'+b.glass+'"/></clipPath></defs>'+
   // Turntable, shadow and the glow under the car
@@ -85,7 +85,7 @@ function miniCar(t,skin=carPaint(t)){
  const b=bodies[t],[main,light,dark,second]=skin,y=130-b.r,flank=second||(skin===paints[t]?b.flank:null)||dark;
  const bar=(list,color)=>{const xs=list.map(p=>p[0]),ys=list.map(p=>p[1]);return '<path d="M'+(Math.min(...xs)-2)+' '+(Math.min(...ys)-1)+'H'+(Math.max(...xs)+8)+'V'+(Math.max(...ys)+7)+'H'+(Math.min(...xs)-2)+'Z" fill="'+color+'"/>'};
  return '<svg class="mini" viewBox="12 14 376 120" aria-hidden="true"><path d="'+b.body+'" fill="'+main+'"/><path d="M'+b.wheels[0]+' 98H'+b.wheels[1]+'V118H'+b.wheels[0]+'Z" fill="'+flank+'"/><path d="'+b.glass+'" fill="#14191b"/><path d="M'+b.doors[1]+' '+b.top+'V'+b.belt+'" stroke="'+main+'" stroke-width="7"/>'+
- '<path d="M'+(b.wheels[0]+36)+' '+(b.belt+12)+'H'+(b.wheels[1]-36)+'" stroke="'+light+'" stroke-width="6"/>'+bar(b.lamps,'#fff')+bar(b.tail,'#ff5a3c')+
+ '<path d="M'+(b.wheels[0]+36)+' '+(b.belt+12)+'H'+(b.wheels[1]-36)+'" stroke="'+light+'" stroke-width="6"/>'+bar(b.lamps,'#fff')+bar(b.tail,'#d8503f')+
  b.wheels.map(x=>'<circle cx="'+x+'" cy="'+y+'" r="'+(b.r+5)+'" fill="#0d1112"/><path transform="translate('+x+' '+y+')" d="'+hexagon(b.r-7)+'" fill="#aeb8bc"/>').join('')+'</svg>';
 }
 // The same cars from above, for the map. They face right. Each outline is the
@@ -125,10 +125,10 @@ function topCar(t,skin=paints[t]){
   '<g fill="none" clip-path="url(#s)">'+both(s=>'<path d="M'+(glass-.6)+' '+s*half*.24+'L'+(front-1)+' '+s*half*.42+'M'+(rear+.6)+' '+s*half*.3+'L'+(back+1)+' '+s*half*.5+'" stroke="'+dark+'" stroke-width=".8"/>')+
   (b.chrome?'<path d="M'+(front-1.6)+' '+-half*.26+'V'+half*.26+'" stroke="#fff" stroke-width="1.3"/>':'')+'</g>'+
   // Lamps follow the corners of the body
-  '<g clip-path="url(#s)"><g clip-path="url(#n)"><path d="'+body+'" fill="none" stroke="#fff" stroke-width="3.8"/></g><g clip-path="url(#t)"><path d="'+body+'" fill="none" stroke="#ff4a35" stroke-width="4"/></g></g>'+
+  '<g clip-path="url(#s)"><g clip-path="url(#n)"><path d="'+body+'" fill="none" stroke="#fff" stroke-width="3.8"/></g><g clip-path="url(#t)"><path d="'+body+'" fill="none" stroke="#d8503f" stroke-width="4"/></g></g>'+
   // Glass all around, under the roof
   '<path d="'+cabin+'" fill="#141d21"/>'+both(s=>'<path d="M'+(glass-1.6)+' '+s*.8+'L'+(glass-3.4)+' '+s*4+'" stroke="#8fb4c4" stroke-width="1" opacity=".8"/>')+
   '<path d="'+roof+'" fill="url(#r)" stroke="'+(b.chrome?'#fff':dark)+'" stroke-width=".5"/><path clip-path="url(#c)" d="'+checks+'" fill="#141d21"/>'+
   // Roof sign and sensor
-  '<rect x="'+(b.sign-2)+'" y="-4.6" width="4" height="9.2" rx="1.2" fill="#101618" stroke="#ffe58a" stroke-width=".9"/><circle cx="'+(b.sign+4.3)+'" r="1.7" fill="#0b0f11"/><circle cx="'+(b.sign+4.3)+'" r="1" fill="#1dffb1"/></svg>');
+  '<rect x="'+(b.sign-2)+'" y="-4.6" width="4" height="9.2" rx="1.2" fill="#101618" stroke="#f3dfa8" stroke-width=".9"/><circle cx="'+(b.sign+4.3)+'" r="1.7" fill="#0b0f11"/><circle cx="'+(b.sign+4.3)+'" r="1" fill="#dbe6e2"/></svg>');
 }

@@ -161,6 +161,15 @@ const checks={
   assert.ok(r.hues.every(h=>h<65||h>150),'Hues '+r.hues);assert.ok(r.far>70,'Two paints are alike: '+r.far);
   for(const d of [...r.side,...r.map])assert.doesNotMatch(d,/[CSQA]/i,'A curve in '+d);
  },
+ async 'no car wears a neon color, in any city'({ev}){
+  await ev(company);
+  const loud=await ev(()=>{
+   const art=[];for(let t=0;t<6;t++)for(const skin of [paints[t],...cityPaints])art.push(sideCar(t,skin),miniCar(t,skin),decodeURIComponent(topCar(t,skin)));
+   const strong=hex=>{const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return (Math.max(...v)-Math.min(...v))/255};
+   return [...new Set(art.join('').match(/#[0-9a-f]{6}\b/g))].filter(hex=>strong(hex)>.65);
+  });
+  assert.deepEqual(loud,[]);
+ },
  async 'cars on the map match their models, even when tiny'({ev}){
   const all=await ev(async()=>{
    const out=[];

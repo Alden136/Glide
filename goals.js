@@ -140,8 +140,8 @@ function checkGoals(){
 // Cars wear the city's own colors once it is complete: main, light, dark and
 // a second color for the roof and the sills.
 const cityPaints=[
- ['#ff6a2b','#ffb48f','#c23f0a','#123a7a'],['#8a6bff','#cbbcff','#5a3fd0','#1fc7b6'],['#d8b765','#f3e2b0','#a3833a','#1d2125'],
- ['#3f7bf0','#a9c6ff','#2450b0','#e4ebf2'],['#1f9d63','#8fe0b8','#0f6a41','#f2c43d'],['#ff7fb0','#ffc6dc','#cf4a80','#7a1f3d']
+ ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
+ ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};
