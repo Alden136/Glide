@@ -251,7 +251,7 @@ function paintStreets(c,picture,area,left=0,top=0){
  function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
  const seen=area||paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
  // A whole city can be wider than its own map. The region goes on from there.
- const own=cityFrames[portrait?0:1][0],past=!corridor&&(view.x-width/2/k<-own||view.x+width/2/k>(!portrait&&city().east||own));
+ const own=cityFrames[portrait?0:1][0],past=!corridor&&(-tx/k<-own||(width-tx)/k>(!portrait&&city().east||own));
  if(past)loadRegion();
  picture.past=past;
  if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
@@ -282,35 +282,55 @@ function paintStreets(c,picture,area,left=0,top=0){
  c.setTransform(pixel,0,0,pixel,marginX*pixel-left,marginY*pixel-top);
  for(const {points} of express){
    c.beginPath();
-   for(const pt of points)c.lineTo(...screen(...pt));
+   for(const pt of points)c.lineTo(tx+pt[0]*k,ty+pt[1]*k);
    c.strokeStyle='#0f1315b0';c.lineWidth=3.6;c.stroke();
    c.strokeStyle=expressColor+'b8';c.lineWidth=1.5;c.stroke();
-   const [x,y]=screen(...points.at(-1));
+   const [px,py]=points.at(-1),x=tx+px*k,y=ty+py*k;
    c.fillStyle=expressColor;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
  }
 }
-// Traffic and daylight change the colors of the whole map. That takes a phone
-// a second or more, so paint the new picture a piece at a time out of sight.
+// Painting the whole map takes a phone a second or more. When only the colors
+// change or the map has moved, the old picture stays, in place of the new one,
+// while that is painted a piece at a time out of sight.
 let nextPicture=null;
 const mapTones=()=>[darkMap(),duskMap(),state.zones.map(trafficLevel).join('')].join('|');
 const pieceSize=130;
+const slideMap=transform=>{$('streets').style.transform=$('lights').style.transform=transform};
+// The ground a picture covers, and whether that is all the screen shows now.
+const groundOf=({tx,ty,k})=>[(-marginX-tx)/k,(-marginY-ty)/k,(width+marginX-tx)/k,(height+marginY-ty)/k];
+function fillsScreen([l,t,r,b]){
+ const [tx,ty]=screen(0,0),{k}=view,slack=.01/k;
+ return l<=-tx/k+slack&&t<=-ty/k+slack&&r>=(width-tx)/k-slack&&b>=(height-ty)/k-slack;
+}
+// A picture on its way for nearly the same view may as well be finished first.
+const keepsUp=(picture,k)=>picture?.k===k&&picture.spot!==painted.spot&&picture.key.endsWith(mapTones())&&picture.done.length>9&&fillsScreen(groundOf(picture));
+let movedAt=0;
 function startPicture(picture){
- const {width:w,height:h}=road.canvas,size=Math.ceil(pieceSize*pixel),pieces=[];
- for(let y=0;y<h;y+=size)for(let x=0;x<w;x+=size)pieces.push([x,y,Math.min(size,w-x),Math.min(size,h-y)]);
+ const {width:w,height:h}=road.canvas,size=Math.ceil(pieceSize*pixel),pieces=[],moved=picture.spot!==painted.spot;
+ const edges=[marginX,marginY,width+marginX,height+marginY].map(v=>v*pixel),onScreen=[];
+ for(let y=0;y<h;y+=size)for(let x=0;x<w;x+=size){
+   const seen=moved&&x<edges[2]&&y<edges[3]&&x+size>edges[0]&&y+size>edges[1];
+   (seen?onScreen:pieces).push([x,y,Math.min(size,w-x),Math.min(size,h-y)]);
+ }
+ // What is on the screen first. It shows as soon as it is done.
+ pieces.push(...onScreen);
  const mine=nextPicture={...picture,over:painted,done:[]},began=performance.now();
- let last=began,rest=0;
+ let last=began,rest=0,early=onScreen.length;
  requestAnimationFrame(function step(){
-   // A moved map or another change starts over with a picture of its own.
+   // Another change starts over with a picture of its own.
    if(nextPicture!==mine)return;
    if(painted!==mine.over){nextPicture=null;return}
    if(mine.key!==mine.spot+'|'+mapTones()){nextPicture=null;drawMap(false,true);return}
+   const now=performance.now(),took=now-last;last=now;
+   // Leave a moving map to the finger that moves it.
+   if(now-movedAt<80){requestAnimationFrame(step);return}
    // After a slow piece, let the cars move for as long as it took. Not for too
    // long in all, or the next change could come before this picture is done.
-   const now=performance.now(),took=now-last;last=now;
-   if(rest>0)rest-=took;else if(took>60)rest=took;
+   if(rest>0)rest-=took;else if(took>60&&mine.done.length>=early)rest=took;
    if(rest>0&&now-began<2000){requestAnimationFrame(step);return}
-   if(!pieces.length){finishPicture(mine);return}
+   if(!pieces.length){nextPicture=null;showPicture(mine);return}
    mine.done.push(paintPiece(mine,pieces.pop()));
+   if(mine.done.length===early&&mine.key.endsWith(painted.key.slice(painted.spot.length))){showPicture(mine,onScreen);mine.over=painted}
    requestAnimationFrame(step);
  });
 }
@@ -321,13 +341,30 @@ function paintPiece(picture,[x,y,w,h]){
  paintStreets(canvas.getContext('2d'),picture,[at(x,marginX,tx)-room,at(y,marginY,ty)-room,at(x+w,marginX,tx)+room,at(y+h,marginY,ty)+room],x,y);
  return [canvas,x,y];
 }
-function finishPicture({key,spot,tx,ty,k,done,express,boxes,past}){
- nextPicture=null;painted={key,spot,tx,ty,k,past};
- road.setTransform(1,0,0,1,0,0);
- for(const [canvas,x,y] of done){road.drawImage(canvas,x,y);canvas.width=0}
- road.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
- nameStreets(road,k,express,boxes);
- paintLights();
+// Put the pieces on the map. With only some done, the old picture stays around them.
+function showPicture({key,spot,place,tx,ty,k,done,express,boxes,past},some){
+ const old=painted,c=road;
+ painted={key,spot,place,tx,ty,k,past,ground:groundOf({tx,ty,k})};
+ c.save();
+ if(some){
+   const r=k/old.k,move=(now,then,margin)=>(now-then*r+margin*(1-r))*pixel;
+   c.setTransform(r,0,0,r,move(tx,old.tx,marginX),move(ty,old.ty,marginY));
+   c.globalCompositeOperation='copy';c.drawImage(c.canvas,0,0);
+   c.setTransform(1,0,0,1,0,0);
+   c.globalCompositeOperation='destination-over';c.fillStyle=groundColor();c.fillRect(0,0,c.canvas.width,c.canvas.height);
+   c.globalCompositeOperation='source-over';
+   painted.ground=painted.ground.map((v,i)=>i<2?Math.max(v,old.ground[i]):Math.min(v,old.ground[i]));
+   const area=new Path2D();for(const piece of some)area.rect(...piece);c.clip(area);
+ }
+ c.setTransform(1,0,0,1,0,0);
+ for(const [canvas,x,y] of done){c.drawImage(canvas,x,y);if(!some)canvas.width=0}
+ c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
+ nameStreets(c,k,express,[...boxes]);
+ c.restore();
+ slideMap('');paintLights();
+ // The map may have moved on in the meantime.
+ const [x,y]=screen(0,0);
+ if(x!==tx||y!==ty||view.k!==k)drawMap(true);
 }
 function drawMap(preview=false,gently=false){
  trafficDirty=true;wakeMap();
@@ -358,28 +395,26 @@ function drawMap(preview=false,gently=false){
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const spot=[tx,ty,k,view.auto,corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),state.zones.join(',')].join('|'),key=spot+'|'+mapTones();
- const canvas=c.canvas,slide=transform=>{canvas.style.transform=$('lights').style.transform=transform};
- let redraw=painted?.key!==key;
- // Only the colors changed, so the old picture can stay until the new one is done.
- const recolor=redraw&&painted?.spot===spot&&(gently||nextPicture?.key===key);
- if(recolor)redraw=false;
- else if(preview&&painted&&redraw){
-   const ratio=k/painted.k,dx=tx-painted.tx*ratio,dy=ty-painted.ty*ratio;
-   // Repaint at once if the gesture is about to outrun the painted area.
-   redraw=dx>ratio*marginX||dy>ratio*marginY||dx+ratio*(width+marginX)<width||dy+ratio*(height+marginY)<height;
-   if(!redraw){
-     slide('translate('+dx+'px,'+dy+'px) scale('+ratio+')');
-     settleMap=setTimeout(()=>drawMap(false,true),90);nextPicture=null;
-   }
+ const place=[corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),state.zones.join(',')].join('|'),spot=[tx,ty,k,view.auto,place].join('|'),key=spot+'|'+mapTones();
+ // The old picture can stay for now if it only has the wrong colors or place.
+ const still=painted?.spot===spot,same=painted?.key===key;
+ if(preview)movedAt=performance.now();
+ let redraw=!same,later=false;
+ if(painted&&!same&&fillsScreen(painted.ground)){
+   later=nextPicture?.key===key||(gently||still&&preview)&&painted.place===place;
+   redraw=!later&&!(preview&&!still);
  }
- const picture={key,spot,tx,ty,k,ground,express,corridor,portrait,detail};
- if(redraw||recolor||painted?.key===key)slide('');
+ if(!redraw&&!same&&!still){
+   const ratio=k/painted.k;
+   slideMap('translate('+(tx-painted.tx*ratio)+'px,'+(ty-painted.ty*ratio)+'px) scale('+ratio+')');
+   if(!later)settleMap=setTimeout(()=>drawMap(false,true),90);
+ }else slideMap('');
+ const picture={key,spot,place,tx,ty,k,ground,express,corridor,portrait,detail};
  if(redraw){
-   painted={key,spot,tx,ty,k};nextPicture=null;
+   painted={key,spot,place,tx,ty,k,ground:groundOf(picture)};nextPicture=null;
    $('receipts').replaceChildren();
    paintStreets(c,picture);painted.past=picture.past;
- }else if(preview)$('receipts').replaceChildren();
+ }else if(preview||!still)$('receipts').replaceChildren();
  const boxes=placeMetroLabels(),beyond=[];
  for(const [i,z] of districts.entries()){
    // Keep the four nearest labels within their districts on narrow phones.
@@ -429,7 +464,7 @@ function drawMap(preview=false,gently=false){
  placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
  if(ready)drawTraffic();
  boxes.push(...beyond);
- if(recolor&&nextPicture?.key!==key)startPicture({...picture,boxes});
+ if(later&&nextPicture?.key!==key&&!keepsUp(nextPicture,k))startPicture({...picture,boxes});
  if(!redraw)return;
  nameStreets(c,k,express,boxes);
  // In the same frame as the streets, or the lights would flash in the old place.
@@ -438,7 +473,7 @@ function drawMap(preview=false,gently=false){
 // Names of streets and express routes, and highway shields.
 function nameStreets(c,k,express,boxes){
  // Lights keep clear of these names.
- const words=painted.words=[];
+ const words=painted.words=[],screen=(x,y)=>[painted.tx+x*k,painted.ty+y*k];
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  if(noLabels())return;
  c.textAlign='center';c.textBaseline='middle';
@@ -626,7 +661,7 @@ function renderTraffic(){
    const [mx,my]=position(selectedCar.route,selectedCar.progress);
    const [x,y]=screen(mx,my);
    if(x<35||x>width-35||Math.abs(y-midY)>available*.43){
-     view.x=mx;view.y=my;view.auto=false;drawMap();
+     view.x=mx;view.y=my;view.auto=false;drawMap(false,true);
    }
  }
  drawTraffic();
@@ -693,7 +728,7 @@ function zoom(r,x=width/2,y=midY,preview=false){
  view.auto=false;view.k=Math.max(Math.min(overviewScale,airportOpen()?.005:metroOn()?.012:.029),Math.min(.54,k*r));
  view.x+=(x-width/2)*(1/k-1/view.k);
  view.y+=(y-midY)*(1/k-1/view.k);
- drawMap(preview);
+ drawMap(preview,true);
 }
 function bindMap(){
  const pts=new Map(),el=$('map');

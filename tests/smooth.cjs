@@ -70,6 +70,23 @@ const checks={
   assert.equal(r.asked,true,'Another look at the same map lets the picture finish');delete r.asked;
   for(const [name,v] of Object.entries(r))assert.deepEqual(v,[true,true,''],name);
  },
+ async 'a moved or zoomed map turns sharp on the screen first, and is never blank'({p,ev}){
+  await ev(company);
+  await ev(()=>{state.paused=true;state.clock=360*8+46;hud();view.auto=false;Object.assign(view,{k:.12,x:0,y:0});drawMap();
+   window.wholes=0;window.blanks=0;window.early=[];window.shown=0;const paint=paintStreets,show=showPicture;
+   paintStreets=(...a)=>{if(!a[2])wholes++;return paint(...a)};
+   window.seeNow=()=>road.getImageData(Math.ceil(marginX*pixel),Math.ceil(marginY*pixel),Math.floor(width*pixel),Math.floor(height*pixel)).data;
+   showPicture=(...a)=>{show(...a);shown++;if(a[1])early=[seeNow(),painted.key]};
+   (function watch(){if(!fillsScreen(painted.ground))blanks++;requestAnimationFrame(watch)})()});
+  const end=async name=>{await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&shown>1);
+   const r=await ev(()=>{const count=b=>{let n=0;for(let i=0;i<b.length;i++)if(Math.abs(early[0][i]-b[i])>24)n++;return n/b.length};const out={first:count(seeNow()),key:early[1]===painted.key};out.wholes=wholes;painted=null;drawMap();out.fresh=count(seeNow());wholes=shown=0;return out});
+   assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(r.key);assert.equal(r.wholes,0,name+' paints no whole map')};
+  await p.mouse.move(200,430);await p.mouse.down();for(let i=1;i<=8;i++)await p.mouse.move(200-12*i,430+5*i);await p.mouse.up();await end('Drag');
+  for(let i=0;i<4;i++)await p.mouse.wheel(0,-60);await end('Zoom in');
+  await p.mouse.wheel(0,60);await end('Zoom out');
+  await ev(()=>act('in'));await end('Button');
+  assert.equal(await ev(()=>blanks),0,'Never blank');
+ },
  async 'the hour changes the map in pieces while the game runs'({ev}){
   await ev(company);
   const r=await ev(async()=>{const whole=paintStreets;let pieces=0,big=0;paintStreets=(...a)=>{a[2]?pieces++:big++;return whole(...a)};state.paused=false;state.clock=360*8+134.7;painted=null;drawMap();const was=painted.key;for(let i=0;i<160&&(painted.key===was||nextPicture);i++)await new Promise(d=>setTimeout(d,50));paintStreets=whole;return {at:Math.floor(state.clock%360/45),pieces:pieces>8,big:big-1,done:painted.key!==was&&painted.key.endsWith(mapTones())}});
