@@ -23,7 +23,7 @@ function notches(ring){
 }
 for(const {files:[,file]} of require('./cityData.cjs')()){
  const districts=require('../assets/'+file+'.json'),state={};
- const outline=new Function('districts','state','Path2D',src.slice(src.indexOf('let coverageKey'),src.indexOf('function prepareMap'))+';return serviceArea')(districts,state,Path2D);
+ const outline=new Function('districts','state','Path2D',src.slice(src.indexOf('let coverageKey'),src.indexOf('async function prepareMap'))+';return serviceArea')(districts,state,Path2D);
  const all=districts.map((_,i)=>i);
  state.zones=all;
  assert.equal(outline().rings.length,1,'Complete service must have a single outer loop');
