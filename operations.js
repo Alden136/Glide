@@ -2,7 +2,7 @@
 // finished days plus the current one. Events are counted in simulation time.
 const emptyWindow=()=>({fares:0,empty:0,pickups:{},seconds:0});
 const newDay=clock=>({day:Math.floor(clock/360),start:clock,seconds:0,cars:state.cars,zones:state.zones.length,
-  rides:0,fares:0,bonus:0,subs:0,empty:0,loaded:0,wait:0,queue:0,charge:0,heading:0,moving:0,service:0,trip:0,
+  rides:0,fares:0,power:0,bonus:0,subs:0,empty:0,loaded:0,wait:0,queue:0,charge:0,heading:0,moving:0,service:0,trip:0,
   pickups:{},queues:{},returns:{},hours:{},changes:[]});
 function currentDay(){
  const log=state.reports??=[];

@@ -45,11 +45,12 @@ const checks={
   await ev(company,[1,2,[CHARGERS]]);
   const r=await ev(()=>{
    const near=city().neighbors[3].find(z=>state.zones.includes(z)),far=state.zones.find(z=>z!==3&&!city().neighbors[3].includes(z));
-   const run=z=>{Object.assign(fleet[0],{power:'charging',phase:7,battery:.2,station:z,drop:chargers[z],waiting:false,pathIds:null});invalidateFleet();advance(8,false);return +((fleet[0].battery-.2)*32).toFixed(4)};
+   const run=z=>{Object.assign(fleet[0],{power:'charging',phase:7,battery:.2,station:z,drop:chargers[z],waiting:false,pathIds:null});invalidateFleet();advance(8,false);return +((fleet[0].battery-.2)*30).toFixed(4)};
    return [run(3),run(near),run(far),!!currentDay().addons]});
   assert.deepEqual(r,[16,16,8,false]);
   assert.equal(await ev(()=>{Object.assign(fleet[0],{power:'charging',battery:.9,station:3,drop:chargers[3]});advance(2,false);return currentDay().addons[1][1]}),1);
-  assert.equal(await ev(()=>{state.depots[1].addons=[];state.levels[12]=1;act('site-1');const was=state.balance;act('addon-1');return state.balance===was&&sheet.querySelector('[data-action=addon-1]').disabled}),true,'Battery Swapping leaves nothing to speed up');
+  assert.equal(await ev(()=>{state.depots[1].addons=[];state.levels[12]=1;for(const z of state.zones)state.stations[z]=2;act('site-1');const was=state.balance;act('addon-1');return state.balance===was&&sheet.querySelector('[data-action=addon-1]').disabled}),true,'Swap stations leave nothing to speed up');
+  assert.equal(await ev(()=>{state.stations[3]=0;act('site-1');return sheet.querySelector('[data-action=addon-1]').disabled}),false,'Curb plugs do');
  },
  async 'a washed car earns a tenth more for ten rides'({ev}){
   await ev(company,[1,2,[WASH]]);
@@ -68,11 +69,11 @@ const checks={
  },
  async 'a solar roof pays the power bill for the cars it has room for'({ev}){
   await ev(company,[70,1,[]]);
-  const r=await ev(()=>{const full=overhead();state.depots[1].addons=[3];const part=overhead();state.depots[1].tier=2;const all=overhead();state.levels[10]=1;const smart=overhead();state.levels[10]=0;
-   state.depots[1].tier=1;state.reports=[];advance(300,false,true);const d=state.reports;return {full,part,all,smart,saved:d.reduce((n,d)=>n+d.addons[1][3],0),fares:d.reduce((n,d)=>n+d.fares,0),ledger:d.every(d=>sumValues(d.ledger)===d.expenses)}});
-  assert.equal(r.full,25);assert.ok(Math.abs(r.all-25*18/25)<1e-9,'All cars covered '+r.all);
-  assert.ok(Math.abs(r.part-(25-7*25/70))<1e-9,'25 of 70 covered '+r.part);assert.ok(r.smart<r.full&&r.smart>0);
-  assert.ok(r.ledger);assert.ok(Math.abs(r.saved/(r.fares*.07*25/70)-1)<.02,'Saved '+r.saved);
+  const r=await ev(()=>{const full=1-solarShare();state.depots[1].addons=[3];const part=1-solarShare();state.depots[1].tier=2;const all=1-solarShare();
+   state.depots[1].tier=1;state.reports=[];advance(300,false,true);const d=state.reports;return {full,part,all,power:d.reduce((n,d)=>n+d.power,0),saved:d.reduce((n,d)=>n+d.addons[1][3],0),fares:d.reduce((n,d)=>n+d.fares,0),ledger:d.every(d=>sumValues(d.ledger)===d.expenses)}});
+  assert.equal(r.full,1);assert.ok(Math.abs(r.all)<1e-9,'All cars covered '+r.all);
+  assert.ok(Math.abs(r.part-(1-25/70))<1e-9,'25 of 70 covered '+r.part);
+  assert.ok(r.ledger);assert.ok(r.power>0&&Math.abs(r.saved/(r.power*25/45)-1)<.02,'Saved '+r.saved+' of '+r.power);
  },
  async 'empty spaces earn from public parking until cars fill them'({ev}){
   await ev(company,[10,1,[PARKING]]);
@@ -109,7 +110,7 @@ const checks={
   await ev(company,[20,2]);
   const kinds=await ev(()=>[0,1,2,3].flatMap(n=>['day','dusk','night'].map(l=>stationModel(n,l).svg)));
   assert.equal(new Set(kinds).size,12);assert.ok(kinds.every(s=>!/NaN|undefined|Infinity/.test(s)));
-  assert.deepEqual(await ev(()=>[2,3,6,7,12,13,60].map(stationSize)),[0,1,1,2,2,3,3]);
+  assert.deepEqual(await ev(()=>[2,3,6,7,12,13,60].map(n=>stationSize(n))),[0,1,1,2,2,3,3]);
   // Without a garage it stands on its curb. With one it stands beside it.
   const look=z=>ev(z=>{view.auto=false;view.k=.2;[view.x,view.y]=stops[chargers[z]].point;drawMap();
    const {hub,depot}=districts[z],h=hub.getBoundingClientRect(),g=depot.getBoundingClientRect(),m=$('map').getBoundingClientRect(),[x,y]=screen(...stops[chargers[z]].point);

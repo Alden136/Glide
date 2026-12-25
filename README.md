@@ -32,6 +32,8 @@ With a second city open, each city on the Company page can have a manager. Hirin
 
 All three also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager waits while you are in the city, and letting one go returns the money not yet spent.
 
+The kinds of charging stations are in `stations.js`, and power prices and charging plans in `power.js`.
+
 Managers are in `managers.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
 
 ### City goals
@@ -110,14 +112,15 @@ A small depot has room for one add-on, and each larger size fits one more. The s
 | Workshop | Two more service bays, and cars serviced in this district or next door leave with a full battery | 20% |
 | Fast chargers | Plugs in this district and next door charge twice as fast | 15% |
 | Car wash | Cars serviced in this district or next door earn 10% more on their next ten rides, for as many cars at once as the depot has spaces | 35% |
-| Solar roof | Takes as many cars as the depot has spaces off the power bill, which is part of company costs | 60% |
+| Solar roof | Takes as many cars as the depot has spaces off the power bill | 60% |
 | Public parking | Every empty space earns $3 a minute until one of your cars needs it | 20% |
+| Battery bank | Charging in this district and next door costs the night price all evening | 25% |
 
-Each add-on shows what it did today. Removing one takes two taps and returns half its price. Upgrading a depot keeps its add-ons and includes the price difference for the larger size. Two of the same add-on in one area do not add up, except for bays, solar roofs and parking. Fast chargers have no use after Battery Swapping. Managed cities keep their parking income and solar savings.
+Each add-on shows what it did today. Removing one takes two taps and returns half its price. Upgrading a depot keeps its add-ons and includes the price difference for the larger size. Two of the same add-on in one area do not add up, except for bays, solar roofs and parking. Fast chargers do nothing for swap stations. Managed cities keep their parking income and solar savings.
 
 Garage → Buy sells one car or many: use the plus and minus buttons (hold one to keep counting), type a number, or tap Max. Garage → My cars → Switch several changes cars of one model together. Every car in the city's garage adds 12% of the starting price to all models, up to 300 cars, so the models always stay as far apart as they start. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
 
-Every vehicle costs money to run, including idle vehicles: $1 per minute at 1× for a Compact, $2 for a Standard or Long Range, $3 for a Luxury and $4 for a RoboVan or Next-Gen. Each company car above eight adds one percentage point to fare expenses, up to 25% before insurance savings. The report lists power, maintenance, insurance, station upkeep, licensing and vehicle ownership. Expenses can push the balance below zero. Bookings continue. Use Garage → My cars → Sell idle cars to recover half the model’s base price and reduce ongoing costs. A sale keeps at least one car per city, checks availability again and renumbers remaining cars. Pause before selling to hold the selection.
+Every vehicle costs money to run, including idle vehicles: $1 per minute at 1× for a Compact, $2 for a Standard or Long Range, $3 for a Luxury and $4 for a RoboVan or Next-Gen. Each company car above eight adds 0.72 percentage points to fare expenses, up to 18% before savings. Power is paid for apart from that. The report lists power, maintenance, insurance, station upkeep, licensing and vehicle ownership. Expenses can push the balance below zero. Bookings continue. Use Garage → My cars → Sell idle cars to recover half the model’s base price and reduce ongoing costs. A sale keeps at least one car per city, checks availability again and renumbers remaining cars. Pause before selling to hold the selection.
 
 ## Fleet analytics and dispatch
 
@@ -190,7 +193,25 @@ Open Districts → My districts to compare requests per minute and see where rid
 
 ## Battery and charging
 
-The battery on the dash shows average fleet charge. Tap it for individual battery levels, manual charging and station management. Power is included in operating costs. Downtown starts with two ports. Build one station per owned neighborhood for $1,200 or add ports in pairs up to 12 before hub upgrades. Depot ports increase these limits. Smart Charging lowers company costs by three percentage points, which starts to matter at nine cars. Wireless Charging adds 1% at every pickup and drop-off and 1% a second while parked. Battery Swapping fills a battery in one second and completes Fast Charging. Cars queue in order of arrival. A full charge from empty takes 32 simulation seconds.
+The battery on the dash shows average fleet charge. Tap it for power prices, the charging plan, individual battery levels, manual charging and station management. Cars queue in order of arrival.
+
+Each neighborhood you own can have one station, of one kind:
+
+| | Curb plugs | Fast hub | Swap station |
+| --- | ---: | ---: | ---: |
+| Full charge | 60 s | 30 s | 3 s |
+| First one costs | $1,200 | $3,000 | $9,000 |
+| Each one after | same price | 3% more | 4% more |
+| Size | 2–8 plugs | 4–12 plugs | 6–12 packs |
+| Two more | $450 for each one there | $450 for each one there | $1,000 for each one there |
+
+Downtown starts with a fast hub of two plugs. Tap a station to upgrade it, which costs the price difference. A station cannot go back to a cheaper kind. Swap stations need the Battery Swapping upgrade. A used pack is full again after 45 seconds, so a rush can leave a swap station empty and cars waiting. Fast Charging takes 10% off per level for plugs and for refilling packs. Each Charging Hubs level adds four plugs to the limit of fast hubs and two free plugs to each. Depot ports raise every limit. Wireless Charging adds 1% at every pickup and drop-off and 1% a second while parked. Games from before there were kinds have fast hubs everywhere, and owners of Battery Swapping have swap stations in the ten busiest districts of each city.
+
+### Power prices
+
+Power is paid for by the mile that goes into a battery. A mile costs 8% of the fare for one mile. It is half price from midnight to 6 AM and double from 4 to 9 PM. The first eight cars charge for free, and power reaches its full price with 33 cars.
+
+Every city has a charging plan. With Anytime, cars charge when they run low. Avoid evenings makes them hold out from 4 to 9 PM until they are nearly empty, and turns the wireless pads off for that time. Smart, which comes with Smart Charging, also holds out until midnight where it can, and fills up at night and around noon where plugs are free.
 
 Compacts start with 22 simulated miles of range. Battery Density adds 15% of base range per level. Pickup, passenger and charging drives all consume energy. The automatic return threshold defaults to 30% and cycles through 45%, 15% and 30%. Cars finish accepted trips and reserve enough energy to reach the nearest station on the unlocked road network. Orange routes lead to chargers. Older saves receive fully charged cars and the starter station.
 
@@ -253,7 +274,7 @@ These unlock with a rank and cost more each level. The last levels are meant to 
 | Robotaxi Lanes | Metro Network | $20 million | 10 | 4% less drive time |
 | Statewide Ads | Front Range Operator | $40 million | 10 | 10% more riders |
 | Parts Supply | Front Range Operator | $100 million | 5 | Cars cost 5% less |
-| Power Plant | Statewide Operator | $400 million | 4 | Company costs down 1 point |
+| Power Plant | Statewide Operator | $400 million | 4 | Power bill down 15% |
 | Manager Academy | Colorado Leader | $1 billion | 5 | Cities you are not in earn 5% more |
 | Glide Pass | Colorado Giant | $3 billion | 5 | $2,000 a district each midnight |
 | Distance Rates | Colorado Legend | $3 billion | 10 | $1 more a mile |

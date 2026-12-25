@@ -31,17 +31,17 @@ const upgrades=[
  ['Advanced Sensors',2600,1,[3],null,'Night and storms no longer slow cars.'],
  ['AI Fleet Manager',11500,1,[5,6],n=>'-'+30*n+'% pickup time','Sends the best car. Shifts can repeat daily.'],
  ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Win back energy while braking.'],
- ['Fast Charging',1600,4,[1],null,'Less time on the plug.',n=>chargeSeconds(n).toFixed(1)+'s'],
- ['Smart Charging',3200,1,[9],n=>'-'+3*n+'% costs','Cars charge when power is cheap.'],
+ ['Fast Charging',1600,4,[1],null,'Plugs and spare packs fill faster.',n=>chargeSeconds(n).toFixed(0)+'s at a hub'],
+ ['Smart Charging',3200,1,[9],null,'Each car charges when power is cheap and riders are few.'],
  ['Wireless Charging',6500,1,[8],null,'Cars charge at every pickup and drop-off, and while parked.'],
- ['Battery Swapping',24500,1,[10,11],null,'A full battery in one second.'],
+ ['Battery Swapping',24500,1,[10,11],null,'Opens swap stations. A full battery in three seconds.'],
  ['Dynamic Pricing',1250,3,[2],n=>'+'+10*n+'% surge','Busy pickups pay more.'],
  ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','A little extra from every ride.'],
  ['Ride Sharing',5800,1,[13],null,'Pick up a second rider on the way.'],
  ['Corporate Contracts',7200,1,[14],null,'Six bookings a district at 8 AM, at +50% fares.'],
  ['Subscription Service',15500,3,[15,16],n=>money(n*400)+'/zone/day','Paid every midnight.'],
  ['Depot Expansion',900,5,[],n=>'+'+10*n+'% space','More spaces at every depot.'],
- ['Charging Hubs',1800,3,[18],n=>12+4*n+' plugs max','Bigger stations, plus two free plugs at each.'],
+ ['Charging Hubs',1800,3,[18],n=>12+4*n+' plugs max','Bigger fast hubs, plus two free plugs at each.'],
  ['Dedicated Pickup Zones',1200,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
  ['Maintenance Centers',2150,3,[19],n=>'-'+n+'% costs','Cheaper upkeep, faster service, more bays.'],
  ['Regional Dispatch Centers',6500,1,[20],null,'25% faster driving in one district you choose.'],
@@ -59,7 +59,7 @@ const upgrades=[
  ['Intercity Service',28000,1,[32,33],null,'Double fares between Denver and Aurora on Colfax.'],
  // Big upgrades. After the usual fields: how much dearer each level gets, and the rank they need.
  ['Robotaxi Lanes',2e7,10,[4],n=>'-'+Math.round(100-100*.96**n)+'% drive time','Lanes of their own, on every street.',,2.1,4],
- ['Power Plant',4e8,4,[10],n=>'-'+n+'% costs','Glide makes its own electricity.',,2.5,6],
+ ['Power Plant',4e8,4,[10],n=>'-'+15*n+'% power bill','Glide makes its own electricity.',,2.5,6],
  ['Glide Black',5e6,10,[2],n=>'+'+8*n+'% fares','A finer ride at a finer price.',,2.1,3],
  ['Glide Pass',3e9,5,[17],n=>'+'+money(2000*n)+'/zone/day','Members pay every midnight.',,2.2,8],
  ['Parts Supply',1e8,5,[21],n=>'-'+5*n+'% car prices','Every car costs less.',,3.5,5],
@@ -70,11 +70,8 @@ const upgrades=[
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
 const rankShort=i=>rankIndex()<(upgrades[i][8]||0);
-// Swapped batteries leave nothing for faster plugs to improve.
-const replaced=i=>i===9&&!!level(12);
-const finished=i=>level(i)>=upgrades[i][2]||replaced(i);
+const finished=i=>level(i)>=upgrades[i][2];
 const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length||rankShort(i)||!studied(i)?Infinity:techPrice(i);
-const portLimit=()=>12+4*level(19);
 const passes=()=>400*level(17)+2000*level(38);
 const dailyPay=()=>passes()*state.zones.length;
 const storm=()=>Math.floor(state.clock/15)%31===5;
@@ -113,7 +110,7 @@ function tree(){
 function upgradeCard(i){
  const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=finished(i),missing=missingFor(i);
  const value=v=>String(metric?metric(v):effect?effect(v):v?'On':'Off').replace(/^[+-]0%/,'0%');
- let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(replaced(i)?'Complete':max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+(replaced(i)?'Battery Swapping does this now.':detail)+'</p>';
+ let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+detail+'</p>';
  html+='<div class="change"><b>'+value(n)+'</b>'+(done?'':icon('arrow-right')+'<b>'+value(n+1)+'</b>')+(done||missing.length||tab<0?'':'<small>'+estimate(i)+'</small>')+'</div>';
  if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing','plain');
  if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';

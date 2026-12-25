@@ -31,7 +31,7 @@ function setBack(type,prev,prevZone){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
    backTo=goalsFrom;return;
  }
- backTo=prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
+ backTo=type==='station'&&prev!=='district'?'power':prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place','station'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -188,10 +188,11 @@ function districtPanel(z){
  const site=sitesIn(z).at(-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
  const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
- return '<p id="here-missed"></p><div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','','plugs in use')+'</div>'+
+ return '<p id="here-missed"></p><div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
- offer(full?'power':'port-'+z,'plug-zap',n?'Add 2 plugs':'Build a station',full?'All '+n+' built':money(portCost(z)),full?0:portCost(z))+
+ (n&&!full?offer('port-'+z,'plug-zap','Add 2 '+stationKinds[kindAt(z)].unit+'s',money(portCost(z)),portCost(z)):'')+
+ offer('station-'+z,'zap',n?stationKinds[kindAt(z)].name:'Build a station',n?(kindAt(z)<swapStation?'See upgrades':countUnits(n,swapStation)):'From '+money(portCost(z)))+
  (site>0?offer('site-'+site,'car-front','Your depot',(state.depots[site].addons||[]).length+' of '+addonRoom(state.depots[site])+' add-ons'):offer('depotsite-'+z,'car-front','Build a depot','From '+short(depotPrice(1))))+
  offer('adpin-'+z,'megaphone','Advertise',level(24)?'From '+money(campaignPrice({kind:0,zone:z})):'Locked')+
  (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+placeOffers(z)+ridesTo(z);
@@ -207,7 +208,7 @@ function updateDistrict(){
    if(stops[c.waiting||c.power?c.drop:c.pickup]?.zone===z)here++;
  }
  setText($('here-missed'),n?fmt(n)+(n===1?' rider':' riders')+' missed today':'No riders missed today');
- setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),used+' of '+(state.ports[z]||0));
+ setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),usesPacks(z)?packsReady(z)+' of '+state.ports[z]:used+' of '+(state.ports[z]||0));
  markHour();
 }
 // Point out the current hour below a chart of the day.

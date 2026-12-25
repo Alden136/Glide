@@ -17,7 +17,7 @@ function cityOutlook(zones,demand,counts){
  let able=0,value=0,running=0;
  counts.forEach((n,t)=>{const m=models[t],trips=.87*n*m[5]*60/period;able+=trips;value+=trips*m[4];running+=n*m[7]});
  const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*price(miles,false)/network()*network(zones)*value/able;
- return {able,most,income:.8*(rides*fare*(1-gridOverhead()/100)+passes()*zones/6)-running};
+ return {able,most,income:.8*(rides*fare*(1-(gridOverhead()+cityPower())/100)+passes()*zones/6)-running};
 }
 const savedModel=t=>(t?.idle?t.idle[1]:t?.model)||0;
 function citySize(b,c){
@@ -34,7 +34,7 @@ function choosePurchase(b,c){
  const thin=now.able<.25*now.most; // far too few cars for its districts
  if(goal!==2&&!(goal===1&&thin)){
    const next=new Set(b.zones.flatMap(z=>c.neighbors[z]).filter(z=>!b.zones.includes(z)&&districtOpen(c,b,z)));
-   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:plugPrice(0,goalGain(b,c.id,'charging'))),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
+   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:stationPrice(curbPlugs,z,b,goalGain(b,c.id,'charging'))),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
    // With few districts left to open, look for the next area as well. It is
    // judged by the first district it leads to.
    if(next.size<3&&!b.manager.study)regions[c.id].forEach(([,ids],region)=>{
@@ -56,7 +56,8 @@ function choosePurchase(b,c){
  const best=options.filter(worth).sort((x,y)=>wait(x)-wait(y))[0];
  return best?.kind==='car'&&roomFor(b,c)||best||null;
 }
-// A car needs a parking space, and every five cars a plug.
+// A car needs a parking space, and every five cars a plug. Where curb plugs
+// have no room left, a fast hub takes their place.
 function roomFor(b,c){
  const busiest=list=>[...list].sort((x,y)=>c.demand[y]-c.demand[x])[0];
  if(b.cars>=citySpaces(b)){
@@ -67,13 +68,15 @@ function roomFor(b,c){
    const s=b.depots[site];return {kind:'depot',z:s.zone,site,tier:s.tier+1,price:growPrice(s,s.tier+1),gain:0};
  }
  const plugs=z=>b.ports?.[z]||0,total=b.zones.reduce((n,z)=>n+plugs(z),0);
- const limit=z=>portLimit()+b.depots.reduce((n,s)=>n+(s.zone===z?facilities[s.tier][3]:0),0),need=(level(12)?.05:.2)*(b.cars+1);
+ const limit=z=>kindRoom(kindAt(z,b))+b.depots.reduce((n,s)=>n+(s.zone===z?facilities[s.tier][3]:0),0),need=.2*(b.cars+1);
  // Enough plugs in all is not enough when one district has too few of them.
  const riders=b.zones.reduce((n,z)=>n+c.demand[z],0),few=z=>plugs(z)<1.5*need*c.demand[z]/riders;
- const open=b.zones.filter(z=>plugs(z)<limit(z)&&(total<need||few(z)));
- if(!open.length)return null;
- const z=open.reduce((x,y)=>c.demand[y]/(plugs(y)+1)>c.demand[x]/(plugs(x)+1)?y:x);
- return {kind:'plug',z,price:plugPrice(plugs(z),goalGain(b,c.id,'charging')),gain:0};
+ const short=b.zones.filter(z=>total<need||few(z)),open=short.filter(z=>plugs(z)<limit(z)),deal=goalGain(b,c.id,'charging');
+ const neediest=list=>list.reduce((x,y)=>c.demand[y]/(plugs(y)+1)>c.demand[x]/(plugs(x)+1)?y:x);
+ if(open.length){const z=neediest(open);return {kind:'plug',z,price:plugs(z)?growCost(kindAt(z,b),plugs(z),deal):stationPrice(curbPlugs,z,b,deal),gain:0}}
+ const curbs=short.filter(z=>kindAt(z,b)===curbPlugs);
+ if(!curbs.length)return null;
+ const z=neediest(curbs);return {kind:'station',z,price:stationPrice(fastHub,z,b,deal),gain:0};
 }
 // A mixed fleet, so there is a car for every kind of rider. The top model only
 // comes in once it costs little against the rest of the fleet.
@@ -93,11 +96,12 @@ function cityPlan(b,c){
 function carryOut(b,c,p){
  const m=b.manager,log=m.log??=freshLog(),before=cityOutlook(...Object.values(citySize(b,c))).income;
  m.fund-=p.price;log.spent+=p.price;
- b.ports??={0:2};
+ b.ports??={0:2};b.stations??={};
+ if(['district','depot','plug'].includes(p.kind)&&!b.ports[p.z])b.stations[p.z]=curbPlugs;
  if(p.kind==='study'){
    const time=managerTime(c,b);m.study={region:p.region,left:time,total:time,price:p.price};
  }else if(p.kind==='district'){
-   b.zones=[...b.zones,p.z];b.ports[p.z]||=2+2*level(19);log.zones.push(p.z);
+   b.zones=[...b.zones,p.z];b.ports[p.z]||=kindStart(curbPlugs);log.zones.push(p.z);
  }else if(p.kind==='car'){
    b.trips??=[];while(b.trips.length<b.cars)b.trips.push(null);
    // It waits at a district's charger until you come by.
@@ -105,7 +109,9 @@ function carryOut(b,c,p){
  }else if(p.kind==='depot'){
    if(p.site<0)b.depots.push({zone:p.z,tier:p.tier});else b.depots[p.site].tier=p.tier;
    b.ports[p.z]=(b.ports[p.z]||0)+facilities[p.tier][3]-facilities[p.site<0?0:p.tier-1][3];log.depots++;
- }else{b.ports[p.z]=(b.ports[p.z]||0)+2+(b.ports[p.z]?0:2*level(19));log.plugs+=2}
+ }else if(p.kind==='station'){
+   b.stations[p.z]=fastHub;b.ports[p.z]=Math.max(b.ports[p.z],kindStart(fastHub));
+ }else{b.ports[p.z]=(b.ports[p.z]||0)+2;log.plugs+=2}
  for(const k of goalsDue(c,b))finishGoal(c.id,k);
  const after=cityOutlook(...Object.values(citySize(b,c))).income;
  b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));b.size=(b.size??before)+after-before;
@@ -159,7 +165,7 @@ const plural=(n,one)=>fmt(n)+' '+one+(n===1?'':'s');
 const logText=log=>[[log?.zones.length,'new district'],[log?.cars,'new car'],[log?.depots,'depot']].filter(([n])=>n).map(([n,one])=>plural(n,one)).join(', ');
 // Everything managers bought so far, to tell what a break away brought.
 const managerTotals=()=>otherCities().reduce((sum,[,{manager:m}])=>m?.log?{zones:{length:sum.zones.length+m.log.zones.length},cars:sum.cars+m.log.cars,depots:sum.depots+m.log.depots}:sum,{zones:{length:0},cars:0,depots:0});
-const planTitle=(p,c)=>p.kind==='study'?'Research '+regions[c.id][p.region][0]:p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
+const planTitle=(p,c)=>p.kind==='study'?'Research '+regions[c.id][p.region][0]:p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):p.kind==='station'?'Better station in '+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
 const waitText=min=>min<1?'less than a minute':min<90?'about '+Math.ceil(min)+' min':min<2880?'about '+Math.round(min/60)+' hours':'about '+Math.round(min/1440)+' days';
 function planLeft(b,p){
  const cut=cityPay(b)*b.manager.share;

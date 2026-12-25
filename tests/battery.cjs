@@ -7,7 +7,7 @@ const company=cars=>{
  for(const z of state.zones)state.ports[z]=6;initDemand();planCharging();deployCars(cars-1,1);recenter();hud();save();
 };
 const checks={
- async 'fast charging is complete once batteries are swapped'({ev,p}){
+ async 'fast charging still helps plugs and packs once batteries are swapped'({ev,p}){
   await ev(company,12);
   await ev(()=>{state.levels[1]=1;state.levels[9]=1;act('upgrades');act('tab-1');act('pick-9')});
   assert.equal(await p.locator('[data-action=level-9]').count(),1,'Sold before swapping');
@@ -17,14 +17,14 @@ const checks={
    return {before,after:[state.balance,level(9)],offered:quickest().some(([i])=>i===9),done:sheet.querySelector('[data-action=pick-9]').classList.contains('done'),
     gaps:sheet.querySelectorAll('[data-action=pick-9] .segments i:not(.filled)').length,card:sheet.querySelector('.foot').innerText};
   });
-  assert.deepEqual(r.after,r.before);assert.equal(r.offered,false);assert.equal(r.done,true);assert.equal(r.gaps,0);
-  assert.match(r.card,/Battery Swapping/);assert.doesNotMatch(r.card,/Buy for|Level 1 of 4/);assert.match(r.card,/1\.0s/);
+  assert.ok(r.after[0]<r.before[0]);assert.equal(r.after[1],r.before[1]+1);assert.equal(r.done,false);assert.ok(r.gaps>0);
+  assert.match(r.card,/Level 2 of 4/);assert.match(r.card,/24s at a hub/);
  },
- async 'smart charging lowers operating costs'({ev}){
+ async 'smart charging lowers the power bill and nothing else'({ev}){
   await ev(company,40);
-  const r=await ev(()=>{const o=[overhead()];o.push(payback(10));state.levels[10]=1;o.push(overhead());
-   const d=currentDay(),fares=d.fares,paid=()=>(d.expenses||0)-(d.ownership||0),costs=paid(),power=d.ledger?.[0]||0;advance(120,false,true);if(currentDay()!==d)throw Error('Day ended');return [...o,(paid()-costs)/(d.fares-fares),((d.ledger[0]-power)/(paid()-costs))]});
-  assert.equal(r[0],25);assert.ok(r[1]>0,'It has a payback time');assert.equal(r[2],22);assert.ok(Math.abs(r[3]-.22)<.01,'Paid '+r[3]);assert.ok(Math.abs(r[4]-4/22)<.01,'Power is the cost that falls: '+r[4]);
+  const r=await ev(()=>{const run=smart=>{state.levels[10]=smart;advance(720,false,true);state.reports=[];advance(1440,false,true);const s=f=>state.reports.reduce((n,d)=>n+f(d),0),fares=s(d=>d.fares);return [s(d=>d.power)/fares,s(d=>d.ledger[1]+d.ledger[2]+d.ledger[3]+d.ledger[4])/fares]};
+   const pays=payback(10);return {pays,plain:run(0),smart:run(1),costs:overhead()}});
+  assert.ok(r.pays>0,'It has a payback time');assert.equal(r.costs,18);assert.ok(r.smart[0]<r.plain[0]*.95,JSON.stringify(r));for(const o of [r.plain,r.smart])assert.ok(Math.abs(o[1]-.18)<.005,'Paid '+o[1]);
  },
  async 'smart charging never goes below zero and says when it starts'({ev}){
   await ev(company,8);

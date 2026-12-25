@@ -27,7 +27,7 @@ function campaignForecast(ad){
  }
  // Fleet size for an average hour, with everyone the campaign could bring.
  const cars=Math.ceil(fleetStats().target*(city+here*lift)*4/hours/Math.max(1,totalDemand()));
- return {requests:Math.round(here*lift),value:Math.round(here*usual*(lift*(1-cut)-cut)*(1-overhead()/100)),short:Math.max(0,cars-fleet.length)};
+ return {requests:Math.round(here*lift),value:Math.round(here*usual*(lift*(1-cut)-cut)*(1-runningShare()/100)),short:Math.max(0,cars-fleet.length)};
 }
 const adRunning=({kind,zone})=>state.campaigns.some(c=>c.kind===kind&&c.zone===zone);
 function beginCampaign({kind,zone,repeat},start){
@@ -86,7 +86,7 @@ function adRiders(z,n=1){
 function creditAds(z,n,extra,full,paid){
  const running=adsIn(z),lift=adLift(z),lost=(n-extra)*(full-paid);
  if(!running.length||!extra&&!lost)return;
- const kept=1-overhead()/100,d=currentDay();
+ const kept=1-runningShare()/100,d=currentDay();
  d.adFares=(d.adFares||0)+extra*paid-lost;
  for(const c of running){
    const {lift:own,cut}=adKinds[c.kind];

@@ -66,7 +66,7 @@ const checks={
    const o={prices:[4,20,21,32].map(i=>upgrades[i][1]),costs:[]};
    for(const n of [0,1,3]){state.levels[21]=n;o.costs.push(overhead())}state.levels[21]=0;
    const at=h=>{state.clock=15*((h-9+24)%24);return speedFactor(0)};o.traffic=[at(8),at(14),at(2)];state.levels[4]=5;o.clear=[at(8),at(14),at(2)];return o});
-  assert.deepEqual(r.prices,[900,1200,2150,3200]);assert.deepEqual(r.costs,[25,24,22]);
+  assert.deepEqual(r.prices,[900,1200,2150,3200]);assert.deepEqual(r.costs,[18,17,15]);
   assert.ok(r.clear[0]<r.traffic[0]*.75&&r.clear[1]<r.traffic[1]*.95&&r.clear[2]===r.traffic[2],JSON.stringify(r));
  },
  async 'highway navigation says when there is no highway to use'({ev}){

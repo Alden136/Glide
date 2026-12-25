@@ -1,5 +1,5 @@
 const saveKey='glide-denver-v1';
-const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],levels:[0,0,0],unlocked:0,rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
+const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],stations:{},levels:[0,0,0],unlocked:0,rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
 let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
 const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000],[5000000,5e7],[25000000,5e8],[100000000,5e9]];
 const bordering=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
@@ -44,12 +44,13 @@ function trafficLevel(id,day=weekday()){
 const trafficNames=['Light','Moderate','Heavy'];
 const delays=[.88,1,1.45];
 const rangeMiles=c=>model(c)[3]*(1+.15*level(1));
-const chargeSeconds=(fast=level(9))=>level(12)?1:32*(1-.2*fast);
+// The airport's terminal has fast plugs too.
+const chargeSeconds=(fast=level(9))=>fillTime(fastHub,fast);
 // Wireless pads top a car up at each curb where riders get in or out.
 const curbCharge=c=>.01*level(11)*(c.pool?3:2);
 const percent=c=>Math.round(100*c.battery)+'%';
-const plugPrice=(n,deal)=>Math.round(deal*(n?450*n:1200));
-const portCost=i=>plugPrice(state.ports[i],chargingDeal());
+// Two more plugs or packs, or the first station of a district.
+const portCost=i=>state.ports[i]?growCost(kindAt(i),state.ports[i],chargingDeal()):stationPrice(curbPlugs,i);
 const atHub=(id,mode)=>fleet.filter(c=>c.station===id&&c.power===mode).length;
 let chargers=[],reverseLinks=[],nearest=[];
 function prepareStations(c,districts,stops){
@@ -102,14 +103,16 @@ function joinQueue(c){
 }
 function fillPorts(cars=fleet){
  const free={...state.ports},waiting=[];
+ for(const z of state.zones)if(usesPacks(z))free[z]=packsReady(z);
  for(const c of cars){
-   if(c.power==='charging')free[c.station]--;
+   if(c.power==='charging'&&!usesPacks(c.station))free[c.station]--;
    else if(c.power==='queue')waiting.push(c);
  }
  // One pass across the fleet even with a station in every district.
  waiting.sort((a,b)=>a.joined-b.joined);
  for(const c of waiting)if(free[c.station]>0){
    free[c.station]--;c.power='charging';c.phase=7;
+   if(usesPacks(c.station))takePack(c.station);
  }
 }
 function sendToStation(c){
@@ -148,7 +151,7 @@ function powerPosition(c){
 const batteryRange=c=>Math.max(model(c)[3],c.packBase||0)*(1+.15*level(1));
 function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
- return c.chargeNext||c.battery<=state.reserve||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
+ return c.chargeNext||c.battery<=lowEnough()||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
 }
 function tripPeriod(c){
  if(!c.power&&c.parts)return journeyPeriod(c);
@@ -211,12 +214,12 @@ function rate(n=state.cars){
    const miles=typicalMiles(),trips=extra*60/typicalPeriod(miles);
    gross+=trips*price(miles,false);supply+=trips;
  }
- return Math.round(backgroundRate()+parkingRate()-runningRate()-2*extra+gross*(1-overhead()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
+ return Math.round(backgroundRate()+parkingRate()-runningRate()-2*extra+gross*(1-runningShare()/100)*Math.min(1,totalDemand()/(supply||1))+dailyPay()/6);
 }
 function initDemand(){
  initDepots(state);
  state.display={...mapDefaults,...state.display};showMotion();
- state.clock??=0;state.reserve??=.3;state.ports??={0:2};
+ state.clock??=0;state.reserve??=.3;state.ports??={0:2};initStations();
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;
  state.perks??={};state.partners??={};goalsOf(state);state.campaigns??=[];state.adResults??=[];state.adBase??={};
@@ -557,9 +560,17 @@ function advance(seconds,live,intermediate=false){
  let recalc=true;
  const occupied=new Set();
  const requestsByZone=[];
- const chargeTime=chargeSeconds(),wireless=level(11);
- const fx=addonEffects(),operatingPercent=overhead(),startSecond=Math.floor(state.clock);
- const pace=c=>fx?.plugs.has(c.station)&&c.power==='charging'?chargeTime/2:chargeTime;
+ const fills=stationKinds.map((_,kind)=>fillTime(kind)),wireless=level(11);
+ const fx=addonEffects(),operatingPercent=overhead(),meter=meterPower(fx),startSecond=Math.floor(state.clock);
+ // What goes into a battery is on the bill, by the place where the car stands.
+ const charge=(c,part,d)=>{
+   const was=c.battery;
+   c.battery=Math.min(1,was+part);
+   meter.use((c.battery-was)*batteryRange(c),c.power==='terminal'?-1:c.power?c.station:stops[c.drop].zone,d);
+ };
+ // Pads rest in the evening, unless cars may charge at any time.
+ const pads=()=>wireless&&!(chargePlan()&&isPeak());
+ const pace=c=>c.power==='terminal'?fills[fastHub]:usesPacks(c.station)?fills[swapStation]:fx?.plugs.has(c.station)?fills[kindAt(c.station)]/2:fills[kindAt(c.station)];
  const previous=idx?null:fleet.map(c=>c.phase);
  const oldPlan=state.plan,oldRun=oldPlan?.run;
  // Stop at each simulated hour, vehicle arrival and charging completion.
@@ -577,7 +588,8 @@ function advance(seconds,live,intermediate=false){
    if(coarse)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
    for(const c of cars){
      if(c.waiting){idle=true;continue}
-     if(c.power==='queue'||c.power==='workshop')continue;
+     if(c.power==='queue'){if(!coarse&&usesPacks(c.station))step=Math.min(step,Math.max(.01,nextPack(c.station)));continue}
+     if(c.power==='workshop')continue;
      if(c.power==='service'){if(!coarse)step=Math.min(step,c.remaining)}
      else if(c.power==='charging'||c.power==='terminal'){if(!coarse)step=Math.min(step,(1-c.battery)*pace(c))}
      else{
@@ -586,6 +598,7 @@ function advance(seconds,live,intermediate=false){
      }
    }
    if(idle)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
+   if(recalc)meter.tick();
    for(const id of state.zones){
      if(recalc)requestsByZone[id]=demand(id);
      const requests=requestsByZone[id];
@@ -614,11 +627,11 @@ function advance(seconds,live,intermediate=false){
    for(const c of cars){
      if(c.waiting){
        d.wait+=step;
-       if(wireless)c.battery=Math.min(1,c.battery+step*.01);
+       if(pads())charge(c,step*.01,d);
        if(Number.isInteger(state.clock))available.push(c);
        continue;
      }
-     if(c.power==='queue'){d.queue+=step;increase(d.queues,c.station,step);continue}
+     if(c.power==='queue'){d.queue+=step;increase(d.queues,c.station,step);if(usesPacks(c.station)&&packsReady(c.station))portsChanged=true;continue}
      if(c.power==='workshop'){d.service+=step;continue}
      if(c.power==='service'){
        d.service+=step;
@@ -633,14 +646,14 @@ function advance(seconds,live,intermediate=false){
      }
      if(c.power==='charging'||c.power==='terminal'){
        d.charge+=step;
-       c.battery=Math.min(1,c.battery+step/pace(c));
+       charge(c,step/pace(c),d);
        if(c.battery>=1-1e-9){
          delete c.packBase;
          if(c.power==='terminal'){
            delete c.chargeNext;
            c.battery=1;c.power=null;c.station=null;express(c,terminal,true);schedule(c);c.period=0;continue;
          }
-         if(fx?.plugs.has(c.station))tally(d,fx.plugs.get(c.station),quickPlugs,1);
+         if(fx?.plugs.has(c.station)&&!usesPacks(c.station))tally(d,fx.plugs.get(c.station),quickPlugs,1);
          c.battery=1;c.power=null;c.station=null;c.pathIds=null;
          available.push(c);portsChanged=true;
        }
@@ -668,7 +681,7 @@ function advance(seconds,live,intermediate=false){
      if(c.power==='moving'){c.power=null;c.station=null;available.push(c);continue}
      if(live&&seconds<1)receipt(c);
      recordJourney(c,d);
-     c.battery=Math.min(1,c.battery+curbCharge(c));
+     if(pads())charge(c,curbCharge(c),d);
      const passengers=1+(c.pool?.extra||0);
      recordVisits(c,d,passengers);countGoals(c,passengers);
      const expense=chargeExpense(d,c.fare,operatingPercent);
@@ -703,13 +716,14 @@ function advance(seconds,live,intermediate=false){
      for(const c of cars)if(!c.power&&!c.waiting&&c.p<1-1e-9)occupied.add(c.pickup);
      const suited=c=>jobWaiting(jobOf(c),stops[c.drop]?.zone);
      if(idle)available.sort((a,b)=>suited(b)-suited(a)||(a.waitingSince??state.clock)-(b.waitingSince??state.clock));
+     const topUp=topUpAt(),free=topUp?freePlugs(cars):null;
      for(const c of available){
        if(idx&&c.waiting&&wireless){
-         c.battery=Math.min(1,c.battery+.01*(state.clock-Math.max(started,c.waitingSince)));
+         if(pads())charge(c,.01*(state.clock-Math.max(started,c.waitingSince)),d);
          c.waitingSince=state.clock;
        }
        c.p=0;c.period=0;
-       if(needsCharge(c)){delete c.justDropped;sendToStation(c);portsChanged=true;continue}
+       if(needsCharge(c)||topUp&&c.battery<topUp&&free[nearest[c.drop].station]-->0){delete c.justDropped;sendToStation(c);portsChanged=true;continue}
        requestRide(c,c.drop,occupied);
        if(c.power){portsChanged=true;continue}
        if(!c.waiting){
@@ -722,11 +736,13 @@ function advance(seconds,live,intermediate=false){
    }
    if(workChanged)fillWorkshops(cars);
    if(portsChanged)fillPorts(cars);
+   profit-=meter.pay(d);
  }
  workingCars=null;allocation=null;
- if(idx&&wireless)for(const c of fleet)if(c.waiting&&c.battery<1){
-   c.battery=Math.min(1,c.battery+.01*(state.clock-Math.max(started,c.waitingSince)));
+ if(idx&&pads())for(const c of fleet)if(c.waiting&&c.battery<1){
+   charge(c,.01*(state.clock-Math.max(started,c.waitingSince)),currentDay());
  }
+ profit-=meter.pay(currentDay());
  // During long catch-up, settle each batch exactly but defer route
  // geometry, layout and map drawing until the final batch.
  if(intermediate){
@@ -833,7 +849,7 @@ function refreshClock(force=false){
  if(sheet.open){
    updatePowerPanel();
    if(menu==='garage')updateGarage();
-   updateDistrict();updateSite();updatePlaces();updateGoals();
+   updateDistrict();updateSite();updateStation();updatePlaces();updateGoals();
    const plan=$('fleet-plan');
    if(plan&&plan.dataset.hour!==String(hour()))plan.outerHTML=fleetGuide(+plan.dataset.add);
  }
@@ -849,6 +865,7 @@ function updatePowerPanel(){
  }
  
  if(menu!=='power')return;
+ updatePower();
  const charging={},waiting={};
  for(const c of fleet){
    if(c.power==='charging')increase(charging,c.station,1);
@@ -858,7 +875,7 @@ function updatePowerPanel(){
    const n=state.ports[id]||0;
    const btn=$('port-'+id);
    btn.disabled=n>=hubLimit(id)||state.balance<portCost(id);
-   $('station-'+id).textContent=n?(charging[id]||0)+' of '+n+' plugs in use'+(waiting[id]?' · '+waiting[id]+' waiting':''):'No station';
+   $('station-'+id).textContent=(n?stationKinds[kindAt(id)].name+' · ':'')+stationUse(id,charging[id]||0,waiting[id]).replace(' packs ready',' ready');
  }
  pageCars((c,i)=>{
    const el=$('cell-'+i);
@@ -869,13 +886,13 @@ function updatePowerPanel(){
  });
 }
 function powerPanel(){
- let html='<div class="specs">'+spec('',Number(chargeSeconds().toFixed(1))+'s','to fill a battery')+spec('',portLimit(),'plugs per station')+'</div>'+
+ let html=powerPrices()+
  entry('Charge below','',button('reserve',Math.round(state.reserve*100)+'%','cost'));
  html+='<h3>Stations</h3>';
  for(const id of [...state.zones].sort((a,b)=>(state.ports[a]||0)-(state.ports[b]||0))){
    const n=state.ports[id]||0;
-   html+=entry(districts[id].name,'<span id="station-'+id+'"></span>',
-    '<button class="cost" id="port-'+id+'" data-action="port-'+id+'">'+(n>=hubLimit(id)?'Max':(n?'+2':'Build')+' · '+money(portCost(id)))+'</button>');
+   html+='<div class="entry">'+button('station-'+id,'<span>'+districts[id].name+icon('chevron-right')+'</span><small id="station-'+id+'"></small>','city-name')+
+    '<button class="cost" id="port-'+id+'" data-action="port-'+id+'">'+(n>=hubLimit(id)?'Max':(n?'+2':'Build')+' · '+money(portCost(id)))+'</button></div>';
  }
  html+='<h3>Cars</h3>'+rosterPager();
  pageCars((c,i)=>{
@@ -920,6 +937,8 @@ function show(type,id=0){
    title='Report';reportStamp='';html=reportPanel();
  }else if(type==='strategy'){
    title='Send cars';html=strategyPanel();
+ }else if(type==='station'){
+   title=districts[id].name;html=stationPanel(id);
  }else if(type==='power'){
    title='Charging';html=powerPanel();
  }else if(type==='conditions'){
@@ -1014,7 +1033,7 @@ function typeQuantity(input){
 }
 function updatePanel(){
  updateGarage();updateMarketing();updateManagers();
- updateShowroom();updateDistrict();updateSite();updatePlaces();updateGoals();
+ updateShowroom();updateDistrict();updateSite();updateStation();updatePlaces();updateGoals();
  updatePowerPanel();
  if($('projection'))$('projection').textContent=money(rate())+'/min';
  if($('request-rate'))$('request-rate').textContent=fmt(totalDemand());
@@ -1064,14 +1083,17 @@ function act(a){
  else if(a==='in'||a==='out')zoom(a==='in'?1.35:1/1.35);
  else if(a==='center')recenter();
  else if(a==='metro'){if(sheet.open)sheet.close();showMetro(!state.display.both).then(save);return}
+ else if(a.startsWith('charging-'))choosePlan(id);
  else if(a==='reserve'){
    state.reserve=state.reserve===.15 ? .3 : state.reserve===.3 ? .45 : .15;
    show('power');
  }else if(a.startsWith('port-')){
    if(!state.zones.includes(id)||state.ports[id]>=hubLimit(id)||state.balance<portCost(id))return;
    markChange('ports');state.balance-=portCost(id);
-   state.ports[id]=state.ports[id]?state.ports[id]+2:2+2*level(19);
-   planCharging();fillPorts();drawMap();show(menu==='district'?'district':'power',menu==='district'?id:0);
+   if(state.ports[id])state.ports[id]+=2;else{state.ports[id]=kindStart(curbPlugs);state.stations[id]=curbPlugs}
+   planCharging();fillPorts();drawMap();const page=['district','station'].includes(menu)?menu:'power';show(page,page==='power'?0:id);
+ }else if(a.startsWith('kind-')&&menu==='station'){
+   setStation(zoneId,id);show('station',zoneId);
  }else if(a.startsWith('plug-')){
    const c=fleet[id];
    if(c.power)return;
@@ -1092,6 +1114,7 @@ function act(a){
  }else if(a.startsWith('zone-'))show('zone',id);
  else if(a==='best'||a.startsWith('tab-')){tab=a==='best'?-1:id;picked=null;show('upgrades');sheet.scrollTop=0}
  else if(a.startsWith('pick-')&&upgrades[id]){pickUpgrade(id)}
+ else if(a.startsWith('station-')){if(state.zones.includes(id))show('station',id)}
  else if(a.startsWith('goals-')){if(cityList[id])show('goals',id)}
  else if(a.startsWith('place-')){if(spots().list[id])show('place',id)}
  else if(a.startsWith('crowd-'))sendToPlace(id);
@@ -1155,10 +1178,11 @@ function act(a){
     if(state.balance<cost(id))return;
     markChange('research');state.balance-=cost(id);improveCities(()=>state.levels[id]++);
     if(id===18||id===21)fillWorkshops(fleet);
+    if(id===10)for(const b of [state,...Object.values(state.others||{})])delete b.charging;
     if(id===33)planStreets();
     if(id===34)toast('Colfax express is online');
     if(id===23&&city().airport)toast('DEN express open · 27 mi range needed');
-    if(id===19){for(const [,b] of otherCities())for(const z of b.zones)if(b.ports[z])b.ports[z]+=2;for(const z of state.zones)if(state.ports[z])state.ports[z]+=2;fillPorts()}
+    if(id===19){for(const [,b] of otherCities())for(const z of b.zones)if(b.ports[z]&&kindAt(z,b)===fastHub)b.ports[z]+=2;for(const z of state.zones)if(state.ports[z]&&kindAt(z)===fastHub)state.ports[z]+=2;fillPorts()}
     drawMap();
     if(level(id)>=upgrades[id][2]&&tab<0)picked=null;
     show('upgrades');

@@ -124,13 +124,13 @@ const checks={
  },
  async 'three solar roofs make charging cheaper in Boulder, for good'({ev}){
   await ev(move,2);await ev(company,[2,'all',40]);
-  const costs=()=>ev(()=>{const d={fares:0};chargeExpense(d,10000,overhead());return [overhead(),d.ledger,portCost(3),portCost(4)]});
+  const costs=()=>ev(()=>{const d={fares:0};chargeExpense(d,10000,overhead());return [overhead(),d.ledger,portCost(3),portCost(4),powerRate(12),stationPrice(2,3)]});
   await ev(()=>{state.depots=[{zone:0,tier:4,addons:[3]},{zone:1,tier:1,addons:[3]},{zone:2,tier:1,addons:[0]}];state.ports[4]=0;hud()});assert.equal(await ev(()=>goalDone(2,2)),false);
   await ev(()=>{state.depots[2].addons=[3];hud()});assert.ok(await ev(()=>goalDone(2,2)));
   await ev(()=>{state.depots=[{zone:0,tier:4}];hud()});assert.ok(await ev(()=>goalDone(2,2)),'It was taken back');
   const now=await costs();await ev(finish,[]);const was=await costs();
   // Power and stations are a quarter cheaper, and nothing else changes.
-  const part=i=>now[1][i]/was[1][i];close(part(0),.75);close(part(3),.75);for(const i of [1,2,4])close(part(i),1);
+  const part=i=>now[1][i]/was[1][i];close(now[4]/was[4],.75);close(part(3),.75);for(const i of [1,2,4])close(part(i),1);
   assert.ok(now[0]<was[0]);assert.deepEqual(now.slice(2),was.slice(2).map(n=>.75*n));
   close(now[1].reduce((a,b)=>a+b)/100,now[0],.02);
   assert.equal(await ev(()=>'deal' in window),false,'A stray global');
@@ -138,7 +138,7 @@ const checks={
   const plugs=await ev(()=>{state.goals.done=[2];state.ports[5]=3;const cost=portCost(5),c=cityList[2],b={cars:200,zones:[0,1],ports:{0:2,1:2},depots:[{zone:0,tier:5}]},ask=done=>roomFor({...b,goals:{count:{},done}},c);return [cost,ask([]),ask([2])]});
   assert.equal(plugs[0],1013);assert.equal(plugs[1].kind,'plug');assert.equal(plugs[2].price,.75*plugs[1].price);
   // What the roofs save is not mixed up with the reward.
-  const saved=await ev(()=>{state.goals.done=[2];state.depots[0].addons=[3];const none=overhead(0);return [addonEffects().saves,none-overhead()]});close(saved[0],saved[1],1e-9);
+  const saved=await ev(()=>{state.goals.done=[2];state.depots[0].addons=[3];return [solarShare(),powerRate(12),(state.goals.done=[],solarShare()),powerRate(12)]});close(saved[0],saved[2],1e-9);close(saved[1]/saved[3],.75);
  },
  async 'sights and long roads around Colorado Springs'({ev}){
   await ev(move,3);await ev(company,[3,'all']);

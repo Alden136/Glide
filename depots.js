@@ -10,7 +10,7 @@ const depotPrice=(t,from=0)=>(facilities[t][2]-facilities[from][2])*(ownedProjec
 const siteSpaces=(site,i)=>depotSpaces(site.tier)+(site.annex||0)+(i===0&&ownedProject(2)?25:0);
 const capacity=()=>state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0);
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
-const hubLimit=z=>portLimit()+sitePorts(z);
+const hubLimit=z=>kindRoom(kindAt(z))+sitePorts(z);
 const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21))+2*state.depots.filter(s=>hasAddon(s,workshop)).length;
 const growPrice=(site,tier)=>depotPrice(tier,site.tier)+addonGrowth(site,tier);
 const runningRate=(cars=fleet)=>cars.reduce((sum,c)=>sum+model(c)[7],0);
@@ -72,6 +72,7 @@ function buildDepot(){
  state.balance-=q.cost;
  if(site===-1)state.depots.push({zone,tier});
  else state.depots[site].tier=tier;
+ if(!state.ports[zone])state.stations[zone]=curbPlugs;
  state.ports[zone]=(state.ports[zone]||0)+q.ports;
  markChange('depots');planCharging();fillPorts();fillWorkshops(fleet);
  chooseSite(-1,zone);drawMap();openSite(site===-1?state.depots.length-1:site);

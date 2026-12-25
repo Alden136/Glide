@@ -104,6 +104,8 @@ return function(tier,extras=[],light='day'){
  else art+=car(x+w/2-.95,yard-.3,'#ffc814');
  if(tier>2)art+=car(x+bay*2.5-.95,yard,'#ffc814');
  if(has(quickPlugs))for(let i=0;i<3;i++){art+=box(x+w*.42+i*1.5,ld-1.3,.7,.6,2.1,'#e3e8e4');art+=onFront(x+w*.42+i*1.5+.12,1.1,.46,.7,ld-.7,'#1dffb1')}
+ // Gray battery cabinets with a charge light, beside the hall.
+ if(has(powerBank))for(let i=0;i<2;i++){const bx=.7+i*1.7;art+=box(bx,ld-1.7,1.4,1.1,2.4,'#dfe6e4','#1fbf8f');for(let j=0;j<3;j++)art+=onFront(bx+.25,.4+j*.65,.9,.4,ld-.59,'#1dffb1')}
  if(has(publicParking)){
   const px=lw-3.4;
   for(let i=0;i<3;i++)art+=onTop(px-1.5+i*2,ld-3.6,.16,3,0,tone('#dfe6e4'));
@@ -120,7 +122,7 @@ return function(tier,extras=[],light='day'){
 // A charging station: plugs under a yellow roof with a bolt on it. The numbers
 // are the most plugs a station of each size has, its posts and its roofs.
 const stationPlans=[[2,2,1],[6,3,1],[12,5,1],[1/0,5,2]];
-const stationSize=ports=>stationPlans.findIndex(([most])=>ports<=most);
+const stationSize=(ports,kind=fastHub)=>kind===curbPlugs?+(ports>4):kind===swapStation?+(ports>8):stationPlans.findIndex(([most])=>ports<=most);
 const stationModel=(()=>{
 const {solid,paint,onTop,onFront,onSide,at}=blocks,bolt=[[.62,0],[.14,.56],[.45,.56],[.36,1],[.86,.41],[.54,.41]];
 return function(size,light='day'){
@@ -148,6 +150,48 @@ return function(size,light='day'){
   svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
 };
 })();
+// Frame a model: the part of the picture it fills, and where its middle and its
+// near right corner are.
+function framed(art,lw,ld,top,extra=1.2){
+ const {solid}=blocks,left=solid(0,ld)[0],right=solid(lw,0)[0]+extra,bottom=solid(lw,ld,-.6)[1];
+ const part=([x,y])=>[(x-left)/(right-left),(y-top)/(right-left)];
+ return {tall:(bottom-top)/(right-left),middle:part(solid(lw/2,ld/2)),corner:part(solid(lw+.7,ld)),
+  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+}
+// Curb plugs: slim posts along the sidewalk, with cars parked in the street.
+function curbModel(size,light='day'){
+ const {onTop,onFront,at,solid}=blocks,{lit,tone,box,car,lot}=at(light),posts=size?3:2,bay=5.2,lw=posts*bay+.6,ld=6.2;
+ let art=lot(lw,ld,'#333e43','#8f9a9c')+onTop(0,0,lw,2.5,.02,tone('#7f8b8d'))+onTop(0,2.5,lw,.25,.03,tone('#ffc814'));
+ for(let i=1;i<posts;i++)art+=onTop(.3+i*bay-.08,3,.16,2.9,.03,tone('#dfe6e4',.8));
+ for(let i=0;i<posts;i++){
+  const x=.3+i*bay+2;
+  art+='<g class="hum'+(lit?' lit':'')+'">'+onTop(x-1.3,2.9,3.8,2.8,.04,lit?'#1dffb12e':'#1dffb166')+'</g>'+
+   box(x,1.2,.75,.65,2.9,'#e3e8e4','#ffc814')+onFront(x+.13,1.7,.5,.8,1.86,lit?'#1dffb1':'#12c98a')+'<g class="juice">'+onFront(x,1.45,.75,1.3,1.87,'#c8ffea')+'</g>';
+  if(i)art+=car(x-1.1,3.4,i%2?'#ffc814':'#1fd6a0',true);
+ }
+ return framed(art,lw,ld,solid(0,0,3.9)[1]);
+}
+// A swap station: a car drives into the bay, beside a rack of full packs.
+function swapModel(size,light='day'){
+ const {onTop,onFront,onSide,at,solid}=blocks,{lit,tone,box,car,lot}=at(light),bays=size+1,h=4.4,rack=4.6,w=bays*4.4+rack+.6,d=6,lw=w+1.6,ld=11.4,x=.8,y=.8,front=y+d;
+ let art=lot(lw,ld)+box(x,y,w,d,h,'#d5dddb','#1fbf8f');
+ // Panels on the roof, and a battery sign.
+ art+=onTop(x+.5,y+.5,w-1,d-1,h+.02,tone('#17323a'));
+ for(let i=1;i<bays+2;i++)art+=onTop(x+.5+i*(w-1)/(bays+2)-.06,y+.5,.12,d-1,h+.03,tone('#1fbf8f'));
+ for(let i=0;i<bays;i++){
+  const bx=x+.6+i*4.4;
+  art+=onFront(bx,0,3.6,3.3,front+.02,tone('#11181b'))+onFront(bx,3.3,3.6,.3,front+.03,lit?'#1dffb1':tone('#ffc814'))+
+   '<g class="hum'+(lit?' lit':'')+'">'+onTop(bx,front,3.6,3.9,.03,lit?'#1dffb12e':'#1dffb166')+'</g>';
+  if(i===0)art+=car(bx+.85,front-.4,'#ffc814');
+ }
+ const rx=x+w-rack;
+ for(let r=0;r<3;r++)for(let i=0;i<3;i++){
+  const px=rx+.35+i*1.35,pz=.5+r*1.22;
+  art+=onFront(px,pz,1.1,.95,front+.02,tone('#26343a'))+onFront(px+.14,pz+.16,.82,.62,front+.03,(r*3+i)%4===3?tone('#ffc814'):lit?'#1dffb1':'#12c98a')+
+   '<g class="juice">'+onFront(px,pz,1.1,.95,front+.04,'#c8ffea')+'</g>';
+ }
+ return framed(art,lw,ld,Math.min(solid(x,y,h)[1],solid(0,0)[1]),2.4);
+}
 // The biggest garage of a district stands for all of them there.
 const garageWidth=(tier,k)=>Math.max(24,Math.min(86,20+k*180))*(.84+tier*.09);
 const garageLight=()=>darkMap()?'night':duskMap()?'dusk':'day';
@@ -157,15 +201,15 @@ function garageLook(tier,addons,light){
  if(!modelCache.has(key))modelCache.set(key,garageModel(tier,addons,light));
  return modelCache.get(key);
 }
-function stationLook(size,light){
- const key='station '+size+' '+light;
- if(!modelCache.has(key))modelCache.set(key,stationModel(size,light));
+function stationLook(kind,size,light){
+ const key=['station',kind,size,light].join(' ');
+ if(!modelCache.has(key))modelCache.set(key,[curbModel,stationModel,swapModel][kind](size,light));
  return modelCache.get(key);
 }
 // `corner` is the near left corner of the garage, if there is one.
 function placeStation(z,zone,k,corner){
- const size=stationSize(state.ports[zone]),light=garageLight(),m=stationLook(size,light),el=z.hub;
- const w=Math.max(25,Math.min(70,17+k*170))*(.9+size*.12),h=w*m.tall,key=size+','+light;
+ const kind=kindAt(zone),size=stationSize(state.ports[zone],kind),light=garageLight(),m=stationLook(kind,size,light),el=z.hub;
+ const w=Math.max(25,Math.min(70,17+k*170))*(.9+size*.12),h=w*m.tall,key=(kind===fastHub?'':'k'+kind+' ')+size+','+light;
  const [x,y]=corner||screen(...stops[chargers[zone]].point),[ax,ay]=corner?m.corner:m.middle;
  if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
  el.style.width=w+'px';el.style.height=h+'px';

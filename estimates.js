@@ -18,6 +18,7 @@ function hourlyDemand(){
 // Income a minute over a day. Either the cars or the riders run out first.
 function dayIncome(trips,demands){
  const now=state.clock,booked=level(16)?6*state.zones.length:0,repeat=1/(1-.1*level(25));
+ const fill=usualFill(),power=powerRate(12)*planCost()*(1-solarShare());
  let fares=0,room=0,rides=0;
  wholeDay=true;
  try{
@@ -29,8 +30,9 @@ function dayIncome(trips,demands){
      for(const c of trips){
        const z=stops[c.pickup].zone,other=stops[c.drop].zone,extra=c.pool?.extra||0,second=c.pool?.zone??z;
        const time=(c.parts?journeyPeriod(c,level(20)):tripPeriod(c))+
-         chargeSeconds()*Math.max(0,energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)-curbCharge(c))+.5*(1-.3*level(21));
-       const paid=passengerFare(c,c.miles,rates[z]>=20,!!c.intercity||z!==other,z)+
+         fill*Math.max(0,energyMiles(c,0,c.emptyMiles+c.miles)/rangeMiles(c)-curbCharge(c))+.5*(1-.3*level(21));
+       const used=power*energyMiles(c,0,c.emptyMiles+c.miles)/(1-overhead()/100);
+       const paid=-used+passengerFare(c,c.miles,rates[z]>=20,!!c.intercity||z!==other,z)+
          (extra?extra*passengerFare({model:c.model,drop:c.drop},c.miles*(1-c.pool.fraction),rates[second]>=20,second!==other,second):0);
        supply+=(1+extra)/time;value+=paid/time;
      }
@@ -70,13 +72,14 @@ function highwayTrips(trips){
  }finally{state.levels[33]--;[links,trees,markets,hops,streetKey]=own}
 }
 // Minutes to pay back, or null when it cannot be told or would never happen.
-const unknown=[18,19,23,24,28,34,39];
+const unknown=[12,18,19,23,24,28,34,39];
 function payback(id,base=dayBase()){
  if(!base||unknown.includes(id)||(id===27&&!city().event)||(id===30&&state.zones.length<2))return null;
  const trips=tripsWith(id,base.trips);
  let gain;
- state.levels[id]++;
- try{gain=dayIncome(trips,[26,27,29,41].includes(id)?hourlyDemand():base.demands)-base.income+awayIncome(base.away)-base.awayIncome}finally{state.levels[id]--}
+ const plan=state.charging;
+ state.levels[id]++;if(id===10)delete state.charging;
+ try{gain=dayIncome(trips,[26,27,29,41].includes(id)?hourlyDemand():base.demands)-base.income+awayIncome(base.away)-base.awayIncome}finally{state.levels[id]--;if(id===10&&plan!=null)state.charging=plan}
  return gain>.01?Math.ceil(techPrice(id)/gain):null;
 }
 function dayBase(){
@@ -98,8 +101,7 @@ function estimate(id){
  if(id===40&&totalCities()===1)return 'Needs a second city';
  if(id===30&&state.zones.length<2)return 'Needs two districts';
  if(id===34)return 'Up to six cars at once';
- const free=9+projectSavings();
- if(id===10&&totalCars()<free)return 'Applies from '+free+' cars';
+ if([10,36].includes(id)&&!powerScale())return 'Applies from 9 cars';
  const base=dayBase(),minutes=payback(id,base);
  if(minutes)return paysBack(minutes);
  if(!base||unknown.includes(id))return '';

@@ -44,11 +44,11 @@ const checks={
  },
  async 'each big upgrade does what it says'({ev}){
   await ev(company,9);await ev(second);
-  const r=await ev(()=>{const see=()=>({mile:routeFactor(),street:duration(),costs:gridOverhead(),fare:price(3,false),long:price(10,false)-price(9,false),daily:dailyPay(),car:vehiclePrice(3,50),away:cityPay(state.others[1]),riders:demand(0)});
+  const r=await ev(()=>{const see=()=>({mile:routeFactor(),street:duration(),costs:gridOverhead(),power:powerRate(12)/price(1,false),fare:price(3,false),long:price(10,false)-price(9,false),daily:dailyPay(),car:vehiclePrice(3,50),away:cityPay(state.others[1]),riders:demand(0)});
    state.cars=60;state.levels=upgrades.map((u,i)=>i<35?u[2]:0);const base=see(),o={};for(const id of [35,36,37,38,39,40,41,42]){state.levels[id]=2;o[id]=see();state.levels[id]=0}state.cars=fleet.length;return {base,o}});
   const b=r.base,only=(id,keys)=>{for(const k in b)if(keys.includes(k))assert.notEqual(r.o[id][k],b[k],id+' '+k);else assert.equal(r.o[id][k],b[k],id+' also changes '+k)};
-  only(35,['mile','street']);only(36,['costs']);only(37,['fare','long']);only(38,['daily']);only(39,['car']);only(40,['away']);only(41,['riders']);only(42,['fare','long']);
-  assert.equal(b.costs-r.o[36].costs,2);assert.ok(r.o[35].mile<b.mile&&r.o[39].car<b.car&&r.o[40].away>b.away&&r.o[41].riders>b.riders);
+  only(35,['mile','street']);only(36,['power']);only(37,['fare','long']);only(38,['daily']);only(39,['car']);only(40,['away']);only(41,['riders']);only(42,['fare','long']);
+  assert.ok(Math.abs(r.o[36].power/b.power-.7)<1e-9);assert.ok(r.o[35].mile<b.mile&&r.o[39].car<b.car&&r.o[40].away>b.away&&r.o[41].riders>b.riders);
   // The cost shares still add up at the top level.
   assert.deepEqual(await ev(()=>{state.projects=projects.map(()=>true);state.levels=upgrades.map(u=>u[2]);const w=costWeights();return [w.every(n=>n>=0),sumValues(w)>0,Number.isFinite(overhead()),Number.isFinite(delegateRate())]}),[true,true,true,true]);
  },

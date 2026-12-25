@@ -11,9 +11,11 @@ const depotAddons=[
  {name:'Solar roof',icon:'sun',share:.6,about:n=>'No power bill for '+fmt(n)+' cars',
   today:n=>money(n)+' saved today'},
  {name:'Public parking',icon:'circle-parking',share:.2,about:()=>'Empty spaces earn '+money(parkingFee)+' a minute each',
-  today:n=>'+'+money(n)+' today'}
+  today:n=>'+'+money(n)+' today'},
+ {name:'Battery bank',icon:'battery-charging',share:.25,about:()=>'Night prices all evening for charging here and next door',
+  today:n=>money(n)+' saved today'}
 ];
-const workshop=0,quickPlugs=1,carWash=2,solarRoof=3,publicParking=4;
+const workshop=0,quickPlugs=1,carWash=2,solarRoof=3,publicParking=4,powerBank=5;
 const parkingFee=3,shineRides=10,shineGain=1.1;
 const addonRoom=site=>site.tier;
 const hasAddon=(site,kind)=>Boolean(site.addons?.includes(kind));
@@ -21,8 +23,8 @@ const addonPrice=(kind,tier)=>Math.round(depotPrice(tier)*depotAddons[kind].shar
 // Moving a depot up a size brings its add-ons along.
 const addonGrowth=(site,tier)=>(site?.addons||[]).reduce((sum,kind)=>sum+addonPrice(kind,tier)-addonPrice(kind,site.tier),0);
 const shine=c=>c.shine?shineGain:1;
-// Batteries that fill in a second have nothing to gain from faster plugs.
-const pointless=kind=>kind===quickPlugs&&level(12);
+// Swap stations have nothing to gain from faster plugs.
+const pointless=(kind,site)=>kind===quickPlugs&&[site.zone,...city().neighbors[site.zone]].every(z=>!state.ports[z]||usesPacks(z));
 
 // The share of this city's cars that run on power from its own roofs.
 function solarShare(){
@@ -50,7 +52,7 @@ function servedBy(kind){
 }
 function tally(d,site,kind,n){
  const row=(d.addons??={})[site]??=[0,0,0,0,0];
- row[kind]+=n;
+ row[kind]=(row[kind]||0)+n;
 }
 // Everything the ride loop needs to know about add-ons, worked out once.
 function addonEffects(){
@@ -58,7 +60,7 @@ function addonEffects(){
  const solar=[],shiny={},wash=servedBy(carWash);let room=0;
  state.depots.forEach((s,i)=>{if(hasAddon(s,solarRoof)){const n=siteSpaces(s,i);solar.push([i,n]);room+=n}});
  if(wash.size)for(const c of fleet)if(c.shine)increase(shiny,c.washer,1);
- return {wash,shiny,workshop:servedBy(workshop),plugs:servedBy(quickPlugs),solar,room,rented:rentedSpaces(),rate:parkingRate(),saves:overhead(0)-overhead()};
+ return {wash,shiny,workshop:servedBy(workshop),plugs:servedBy(quickPlugs),solar,room,rented:rentedSpaces(),rate:parkingRate(),bank:servedBy(powerBank)};
 }
 function rentSpaces(fx,d,step){
  if(!fx?.rate)return 0;
@@ -85,13 +87,12 @@ function finishService(fx,c,d){
    c.shine=shineRides;c.washer=washed;increase(fx.shiny,washed,1);
  }
 }
-// A fare was paid: note what the wash and the roof added to it.
+// A fare was paid: note what the wash added to it.
 function creditRide(fx,c,d){
  if(c.shine){
    if(state.depots[c.washer])tally(d,c.washer,carWash,c.fare-c.fare/shineGain);
    if(!--c.shine){if(fx?.shiny[c.washer])fx.shiny[c.washer]--;delete c.shine;delete c.washer}
  }
- if(fx?.room)for(const [i,n] of fx.solar)tally(d,i,solarRoof,c.fare*fx.saves/100*n/fx.room);
 }
 
 // One depot's own page.
@@ -104,8 +105,8 @@ function addonRow(site,i,kind){
  const {name,icon:ic,about}=depotAddons[kind],text=about(siteSpaces(site,i));
  if(hasAddon(site,kind))return entry('<b>'+name+'</b>','<span>'+text+'</span><em data-today="'+kind+'"></em>',
   button('dropaddon-'+kind,removing===kind?'Get '+tight(refund(kind,site)):'Remove','cost '+(removing===kind?'danger':'quiet')),ic,'addon on');
- const full=(site.addons||[]).length>=addonRoom(site),no=pointless(kind);
- return entry('<b>'+name+'</b>',no?'Battery Swapping is already faster':text,button('addon-'+kind,no?'No use':full?'Full':tight(addonPrice(kind,site.tier)),'cost'),ic,'addon');
+ const full=(site.addons||[]).length>=addonRoom(site),no=pointless(kind,site);
+ return entry('<b>'+name+'</b>',no?'Only swap stations here':text,button('addon-'+kind,no?'No use':full?'Full':tight(addonPrice(kind,site.tier)),'cost'),ic,'addon');
 }
 const refund=(kind,site)=>Math.floor(addonPrice(kind,site.tier)/2);
 function sitePanel(i){
@@ -132,7 +133,7 @@ function updateSite(){
 }
 const addonCost=kind=>{
  const site=state.depots[zoneId];
- return menu!=='site'||!depotAddons[kind]||!site||hasAddon(site,kind)||pointless(kind)||(site.addons||[]).length>=addonRoom(site)?Infinity:addonPrice(kind,site.tier);
+ return menu!=='site'||!depotAddons[kind]||!site||hasAddon(site,kind)||pointless(kind,site)||(site.addons||[]).length>=addonRoom(site)?Infinity:addonPrice(kind,site.tier);
 };
 function buyAddon(kind){
  const price=addonCost(kind),site=state.depots[zoneId];

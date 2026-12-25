@@ -4,16 +4,17 @@ const airportOpen=()=>city().airport?level(23):0;
 const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
 const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
 const ownedProject=i=>!!state.projects?.[i];
-const gridOverhead=()=>Math.max(0,Math.min(25,totalCars()-8)-projectSavings()-3*level(10)-level(21)-level(36));
-// Smart Charging trims power, Maintenance Centers upkeep, and group insurance covers the insurance.
-const costWeights=()=>[7-3*level(10)-level(36),6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
+// Costs in percent of fares. They start with the ninth car and level off at 33.
+// Power is paid for apart from these, in power.js.
+const gridOverhead=()=>Math.max(0,Math.min(18,(totalCars()-8)*.72)-projectSavings()-level(21));
+// Maintenance Centers trim upkeep, and group insurance covers the insurance.
+const costWeights=()=>[0,6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
 // Points that company projects take off the running costs.
 const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
-// Solar roofs take their cars off the power bill, and a goal in Boulder makes
-// power and stations cheaper.
-function overhead(share=solarShare()){
- const weights=costWeights(),deal=chargingDeal();
- return gridOverhead()*(1-((1-(1-share)*deal)*weights[0]+(1-deal)*weights[3])/sumValues(weights));
+// A goal in Boulder makes stations cheaper.
+function overhead(){
+ const weights=costWeights();
+ return gridOverhead()*(1-(1-chargingDeal())*weights[3]/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
 const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
@@ -62,7 +63,7 @@ function delegateRate(since){
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
  const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
  const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
- return Math.round(.8*(base*(1-overhead()/100)+dailyPay()/6)-runningRate()+parkingRate());
+ return Math.round(.8*(base*(1-runningShare()/100)+dailyPay()/6)-runningRate()+parkingRate());
 }
 function branchSummary(b){
  return b.cars+(b.cars===1?' car':' cars')+' · '+b.zones.length+(b.zones.length===1?' district':' districts');
@@ -81,9 +82,9 @@ function chargeExpense(d,fare,percent){
  if(!fee)return 0;
  // Allocate by cumulative thresholds, leaving no rounding remainder.
  const ledger=d.ledger??=[0,0,0,0,0];
- const shares=costWeights(),deal=chargingDeal();shares[0]*=(1-solarShare())*deal;shares[3]*=deal;
+ const shares=costWeights();shares[3]*=chargingDeal();
  let sum=0;const weights=shares.map(n=>sum+=n);
- const prior=(d.expenses||0)-(d.ownership||0);
+ const paid=(d.ownership||0)+ledger[0],prior=(d.expenses||0)-paid;
  const after=prior+fee;
  const scale=weights[4];
  let assigned=0;
@@ -92,7 +93,7 @@ function chargeExpense(d,fare,percent){
    ledger[i]+=cumulative-assigned;
    assigned=cumulative;
  }
- d.expenses=after+(d.ownership||0);
+ d.expenses=after+paid;
  return fee;
 }
 function companyPanel(){
