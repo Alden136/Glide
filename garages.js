@@ -20,7 +20,9 @@ function at(light,faded=false){
   // The shadow falls behind and to the right.
   (z?'':paint([[x+w,y+d,0],[x+w+h*.4,y+d-h*.16,0],[x+w+h*.4,y-h*.16,0],[x+w,y,0]],'#05090b80'))+
   onSide(y,z,d,h,x+w,tone(color,.62))+onFront(x,z,w,h,y+d,tone(color,.88))+onTop(x,y,w,d,z+h,tone(roof));
- const car=(x,y,color)=>box(x,y,1.9,3.6,.8,color)+box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8)+
+ // A car that faces the front, or to the right on a street.
+ const car=(x,y,color,right=false)=>right?box(x,y,3.6,1.9,.8,color)+box(x+.9,y+.2,1.8,1.5,.6,'#26343a','#26343a',.8)+(lit?onSide(y+.15,.35,.45,.3,x+3.6,'#fff3c4')+onSide(y+1.3,.35,.45,.3,x+3.6,'#fff3c4'):''):
+  box(x,y,1.9,3.6,.8,color)+box(x+.2,y+.9,1.5,1.8,.6,'#26343a','#26343a',.8)+
   (lit?onFront(x+.15,.35,.45,.3,y+3.6,'#fff3c4')+onFront(x+1.3,.35,.45,.3,y+3.6,'#fff3c4'):'');
  // The lot, with a yellow curb.
  const lot=(w,d,ground='#3a474c',curb='#ffc814')=>onSide(0,-.6,d,.6,w,tone('#1b2427'))+onFront(0,-.6,w,.6,d,tone(curb,.92))+onTop(0,0,w,d,0,tone(ground,light==='night'?1.2:1));
