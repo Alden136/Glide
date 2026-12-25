@@ -22,7 +22,7 @@ const ride=trips=>{for(const [from,to,extra={},riders=1] of trips){
  countGoals({model:1,pickup:curb(from),drop:curb(to),miles:2,...extra},riders);
 }};
 const table=[
- ['Denver',['Open 40 districts','5% more riders'],['Season tickets','Game rides pay 25% more'],['20 airport rides','Airport rides pay 15% more']],
+ ['Denver',['Open 40 districts','5% more riders'],['Season tickets','Game rides pay 25% more'],['50 airport rides','Airport rides pay 15% more']],
  ['Aurora',['Open 35 districts','5% more riders'],['Shopping spree','Both get 20% more visitors'],['Good neighbors','Those rides pay 15% more']],
  ['Boulder',['Open all 22 districts','10% more riders'],['Game day','Folsom rides pay 25% more'],['Sunny city','Charging costs 25% less']],
  ['Colorado Springs',['Open 20 districts','5% more riders'],['Sightseeing','All three get 20% more visitors'],['Long roads','Long rides pay 10% more']],
@@ -78,7 +78,7 @@ const checks={
   assert.deepEqual(await ev(()=>state.goals.count[2]),[18]);
   await ev(ride,[[300,301,{miles:25}]]);assert.deepEqual(await ev(()=>state.goals.count[2]),[18]);
   const fare=()=>ev(()=>{const c={model:1,tripsDone:0,battery:1};state.levels[23]=1;express(c,33,false);return c.fare}),was=await fare();
-  await ev(()=>{for(let i=0;i<2;i++)countGoals({pickup:33,drop:terminal,airport:true,miles:25},1)});assert.ok(await ev(()=>goalDone(0,2)));
+  assert.equal(await ev(()=>goalDone(0,2)),false);await ev(()=>{for(let i=0;i<32;i++)countGoals({pickup:33,drop:terminal,airport:true,miles:25},1)});assert.ok(await ev(()=>goalDone(0,2)));
   close(await fare()/was,1.15);
  },
  async 'the ride loop counts what it brings, and saves keep it'({ev,p}){
@@ -179,13 +179,13 @@ const checks={
   await ev(company,[0,'all']);
   const r=await ev(()=>{state.goals.count={1:[2,0,0,5],2:[2]};const since=mark();state.goals.count={1:[4,1,0,20],2:[7]};state.clock+=720;payDays(4,since);return [state.goals.count,state.goals.done]});
   assert.deepEqual(r,[{1:[8,3,0,20],2:[17]},[]]);
-  assert.deepEqual(await ev(()=>{const since=mark();state.goals.count[2]=[18];state.clock+=720;payDays(4,since);return [state.goals.count[2],state.goals.done]}),[[20],[2]]);
+  assert.deepEqual(await ev(()=>{state.goals.count[2]=[47];const since=mark();state.goals.count[2]=[48];state.clock+=720;payDays(4,since);return [state.goals.count[2],state.goals.done]}),[[50],[2]]);
  },
  async 'the card shows three bars on the city page, and its own page explains them'({ev,p}){
   await ev(company,[0,[0,1,2,3,4,5,6,7,8,9]]);await ev(()=>{state.goals.count={1:[20,8,0,2],2:[5]}});await ev(()=>{act('stats')});
   const card=p.locator('#panel .goal-card');assert.equal(await card.count(),1);assert.equal(await card.locator('.goal-bars').count(),3);
-  const text=await card.innerText();for(const t of ['Open 40 districts','10 / 40','Season tickets','30 / 80','20 airport rides','5 / 20'])assert.ok(text.includes(t),t+' in '+text);
-  await ev(()=>{state.goals.count[2]=[6];updatePanel()});assert.match(await card.innerText(),/6 \/ 20/);
+  const text=await card.innerText();for(const t of ['Open 40 districts','10 / 40','Season tickets','30 / 80','50 airport rides','5 / 50'])assert.ok(text.includes(t),t+' in '+text);
+  await ev(()=>{state.goals.count[2]=[6];updatePanel()});assert.match(await card.innerText(),/6 \/ 50/);
   await card.click();assert.deepEqual(await ev(()=>[menu,zoneId]),['goals',0]);assert.equal(await p.locator('#title').innerText(),'Denver');
   const page=await p.locator('#panel .body').innerText();for(const t of ['5% more riders','Game rides pay 25% more','Airport rides pay 15% more','Coors Field','8 / 20'])assert.ok(page.includes(t),t+' in '+page);
   await ev(()=>{countGoals({pickup:spots().list[4].curbs[0],drop:300,miles:2},1);updatePanel()});assert.match(await p.locator('#panel .body').innerText(),/9 \/ 20/);
@@ -201,15 +201,15 @@ const checks={
   // Its places cannot be opened from here.
   assert.equal(await p.locator('#panel .body [data-action^=place-]').count(),0);await p.locator('.back').click();assert.equal(await ev(()=>menu),'company');
   // A goal finished meanwhile leaves you on the page you are reading.
-  await ev(()=>{show('goals',2);state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.deepEqual(await ev(()=>[menu,zoneId,$('title').textContent]),['goals',2,'Boulder']);await ev(()=>act('company'));
+  await ev(()=>{show('goals',2);state.goals.count[2]=[49];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.deepEqual(await ev(()=>[menu,zoneId,$('title').textContent]),['goals',2,'Boulder']);await ev(()=>act('company'));
   await ev(()=>act('goals-9'));assert.equal(await ev(()=>menu),'company');
  },
  async 'a finished goal says so once, one after another'({ev,p}){
   await ev(company,[0,[0,1,2,3]]);await ev(()=>{hud();state.goals.count={1:[20,20,20,19]};countGoals({pickup:spots().list[9].curbs[0],drop:300,miles:2},1);hud()});
   const note=p.locator('#promotion');assert.match(await note.innerText(),/Season tickets[\s\S]*Game rides pay 25% more/);
-  await ev(()=>{state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.match(await note.innerText(),/Season tickets/);
+  await ev(()=>{state.goals.count[2]=[49];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.match(await note.innerText(),/Season tickets/);
   await note.click();assert.deepEqual(await ev(()=>[menu,zoneId]),['goals',0]);await ev(()=>hud());assert.equal(await note.count(),0,'It covers the page it opens');
-  await ev(()=>act('close'));assert.match(await note.innerText(),/20 airport rides/);
+  await ev(()=>act('close'));assert.match(await note.innerText(),/50 airport rides/);
   await ev(()=>$('promotion').click());await ev(()=>act('close'));assert.equal(await note.count(),0);
  },
  async 'an older company hears about its districts in one message'({ev,p}){
@@ -223,9 +223,9 @@ const checks={
   await ev(company,[0,[0,1,2]]);
   const look=()=>ev(()=>({badge:!!document.querySelector('.city .gold-badge'),paint:carPaint(1)[0],side:sideCar(1).includes(cityPaints[0][0]),map:carArt(1,0)===vehicles[1]}));
   assert.deepEqual(await look(),{badge:false,paint:await ev(()=>paints[1][0]),side:false,map:true});
-  await ev(()=>{state.goals.done=[0,1];state.goals.count[2]=[19];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});
+  await ev(()=>{state.goals.done=[0,1];state.goals.count[2]=[49];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});
   const r=await look();assert.ok(r.badge&&r.side&&!r.map);assert.equal(r.paint,await ev(()=>cityPaints[0][0]));
-  assert.match(await p.locator('#promotion').innerText(),/20 airport rides/);await ev(()=>$('promotion').click());await ev(()=>act('close'));assert.match(await p.locator('#promotion').innerText(),/Denver complete[\s\S]*paint/i);await ev(()=>$('promotion').click());
+  assert.match(await p.locator('#promotion').innerText(),/50 airport rides/);await ev(()=>$('promotion').click());await ev(()=>act('close'));assert.match(await p.locator('#promotion').innerText(),/Denver complete[\s\S]*paint/i);await ev(()=>$('promotion').click());
   await ev(()=>act('stats'));assert.equal(await p.locator('.goal-card .gold-badge').count(),1);
   assert.notEqual(await ev(()=>carPaint(1,2)[0]),r.paint);assert.ok(await ev(()=>carPaint(1,2)===paints[1]));
   // Every model is told apart by its shape, and every city by its color.

@@ -371,7 +371,7 @@ function requestRide(car,from,occupied){
  clearJourney(car);
  const originRange=car.battery*batteryRange(car);
  if(airportOpen()&&originRange>=27&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=27+l[1]/1609.344))&&
-    state.queue[0]>=1&&!hasExpress('airport')){
+    state.queue[0]>=1&&airportTurn()){
    state.queue[0]--;served();express(car,from,false);creditAds(0,1,adRiders(0),car.fare,car.fare);schedule(car);return;
  }
  const targetZone=priorityZone();
@@ -454,7 +454,7 @@ function newCar(index,type=0){
  else{
    const busy=new Set(fleet.flatMap(v=>[v.from,v.pickup,v.drop]));
    const ids=districts[zone].stationIds;
-   const launch=airportOpen()&&rangeMiles(c)>=27&&!fleet.some(v=>v.airport);
+   const launch=airportOpen()&&rangeMiles(c)>=27&&airportTurn();
    requestRide(c,launch?33:pick(ids.filter(id=>!busy.has(id)))??pick(ids),busy);
  }
  c.battery??=1;
@@ -520,6 +520,7 @@ function dispatchHud(){
  }
  if(sheet.open&&menu==='dispatch'){
    refreshTicket();
+   if($('airport-traffic'))$('airport-traffic').textContent=airportTraffic();
    pageCars((c,i)=>{
      const line=$('ride-'+i);
      if(!line)return;
@@ -935,7 +936,7 @@ function show(type,id=0){
    title='Live rides';
    html=rosterPager()+dispatchTicket();
    if(intercityOpen())html+=button('colfax',icon('route')+'<span class="detail">Colfax express</span>'+icon('chevron-right'),'row quiet');
-   if(airportOpen())html+=button('airport',icon('route')+'<span class="detail">Airport express</span>'+icon('chevron-right'),'row quiet');
+   if(airportOpen())html+=button('airport',icon('route')+'<span class="detail">Airport express<small id="airport-traffic">'+airportTraffic()+'</small></span>'+icon('chevron-right'),'row quiet');
    html+=pageCars((c,i)=>button('locate-'+i,miniCar(c.model||0)+'<span id="ride-'+i+'" class="detail"><b></b><small class="quote"></small><small></small></span>'+icon('locate-fixed'),'row')).join('');
  }else if(type==='buy'){
    title='Garage';html=showroom();

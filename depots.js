@@ -262,10 +262,6 @@ function restoreIdle(saved){
  if(shine)Object.assign(c,{shine,washer});
  park(c,drop);return c;
 }
-function hasExpress(key){
- for(const c of workingCars||fleet)if(c[key])return true;
- return false;
-}
 function ensureRoute(c){
  if(c?.needsRoute&&!c.power&&!c.waiting){connect(c);c.needsRoute=false}
 }

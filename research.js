@@ -45,7 +45,7 @@ const upgrades=[
  ['Dedicated Pickup Zones',1200,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
  ['Maintenance Centers',2150,3,[19],n=>'-'+n+'% costs','Cheaper upkeep, faster service, more bays.'],
  ['Regional Dispatch Centers',6500,1,[20],null,'25% faster driving in one district you choose.'],
- ['Airport Permit',18000,1,[21,22],null,'Rides to the airport. Cars need 27 mi of range.'],
+ ['Airport Permit',18000,1,[21,22],null,'Rides to the airport. One car for every 25 you own, up to 10. Cars need 27 mi of range.'],
  ['Local Marketing',650,5,[],n=>n+' at once','Run campaigns that bring in riders.'],
  ['Customer Loyalty',1550,4,[24],n=>10*n+'% repeat chance','Happy riders book again.'],
  ['Safety Certification',2250,3,[24],n=>'+'+8*n+'% demand','More people trust the ride.'],
@@ -127,6 +127,18 @@ function installTerminal(stops){
  const terminal=stops.length;
  stops.push({id:terminal,zone:0,street:'DEN · Terminal East',point:airportRoads[0][1].at(-1),links:[]});
  return terminal;
+}
+// One car for every 25 in the fleet can drive the airport route. They leave
+// Downtown at least 10 seconds apart, so they spread out along the way.
+const airportCars=(cars=fleet.length)=>airportOpen()?Math.max(1,Math.min(10,Math.ceil(cars/25))):0;
+const airportTraffic=()=>fmt(fleet.filter(c=>c.airport).length)+' of '+fmt(airportCars())+(airportCars()===1?' car':' cars');
+function airportTurn(){
+ let free=airportCars();
+ for(const c of workingCars||fleet){
+   if(!c.airport)continue;
+   if(!--free||!c.power&&c.drop===terminal&&c.p*(c.period||0)<10)return false;
+ }
+ return free>0;
 }
 function express(car,from,inbound){
  clearJourney(car);

@@ -42,7 +42,7 @@ Each city has three goals, and each one brings a lasting reward in that city. Ri
 | --- | --- | --- | --- |
 | Denver | Open 40 districts | | 5% more riders |
 | | Season tickets | 20 rides each to or from Empower Field, Coors Field, Ball Arena and Dick’s Sporting Goods Park | Game rides pay 25% more |
-| | 20 airport rides | | Airport rides pay 15% more |
+| | 50 airport rides | | Airport rides pay 15% more |
 | Aurora | Open 35 districts | | 5% more riders |
 | | Shopping spree | 150 rides to or from Southlands and Town Center | Both get 20% more visitors |
 | | Good neighbors | 300 rides between Aurora and Denver, counted from both sides | Those rides pay 15% more |
@@ -287,7 +287,7 @@ A Standard unlocks at 25 rides and a Long Range at 100. Luxury comes with City O
 
 Some waiting riders suit one model, and that model earns the multiple shown on top of its usual fare. Long trips need districts further apart. Premium riders are most common in the evening, downtown and in nightlife districts, and groups at rush hour and events. The nearest suitable car picks them up on its own. The showroom shows how many of each model there is work for. `jobs.js` holds these rules.
 
-Airport Permit adds one express car at a time. Eligible cars need 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Open Live rides to view the corridor. Only the express roads are shown outside the Denver base map. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
+Airport Permit opens a route to the airport. One car for every 25 in the fleet can drive it, up to 10 cars. They leave Downtown at least 10 seconds apart. A car needs 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Live rides shows how many cars are on the route and opens the corridor. Airport cars are drawn before other cars, so they show even when the map draws only a few. Past the Denver base map, main roads from assets/region.json fill the ground. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
 
 Tap the map button above the zoom controls, or use Company, to see every city on one map in its real position. The other city shows its service area, cars and net rate. Tap its name to manage it or switch. Its cars are drawn for show: its income still comes from the estimate above. A city you have not opened shows its permit price.
 

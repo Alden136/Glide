@@ -252,7 +252,8 @@ function paintStreets(c,picture,area,left=0,top=0){
  function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
  const seen=area||paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
  // A whole city can be wider than its own map. The region goes on from there.
- const own=cityFrames[portrait?0:1][0],past=!corridor&&(-tx/k<-own||(width-tx)/k>(!portrait&&city().east||own));
+ const [own,tall]=cityFrames[portrait?0:1],{north,south,east}=city();
+ const past=-tx/k<-own||(width-tx)/k>(!portrait&&east||own)||corridor&&(-ty/k<-(north||tall)||(height-ty)/k>(south||tall));
  if(past)loadRegion();
  picture.past=past;
  if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
@@ -618,11 +619,13 @@ function visibleCars(k){
    chosen.push({car,x,y,angle:car.waiting?car.heading??0:angle});
  }
  add(selectedCar);
- for(const car of lastVisible)if(car!==selectedCar)add(car);
  const candidates=limit===Infinity?fleet:indexFleet()?.active||fleet;
+ // The few airport cars come next, or they'd be lost among the others.
+ if(airportOpen())for(const car of candidates)if(car.airport&&car!==selectedCar)add(car);
+ for(const car of lastVisible)if(car!==selectedCar&&!car.airport)add(car);
  for(const car of candidates){
    if(chosen.length>=limit)break;
-   if(car!==selectedCar&&!lastVisible.has(car))add(car);
+   if(car!==selectedCar&&!car.airport&&!lastVisible.has(car))add(car);
  }
  lastVisible.clear();
  for(const {car} of chosen)lastVisible.add(car);

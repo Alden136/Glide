@@ -22,7 +22,7 @@ const cityGoals=[
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
   {name:'Season tickets',text:'20 rides to or from each',icon:'ticket',need:[20,20,20,20],places:[6,4,5,9],ride:(c,i)=>goalPlace(c,[6,4,5,9][i]),
    gain:'Game rides pay 25% more',pay:[1.25,c=>goalGame(c)]},
-  {name:'20 airport rides',icon:'route',need:[20],ride:c=>!!c.airport,gain:'Airport rides pay 15% more',pay:[1.15,c=>!!c.airport]}],
+  {name:'50 airport rides',icon:'route',need:[50],ride:c=>!!c.airport,gain:'Airport rides pay 15% more',pay:[1.15,c=>!!c.airport]}],
  [{name:'Open 35 districts',icon:'map',zones:35,gain:'5% more riders',riders:1.05},
   {name:'Shopping spree',text:'150 rides to or from Southlands and Town Center',icon:'shopping-bag',need:[150],places:[0,1],ride:c=>goalPlace(c,0,1),
    gain:'Both get 20% more visitors',crowd:[1.2,[0,1]]},
