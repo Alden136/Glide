@@ -5,12 +5,17 @@ const partnerMax=3,partnerGain=.2;
 const partnerLevel=i=>state.partners?.[i]||0;
 const partnerPercent=n=>Math.round(100*partnerGain*n);
 // A place with more visitors in a week asks for more, but not in proportion.
-function partnerPrice(i){
- const p=spots().list[i],n=partnerLevel(i);
- if(!p||n>=partnerMax)return Infinity;
+const partnerPrice=i=>spots().list[i]?partnerCost(spots().list[i],partnerLevel(i)):Infinity;
+const partnerCost=(p,n,b=state)=>n>=partnerMax?Infinity:Math.round(80*Math.sqrt(weekVisitors(p))*2.2**n*cityDeal(b)/25)*25;
+function weekVisitors(p){
  let visitors=0;
  for(let d=0;d<7;d++)for(let h=0;h<24;h++)visitors+=usualLeaving(p,d,h);
- return Math.round(80*Math.sqrt(visitors)*2.2**n/25)*25;
+ return visitors;
+}
+// The district of a place, from the city's table instead of its map.
+const placeZones=[];
+function placeZone(c,i){
+ return (placeZones[c.id]??=(c.places||[]).map(({stop})=>{let z=0;while(stop>=c.sites[z][3])stop-=c.sites[z++][3];return z}))[i];
 }
 // What a trip pays on top. Between two partners, the better deal counts.
 function partnerPay(c){

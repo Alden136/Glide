@@ -10,7 +10,7 @@ const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money
 const carPrice=(t=0,extra=0)=>vehiclePrice(t,extra+fleet.length-(state.startingCars??1));
 const expansionGrant=()=>state.zones.length===1&&city().firstGrant||0;
 function zonePrice(partnerships=level(28),id){
- return id==null?Math.min(...(nextZones().length?nextZones():bordering()).map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships);
+ return id==null?Math.min(...(nextZones().length?nextZones():bordering()).map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships,staffPrice(state,expansion));
 }
 // What a district costs in any city, by the districts already open there.
 function stepPrice(c,n){
@@ -18,11 +18,11 @@ function stepPrice(c,n){
  for(let i=3;i<=n;i++)base*=i<=5?1.45:i<=10?1.30:i<=20?1.20:i<=40?1.12:i<=60?1.07:1.04;
  return base;
 }
-function districtPrice(c,open,id,partnerships=level(28)){
+function districtPrice(c,open,id,partnerships=level(28),deal=1){
  const n=open.length+1,[,x,y,stopCount]=c.sites[id],base=stepPrice(c,n);
  const distance=Math.min(...open.map(i=>Math.hypot(x-c.sites[i][1],y-c.sites[i][2])));
  const premium=n===2&&c.flatSecond?1:.60+c.demand[id]/60+c.areas[id]*.09+distance/25000+stopCount/900;
- return Math.round(base*premium*(1-.1*partnerships)/25)*25;
+ return Math.round(base*premium*(1-.1*partnerships)*deal/25)*25;
 }
 const duration=()=>20*driveTime();
 // Simulated local demand in requests per game minute. Different districts
@@ -696,7 +696,7 @@ function advance(seconds,live,intermediate=false){
      recordJourney(c,d);
      if(pads)charge(c,curbCharge(c),d);
      const passengers=1+(c.pool?.extra||0);
-     recordVisits(c,d,passengers);countGoals(c,passengers);
+     recordVisits(c,d,passengers);countGoals(c,passengers);learn(state,passengers);
      const expense=chargeExpense(d,c.fare,operatingPercent);
      profit+=c.fare-expense;count+=passengers;
      d.rides+=passengers;d.fares+=c.fare;h.fares+=c.fare;
@@ -1086,7 +1086,7 @@ function act(a){
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  plans=new WeakMap(); // prices and research may change
- if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
+ if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openStaffAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
@@ -1185,7 +1185,9 @@ function act(a){
     if(!nextZones().includes(zoneId)||state.balance<zonePrice(level(28),zoneId))return;
     const grant=expansionGrant();
     sheet.close(); // first, so the map is back where the player left it
-    markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);initDemand();planCharging();
+    markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);
+    if(hasSkill(state,headStart)){giveCars(state,capacity()-fleet.length);deployCars(startCars,0)}
+    initDemand();planCharging();
     if(grant){funds(grant);currentDay().grant=grant}
     keepView(zoneId);
     toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');

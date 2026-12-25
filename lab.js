@@ -32,9 +32,9 @@ const studied=i=>!topics[i]||level(i)>0||!!state.research?.topics.includes(i);
 // Finished rides do the research, a tenth more for each area. A small fleet
 // never waits long either: ten minutes at most, and less for the first areas.
 const areaRides=opened=>100*Math.round(20*1.1**opened);
-function regionWork(){
+function regionWork(b=state){
  const opened=[[city(),state],...otherCities()].reduce((n,[c,b])=>n+openRegions(c,b).length-1,0);
- return {rides:areaRides(opened),seconds:60*Math.round(Math.min(10,5*1.15**opened))};
+ return {rides:researchPace(b)*areaRides(opened),seconds:60*researchPace(b)*Math.round(Math.min(10,5*1.15**opened))};
 }
 // About how many rides another city finishes a second.
 let paces=new WeakMap();
@@ -42,17 +42,17 @@ function cityRides(b,c){
  if(!(b.dividend>0))return 0;
  const key=b.cars+' '+b.zones.length+' '+state.levels,known=paces.get(b);
  if(known?.key===key)return known.rides;
- const {zones,demand,counts}=citySize(b,c),{able,most}=cityOutlook(zones,demand,counts),rides=able/(1+(able/most)**3)**(1/3)/60;
+ const {able,most}=cityOutlook(...Object.values(citySize(b,c))),rides=able/(1+(able/most)**3)**(1/3)/60;
  paces.set(b,{key,rides});
  return rides;
 }
 // A manager works alone, so only the areas and rides of its own city count.
-const managerTime=(c,b)=>Math.max(1,Math.min(600,areaRides(openRegions(c,b).length-1)/Math.max(.01,cityRides(b,c))));
+const managerTime=(c,b)=>researchPace(b)*Math.max(1,Math.min(600,areaRides(openRegions(c,b).length-1)/Math.max(.01,cityRides(b,c))));
 // About what one and a half districts would cost next, more for a big area.
 function regionPrice(c,b,i){
  const opened=openRegions(c,b).reduce((n,[,ids])=>n+ids.length,0),raw=1.5*stepPrice(c,opened+1)*regions[c.id][i][1].length/9;
  const unit=10**Math.max(2,Math.floor(Math.log10(raw))-1);
- return Math.round(raw/unit)*unit;
+ return Math.round(Math.round(raw/unit)*unit*staffPrice(b,expansion)/10)*10;
 }
 const sameStudy=(a,b)=>!!a&&!!b&&a.topic===b.topic&&a.region===b.region&&a.city===b.city;
 // The price, rides and longest time of a project, or null when it cannot be started.
@@ -60,7 +60,7 @@ function studyOffer(s){
  if(s.topic!=null)return !topics[s.topic]||studied(s.topic)||requirements(s.topic).length?null:{price:topics[s.topic][1],rides:topics[s.topic][0],seconds:60*topics[s.topic][2]};
  const c=cityList[s.city],b=branchOf(s.city);
  if(!b||!regions[s.city][s.region]||regionOpen(c,b,s.region)||!regionNear(c,b,s.region)||b.manager?.study?.region===s.region)return null;
- return {price:regionPrice(c,b,s.region),...regionWork()};
+ return {price:regionPrice(c,b,s.region),...regionWork(b)};
 }
 const studyName=s=>s.topic!=null?upgrades[s.topic][0]:regions[s.city][s.region][0];
 const studyPrice=()=>{const o=!lab().now&&chosenStudy&&studyOffer(chosenStudy);return o?o.price:0};

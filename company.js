@@ -12,9 +12,9 @@ const costWeights=()=>[0,6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,
 // Points that company projects take off the running costs.
 const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
 // A goal in Boulder makes stations cheaper.
-function overhead(){
+function overhead(charging=chargingDeal()){
  const weights=costWeights();
- return gridOverhead()*(1-(1-chargingDeal())*weights[3]/sumValues(weights));
+ return gridOverhead()*(1-(1-charging)*weights[3]/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
 const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
@@ -30,15 +30,16 @@ function recordBackground(d,step){
  state.fractionalPay=amount-paid;fromCities+=paid;
  if(paid){d.dividends=(d.dividends||0)+paid;funds(paid)}
 }
-// Research and projects help every city, so bring the others' rates along.
-function improveCities(change){
- const income=(b,c)=>cityOutlook(...Object.values(citySize(b,c))).income,was=otherCities().map(([c,b])=>income(b,c));
+// Research, projects and managers change what cities earn, so bring the rates
+// of the others along.
+function improveCities(change,list=otherCities()){
+ const income=(b,c)=>cityOutlook(...Object.values(citySize(b,c))).income,was=list.map(([c,b])=>income(b,c));
  change();
- otherCities().forEach(([c,b],i)=>{
+ list.forEach(([c,b],i)=>{
   const now=income(b,c);
-  b.dividend=changedRate(b.dividend||0,was[i],now);b.size=(b.size??was[i])+now-was[i];
+  b.dividend=changedRate(b.dividend||0,was[i],now);
  });
- plans=new WeakMap();
+ plans=new WeakMap();paces=new WeakMap();
 }
 // The rate a city keeps when you leave it. Reports from before your last stay
 // describe the city as it was then, so only this visit's fares are measured. A
@@ -108,8 +109,8 @@ function companyPanel(){
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
-// apart as they start.
-const vehiclePrice=(t,n)=>Math.round(models[t][1]*(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))/5)*5;
+// apart as they start. Reductions stop short of what a used car sells for.
+const vehiclePrice=(t,n,b=state)=>Math.round(models[t][1]*Math.max(.56,(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))*staffPrice(b,fleetCare))/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;

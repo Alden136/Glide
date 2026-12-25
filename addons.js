@@ -19,9 +19,9 @@ const workshop=0,quickPlugs=1,carWash=2,solarRoof=3,publicParking=4,powerBank=5;
 const parkingFee=3,shineRides=10,shineGain=1.1;
 const addonRoom=site=>site.tier;
 const hasAddon=(site,kind)=>Boolean(site.addons?.includes(kind));
-const addonPrice=(kind,tier)=>Math.round(depotPrice(tier)*depotAddons[kind].share/50)*50;
+const addonPrice=(kind,tier,b=state)=>Math.round(depotPrice(tier,0,b)*depotAddons[kind].share/50)*50;
 // Moving a depot up a size brings its add-ons along.
-const addonGrowth=(site,tier)=>(site?.addons||[]).reduce((sum,kind)=>sum+addonPrice(kind,tier)-addonPrice(kind,site.tier),0);
+const addonGrowth=(site,tier,b=state)=>(site?.addons||[]).reduce((sum,kind)=>sum+addonPrice(kind,tier,b)-addonPrice(kind,site.tier,b),0);
 const shine=c=>c.shine?shineGain:1;
 // Swap stations have nothing to gain from faster plugs.
 const pointless=(kind,site)=>kind===quickPlugs&&[site.zone,...city().neighbors[site.zone]].every(z=>!state.ports[z]||usesPacks(z));

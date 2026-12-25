@@ -152,12 +152,12 @@ const soundMark=()=>({cars:state.cars,zones:state.zones.length,speed:state.speed
  projects:Object.values(state.projects||{}).filter(Boolean).length,depots:state.depots.reduce((n,s)=>n+1+s.tier,0),addons:state.depots.reduce((n,s)=>n+(s.addons||[]).length,0),open:sheet.open,menu});
 function tapSound(a,was){
  const now=soundMark(),up=k=>now[k]>was[k];
+ if(up('zones'))return ['district'];
  if(up('cars')||up('models'))return ['car',Math.max(now.cars-was.cars,now.models-was.models)];
  if(now.cars<was.cars)return ['sell'];
  if(up('levels'))return ['upgrade',state.levels[+a.split('-')[1]]];
  if(up('perks'))return ['upgrade',perk(zoneId,+a.split('-')[1])];
  if(up('partners'))return ['upgrade',partnerLevel(zoneId)];
- if(up('zones'))return ['district'];
  if(up('projects'))return ['milestone'];
  if(up('staff'))return ['radio'];
  if(a.startsWith('gift-'))return ['plug'];

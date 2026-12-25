@@ -29,12 +29,32 @@ With a second city open, each city on the Company page can have a manager. Hirin
 - **Balanced** buys what pays for itself soonest, and stops when nothing would within a week.
 - **Districts** opens districts, with cars only when the city has far too few.
 - **Cars** adds cars until there are enough for the city's riders.
+- **Riders** buys district upgrades and partnerships, with cars only when the city has far too few.
 
-All three also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager waits while you are in the city, and letting one go returns the money not yet spent.
+All four also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager buys nothing while you are in the city, and letting one go returns the money not yet spent.
+
+Each city offers three people, each with one of four specialties. It works at all times, also in the city you play.
+
+| Specialty | Level 1 | Level 10 |
+|---|---|---|
+| Expansion | Districts and research cost 20% less | 38% |
+| Fleet | Cars and depots cost 15% less | 28.5% |
+| Energy | Plugs, stations and power cost 25% less | 47.5% |
+| Service | Rides pay 8% more | 12.5% |
+
+Rides finished in their city take managers from level 1 to 10, which needs 160,000 rides. At levels 3, 6 and 9 they learn one of two skills, and you can switch between the two at any time:
+
+| Level | One | Or the other |
+|---|---|---|
+| 3 | Head start: new districts open with two cars | Scout: research takes half the rides |
+| 6 | Good name: 8% more riders | Good service: rides pay 4% more |
+| 9 | Negotiator: everything for the city costs 5% less | Mentor: other managers learn twice as fast |
+
+Managers can move to another of your cities or trade places. They keep their level and skills. The goal, the share and the savings stay with a city, and one left without a manager returns its savings. Managers from before there were specialties start at level 1 and pick theirs for free.
 
 The kinds of charging stations are in `stations.js`, and power prices and charging plans in `power.js`.
 
-Managers are in `managers.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
+What managers buy is in `managers.js`, and the people with their levels and skills in `staff.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
 
 ### City goals
 

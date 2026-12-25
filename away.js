@@ -22,7 +22,7 @@ function payDays(days,since){
  const share=days*dayLength/(state.clock-since.clock);
  const bonus=rewards.slice(since.milestone,state.milestone).reduce((sum,r)=>sum+r[1],0);
  funds(Math.round((state.balance-since.balance-bonus-(fromCities-since.cities))*share));
- repeatGoals(since.goals,share);
+ repeatGoals(since.goals,share);learn(state,Math.round((state.rides-since.rides)*share));
  state.rides+=Math.round((state.rides-since.rides)*share);
  while(rewards[state.milestone]?.[0]<=state.rides)funds(rewards[state.milestone++][1]);
 }
@@ -89,7 +89,7 @@ async function away(since){
  }
  if(seconds>=30){
    state.awayReport={seconds,rides:state.rides-rides,gain:state.balance-before};
-   const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,depots:now.depots-bought.depots});
+   const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,depots:now.depots-bought.depots,upgrades:now.upgrades-bought.upgrades});
    if(grew)state.awayReport.grew=grew;
    if(researched.length)state.awayReport.studied=researched.slice(0,4).join(', ')+(researched.length>4?' and '+(researched.length-4)+' more':'');
    if(sheet.open&&menu==='report')show('report');

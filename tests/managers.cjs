@@ -76,7 +76,9 @@ const checks={
     runCities(hours*3600);const b=state.others[id],was={cars:b.cars,zones:b.zones.length,pay:b.dividend};
     await switchCity(id);
     const start={cars:fleet.length,zones:state.zones.length,mix:new Set(fleet.map(c=>c.model||0)).size,valid:fleet.every(c=>stops[c.drop]&&c.battery>0)};
-    advance(1080,false);return {was,start,now:delegateRate(),waiting:fleet.filter(c=>c.power==='queue').length,city:city().id};
+    advance(720,false);let waiting=0; // on average, as a few always arrive together
+    for(let i=0;i<12;i++){advance(30,false);waiting+=fleet.filter(c=>c.power==='queue').length/12}
+    return {was,start,now:delegateRate(),waiting,city:city().id};
    },[id,hours]);
    assert.equal(r.city,id);assert.equal(r.start.cars,r.was.cars);assert.equal(r.start.zones,r.was.zones);assert.ok(r.start.valid&&r.start.mix>2,JSON.stringify(r));
    assert.ok(r.was.cars>40&&r.was.zones>6,JSON.stringify(r));
@@ -129,7 +131,7 @@ const checks={
   await ev(company,{pay:3000});
   await tap('company');assert.match(await p.locator('.city-row').nth(1).innerText(),/Aurora[\s\S]*Hire a manager/);
   await tap('manager-1');await tap('aim-1');await tap('slice-25');
-  assert.equal(await p.locator('[data-action=hire-1]').innerText(),'Hire for $12,000');await tap('hire-1');
+  assert.equal(await p.locator('[data-action=hire-1]').innerText(),'Hire June for $12,000');await tap('hire-1');
   assert.deepEqual(await ev(()=>[state.balance,state.others[1].manager.goal,state.others[1].manager.share]),[988000,1,.25]);
   assert.match(await p.locator('.staff-card').innerText(),/Aurora · Next[\s\S]*Open /);
   await tap('slice-100');await tap('gift-90000');

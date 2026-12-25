@@ -2,59 +2,86 @@
 // share of it and spends that on districts, cars, depots and plugs there, at
 // the prices you would pay, so the city grows and pays more. It works from the
 // tables in cities/, without the city's map, so it goes on while you are away.
-const managerGoals=['Balanced','Districts','Cars'],managerShares=[.25,.5,.75,1];
+const managerGoals=['Balanced','Districts','Cars','Riders'],managerShares=[.25,.5,.75,1];
 const hirePrice=id=>2*cityList[id].basePrice;
 const branchOf=id=>+id===city().id?state:state.others?.[id];
-const freshLog=()=>({zones:[],cars:0,depots:0,plugs:0,spent:0});
+const freshLog=()=>({zones:[],cars:0,depots:0,plugs:0,upgrades:0,spent:0});
 const siteName=(c,z)=>c.sites[z][0];
 
 // What a city earns a minute by its size, fitted to played cities of 3 to 60
 // districts. Trips grow longer with the city. Rides follow the cars while
-// there are riders enough, and level off as those run out.
+// there are riders enough, and level off as those run out. The last three are
+// what upgrades and managers do to fares, to charging costs and to the pace.
 const cityTrip=zones=>Math.min(4,1.2*zones**.24);
-function cityOutlook(zones,demand,counts){
- const miles=cityTrip(zones),period=typicalPeriod(miles);
+function cityOutlook(zones,demand,counts,fares=1,charging=1,pace=1){
+ const miles=cityTrip(zones),still=2-.25*level(20),period=still+(typicalPeriod(miles)-still)/pace;
  let able=0,value=0,running=0;
  counts.forEach((n,t)=>{const m=models[t],trips=.87*n*m[5]*60/period;able+=trips;value+=trips*m[4];running+=n*m[7]});
- const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*price(miles,false)/network()*network(zones)*value/able;
- return {able,most,income:.8*(rides*fare*(1-(gridOverhead()+cityPower())/100)+passes()*zones/6)-running};
+ const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*price(miles,false)/network()*network(zones)*fares*value/able;
+ return {able,most,income:.8*(rides*fare*(1-(overhead(charging)+charging*cityPower())/100)+passes()*zones/6)-running};
 }
 const savedModel=t=>(t?.idle?t.idle[1]:t?.model)||0;
-function citySize(b,c){
+function countModels(b){
  const counts=models.map(()=>0);
  for(let i=0;i<b.cars;i++)counts[savedModel(b.trips?.[i])]++;
- return {zones:b.zones.length,demand:goalRiders(b,c.id)*b.zones.reduce((n,z)=>n+c.demand[z],0),counts};
+ return counts;
+}
+function citySize(b,c,counts=countModels(b)){
+ const all=b.zones.reduce((n,z)=>n+c.demand[z],0);
+ let riders=0,fares=0,pace=0,visits=0;
+ for(const z of b.zones){
+   const [more,extra,faster]=[1,0,2].map(k=>1+perkKinds[k][2]*(b.perks?.[z]?.[k]||0)),n=c.demand[z]*more;
+   riders+=n;fares+=n*extra;pace+=n*faster;
+ }
+ // Rides to and from a partner pay more.
+ for(const [i,n] of Object.entries(b.partners||{}))visits+=n*partnerGain*2*weekVisitors(c.places[i])/168;
+ return {zones:b.zones.length,demand:goalRiders(b,c.id)*riders,counts,fares:staffFares(b)*(fares/riders+Math.min(.5,visits/all)),charging:chargingFor(b,c.id),pace:pace/riders};
 }
 const citySpaces=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i),0);
 
 // The next thing to buy, or null when there is nothing left worth buying.
 // `gain` is what it adds to the city's income a minute.
 function choosePurchase(b,c){
- const {zones,demand,counts}=citySize(b,c),now=cityOutlook(zones,demand,counts),goal=b.manager.goal,options=[];
+ const size=citySize(b,c),{zones,demand,counts}=size,goal=b.manager.goal,options=[];
+ const outlook=change=>cityOutlook(...Object.values({...size,...change})),now=outlook(),extra=goalRiders(b,c.id),gift=hasSkill(b,headStart)?startCars:0;
  const thin=now.able<.25*now.most; // far too few cars for its districts
- if(goal!==2&&!(goal===1&&thin)){
+ if(goal<2&&!(goal===1&&thin)){
    const next=new Set(b.zones.flatMap(z=>c.neighbors[z]).filter(z=>!b.zones.includes(z)&&districtOpen(c,b,z)));
-   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z)+(b.ports?.[z]?0:stationPrice(curbPlugs,z,b,goalGain(b,c.id,'charging'))),gain:cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income});
+   for(const z of next)options.push({kind:'district',z,price:districtPrice(c,b.zones,z,undefined,staffPrice(b,expansion))+(b.ports?.[z]?0:stationPrice(curbPlugs,z,b,size.charging)),gain:outlook({zones:zones+1,demand:demand+extra*c.demand[z],counts:counts.map((n,i)=>i?n:n+gift)}).income-now.income});
    // With few districts left to open, look for the next area as well. It is
    // judged by the first district it leads to.
    if(next.size<3&&!b.manager.study)regions[c.id].forEach(([,ids],region)=>{
      const yours=state.research?.now,busy=yours?.city===c.id&&yours.region===region;
      if(busy||regionOpen(c,b,region)||!regionNear(c,b,region))return;
      const price=regionPrice(c,b,region),z=ids.reduce((x,y)=>c.demand[y]>c.demand[x]?y:x);
-     const gain=cityOutlook(zones+1,demand+c.demand[z],counts).income-now.income;
-     options.push({kind:'study',region,price,gain:0,back:gain>.01?(price/ids.length+districtPrice(c,b.zones,z))/gain:1e9+price});
+     const gain=outlook({zones:zones+1,demand:demand+extra*c.demand[z]}).income-now.income;
+     options.push({kind:'study',region,price,gain:0,back:gain>.01?(price/ids.length+districtPrice(c,b.zones,z,undefined,staffPrice(b,expansion)))/gain:1e9+price});
    });
  }
- if(goal!==1||thin||!options.length){
+ if(goal===3)options.push(...riderOptions(b,c,counts,now.income));
+ if(goal!==1&&goal!==3||thin||goal===1&&!options.length){
    const t=pickModel(counts,b.cars),more=counts.map((n,i)=>n+(i===t));
-   options.push({kind:'car',t,price:vehiclePrice(t,b.cars-(b.startingCars??1)),gain:cityOutlook(zones,demand,more).income-now.income});
+   options.push({kind:'car',t,price:vehiclePrice(t,b.cars-(b.startingCars??1),b),gain:outlook({counts:more}).income-now.income});
  }
  const wait=o=>o.back??(o.gain>.01?o.price/o.gain:1e9+o.price);
  // The balanced goal only buys what pays for itself within a week. The
  // others go on until every district is open or there are cars enough.
- const worth=o=>goal===0?wait(o)<10080:o.kind==='district'||o.kind==='study'||now.able<1.2*now.most&&o.gain>.01;
+ const worth=o=>goal===0?wait(o)<10080:o.kind!=='car'||now.able<1.2*now.most&&o.gain>.01;
  const best=options.filter(worth).sort((x,y)=>wait(x)-wait(y))[0];
  return best?.kind==='car'&&roomFor(b,c)||best||null;
+}
+// Upgrades for the open districts and partnerships with their places.
+function riderOptions(b,c,counts,now){
+ const list=[],gain=change=>cityOutlook(...Object.values(citySize({...b,...change},c,counts))).income-now;
+ for(const z of b.zones){
+   const have=b.perks?.[z]||[0,0,0];
+   have.forEach((n,k)=>{if(n<perkMax)list.push({kind:'perk',z,k,price:perkCost(c,z,k,n,b),gain:gain({perks:{...b.perks,[z]:have.map((v,i)=>i===k?v+1:v)}})})});
+ }
+ (c.places||[]).forEach((p,i)=>{
+   const n=b.partners?.[i]||0;
+   if(n<partnerMax&&b.zones.includes(placeZone(c,i)))list.push({kind:'partner',i,price:partnerCost(p,n,b),gain:gain({partners:{...b.partners,[i]:n+1}})});
+ });
+ return list;
 }
 // A car needs a parking space, and every five cars a plug. Where curb plugs
 // have no room left, a fast hub takes their place.
@@ -62,16 +89,16 @@ function roomFor(b,c){
  const busiest=list=>[...list].sort((x,y)=>c.demand[y]-c.demand[x])[0];
  if(b.cars>=citySpaces(b)){
    const lots=b.zones.filter(z=>!b.depots.some((s,i)=>i&&s.zone===z));
-   if(lots.length)return {kind:'depot',z:busiest(lots),site:-1,tier:1,price:depotPrice(1),gain:0};
+   if(lots.length)return {kind:'depot',z:busiest(lots),site:-1,tier:1,price:depotPrice(1,0,b),gain:0};
    const site=b.depots.reduce((best,s,i)=>s.tier<facilities.length-1&&(best<0||s.tier<b.depots[best].tier)?i:best,-1);
-   if(site<0)return {kind:'depot',z:b.zones[0],site,tier:1,price:depotPrice(1),gain:0};
-   const s=b.depots[site];return {kind:'depot',z:s.zone,site,tier:s.tier+1,price:growPrice(s,s.tier+1),gain:0};
+   if(site<0)return {kind:'depot',z:b.zones[0],site,tier:1,price:depotPrice(1,0,b),gain:0};
+   const s=b.depots[site];return {kind:'depot',z:s.zone,site,tier:s.tier+1,price:growPrice(s,s.tier+1,b),gain:0};
  }
  const plugs=z=>b.ports?.[z]||0,total=b.zones.reduce((n,z)=>n+plugs(z),0);
  const limit=z=>kindRoom(kindAt(z,b))+b.depots.reduce((n,s)=>n+(s.zone===z?facilities[s.tier][3]:0),0),need=.2*(b.cars+1);
  // Enough plugs in all is not enough when one district has too few of them.
  const riders=b.zones.reduce((n,z)=>n+c.demand[z],0),few=z=>plugs(z)<1.5*need*c.demand[z]/riders;
- const short=b.zones.filter(z=>total<need||few(z)),open=short.filter(z=>plugs(z)<limit(z)),deal=goalGain(b,c.id,'charging');
+ const short=b.zones.filter(z=>total<need||few(z)),open=short.filter(z=>plugs(z)<limit(z)),deal=chargingFor(b,c.id);
  const neediest=list=>list.reduce((x,y)=>c.demand[y]/(plugs(y)+1)>c.demand[x]/(plugs(x)+1)?y:x);
  if(open.length){const z=neediest(open);return {kind:'plug',z,price:plugs(z)?growCost(kindAt(z,b),plugs(z),deal):stationPrice(curbPlugs,z,b,deal),gain:0}}
  const curbs=short.filter(z=>kindAt(z,b)===curbPlugs);
@@ -93,6 +120,11 @@ function cityPlan(b,c){
  if(!p)plans.set(b,p={next:choosePurchase(b,c)});
  return p.next;
 }
+// It waits at a district's charger until you come by.
+function addCar(b,c,t,z){
+ b.trips??=[];while(b.trips.length<b.cars)b.trips.push(null);
+ b.trips.push({idle:[c.sites[z][4],t,1,0,b.clock||0]});b.cars++;
+}
 function carryOut(b,c,p){
  const m=b.manager,log=m.log??=freshLog(),before=cityOutlook(...Object.values(citySize(b,c))).income;
  m.fund-=p.price;log.spent+=p.price;
@@ -102,10 +134,13 @@ function carryOut(b,c,p){
    const time=managerTime(c,b);m.study={region:p.region,left:time,total:time,price:p.price};
  }else if(p.kind==='district'){
    b.zones=[...b.zones,p.z];b.ports[p.z]||=kindStart(curbPlugs);log.zones.push(p.z);
+   if(hasSkill(b,headStart)){giveCars(b,citySpaces(b)-b.cars);for(let i=0;i<startCars;i++)addCar(b,c,0,p.z)}
  }else if(p.kind==='car'){
-   b.trips??=[];while(b.trips.length<b.cars)b.trips.push(null);
-   // It waits at a district's charger until you come by.
-   b.trips.push({idle:[c.sites[b.zones[b.cars%b.zones.length]][4],p.t,1,0,b.clock||0]});b.cars++;log.cars++;
+   addCar(b,c,p.t,b.zones[b.cars%b.zones.length]);log.cars++;
+ }else if(p.kind==='perk'){
+   const levels=(b.perks??={})[p.z]??=[0,0,0];levels[p.k]++;log.upgrades=(log.upgrades||0)+1;
+ }else if(p.kind==='partner'){
+   (b.partners??={})[p.i]=(b.partners[p.i]||0)+1;log.upgrades=(log.upgrades||0)+1;
  }else if(p.kind==='depot'){
    if(p.site<0)b.depots.push({zone:p.z,tier:p.tier});else b.depots[p.site].tier=p.tier;
    b.ports[p.z]=(b.ports[p.z]||0)+facilities[p.tier][3]-facilities[p.site<0?0:p.tier-1][3];log.depots++;
@@ -114,8 +149,8 @@ function carryOut(b,c,p){
  }else{b.ports[p.z]=(b.ports[p.z]||0)+2;log.plugs+=2}
  for(const k of goalsDue(c,b))finishGoal(c.id,k);
  const after=cityOutlook(...Object.values(citySize(b,c))).income;
- b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));b.size=(b.size??before)+after-before;
- plans.delete(b);noteGrowth(c,p);
+ b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));
+ plans.delete(b);paces.delete(b);noteGrowth(c,p);
 }
 const cityKeeps=(b,c)=>cityPay(b)*(1-(cityPlan(b,c)?b.manager.share:0));
 // Let the other cities run for a while. Returns what reaches your balance.
@@ -123,14 +158,16 @@ function runCities(seconds){
  let kept=0;
  for(const [c,b] of otherCities()){
    for(let left=seconds;left>1e-9;){
-     const pay=cityPay(b)/60,p=cityPlan(b,c),m=b.manager,study=m?.study,most=study?Math.min(left,Math.max(0,study.left)):left;
+     const pay=cityPay(b)/60,p=cityPlan(b,c),m=b.manager,study=m?.study,pace=m&&ridesLeft(m)<Infinity?cityRides(b,c)*teaching(b):0,lesson=pace?ridesLeft(m)/pace:Infinity;
+     const most=Math.min(left,lesson,study?Math.max(0,study.left):left);
      const cut=p?pay*m.share:0,time=p?Math.min(most,Math.max(0,(p.price-m.fund)/cut)):most;
      if(!p&&m?.fund>0&&b.dividend>0){kept+=m.fund;m.fund=0}
      if(p)m.fund+=cut*time;
      kept+=(pay-cut)*time;left-=time;
      if(study&&(study.left-=time)<=1e-6){m.study=null;plans.delete(b);finishStudy({city:c.id,region:study.region})}
-     if(!p)continue;
-     if(m.fund>=p.price-1e-6)carryOut(b,c,p);
+     if(p&&m.fund>=p.price-1e-6)carryOut(b,c,p);
+     if(time>=lesson-1e-9){const was=staffLevel(m);improveCities(()=>{m.rides=levelRides[was]},[[c,b]]);levelNews(c.id,m,was)}
+     else if(pace)m.rides=(m.rides||0)+pace*time;
    }
  }
  return kept;
@@ -162,10 +199,10 @@ function showGrowth(){
 }
 
 const plural=(n,one)=>fmt(n)+' '+one+(n===1?'':'s');
-const logText=log=>[[log?.zones.length,'new district'],[log?.cars,'new car'],[log?.depots,'depot']].filter(([n])=>n).map(([n,one])=>plural(n,one)).join(', ');
+const logText=log=>[[log?.zones.length,'new district'],[log?.cars,'new car'],[log?.depots,'depot'],[log?.upgrades,'upgrade']].filter(([n])=>n).map(([n,one])=>plural(n,one)).join(', ');
 // Everything managers bought so far, to tell what a break away brought.
-const managerTotals=()=>otherCities().reduce((sum,[,{manager:m}])=>m?.log?{zones:{length:sum.zones.length+m.log.zones.length},cars:sum.cars+m.log.cars,depots:sum.depots+m.log.depots}:sum,{zones:{length:0},cars:0,depots:0});
-const planTitle=(p,c)=>p.kind==='study'?'Research '+regions[c.id][p.region][0]:p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):p.kind==='station'?'Better station in '+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
+const managerTotals=()=>otherCities().reduce((sum,[,{manager:m}])=>m?.log?{zones:{length:sum.zones.length+m.log.zones.length},cars:sum.cars+m.log.cars,depots:sum.depots+m.log.depots,upgrades:sum.upgrades+(m.log.upgrades||0)}:sum,{zones:{length:0},cars:0,depots:0,upgrades:0});
+const planTitle=(p,c)=>p.kind==='perk'?perkKinds[p.k][0]+' upgrade in '+siteName(c,p.z):p.kind==='partner'?'Partner with '+c.places[p.i].name:p.kind==='study'?'Research '+regions[c.id][p.region][0]:p.kind==='district'?'Open '+siteName(c,p.z):p.kind==='car'?'Buy a '+models[p.t][0]:p.kind==='depot'?(p.site<0?'Build a depot in ':'Bigger depot in ')+siteName(c,p.z):p.kind==='station'?'Better station in '+siteName(c,p.z):'Add plugs in '+siteName(c,p.z);
 const waitText=min=>min<1?'less than a minute':min<90?'about '+Math.ceil(min)+' min':min<2880?'about '+Math.round(min/60)+' hours':'about '+Math.round(min/1440)+' days';
 function planLeft(b,p){
  const cut=cityPay(b)*b.manager.share;
@@ -174,10 +211,10 @@ function planLeft(b,p){
 // The line under a city on the Company page.
 function managerLine(id){
  const b=branchOf(id),c=cityList[id],m=b.manager,p=b!==state&&m&&cityPlan(b,c);
- return button('manager-'+id,icon('user-round')+'<span class="detail"><span data-plan="'+id+'">'+managerText(b,c)+'</span>'+(p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span>':'')+'</span>'+icon('chevron-right'),'staff');
+ return button('manager-'+id,(m?portrait(personIn(m,id)):icon('user-round'))+'<span class="detail"><span data-plan="'+id+'">'+managerText(b,c)+'</span>'+(p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span>':'')+'</span>'+(m&&m.kind==null?'<em>Pick a specialty</em>':m&&skillDue(m)!=null?'<em>Pick a skill</em>':'')+icon('chevron-right'),'staff');
 }
 const fundShare=(b,p)=>Math.min(100,100*b.manager.fund/p.price);
-const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?'Takes over when you leave':(p=>p?planTitle(p,c):b.manager.study?'Researching '+regions[c.id][b.manager.study.region][0]:b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts'][b.manager.goal])(cityPlan(b,c));
+const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?'Takes over when you leave':(p=>p?planTitle(p,c):b.manager.study?'Researching '+regions[c.id][b.manager.study.region][0]:b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts','Every upgrade is bought'][b.manager.goal])(cityPlan(b,c));
 
 let managed=1,firing=false,newManager={goal:0,share:.5};
 // A round tenth of your cash.
@@ -193,21 +230,23 @@ function managerPanel(){
  const pay=cityPay(b),choices='<h3>Spend on</h3>'+pick('aim',managerGoals.map((name,i)=>[i,name]),draft.goal)+
   '<h3>Share of the city’s income</h3>'+pick('slice',managerShares.map(s=>[100*s,100*s+'%']),100*draft.share)+
   (here||pay<=0?'':'<div class="specs">'+spec('manager-cut',tight(Math.round(m&&!p?0:pay*draft.share)),'a min to the city')+spec('manager-keep',tight(Math.round(m&&!p?pay:pay*(1-draft.share))),'a min to you')+'</div>');
- if(!m)return '<div class="op-card staff-card"><small>'+c.name+'</small><strong>Hire a manager</strong><small>Grows the city while you are elsewhere.</small></div>'+choices+
-  '<div class="foot">'+button('hire-'+id,'Hire for '+money(hirePrice(id)))+'</div>';
+ if(!m)return '<div class="op-card staff-card"><small>'+c.name+'</small><strong>Hire a manager</strong><small>Grows the city while you are elsewhere.</small></div>'+candidateRows(id)+choices+
+  '<div class="foot">'+button('hire-'+id,'Hire '+firstName(candidates(id)[candidate])+' for '+money(hirePrice(id)))+'</div>';
  const log=m.log||freshLog(),gift=cashGift();
- return '<div class="op-card staff-card"><small>'+c.name+(p?' · Next':'')+'</small><strong data-title="'+id+'">'+managerText(b,c)+'</strong>'+
+ return personCard(m,id)+skillRows(m)+'<div class="op-card staff-card"><small>'+c.name+(p?' · Next':'')+'</small><strong data-title="'+id+'">'+managerText(b,c)+'</strong>'+
    (p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span><small data-left="'+id+'">'+planLeft(b,p)+'</small>':'')+'</div>'+choices+
    (here||!p?'':entry('Add cash','Speeds up the next purchases',button('gift-'+gift,short(gift),'cost')))+
    (m.study?entry('Researching '+regions[id][m.study.region][0],'',strong(studyTime(m.study.left))):'')+
    (log.spent?'<h3>'+(here?'While you were gone':'Since you left')+'</h3>'+
-    [['New districts',log.zones.length?log.zones.slice(-6).map(z=>siteName(c,z)).join(', ')+(log.zones.length>6?' and '+(log.zones.length-6)+' more':''):''],['New cars',log.cars&&fmt(log.cars)],['Depots built or enlarged',log.depots],['Plugs',log.plugs],['Spent',short(log.spent)]].filter(([,v])=>v).map(([k,v])=>summaryRow(k,v)).join(''):'')+
-   button('dismiss-'+id,icon('x')+'<span class="detail">'+(firing?'Tap again to let the manager go':'Let the manager go')+(m.fund+(m.study?.price||0)>=1?'<small>Returns '+short(m.fund+(m.study?.price||0))+'</small>':'')+'</span>','row quiet danger');
+    [['New districts',log.zones.length?log.zones.slice(-6).map(z=>siteName(c,z)).join(', ')+(log.zones.length>6?' and '+(log.zones.length-6)+' more':''):''],['New cars',log.cars&&fmt(log.cars)],['Depots built or enlarged',log.depots],['Upgrades',log.upgrades],['Plugs',log.plugs],['Spent',short(log.spent)]].filter(([,v])=>v).map(([k,v])=>summaryRow(k,v)).join(''):'')+
+   moveRows(id)+button('dismiss-'+id,icon('x')+'<span class="detail">'+(firing?'Tap again to let '+firstName(personIn(m,id))+' go':'Let '+firstName(personIn(m,id))+' go')+(savings(m)>=1?'<small>Returns '+short(savings(m))+'</small>':'')+'</span>','row quiet danger');
 }
-const managerStamp=()=>{const b=branchOf(managed),m=b?.manager;return m?[m.log?.spent,m.fund>=1,m.study?.region,!!cityPlan(b,cityList[managed])&&b!==state,cashGift()].join():'none'};
+const managerStamp=()=>{const b=branchOf(managed),m=b?.manager;return m?[personIn(m,managed),m.kind,m.skills?.join('.'),staffLevel(m),m.log?.spent,m.fund>=1,m.study?.region,!!cityPlan(b,cityList[managed])&&b!==state,cashGift()].join():'none'};
 function updateManagers(){
  if(menu==='manager'&&sheet.dataset.staff!==managerStamp()){refresh();return}
  if(menu!=='manager'&&menu!=='company')return;
+ const own=menu==='manager'&&branchOf(managed)?.manager;
+ if(own){setText($('level-left'),levelText(own));$('level-bar').style.width=levelBar(own)+'%'}
  for(const [c,b] of otherCities()){
    const p=cityPlan(b,c),at=k=>sheet.querySelector('[data-'+k+'="'+c.id+'"]');
    setText(at('city'),cityLine(b,c));setText(at('plan'),managerText(b,c));setText(at('title'),managerText(b,c));
@@ -219,27 +258,29 @@ function updateManagers(){
 function openManagerAction(a,id){
  const b=branchOf(managed),m=b?.manager;
  if(a!=='dismiss-'+managed)firing=false;
- if(a.startsWith('manager-')&&branchOf(id)&&totalCities()>1){managed=id;show('manager');return true}
+ if(!['relocate','sendto-'+id].includes(a))relocating=false;
+ if(a.startsWith('manager-')&&branchOf(id)&&totalCities()>1){managed=id;candidate=0;show('manager');return true}
  if(menu!=='manager'||!sheet.open||!b)return false;
  if(a.startsWith('aim-')&&managerGoals[id])(m||newManager).goal=id;
  else if(a.startsWith('slice-')&&managerShares.includes(id/100))(m||newManager).share=id/100;
  else if(a==='hire-'+managed){
    if(m||state.balance<hirePrice(managed))return true;
+   const who=candidates(managed)[candidate];
    state.balance-=hirePrice(managed);markChange('city managers');
-   b.manager={...newManager,fund:0,log:freshLog()};
-   toast(cityList[managed].name+' has a manager');
+   improveCities(()=>{b.manager={...newManager,fund:0,log:freshLog(),who,kind:who%4,rides:0,skills:[]}});adRates={};
+   toast(people[who][0]+' manages '+cityList[managed].name);
  }else if(a.startsWith('gift-')){
    if(!m||b===state||!(id>0)||id>state.balance)return true;
    state.balance-=id;m.fund+=id;
  }else if(a==='dismiss-'+managed){
    if(!m)return true;
    if(!firing)firing=true;
-   else{firing=false;state.balance+=Math.floor(m.fund+(m.study?.price||0));delete b.manager}
+   else{firing=false;state.balance+=savings(m);improveCities(()=>{delete b.manager});adRates={}}
  }else return false;
  plans.delete(b);show('manager');return true;
 }
 const soundManager=(b,zones)=>{
  const m=b.manager,log=m?.log;
- return m===undefined||!!m&&!!managerGoals[m.goal]&&whole(m.goal)&&managerShares.includes(m.share)&&Number.isFinite(m.fund)&&m.fund>=-1&&
-  (log===undefined||!!log&&Array.isArray(log.zones)&&log.zones.every(z=>whole(z)&&z<zones)&&[log.cars,log.depots,log.plugs].every(whole)&&Number.isFinite(log.spent));
+ return m===undefined||!!m&&!!managerGoals[m.goal]&&whole(m.goal)&&managerShares.includes(m.share)&&Number.isFinite(m.fund)&&m.fund>=-1&&soundStaff(m)&&
+  (log===undefined||!!log&&Array.isArray(log.zones)&&log.zones.every(z=>whole(z)&&z<zones)&&[log.cars,log.depots,log.plugs,log.upgrades??0].every(whole)&&Number.isFinite(log.spent));
 };

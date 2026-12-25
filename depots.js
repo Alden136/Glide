@@ -6,13 +6,13 @@ const facilities=[
  ['Autonomous fleet center',1000,3000000,32]
 ];
 const depotSpaces=t=>facilities[t][1]+Math.max(1,Math.floor(facilities[t][1]/10))*level(18);
-const depotPrice=(t,from=0)=>(facilities[t][2]-facilities[from][2])*(ownedProject(2)?.75:1);
+const depotPrice=(t,from=0,b=state)=>Math.round((facilities[t][2]-facilities[from][2])*(ownedProject(2)?.75:1)*staffPrice(b,fleetCare)/50)*50;
 const siteSpaces=(site,i)=>depotSpaces(site.tier)+(site.annex||0)+(i===0&&ownedProject(2)?25:0);
 const capacity=()=>state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0);
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>kindRoom(kindAt(z))+sitePorts(z);
 const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21))+2*state.depots.filter(s=>hasAddon(s,workshop)).length;
-const growPrice=(site,tier)=>depotPrice(tier,site.tier)+addonGrowth(site,tier);
+const growPrice=(site,tier,b=state)=>depotPrice(tier,site.tier,b)+addonGrowth(site,tier,b);
 const runningRate=(cars=fleet)=>cars.reduce((sum,c)=>sum+model(c)[7],0);
 const fmt=n=>n.toLocaleString('en-US');
 function initDepots(branch,oldSave=false){

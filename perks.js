@@ -9,7 +9,8 @@ const perkKinds=[
 const perkMax=5;
 const perk=(z,kind)=>state.perks?.[z]?.[kind]||0;
 const perkGain=(z,kind)=>1+perkKinds[kind][2]*perk(z,kind);
-const perkPrice=(z,kind)=>perk(z,kind)>=perkMax?Infinity:Math.round(perkKinds[kind][3]*city().demand[z]*1.9**perk(z,kind)/25)*25;
+const perkCost=(c,z,kind,n,b=state)=>n>=perkMax?Infinity:Math.round(perkKinds[kind][3]*c.demand[z]*1.9**n*cityDeal(b)/25)*25;
+const perkPrice=(z,kind)=>perkCost(city(),z,kind,perk(z,kind));
 function perkTiles(z){
  return '<div class="perks">'+perkKinds.map(([name,ic,gain],kind)=>{
    const n=perk(z,kind),done=n===perkMax,percent=v=>Math.round(100*gain*v);
