@@ -114,7 +114,7 @@ addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,block,pi
   return art+pines([[26.4,18,.75],[29.6,17,.8]],tone,'#3c6e4a')+grove([[27.4,24.4,.65],[35.6,24,.7]],tone,'#5f8f4c')}},
  // Weidner Field: the tall west stand with its suites, low stands on two more
  // sides, and the Epicenter, a steel sphere under two rings, at the entrance.
- weidner:{lot:[40,31],ground:'#6b7276',scale:1.35,beams:[[10.4,2.4,11.2],[27.4,2.4,11.2]],draw({form,tone,tint,glow,lit,glass,box,masts}){
+ weidner:{lot:[40,31],ground:'#6b7276',scale:1.35,flood:true,beams:[[10.4,2.4,11.2],[27.4,2.4,11.2]],draw({form,tone,tint,glow,lit,glass,box,masts}){
   const on=(hex,by)=>glow?hex:tone(hex,by),seat=tint||'#2f6fde',steel='#aeb8bc',dark='#30383d',x0=7.4,x1=29.6,y0=9.6,y1=22.6,cx=(x0+x1)/2,cy=(y0+y1)/2;
   // The plaza, the shadows and the pitch.
   let art=paint([[30.6,7,.02],[39.8,7,.02],[39.8,30.8,.02],[28.4,30.8,.02],[28.4,24.4,.02],[30.6,24.4,.02]],tone('#b7ad9d'))+panes([[[31,2,.03],[34.6,1.2,.03],[34.6,5.4,.03],[31,7,.03]]],shadow);

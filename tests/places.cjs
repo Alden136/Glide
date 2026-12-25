@@ -51,7 +51,7 @@ const checks={
  async 'riders go to a place in the morning and are picked up there later'({ev}){
   await ev(company,[[0,2,3,6,8,15,16,17],30]);
   const r=await ev(at=>{at=eval('('+at+')');const zoo=spots().list.filter(p=>p.zone===6),curb=new Set(zoo.flatMap(p=>p.curbs));
-   const share=(d,h)=>{at([d,h]);markets.clear();let n=0;for(let i=0;i<1500;i++){const t={pickup:234,from:234,emptyMiles:0,model:2,battery:1};if(planJourney(t)&&curb.has(t.drop)&&zoo.some(p=>p.name===t.place))n++}return n/1500};
+   const share=(d,h)=>{at([d,h]);markets.clear();let n=0;for(let i=0;i<12000;i++){const t={pickup:234,from:234,emptyMiles:0,model:2,battery:1};if(planJourney(t)&&curb.has(t.drop)&&zoo.some(p=>p.name===t.place))n++}return n/12000};
    const go=[share(5,11),share(5,22),share(2,11)];
    const picked=(d,h)=>{at([d,h]);state.queue=Object.fromEntries(state.zones.map(z=>[z,5]));let n=0;for(let i=0;i<400;i++){const c={drop:353,model:1,battery:1};state.queue[6]=5;requestRide(c,353,new Set());if(curb.has(c.pickup))n++}return n/400};
    return {go,home:[picked(5,16),picked(5,22)]}},String(at));
@@ -148,6 +148,24 @@ const checks={
    },n);
    assert.ok(r.n>=4);assert.deepEqual(r.bad,[],'City '+n);
   }
+ },
+ async 'a change of light redraws the places one at a time, those in sight first'({ev}){
+  await ev(company,['all',5]);
+  const r=await ev(async at=>{at=eval('('+at+')');
+   const list=spots().list,has=(p,light)=>p.el.dataset.model?.includes(light),count=light=>list.filter(p=>has(p,light)).length,frame=()=>new Promise(requestAnimationFrame);
+   const all=async(light,each=()=>{})=>{for(const end=Date.now()+8000;count(light)<list.length&&Date.now()<end;){await frame();each()}};
+   Object.assign(view,{x:list[0].at[0],y:list[0].at[1],k:.1,auto:false});at([2,12]);drawMap();
+   const seen=list.filter(p=>!p.el.hidden);await all('day');
+   const steps=[count('day')],early=[];
+   at([2,22]);drawMap(false,true);steps.push(count('day'));
+   await all('night',()=>{steps.push(count('day'));if(seen.some(p=>!has(p,'night')))early.push(...list.filter(p=>!seen.includes(p)&&has(p,'night')).map(p=>p.name))});
+   const slow={places:list.length,seen:seen.length,start:steps[0],call:steps[0]-steps[1],most:Math.max(...steps.slice(1).map((n,i)=>steps[i]-n)),night:count('night'),early};
+   // What the player does shows at once.
+   at([2,12]);drawMap();return {...slow,now:seen.every(p=>has(p,'day'))};
+  },String(at));
+  assert.ok(r.seen>1&&r.seen<r.places,'In sight '+r.seen);assert.equal(r.start,r.places,'All drawn by day');
+  assert.equal(r.call,0,'The change itself draws no model');assert.equal(r.most,1,'Most in one frame');assert.deepEqual(r.early,[]);
+  assert.equal(r.night,r.places,'All drawn by night');assert.ok(r.now);
  },
  async 'the lights of a place follow its hours and games'({ev}){
   await ev(company,['all',5]);

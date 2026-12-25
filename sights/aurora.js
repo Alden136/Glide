@@ -119,7 +119,7 @@ addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,facing,prism,b
   return art}},
  // Aurora Sports Park: four diamonds around their hub, soccer fields with
  // colored goals, picnic shelters and the car park.
- sportspark:{lot:[42,32],ground:'#6d9a55',scale:1.35,draw({form,tone,glow,car}){
+ sportspark:{lot:[42,32],ground:'#6d9a55',scale:1.35,flood:true,draw({form,tone,glow,car}){
   const on=(hex,by)=>glow?hex:tone(hex,by),dirt='#c48a5c',path='#d5c5a4',hx=27.6,hy=15.8,R=11.4,at=(a,r,z=.05)=>[hx+r*Math.cos(a),hy+r*Math.sin(a),z],sweep=(a,b,r,n,z)=>Array.from({length:n+1},(_,i)=>at(a+(b-a)*i/n,r,z));
   // Paths first: around the diamonds and out to the car park.
   let art=paint(sweep(0,2*Math.PI,R+1.1,40,.02),tone(path))+paint([[13.4,.6,.02],[15.4,.6,.02],[15.4,31.6,.02],[13.4,31.6,.02]],tone(path));

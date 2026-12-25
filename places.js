@@ -165,12 +165,6 @@ function sendToPlace(i){
  const next=nextCrowd(p);
  openStrategy(p.zone,next>0?(hour()+next)%24:-1,next<0?1:2);
 }
-const sightCache=new Map();
-function sightLook(look,opts){
- const key=[look,...Object.values(opts)].join();
- if(!sightCache.has(key))sightCache.set(key,sightModel(look,opts));
- return [key,sightCache.get(key)];
-}
 // A game lasts three hours.
 function playing(p,day=weekday(),h=hour()){
  const start=p.games&&gameOn(p,day);
@@ -181,21 +175,42 @@ function placeLit(p,day=weekday(),h=hour()){
  if(p.games){const start=gameOn(p,day);return start!=null&&h>=start-2&&h<start+4}
  const [from,to]=openHours(p);return h>=from&&h<to;
 }
-function placePlacePins(boxes){
- const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06,light=garageLight();
+// How a place looks right now, which is what its model is drawn from.
+const placeLook=p=>({light:garageLight(),open:placeLit(p),yours:placeOpen(p),partner:!!partnerLevel(p.i),playing:playing(p)});
+const lookKey=p=>[p.look,...Object.values(placeLook(p))].join();
+const sightCache=new Map();
+function dressPlace(p){
+ const key=lookKey(p);
+ if(!sightCache.has(key))sightCache.set(key,sightModel(p.look,placeLook(p)));
+ p.model=sightCache.get(key);p.el.dataset.model=key;p.el.firstChild.innerHTML=p.model.svg;
+}
+// Models take a moment to draw. When the light changes they take turns, those
+// in sight first, so that the map keeps moving.
+let undressed=0;
+function dressNext(){
+ undressed=0;
+ const old=spots().list.filter(p=>p.el?.isConnected&&p.el.dataset.model!==lookKey(p)).sort((a,b)=>a.el.hidden-b.el.hidden);
+ if(old[0])dressPlace(old[0]);
+ if(old[1])undressed=old[1].el.hidden?setTimeout(dressNext,120):requestAnimationFrame(dressNext);
+}
+function placePlacePins(boxes,later){
+ const k=view.k,off=fewLabels()||k<.045||metroOn()&&k<.06;
  for(const p of [...spots().list].sort((a,b)=>placeOpen(b)-placeOpen(a)||b.size-a.size)){
    if(!p.el?.isConnected){
      p.el=document.createElement('button');p.el.className='place-pin';p.el.dataset.action='place-'+p.i;
      p.el.append(document.createElement('span'));p.el.insertAdjacentHTML('beforeend','<i>'+icon('users-round')+'</i>');
      $('districts').append(p.el);
    }
-   const yours=placeOpen(p),[key,m]=sightLook(p.look,{light,open:placeLit(p),yours,partner:!!partnerLevel(p.i),playing:playing(p)});
-   const w=Math.max(29,Math.min(92,20+k*200))*m.scale,h=w*m.tall,[sx,sy]=screen(...p.at),x=sx+w*(.5-m.x);
-   const y=off||x<-w||x>width+w||sy<-h||sy>height+h?null:freeSpot(x,sy+h/2-w*m.y,w/2-2,h/2-2,boxes);
+   const yours=placeOpen(p),[sx,sy]=screen(...p.at),near=!off&&sx>-200&&sx<width+200&&sy>-200&&sy<height+200;
+   if(p.el.dataset.model!==lookKey(p)){
+     if(near&&!(later&&p.el.dataset.model))dressPlace(p);else if(!fewLabels())undressed||=setTimeout(dressNext,0);
+   }
+   if(!near){p.el.hidden=true;continue}
+   const m=p.model,w=Math.max(29,Math.min(92,20+k*200))*m.scale,h=w*m.tall,x=sx+w*(.5-m.x);
+   const y=x<-w||x>width+w||sy<-h||sy>height+h?null:freeSpot(x,sy+h/2-w*m.y,w/2-2,h/2-2,boxes);
    p.el.hidden=y==null||x<w*.4||x>width-w*.4||y<h*.4||y>height-h*.4;
    if(p.el.hidden)continue;
    boxes.push([x,y,w/2-2,h/2-2]);
-   if(p.el.dataset.model!==key){p.el.dataset.model=key;p.el.firstChild.innerHTML=m.svg}
    p.el.className='place-pin'+(yours?flow(p,'leave',weekday(),hour())>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
    p.el.style.left=x+'px';p.el.style.top=y+'px';p.el.style.width=w+'px';p.el.style.height=h+'px';
    p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));

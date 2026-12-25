@@ -461,7 +461,7 @@ function drawMap(preview=false,gently=false){
      z.el.disabled=false;
    }
  }
- placeAdPins(boxes);placePlacePins(boxes);placeMissedPin(boxes);
+ placeAdPins(boxes);placePlacePins(boxes,preview||gently);placeMissedPin(boxes);
  if(ready)drawTraffic();
  boxes.push(...beyond);
  if(later&&nextPicture?.key!==key&&!keepsUp(nextPicture,k))startPicture({...picture,boxes});
