@@ -24,13 +24,13 @@ const checks={
   await ev(()=>act('zone-9'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);assert.equal(await p.locator('[data-action=unlock]').count(),0);
   assert.equal(await ev(()=>{const n=state.zones.length;zoneId=9;act('unlock');return state.zones.length-n}),0);
  },
- async 'an area is paid for, takes its time and then opens'({ev,p}){
+ async 'an area is paid for, needs rides and then opens'({ev,p}){
   await ev(company);await ev(()=>act('research'));await p.locator('[data-action=region-1]').first().click();
-  const r=await ev(()=>{const was=state.balance,o=studyOffer({city:0,region:1});act('study');return [was-state.balance===o.price,o.price>0,state.research.now.region,state.research.now.left===o.seconds,o.seconds]});
-  assert.deepEqual(r.slice(0,4),[true,true,1,true]);assert.ok(r[4]>=240&&r[4]<=420);
+  const r=await ev(()=>{const was=state.balance,o=studyOffer({city:0,region:1});act('study');return [was-state.balance===o.price,o.price>0,state.research.now.region,state.research.now.left===o.rides,o.rides,o.seconds]});
+  assert.deepEqual(r.slice(0,4),[true,true,1,true]);assert.deepEqual(r.slice(4),[2000,300]);
   // One at a time.
   assert.equal(await ev(()=>{const was=state.balance;act('region-2');act('study');return state.research.now.region===1&&state.balance===was}),true);
-  const steps=await ev(()=>{state.paused=false;const left=state.research.now.left;advance(left-5,false);const before=[!!state.research.now,nextZones().includes(9)];advance(6,true);return [...before,!!state.research.now,nextZones().includes(9)]});
+  const steps=await ev(()=>{state.paused=false;const before=[];advance(20,false);{const now=state.research.now;creditResearch(now.total-now.done-.5)}before.push(!!state.research.now,nextZones().includes(9));creditResearch(1);return [...before,!!state.research.now,nextZones().includes(9)]});
   assert.deepEqual(steps,[true,false,false,true]);assert.match(await p.locator('#notice').innerText(),/Northwest Denver/);
  },
  async 'tapping an area on the small map picks it'({ev,p}){
@@ -38,12 +38,31 @@ const checks={
   const at=await ev(()=>{const path=sheet.querySelector('.regions [data-action=region-4]'),r=path.getBoundingClientRect();for(let x=r.left;x<r.right;x+=3)for(let y=r.top;y<r.bottom;y+=3)if(document.elementFromPoint(x,y)===path)return [x,y]});
   await p.mouse.click(...at);assert.match(await p.locator('.card').innerText(),/East Denver/);
  },
- async 'later research takes longer, up to two hours'({ev}){
-  await ev(company);const r=await ev(()=>{const at=()=>studyOffer({city:0,region:1}).seconds/60,o=[at()];
-   state.others={1:{...initial(1),zones:districtsOf(1,5)},2:{...initial(2),zones:districtsOf(2,4)}};o.push(at());
-   for(let i=1;i<6;i++)state.others[i]={...initial(i),zones:cityList[i].sites.map((_,z)=>z)};o.push(at());return o;
-   function districtsOf(c,n){return regions[c].slice(0,n).flatMap(r=>r[1])}});
-  assert.ok(r[0]<r[1]&&r[1]<r[2]&&r[2]===120,r.join());
+ async 'rides do the research, and more cars do it sooner'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.paused=false;const run=cars=>{while(fleet.length<cars)deployCars(1,1);state.research={done:{},topics:[],now:null};chosenStudy={city:0,region:1};beginStudy(chosenStudy);
+    const now=state.research.now,rides=state.rides;now.total=now.left=1e6;now.most=1e9;advance(120,false);return [now.done,state.rides-rides,now.total-now.left]};return [run(20),run(60)]});
+  for(const [done,rides,gone] of r){assert.equal(done,rides);assert.ok(Math.abs(gone-rides)<1e-3)}
+  assert.ok(r[1][0]>r[0][0]*1.8,r.join(' | '));
+ },
+ async 'nobody waits more than ten minutes'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const at=()=>{const o=studyOffer({city:0,region:1});return [o.rides,o.seconds]},o=[at()];
+   for(let i=1;i<6;i++)state.others={...state.others,[i]:{...initial(i),zones:cityList[i].sites.map((_,z)=>z)}};o.push(at());delete state.others;
+   // Without a single ride the clock alone finishes it, exactly then.
+   beginStudy({city:0,region:1});const now=state.research.now;progressResearch(now.most-1);o.push(!!state.research.now);progressResearch(1.01);o.push(!!state.research.now,Math.max(...Object.values(topics).map(t=>t[2])));return o});
+  assert.deepEqual(r[0],[2000,300]);assert.ok(r[1][0]>1e4&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
+ },
+ async 'rides in your other cities count too'({ev}){
+  await ev(company);await ev(second);
+  const r=await ev(()=>{const b=state.others[1];b.manager=null;chosenStudy={city:0,region:1};beginStudy(chosenStudy);progressResearch(60);const now=state.research.now,few=now.done;now.done=0;b.cars*=2;b.trips=Array(b.cars).fill(null);progressResearch(60);const many=now.done;now.done=0;b.dividend=0;progressResearch(60);return [few,many,now.done]});
+  assert.ok(r[0]>40&&r[0]<400,r.join());assert.ok(r[1]>r[0]*1.3);assert.equal(r[2],0);
+ },
+ async 'timed research from an older game goes on where it was'({ev,reload}){
+  await ev(company);await ev(second);
+  await ev(()=>{state.research={done:{0:[2,3]},topics:[],now:{city:0,region:1,left:1800,total:7200,price:9}};state.others[1].manager.study={region:1,left:3600,total:7200,price:5};save()});await reload();
+  const r=await ev(()=>[state.research.now,state.others[1].manager.study]);
+  assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2400);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
  },
  async 'research goes on while away and is reported'({ev,reload,p}){
   await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;save();const s=JSON.parse(localStorage[saveKey]);s.saved=Date.now()-3600e3;ready=false;localStorage[saveKey]=JSON.stringify(s)});await reload();
@@ -59,7 +78,7 @@ const checks={
   assert.deepEqual(r,[[15,16,23,33,34],Infinity]);
   await ev(()=>{act('upgrades');act('tab-2');act('pick-15')});await p.locator('.card [data-action^=lesson]').click();
   assert.match(await p.locator('.card').innerText(),/Ride Sharing/);await p.locator('[data-action=study]').click();
-  assert.ok(await ev(()=>{state.paused=false;advance(state.research.now.left+1,false);return Number.isFinite(cost(15))&&!missingFor(15).length}));
+  assert.ok(await ev(()=>{state.paused=false;progressResearch(600);return Number.isFinite(cost(15))&&!missingFor(15).length}));
   // One that is owned already never asks for it.
   assert.ok(await ev(()=>{state.research=undefined;state.levels[23]=1;return !missingFor(23).includes('research')}));
  },
@@ -69,8 +88,8 @@ const checks={
  },
  async 'research follows you to another city'({ev}){
   await ev(company);const left=await ev(async()=>{state.rank=1;act('research');act('region-1');act('study');const left=state.research.now.left;await switchCity(1);act('research');state.paused=false;advance(30,false);return left-state.research.now.left});
-  assert.ok(Math.abs(left-30)<1,left);
-  assert.ok(await ev(async()=>{advance(state.research.now.left+1,false);const o=state.research.done[0].includes(1);await switchCity(0);return o&&nextZones().includes(9)}));
+  assert.ok(left>=2000*30/300-1&&left<1000,left);
+  assert.ok(await ev(async()=>{progressResearch(600);const o=state.research.done[0].includes(1);await switchCity(0);return o&&nextZones().includes(9)}));
  },
  async 'a manager researches the next area alone'({ev,p}){
   await ev(company);await ev(second);
@@ -78,19 +97,19 @@ const checks={
    const need=b.manager.study.left;runCities(need+1);o.push(!!b.manager.study&&b.manager.study.region,state.research.done[1].length);runCities(3600);o.push(b.zones.length>regions[1][0][1].length);return o});
   assert.equal(r[0],'study');assert.equal(r[1],true);assert.equal(r[2],null);assert.match(r[3],/Research|Buy/);assert.ok(r[5]>=1);assert.equal(r[6],true);
   // It is never the one you are working on.
-  assert.ok(await ev(()=>{const b=state.others[1];b.zones=[...regions[1][0][1]];b.manager.study=undefined;state.research={done:{},topics:[],now:null};plans=new WeakMap();const first=cityPlan(b,cityList[1]).region;state.research.now={city:1,region:first,left:1e6,total:1e6,price:1};plans=new WeakMap();return cityPlan(b,cityList[1]).region!==first}));
+  assert.ok(await ev(()=>{const b=state.others[1];b.zones=[...regions[1][0][1]];b.manager.study=undefined;state.research={done:{},topics:[],now:null};plans=new WeakMap();const first=cityPlan(b,cityList[1]).region;state.research.now={city:1,region:first,left:1e6,total:1e6,done:0,time:0,most:1e6,price:1};plans=new WeakMap();return cityPlan(b,cityList[1]).region!==first}));
   // Letting it go gives back what an unfinished project cost.
   assert.ok(await ev(()=>{const b=state.others[1];b.manager.study={region:1,left:50,total:100,price:12345};b.manager.fund=0;act('manager-1');act('dismiss-1');const was=state.balance;act('dismiss-1');return state.balance-was===12345&&!b.manager}));
  },
  async 'saved files keep research and refuse nonsense'({ev}){
   await ev(company);const r=await ev(()=>{act('research');act('region-1');act('study');const file=f=>{const s=JSON.parse(JSON.stringify(snapshot()));f(s);try{return readSave(JSON.stringify({game:'glide',format:1,save:s})).research?.now?.region??'none'}catch(e){return 'refused'}};
-   return [file(()=>{}),file(s=>delete s.research),file(s=>s.research.now.region=99),file(s=>s.research.now.left='x'),file(s=>s.research.done={0:[77]}),file(s=>s.research.topics=5),file(s=>s.research=3)]});
-  assert.deepEqual(r,[1,'none',...Array(5).fill('refused')]);
+   return [file(()=>{}),file(s=>delete s.research),file(s=>s.research.now.region=99),file(s=>s.research.now.left='x'),file(s=>s.research.done={0:[77]}),file(s=>s.research.topics=5),file(s=>s.research=3),file(s=>s.research.now.done='x')]});
+  assert.deepEqual(r,[1,'none',...Array(6).fill('refused')]);
  },
  async 'the map shows progress and the pages fit'({ev,p}){
   await ev(company);assert.ok(await p.locator('#research-chip').isHidden());
   await ev(()=>{act('research');act('region-1');act('study');sheet.close();hud()});assert.ok(await p.locator('#research-chip').isVisible());
-  await p.locator('#research-chip').click();assert.match(await p.locator('#panel').innerText(),/min left/);
+  await p.locator('#research-chip').click();assert.match(await p.locator('#panel').innerText(),/rides to go/);
   for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){await p.setViewportSize({width:w,height:h});await ev(()=>act('research'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
    assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1&&[...sheet.querySelectorAll('.tabs button')].every(b=>b.scrollWidth<=b.clientWidth+1)),w+' overflows')}
  }

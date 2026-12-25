@@ -95,7 +95,7 @@ function carryOut(b,c,p){
  m.fund-=p.price;log.spent+=p.price;
  b.ports??={0:2};
  if(p.kind==='study'){
-   m.study={region:p.region,left:managerTime(c,b),total:managerTime(c,b),price:p.price};
+   const time=managerTime(c,b);m.study={region:p.region,left:time,total:time,price:p.price};
  }else if(p.kind==='district'){
    b.zones=[...b.zones,p.z];b.ports[p.z]||=2+2*level(19);log.zones.push(p.z);
  }else if(p.kind==='car'){

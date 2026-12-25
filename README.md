@@ -212,7 +212,7 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 Upgrades → Research opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
 
-One project runs at a time. It is paid for up front, runs with the service clock, goes on while you are away, and gives the money back if you stop it. The first area takes five minutes at 1× and later ones up to two hours. City managers research areas for their own city with its money. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
+One project runs at a time. It is paid for up front, and gives the money back if you stop it. Finished rides do the research, in every city you own, so a bigger fleet is done sooner. The first area takes 2,000 rides and each later one a tenth more. No project takes more than ten minutes at 1×, however small the fleet, and it goes on while you are away. City managers research areas for their own city, with its money and its rides. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
 
 ### Big upgrades
 

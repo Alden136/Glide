@@ -18,8 +18,8 @@ const regions={
  5:[['Central Lakewood',[0,1,2,3,13,15,16,17]],['North Lakewood',[4,5,6,7,8,9,10,11,25,36]],['South Lakewood',[18,19,20,21,22,23,24,43,44,45]],
   ['Northwest Lakewood',[12,26,27,28,34,35,37]],['Southwest Lakewood',[14,29,30,31,32,33,38,39,40,41,42]]]
 };
-// Upgrades that need research: minutes and price.
-const topics={15:[4,3000],16:[6,4000],23:[12,10000],33:[8,6000],34:[20,15000]};
+// Upgrades that need research: rides, price and the most minutes it can take.
+const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};
 const lab=()=>state.research??={done:{},topics:[],now:null};
 const regionOf=(id,z)=>regions[id].findIndex(([,ids])=>ids.includes(z));
 // Owning a district there counts too, which keeps older games as they were.
@@ -28,13 +28,25 @@ const districtOpen=(c,b,z)=>regionOpen(c,b,regionOf(c.id,z));
 const regionNear=(c,b,i)=>regions[c.id][i][1].some(z=>c.neighbors[z].some(n=>districtOpen(c,b,n)));
 const openRegions=(c,b)=>regions[c.id].filter((_,i)=>regionOpen(c,b,i));
 const studied=i=>!topics[i]||level(i)>0||!!state.research?.topics.includes(i);
-// Each area takes a little longer than the last, from five minutes to two hours.
-function regionTime(){
+// Finished rides do the research, a tenth more for each area. A small fleet
+// never waits long either: ten minutes at most, and less for the first areas.
+const areaRides=opened=>100*Math.round(20*1.1**opened);
+function regionWork(){
  const opened=[[city(),state],...otherCities()].reduce((n,[c,b])=>n+openRegions(c,b).length-1,0);
- return 60*Math.round(Math.min(120,5*1.15**opened));
+ return {rides:areaRides(opened),seconds:60*Math.round(Math.min(10,5*1.15**opened))};
 }
-// A manager works alone, so only its own city counts: ten minutes at first.
-const managerTime=(c,b)=>60*Math.round(Math.min(120,10*1.6**(openRegions(c,b).length-1)));
+// About how many rides another city finishes a second.
+let paces=new WeakMap();
+function cityRides(b,c){
+ if(!(b.dividend>0))return 0;
+ const key=b.cars+' '+b.zones.length+' '+state.levels,known=paces.get(b);
+ if(known?.key===key)return known.rides;
+ const {zones,demand,counts}=citySize(b,c),{able,most}=cityOutlook(zones,demand,counts),rides=able/(1+(able/most)**3)**(1/3)/60;
+ paces.set(b,{key,rides});
+ return rides;
+}
+// A manager works alone, so only the areas and rides of its own city count.
+const managerTime=(c,b)=>Math.max(1,Math.min(600,areaRides(openRegions(c,b).length-1)/Math.max(.01,cityRides(b,c))));
 // About what one and a half districts would cost next, more for a big area.
 function regionPrice(c,b,i){
  const opened=openRegions(c,b).reduce((n,[,ids])=>n+ids.length,0),raw=1.5*stepPrice(c,opened+1)*regions[c.id][i][1].length/9;
@@ -42,12 +54,12 @@ function regionPrice(c,b,i){
  return Math.round(raw/unit)*unit;
 }
 const sameStudy=(a,b)=>!!a&&!!b&&a.topic===b.topic&&a.region===b.region&&a.city===b.city;
-// The price and length of a project, or null when it cannot be started.
+// The price, rides and longest time of a project, or null when it cannot be started.
 function studyOffer(s){
- if(s.topic!=null)return !topics[s.topic]||studied(s.topic)||requirements(s.topic).length?null:{price:topics[s.topic][1],seconds:60*topics[s.topic][0]};
+ if(s.topic!=null)return !topics[s.topic]||studied(s.topic)||requirements(s.topic).length?null:{price:topics[s.topic][1],rides:topics[s.topic][0],seconds:60*topics[s.topic][2]};
  const c=cityList[s.city],b=branchOf(s.city);
  if(!b||!regions[s.city][s.region]||regionOpen(c,b,s.region)||!regionNear(c,b,s.region)||b.manager?.study?.region===s.region)return null;
- return {price:regionPrice(c,b,s.region),seconds:regionTime()};
+ return {price:regionPrice(c,b,s.region),...regionWork()};
 }
 const studyName=s=>s.topic!=null?upgrades[s.topic][0]:regions[s.city][s.region][0];
 const studyPrice=()=>{const o=!lab().now&&chosenStudy&&studyOffer(chosenStudy);return o?o.price:0};
@@ -55,7 +67,7 @@ function beginStudy(s){
  const o=studyOffer(s);
  if(!o||lab().now||state.balance<o.price)return;
  markChange('research');state.balance-=o.price;
- lab().now={...s,left:o.seconds,total:o.seconds,price:o.price};
+ lab().now={...s,left:o.rides,total:o.rides,done:0,time:0,most:o.seconds,price:o.price};
  plans=new WeakMap();
 }
 // Finished while nobody watched, for the report.
@@ -66,10 +78,19 @@ function finishStudy(s){
  researched.push(studyName(s));
 }
 // Runs with the service clock, so it is quicker at 4× and waits when paused.
+// Rides in this city are counted as they finish, by creditResearch.
 function progressResearch(seconds){
  const now=state.research?.now,m=state.manager;
  if(m?.study&&(m.study.left-=seconds)<=1e-6){finishStudy({city:city().id,region:m.study.region});m.study=null}
- if(!now||(now.left-=seconds)>1e-6)return;
+ if(!now)return;
+ now.time+=seconds;
+ creditResearch(seconds*otherCities().reduce((n,[c,b])=>n+cityRides(b,c),0));
+}
+function creditResearch(rides){
+ const now=state.research?.now;
+ if(!now)return;
+ now.done+=rides;now.left=Math.max(0,now.total*(1-Math.max(now.done/now.total,now.time/now.most)));
+ if(now.left>1e-6)return;
  lab().now=null;finishStudy(now);plans=new WeakMap();
  if(!ready)return;
  toast(studyName(now)+' is researched');playSound('build');
@@ -78,7 +99,7 @@ function progressResearch(seconds){
 
 let chosenStudy=null;
 const studyTime=seconds=>{const m=Math.max(1,Math.ceil(seconds/60/state.speed));return m<100?m+' min':(m/60).toFixed(1).replace('.0','')+' hours'};
-const studyLeft=s=>studyTime(s.left)+' left';
+const studyRides=n=>fmt(Math.max(1,Math.ceil(n)))+' rides',studyLeft=s=>studyRides(s.left)+' to go';
 const studyBar=s=>100*(1-Math.max(0,s.left)/s.total)+'%';
 // The city by area. Lines between districts of one area are left out.
 function regionMap(){
@@ -104,7 +125,7 @@ function researchPanel(){
  const row=s=>{
   const o=studyOffer(s),running=sameStudy(s,now)?now:s.region!=null&&theirs?.region===s.region?theirs:null,on=sameStudy(s,chosenStudy);
   return '<button data-action="'+(s.topic!=null?'topic-'+s.topic:'region-'+s.region)+'" class="row upgrade'+(on?' chosen':'')+(o||running?'':' locked')+'" aria-pressed="'+on+'"><span class="detail"><b>'+studyName(s)+'</b><small>'+
-   (running?(running===theirs?'Your manager is on it':'Researching'):s.topic!=null?'Upgrade':regions[c.id][s.region][1].length+' districts')+(o?' · '+studyTime(o.seconds):'')+'</small></span>'+
+   (running?(running===theirs?'Your manager is on it':'Researching'):s.topic!=null?'Upgrade':regions[c.id][s.region][1].length+' districts')+(o&&!running?' · '+studyRides(o.rides):'')+'</small></span>'+
    (running?'':o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
    (running?'<span class="segments"><i><span data-study="'+(running===theirs?'theirs':'now')+'" style="width:'+studyBar(running)+'"></span></i></span>':'')+'</button>';
  };
@@ -116,7 +137,7 @@ function studyCard(now){
   button('stopstudy','Stop and get '+short(now.price)+' back','plain')+'</section>';
  if(!s)return '';
  const names=s.topic==null?regions[s.city][s.region][1].map(z=>districts[z].name):[];
- return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>'+(o?studyTime(o.seconds):'')+'</span></div><p>'+(s.topic!=null?upgrades[s.topic][5]:names.slice(0,3).join(', ')+' and '+(names.length-3)+' more')+'</p>'+
+ return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>'+(o?studyRides(o.rides):'')+'</span></div><p>'+(s.topic!=null?upgrades[s.topic][5]:names.slice(0,3).join(', ')+' and '+(names.length-3)+' more')+'</p>'+
   (o?button('study','Research for '+money(o.price)):s.topic!=null?'<div class="needs">'+requirements(s.topic).map(j=>button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need')).join('')+'</div>':
    '<div class="needs"><small>'+(state.manager?.study?.region===s.region?'Your manager is on it':'Research an area next to it first')+'</small></div>')+'</section>';
 }
@@ -145,7 +166,7 @@ function updateResearch(){
  const now=state.research?.now,chip=$('research-chip');
  chip.hidden=!now;
  if(now){
-  const line=studyName(now)+' · '+studyTime(now.left);
+  const line=studyName(now)+' · '+studyRides(now.left);
   if(line!==shownStudy){shownStudy=line;chip.querySelector('b').textContent=line}
   chip.querySelector('.track span').style.width=studyBar(now);
  }
@@ -153,11 +174,21 @@ function updateResearch(){
  if(now)setText($('study-left'),studyLeft(now));
  for(const [key,s] of [['now',now],['theirs',state.manager?.study]])if(s)sheet.querySelectorAll('[data-study='+key+']').forEach(el=>{el.style.width=studyBar(s)});
 }
+// Research used to be timed, up to two hours. What was done of it still counts.
+function convertStudies(s){
+ const now=s.research?.now,part=p=>Math.max(0,Math.min(1,p.left/p.total));
+ if(now&&now.most===undefined&&now.total>0){
+  const opened=Object.values(s.research.done||{}).reduce((n,list)=>n+(list?.length||0),0),topic=topics[now.topic];
+  const total=topic?topic[0]:areaRides(opened),most=60*(topic?topic[2]:10),left=part(now);
+  Object.assign(now,{total,left:total*left,done:total*(1-left),time:most*(1-left),most});
+ }
+ for(const b of [s,...Object.values(s.others||{})]){const p=b?.manager?.study;if(p?.total>600)Object.assign(p,{left:600*part(p),total:600})}
+}
 // Checks for a loaded file.
 const soundTime=s=>[s.left,s.total,s.price].every(Number.isFinite)&&s.total>0&&s.price>=0;
 const soundStudy=(s,id)=>s==null||typeof s==='object'&&whole(s.region)&&!!regions[id]?.[s.region]&&soundTime(s);
 function soundResearch(s){
  const r=s.research;
  return r===undefined||!!r&&typeof r==='object'&&!!r.done&&typeof r.done==='object'&&Object.entries(r.done).every(([id,list])=>regions[id]&&Array.isArray(list)&&list.every(i=>whole(i)&&regions[id][i]))&&
-  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.now==null||(r.now.topic!=null?!!topics[r.now.topic]&&soundTime(r.now):soundStudy(r.now,r.now.city)));
+  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.now==null||[r.now.done,r.now.time,r.now.most].every(n=>Number.isFinite(n)&&n>=0)&&r.now.most>0&&(r.now.topic!=null?!!topics[r.now.topic]&&soundTime(r.now):soundStudy(r.now,r.now.city)));
 }

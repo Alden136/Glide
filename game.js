@@ -727,7 +727,7 @@ function advance(seconds,live,intermediate=false){
  // During long catch-up, settle each batch exactly but defer route
  // geometry, layout and map drawing until the final batch.
  if(intermediate){
-   state.rides+=count;funds(profit+bonus);
+   state.rides+=count;creditResearch(count);funds(profit+bonus);
    return;
  }
  cars.forEach((c,i)=>{
@@ -744,7 +744,7 @@ function advance(seconds,live,intermediate=false){
  // Model unlocks and rewards always refresh an open purchase screen.
  const unlocked=count&&models.some(m=>state.rides<m[2]&&state.rides+count>=m[2]);
  if(idx&&live&&!market&&!unlocked&&!bonus&&Math.floor(started*4)===Math.floor(state.clock*4)){
-   state.rides+=count;funds(profit);return;
+   state.rides+=count;creditResearch(count);funds(profit);return;
  }
  if(!idx&&!profit&&!count&&!market&&(totalCities()===1||Math.floor(state.clock)===startSecond)&&(!changed||live)){
    if(live){
@@ -754,7 +754,7 @@ function advance(seconds,live,intermediate=false){
    }
    return;
  }
- state.rides+=count;funds(profit);
+ state.rides+=count;creditResearch(count);funds(profit);
  if(unlocked&&sheet.open&&['garage','trade','buy','bulk'].includes(menu)){
    if(menu==='garage')garageScroll=sheet.scrollTop;
    show(menu);
