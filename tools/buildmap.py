@@ -35,6 +35,7 @@ cities={
  'lakewood':('lakewoodzones','lakewoodroads',39.700,-105.125,(-105.28,39.55,-104.97,39.85)),
  'arvada':('arvadazones','arvadaroads',39.815,-105.130,(-105.30,39.66,-104.96,39.97)),
  'westminster':('westminsterzones','westminsterroads',39.885,-105.045,(-105.21,39.73,-104.87,40.04)),
+ 'slc':('slczones','slcroads',40.755,-111.891,(-112.05,40.60,-111.73,40.91)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -520,6 +521,7 @@ def next_door(name,streets,lat,lon,box,only=None):
     shapes=[]
     for other,(zone_file,_,olat,olon,_) in cities.items():
         if other==name or only and other!=only:continue
+        if box[0]>cities[other][4][2] or box[2]<cities[other][4][0]:continue
         # Grids round differently, so match borders by street corner.
         here_at={i:p for _,_,ids,pts,_ in streets for i,p in zip(ids,pts)}
         same={p:here_at[i] for _,_,ids,pts,_ in segments(here/f'{name}.parquet',olat,olon,box) for i,p in zip(ids,pts) if i in here_at}

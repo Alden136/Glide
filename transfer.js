@@ -46,7 +46,7 @@ async function chooseSave(file){
 function transferPanel(){
  if(chosenSave){
    const s=chosenSave,saved=new Date(s.saved);
-   return entry(cityList[s.city??0].name+', CO','Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),)+
+   return entry(cityList[s.city??0].name+', '+cityList[s.city??0].stateCode,'Saved '+saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),strong(short(s.balance)),)+
     entry(branchSummary(s),Object.entries(s.others||{}).map(([id,b])=>cityList[id].name+': '+branchSummary(b)).join('<br>')||fmt(s.rides)+' rides','')+
     '<div class="foot">'+button('addsave','Add as a new game')+button('loadsave','Replace '+state.gameName,'primary danger')+button('transfer','Cancel','primary plain')+'</div>';
  }

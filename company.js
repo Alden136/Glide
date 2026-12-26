@@ -103,9 +103,9 @@ function companyPanel(){
  for(const [c,b] of otherCities())html+=row(c,b,button('switchcity-'+c.id,'Go there','cost'));
  for(const c of cityList){
   if(c===city()||state.others?.[c.id])continue;
-  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts',button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));
+  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts'+(sameState(c)?'':' · '+c.stateCode),button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));
  }
- return html+button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+(cityList.length>2?'every city':'both cities')+' on one map')+'</span>'+icon('chevron-right'),'row quiet')+
+ return html+(neighboringCities().length?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See Colorado cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):'')+
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far

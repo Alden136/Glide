@@ -253,7 +253,7 @@ function paintStreets(c,picture,area,left=0,top=0){
  const seen=area||paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
  // A whole city can be wider than its own map. The region goes on from there.
  const [own,tall]=cityFrames[portrait?0:1],{north,south,east}=city();
- const past=-tx/k<-own||(width-tx)/k>(!portrait&&east||own)||corridor&&(-ty/k<-(north||tall)||(height-ty)/k>(south||tall));
+ const past=sameState(cityList[0])&&(-tx/k<-own||(width-tx)/k>(!portrait&&east||own)||corridor&&(-ty/k<-(north||tall)||(height-ty)/k>(south||tall)));
  if(past)loadRegion();
  picture.past=past;
  if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());

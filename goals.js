@@ -59,7 +59,12 @@ const cityGoals=[
  [{name:'Open 30 districts',icon:'map',zones:30,gain:'5% more riders',riders:1.05},
   {name:'Wings and waves',text:'50 rides to or from each',icon:'waves',need:[50,50],places:[0,1],ride:(c,i)=>goalPlace(c,i),
    gain:'Both get 25% more visitors',crowd:[1.25,[0,1]]},
-  {name:'Early birds',text:'400 rides from 6 to 9\u00a0AM',icon:'sun',need:[400],ride:()=>earlyRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>earlyRide()]}]
+  {name:'Early birds',text:'400 rides from 6 to 9\u00a0AM',icon:'sun',need:[400],ride:()=>earlyRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>earlyRide()]}],
+ [{name:'Open 20 districts',icon:'map',zones:20,gain:'5% more riders',riders:1.05},
+  {name:'Capitol to campus',text:'40 rides to or from each',icon:'landmark',need:[40,40],places:[0,1],ride:(c,i)=>goalPlace(c,i),
+   gain:'Both get 20% more visitors',crowd:[1.2,[0,1]]},
+  {name:'Home crowd',text:'60 rides to or from games',icon:'ticket',need:[60],places:[1,2],ride:c=>goalGame(c,6),
+   gain:'Game rides pay 25% more',pay:[1.25,c=>goalGame(c)]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -158,7 +163,8 @@ function checkGoals(){
 const cityPaints=[
  ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
  ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
- ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c']
+ ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
+ ['#77899c','#d9e1e5','#455667','#af633d']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

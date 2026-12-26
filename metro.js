@@ -1,4 +1,4 @@
-// Show every city on one map, each in its real position. A managed city keeps
+// Show cities in the same state on one map, each in its real position. A managed city keeps
 // its statistical income. Its cars here follow real streets for show and
 // never touch the save.
 let metroCities=[],metroFiles,region;
@@ -19,7 +19,7 @@ function loadRegion(){
 }
 function loadMetro(){
  loadRegion();
- metroFiles??=Promise.all(cityList.filter(c=>c!==city()).map(async c=>metroCity(c,await loadWorld(c))));
+ metroFiles??=Promise.all(neighboringCities().map(async c=>metroCity(c,await loadWorld(c))));
  return metroFiles;
 }
 function placeMetro(cities){
@@ -177,11 +177,14 @@ function drawMetroCars(c,k,size,detail){
  }
 }
 function metroButton(busy=false){
- const on=!!state.display.both,names=cityList.map(c=>c.name);
+ const nearby=neighboringCities();
+ $('metro').hidden=!nearby.length;
+ const on=!!state.display.both&&!!nearby.length;
  $('metro').setAttribute('aria-pressed',on);$('metro').setAttribute('aria-busy',busy);
- $('metro').setAttribute('aria-label','Show '+(names.length>2?'every city':names.join(' and '))+' on one map');
+ $('metro').setAttribute('aria-label','Show cities in '+city().stateCode+' on one map');
 }
 async function showMetro(on){
+ if(!neighboringCities().length)return;
  state.display.both=on;metroButton(on);
  // Moving to another city starts this over, so drop a late answer.
  const files=on?loadMetro():null;

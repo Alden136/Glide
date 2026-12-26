@@ -532,6 +532,7 @@ details h3{margin-top:18px}
  #time{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;line-height:1.15;text-align:left}
  #time span+span{margin:0;grid-area:2/1}#time span:first-of-type{font-size:12px;color:var(--soft)}#time i{grid-area:1/2/3/3}
  .city.long{font-size:13px;line-height:1.1;text-align:left;white-space:normal}.city.long span{width:min-content}
+ .city[data-city="Salt Lake City"] span{width:58px}
 }
 @media(max-width:380px){
  .job .own{display:none}

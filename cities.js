@@ -1,7 +1,9 @@
 // Every city the company can open. Each file in cities/ adds one.
 // Saves store city ids, so an id must never be reused or renumbered.
 const cityList=[];
-const addCity=city=>{cityList[city.id]=city};
+const addCity=city=>{city.stateCode??='CO';cityList[city.id]=city};
+const sameState=c=>c.stateCode===city().stateCode;
+const neighboringCities=()=>cityList.filter(c=>c!==city()&&sameState(c));
 const city=()=>cityList[state.city||0];
 const cityName=()=>city().name;
 const otherCities=()=>Object.entries(state.others||{}).map(([id,branch])=>[cityList[id],branch]);

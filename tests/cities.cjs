@@ -13,7 +13,8 @@ const published={
  4:[[47,1386,'51a38b4a8c0b']],
  5:[[46,1491,'8e9dc2df66ea']],
  6:[[49,1499,'3eb408534fd9']],
- 7:[[61,1420,'89db8a54df89']]
+ 7:[[61,1420,'89db8a54df89']],
+ 8:[[34,926,'9860dca0ddfc']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -92,7 +93,7 @@ const checks={
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
-  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),7);
+  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),cityList.length-1);
   await travel(0);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-3012000]);
   await travel(1);
@@ -157,7 +158,7 @@ const checks={
   assert.match(await refuse('s.others[0].zones=[99]'),/damaged/);
   assert.match(await refuse('s.others[2]={...s.others[1],roadVersion:1}'),/damaged/);
   assert.match(await refuse('s.others=[]; s.others[0]=5'),/damaged/);
-  assert.match(await refuse('s.others[7]=s.others[1]'),/newer version/);
+  assert.match(await refuse('s.others[99]=s.others[1]'),/newer version/);
   assert.match(await refuse('s.others[0].roadVersion=99'),/newer version/);
  },
  async 'Intercity Service sells from any city'({ev}){

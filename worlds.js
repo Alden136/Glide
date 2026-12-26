@@ -92,7 +92,7 @@ async function switchCity(to){
    initDepots(state);for(const [,branch] of otherCities())initDepots(branch);
    initDemand();enterWorld(world);
    // Have the neighbors in place before the map is painted.
-   const near=cityList.filter(c=>c!==city());
+   const near=neighboringCities();
    if(state.display.both&&near.every(worldReady))placeMetro(near.map(c=>metroCity(c,built[c.id])));
    resetFleet();
    prev=Date.now();save();
