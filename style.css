@@ -14,7 +14,7 @@ button:disabled{cursor:default}
 button:active:not(:disabled){scale:.97}
 :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 svg,i{display:block;flex:none}
-i svg,button>svg,.empty svg,.goal>svg,.compare svg,.change svg{width:22px;height:22px;stroke-width:2}
+i svg,button>svg,.offer>svg,.empty svg,.goal>svg,.compare svg,.change svg{width:22px;height:22px;stroke-width:2}
 i{width:22px;height:22px;font-style:normal}
 b,strong{font-weight:700}
 [hidden]{display:none!important}
@@ -314,7 +314,7 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .staff em{flex:none;padding:3px 9px;border-radius:10px;background:var(--deep);color:var(--sun);font-size:14px;font-style:normal;font-weight:600}
 .person{display:flex;align-items:center;gap:14px}.person .face{width:76px;height:76px}.person .detail{flex:1;min-width:0}.person small{display:block;color:var(--soft);line-height:1.25}
 .person strong{font-size:22px;margin:2px 0 3px}.person .track{margin:9px 0 5px;background:var(--deep)}.person .track span{transition:width .4s linear}
-.offer.trait,.offer.skill{grid-column:auto;align-content:start}.offer.trait svg,.offer.skill svg{grid-row:1;width:20px;height:20px}.offer.trait span,.offer.skill span{grid-column:1/-1}
+.offer.trait,.offer.skill,.offer.extra{grid-column:auto;align-content:start}.offer.trait svg,.offer.skill svg,.offer.extra svg{grid-row:1;width:20px;height:20px}.offer.trait span,.offer.skill span,.offer.extra span{grid-column:1/-1}
 .offers.people{grid-template-columns:1fr}.offer.candidate{grid-column:auto;grid-template-columns:48px 1fr;gap:0 12px;align-content:center}.offer.candidate .face{width:48px;height:48px}.offer.candidate b{align-self:end}.offer.candidate span{align-self:start}
 .offer.chosen{box-shadow:inset 0 0 0 2px var(--sun)}
 .staff-card strong{font-size:22px}.staff-card>small{color:var(--soft)}
@@ -594,5 +594,5 @@ details h3{margin-top:18px}
 .entry.kind{padding:9px 12px}.kind .depot-art{flex:none;width:72px;height:58px}.kind .detail b{display:block}.kind .cost{min-width:84px}
 .city-name>span>svg{width:15px;height:15px;color:var(--soft);margin-left:-5px}
 [data-menu=station] .foot{padding:9px var(--edge) 10px}[data-menu=station] .foot .primary{min-height:50px;font-size:17px;padding:6px 10px;white-space:nowrap}
-.prices .p1{background:#2f8f74}.prices .p4{background:#b5653f}.prices .p1.now{background:var(--mint)}.prices .p4.now{background:var(--alert)}
+.prices .p1,.prices .p0{background:#2f8f74}.prices .p4{background:#b5653f}.prices .p1.now,.prices .p0.now{background:var(--mint)}.prices .p4.now{background:var(--alert)}
 .plans button{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}.plans svg{width:15px;height:15px}

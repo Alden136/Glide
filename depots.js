@@ -5,10 +5,11 @@ const facilities=[
  ['Large depot',200,150000,8],['Regional headquarters',500,750000,16],
  ['Autonomous fleet center',1000,3000000,32]
 ];
-const depotSpaces=t=>facilities[t][1]+Math.max(1,Math.floor(facilities[t][1]/10))*level(18);
+const depotSpaces=(t,b=state)=>Math.floor((facilities[t][1]+Math.max(1,Math.floor(facilities[t][1]/10))*level(18))*(hasSkill(b,'roomy')?1.25:1));
 const depotPrice=(t,from=0,b=state)=>Math.round((facilities[t][2]-facilities[from][2])*(ownedProject(2)?.75:1)*staffPrice(b,fleetCare)/50)*50;
-const siteSpaces=(site,i)=>depotSpaces(site.tier)+(site.annex||0)+(i===0&&ownedProject(2)?25:0);
-const capacity=()=>state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0);
+const siteSpaces=(site,i,b=state)=>depotSpaces(site.tier,b)+(site.annex||0)+(i===0&&ownedProject(2)?25:0);
+// Cars that came while there was more room can stay.
+const capacity=()=>Math.max(fleet.length,state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0));
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>kindRoom(kindAt(z))+sitePorts(z);
 const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21))+2*state.depots.filter(s=>hasAddon(s,workshop)).length;
@@ -20,7 +21,7 @@ function initDepots(branch,oldSave=false){
  const garage={zone:0,tier:0};
  // Preserve pre-depot entitlements once, including both company branches.
  const oldLimit=oldSave?4+4*branch.zones.length+4*level(18)+(ownedProject(2)?24:0):0;
- const extra=Math.max(oldLimit,branch.cars)-siteSpaces(garage,0);
+ const extra=Math.max(oldLimit,branch.cars)-siteSpaces(garage,0,branch);
  if(extra>0)garage.annex=extra;
  branch.depots=[garage];
 }

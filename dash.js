@@ -53,7 +53,7 @@ const spec=(id,value,label)=>'<div><b'+(id?' id="'+id+'"':'')+'>'+value+'</b><sp
 // One car in the strip of models, with what it costs now.
 function modelButton(action,i,chosen){
  const [name]=models[i],locked=!modelOpen(i);
- return '<button data-action="'+action+'-'+i+'" class="model'+(chosen?' chosen':'')+(locked?' locked':'')+'" aria-label="'+name+', '+money(carPrice(i))+(locked?', locked':'')+'" aria-pressed="'+chosen+'">'+miniCar(i)+'<small>'+tight(carPrice(i))+'</small>'+(locked?icon('lock-keyhole'):'')+'</button>';
+ return '<button data-action="'+action+'-'+i+'" class="model'+(chosen?' chosen':'')+(locked?' locked':'')+'" aria-label="'+name+', '+money(newCarPrice(i))+(locked?', locked':'')+'" aria-pressed="'+chosen+'">'+miniCar(i)+'<small>'+(newCarPrice(i)?tight(carPrice(i)):'Free')+'</small>'+(locked?icon('lock-keyhole'):'')+'</button>';
 }
 // Short enough for a narrow button: $850, $12.5K, $1.2M.
 const tight=n=>n<1000?'$'+n:n<1e6?'$'+(n<1e4?+(n/1e3).toFixed(1):Math.round(n/1e3))+'K':'$'+(n/1e6).toFixed(n<1e7?1:0)+'M';
@@ -79,7 +79,7 @@ function mostCars(){
  const room=spaces();
  let best=0,sum=0;
  for(let n=1;n<=room;n++){
-   sum+=carPrice(selectedModel,n-1);
+   sum+=newCarPrice(selectedModel,n-1);
    const total=n>=5&&ownedProject(1)?sum-Math.round(sum*.1):sum;
    if(total<=state.balance)best=n;else if(sum*.9>state.balance)break;
  }
@@ -147,7 +147,7 @@ function updateShowroom(){
  const buy=sheet.querySelector('[data-action=purchase]');
  if(!buy)return;
  const cost=batchQuote(buying()).cost;
- setText(buy,cost>state.balance?'You need '+money(cost-state.balance)+' more':'Buy '+(buyQty>1?fmt(buyQty):'')+' for '+money(cost));
+ setText(buy,cost>state.balance?'You need '+money(cost-state.balance)+' more':'Buy '+(buyQty>1?fmt(buyQty):'')+' for '+(cost?money(cost):'free'));
  if(buyQty===1)setText(buy,buy.textContent.replace('Buy  for','Buy for'));
  buy.disabled=cost>state.balance;
 }
@@ -166,7 +166,7 @@ function expandPanel(){
  let html=districtPages('expand')+coverageStrip();
  if(next.length){
    if(expansionGrant())html+='<p>Your first new district pays back '+money(expansionGrant())+'.</p>';
-   html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span>'+placeIcons(i)+'<span class="price" data-price="'+cost+'">'+money(cost)+'</span>','row')).join('');
+   html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span>'+placeIcons(i)+'<span class="price" data-price="'+cost+'">'+(cost?money(cost):'Free')+'</span>','row')).join('');
  }else if(state.zones.length===districts.length)html+='<div class="empty">'+icon('trophy')+'<b>All of '+cityName()+' is open</b></div>';
  return html+researchRow()+button('company',icon('map-pin')+'<span class="detail">Other cities</span>'+icon('chevron-right'),'row quiet');
 }
@@ -188,7 +188,7 @@ function districtPanel(z){
  const site=sitesIn(z).at(-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
  const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
- return '<p id="here-missed"></p><div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
+ return '<p id="here-missed"></p>'+(state.fresh?.[z]?summaryRow('Twice the riders',plural(Math.ceil(state.fresh[z]/360),'day')+' left'):'')+'<div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  (n&&!full?offer('port-'+z,'plug-zap','Add 2 '+stationKinds[kindAt(z)].unit+'s',money(portCost(z)),portCost(z)):'')+
@@ -208,7 +208,7 @@ function updateDistrict(){
    if(stops[c.waiting||c.power?c.drop:c.pickup]?.zone===z)here++;
  }
  setText($('here-missed'),n?fmt(n)+(n===1?' rider':' riders')+' missed today':'No riders missed today');
- setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),usesPacks(z)?packsReady(z)+' of '+state.ports[z]:used+' of '+(state.ports[z]||0));
+ setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),usesPacks(z)?packsReady(z)+' of '+plugsAt(z):used+' of '+plugsAt(z));
  markHour();
 }
 // Point out the current hour below a chart of the day.

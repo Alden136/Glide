@@ -10,7 +10,7 @@ const short=n=>n<0?'−'+short(-n):n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n<1e6?money
 const carPrice=(t=0,extra=0)=>vehiclePrice(t,extra+fleet.length-(state.startingCars??1));
 const expansionGrant=()=>state.zones.length===1&&city().firstGrant||0;
 function zonePrice(partnerships=level(28),id){
- return id==null?Math.min(...(nextZones().length?nextZones():bordering()).map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships,staffPrice(state,expansion));
+ return id==null?Math.min(...(nextZones().length?nextZones():bordering()).map(z=>zonePrice(partnerships,z))):districtPrice(city(),state.zones,id,partnerships,districtDeal(state));
 }
 // What a district costs in any city, by the districts already open there.
 function stepPrice(c,n){
@@ -43,7 +43,8 @@ function trafficLevel(id,day=weekday()){
 }
 const trafficNames=['Light','Moderate','Heavy'];
 const delays=[.88,1,1.45];
-const rangeMiles=c=>model(c)[3]*(1+.15*level(1));
+const rangeGain=()=>(1+.15*level(1))*staffRange(state);
+const rangeMiles=c=>model(c)[3]*rangeGain();
 const airportRange=27; // Minimum miles for one express leg, including its reserve.
 // The airport's terminal has fast plugs too.
 const chargeSeconds=(fast=level(9))=>fillTime(fastHub,fast);
@@ -103,8 +104,8 @@ function joinQueue(c){
  c.phase=6;
 }
 function fillPorts(cars=fleet){
- const free={...state.ports},waiting=[];
- for(const z of state.zones)if(usesPacks(z))free[z]=packsReady(z);
+ const free=[],waiting=[];
+ for(const z of state.zones)free[z]=usesPacks(z)?packsReady(z):plugsAt(z);
  for(const c of cars){
    if(c.power==='charging'&&!usesPacks(c.station))free[c.station]--;
    else if(c.power==='queue')waiting.push(c);
@@ -149,7 +150,7 @@ function powerPosition(c){
  }
  c.needsRoute=false;
 }
-const batteryRange=c=>Math.max(model(c)[3],c.packBase||0)*(1+.15*level(1));
+const batteryRange=c=>Math.max(model(c)[3],c.packBase||0)*rangeGain();
 function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
  return c.chargeNext||c.battery<=lowEnough()||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
@@ -159,7 +160,7 @@ function tripPeriod(c){
  if(c.power==='moving'&&c.parts)return movePeriod(c);
  const id=c.power?stops[c.drop].zone:stops[c.pickup].zone;
  const scale=c.power?Math.max(.1,c.toStation/1.5):c.airport?(level(33)?5:6):1-.0125*(c.boardLevel||0)+(c.pool ? .07:0);
- return speedFactor(id)*duration()*scale/model(c)[5];
+ return speedFactor(id)*duration()*scale/model(c)[5]/fullSpeed(c);
 }
 function motion(c,p){
  if(c.power)return c.toStation*p;
@@ -177,7 +178,7 @@ function pickupMiles(c){
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
 const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
-const appeal=id=>cityAppeal()*perkGain(id,1)*goalRiders(state,city().id);
+const appeal=id=>cityAppeal()*perkGain(id,1)*freshRiders(state,id)*goalRiders(state,city().id);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
  return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]+crowdIn(id,day,h));
@@ -618,7 +619,7 @@ function advance(seconds,live,intermediate=false){
    recalc=state.clock>=boundary;
    if(recalc&&endCampaigns(live))market=true;
    if(state.clock>=nextHour){
-     market=true;
+     market=true;ageOpenings(state,15);
      if(hour()===0)d.subs+=dailyPay();
      if((index+1)%24===0)dayOver(d);
      dailyEvents();
@@ -714,7 +715,7 @@ function advance(seconds,live,intermediate=false){
        c.airport=false;c.intercity=0;c.justDropped=true;
        if(level(25)&&Math.random()<.1*level(25)){const z=stops[c.drop].zone;state.queue[z]++;if(state.adBase[z])state.adBase[z].queue++}
      }
-     if(c.tripsDone%10===0){
+     if(c.tripsDone%workshopEvery()===0){
        c.power='workshop';c.joined=state.clock;c.station=stops[c.drop].zone;c.p=0;workChanged=true;continue;
      }
      if(isExchange(c.drop)){returnShuttle(c);continue}
@@ -990,7 +991,7 @@ function show(type,id=0){
    html='<figure class="zone-preview"><canvas id="district-preview" width="900" height="525" role="img" aria-label="'+title+' boundary on the street map"></canvas></figure>'+
      '<div class="specs">'+spec('',demand(id),'requests a min')+spec('',areaText(districts[id].area),'area')+spec('','×'+network(state.zones.length+1).toFixed(2),'fares after')+'</div>'+
      (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+ridesTo(id)+(spots().byZone[id]?summaryRow('Comes\u00a0with',spots().byZone[id].map(p=>p.name).join(', ')):'')+
-     (nextZones().includes(id)?(expansionGrant()?summaryRow('Paid back after opening',money(expansionGrant())):'')+'<div class="foot">'+button('unlock','Open for '+money(price))+'</div>':
+     (nextZones().includes(id)?(expansionGrant()?summaryRow('Paid back after opening',money(expansionGrant())):'')+'<div class="foot">'+button('unlock',price?'Open for '+money(price):'Open for free')+'</div>':
      !districtOpen(city(),state,id)?researchNeeded(id):'<p>Open '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>');
  }else if(type==='upgrades'){
    title='Upgrades';html=tree();
@@ -1178,15 +1179,15 @@ function act(a){
  else if(a==='purchase'){
     const order=batchQuote(buying());
     if(!order.ok||order.cost>state.balance)return;
-    markChange('fleet size');state.balance-=order.cost;deployCars(buyQty,selectedModel);
+    markChange('fleet size');state.balance-=order.cost;countBought(state,selectedModel,buyQty);deployCars(buyQty,selectedModel);
     toast(buyQty>1?fmt(buyQty)+' cars are online':'Car #'+fmt(state.cars)+' is online');
     buyQty=1;show('buy');
  }else if(a==='unlock'){
     if(!nextZones().includes(zoneId)||state.balance<zonePrice(level(28),zoneId))return;
     const grant=expansionGrant();
     sheet.close(); // first, so the map is back where the player left it
-    markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);
-    if(hasSkill(state,headStart)){giveCars(state,capacity()-fleet.length);deployCars(startCars,0)}
+    markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);openWeek(state,zoneId);
+    if(hasSkill(state,'headStart')){giveCars(state,capacity()-fleet.length);deployCars(startCars,0)}
     initDemand();planCharging();
     if(grant){funds(grant);currentDay().grant=grant}
     keepView(zoneId);

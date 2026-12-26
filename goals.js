@@ -74,15 +74,15 @@ const chargingFor=(b,id)=>goalGain(b,id,'charging')*staffPrice(b,energy);
 const chargingDeal=()=>chargingFor(state,city().id);
 // Riders wait half a minute, or longer after a goal in Fort Collins. That
 // limits how long a district's queue can grow.
-const riderPatience=()=>goalGain(state,city().id,'wait');
+const riderPatience=()=>goalGain(state,city().id,'wait')*(hasSkill(state,'patient')?2:1);
 const queueLimit=rate=>Math.ceil(rate/2*riderPatience());
 function visitorGain(place){
- let gain=1;
+ let gain=staffVisitors(state);
  for(const k of state.goals?.done||[]){const crowd=cityGoals[city().id][k].crowd;if(crowd?.[1].includes(place))gain*=crowd[0]}
  return gain;
 }
 function goalPay(c,miles){
- let gain=staffFares(state);
+ let gain=staffFares(state)*staffRidePay(c,miles);
  const add=(id,done,shared)=>{for(const k of done){const g=cityGoals[id][k];if(g.pay&&(!shared||g.shared)&&g.pay[1](c,miles))gain*=g.pay[0]}};
  add(city().id,state.goals?.done||[]);
  if(c.intercity){const {to}=crossingOf(c);add(to,state.others?.[to]?.goals?.done||[],true)}

@@ -15,7 +15,7 @@ let adDraft={kind:0,zone:0,repeat:false};
 const usualFare=()=>price(typicalMiles(),false)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length+3*level(14);
 function campaignPrice(ad){
  const riders=adZones(ad).reduce((sum,z)=>sum+city().demand[z],0);
- return Math.max(25,Math.round(adKinds[ad.kind].rate*riders*usualFare()*cityDeal(state)/25)*25);
+ return Math.max(25,Math.round(adKinds[ad.kind].rate*riders*usualFare()/25)*25);
 }
 function campaignForecast(ad){
  const {lift,days,cut}=adKinds[ad.kind],usual=usualFare();

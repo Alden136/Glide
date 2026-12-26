@@ -3,7 +3,7 @@
 // counts there at all times. What they buy while you are away is in managers.js.
 //
 // A city keeps its manager in branch.manager. `who`, `kind`, `rides` and
-// `skills` belong to the person and move along. `goal`, `share`, `fund`, `log`
+// `picks` belong to the person and move along. `goal`, `share`, `fund`, `log`
 // and `study` stay with the city.
 
 // Name, skin, hair color, hair style, extra and shirt. A person's number also
@@ -47,49 +47,114 @@ function portrait(w){
   (extra==='glasses'?'<g fill="#ffffff26" stroke="#1d2427" stroke-width="1"><rect x="16.800" y="18.700" width="6.200" height="4.800" rx="2"/><rect x="25" y="18.700" width="6.200" height="4.800" rx="2"/><path d="M23 20.500h2" fill="none"/></g>':'')+'</g></svg>';
 }
 
-// What each specialty does at level 1 and what every further level adds.
+// What each specialty does at level 1, and what every further level adds up to
+// level 10 and beyond. Each has its own perks: two to choose from at levels 3, 6
+// and 9, and one that comes with level 20. A perk is known by its key.
 const expansion=0,fleetCare=1,energy=2,service=3;
 const staffKinds=[
- {name:'Expansion',icon:'map',from:.2,step:.02,does:n=>'Districts and research cost '+n+' less'},
- {name:'Fleet',icon:'car-front',from:.15,step:.015,does:n=>'Cars and depots cost '+n+' less'},
- {name:'Energy',icon:'plug-zap',from:.25,step:.025,does:n=>'Plugs, stations and power cost '+n+' less'},
- {name:'Service',icon:'circle-dollar-sign',from:.08,step:.005,does:n=>'Rides pay '+n+' more'}
+ {name:'Expansion',icon:'map',from:.2,step:.02,late:.01,does:n=>'Districts and research cost '+n+' less',perks:[
+  ['headStart','Head start','car-front','New districts open with 4 cars'],['scout','Scout','map-pinned','Research takes half the rides'],
+  ['goodName','Good name','users-round','12% more riders'],['builder','Builder','trending-up','District upgrades cost 30% less'],
+  ['freeDistrict','Land deal','map-pin','Every 5th district is free'],['opening','Grand opening','flag','New districts have twice the riders for a week']],
+  top:['boomtown','Boomtown','trophy','35% more riders in the whole city']},
+ {name:'Fleet',icon:'car-front',from:.15,step:.015,late:.0075,does:n=>'Cars and depots cost '+n+' less',perks:[
+  ['tenthCar','Loyal customer','car-front','Every 10th car of a model is free'],['roomy','Tight parking','circle-parking','Depots hold 25% more cars'],
+  ['tuneUp','Tune-up','gauge','Cars drive 10% faster'],['sturdy','Built to last','wrench','A quarter of the workshop visits'],
+  ['luxury','Dealer','gem','Luxury cars and up cost 25% less'],['showpiece','Showpiece','circle-dollar-sign','Rides pay 8% more']],
+  top:['racing','Fast lane','trophy','Every car drives 35% faster']},
+ {name:'Energy',icon:'plug-zap',from:.25,step:.025,late:.0125,does:n=>'Plugs, stations and power cost '+n+' less',perks:[
+  ['fastPlugs','Fast plugs','zap','Charging takes half the time'],['longRange','Long range','route','Cars go 30% farther on a charge'],
+  ['morePlugs','Extra plugs','plug-zap','4 extra plugs at every station'],['nightPower','Night power','moon','From 9\u00a0PM to 6\u00a0AM, power is free and rides pay 20% more'],
+  ['dayPower','Day power','sun','From 6\u00a0AM to 4\u00a0PM, power is free and rides pay 10% more'],['fullSpeed','Full of energy','gauge','Cars at least half full drive 15% faster']],
+  top:['freePower','Power plant','trophy','Power is always free and every ride pays 20% more']},
+ {name:'Service',icon:'circle-dollar-sign',from:.08,step:.005,late:.0075,does:n=>'Rides pay '+n+' more',perks:[
+  ['patient','Patience','clock-3','Riders wait twice as long'],['welcome','Welcome','users-round','10% more riders'],
+  ['evening','Night out','moon','Rides after 5\u00a0PM pay 20% more'],['longPay','Long haul','route','Rides over 5 miles pay 20% more'],
+  ['crowds','Tour guide','landmark','Major places get 40% more visitors'],['vip','VIP','ticket','Rides to or from major places pay 40% more']],
+  top:['fiveStars','Five stars','trophy','Every ride pays 25% more']}
 ];
-// Rides it takes to reach each level. A growing city gets a manager to level 3
-// in about half an hour, to 6 in three hours and to 10 within a day.
-const levelRides=[0,300,1000,2500,6000,13000,26000,50000,90000,160000],topLevel=levelRides.length;
+// Rides it takes to reach each level. The first ten come within a day, the last
+// ones take weeks in a small city.
+const levelRides=[0,300,1000,2500,6000,13000,26000,50000,90000,160000,230000,330000,480000,700000,1e6,1.4e6,1.9e6,2.6e6,3.6e6,5e6],topLevel=levelRides.length;
 const staffLevel=m=>levelRides.findLastIndex(n=>(m.rides||0)>=n)+1;
 const ridesLeft=m=>staffLevel(m)<topLevel?levelRides[staffLevel(m)]-(m.rides||0):Infinity;
-const staffPower=(b,kind)=>b.manager?.kind===kind?staffKinds[kind].from+staffKinds[kind].step*(staffLevel(b.manager)-1):0;
-const powerText=(kind,level)=>staffKinds[kind].does(+(100*(staffKinds[kind].from+staffKinds[kind].step*(level-1))).toFixed(1)+'%');
+const strength=({from,step,late},level)=>from+step*(Math.min(10,level)-1)+late*Math.max(0,level-10);
+const staffPower=(b,kind)=>b.manager?.kind===kind?strength(staffKinds[kind],staffLevel(b.manager)):0;
+const powerText=(kind,level)=>staffKinds[kind].does(+(100*strength(staffKinds[kind],level)).toFixed(1)+'%');
 
-// Two skills to choose from at each of three levels. A person has one of them,
-// saved as 0 or 1 by the pair's place, and can switch to the other.
-const staffSkills=[
- ['Head start','car-front','New districts open with two cars'],['Scout','map-pinned','Research takes half the rides'],
- ['Good name','users-round','8% more riders'],['Good service','coins','Rides pay 4% more'],
- ['Negotiator','handshake','Everything for the city costs 5% less'],['Mentor','medal','Other managers learn twice as fast']
-];
-const headStart=0,scout=1,goodName=2,goodService=3,negotiator=4,mentor=5;
+// `picks` holds 0 or 1 for each of the three pairs, and `both` the pair of which
+// a manager from level 15 on has the other perk as well.
+const perkSpot={};
+staffKinds.forEach((k,kind)=>{k.perks.forEach(([key],i)=>{perkSpot[key]=[kind,i>>1,i%2]});perkSpot[k.top[0]]=[kind]});
+const secondLevel=15;
 const skillLevel=pair=>3*(pair+1);
 const skillReady=(m,pair)=>staffLevel(m)>=skillLevel(pair);
-const hasSkill=(b,k)=>!!b?.manager&&b.manager.skills?.[k>>1]===k%2&&skillReady(b.manager,k>>1);
-const skillDue=m=>[0,1,2].find(pair=>skillReady(m,pair)&&m.skills?.[pair]==null);
+function hasSkill(b,key){
+ const m=b?.manager,[kind,pair,side]=perkSpot[key];
+ if(!m||m.kind!==kind)return false;
+ if(pair==null)return staffLevel(m)>=topLevel;
+ const pick=m.picks?.[pair];
+ return pick!=null&&skillReady(m,pair)&&(pick===side||m.both===pair&&staffLevel(m)>=secondLevel);
+}
+const skillDue=m=>[0,1,2].find(pair=>skillReady(m,pair)&&m.picks?.[pair]==null)??(staffLevel(m)>=secondLevel&&m.both==null?3:undefined);
 
 // What it all comes to in a city, as something to multiply by.
-const cityDeal=b=>hasSkill(b,negotiator)?.95:1;
-const staffPrice=(b,kind)=>(1-staffPower(b,kind))*cityDeal(b);
-const staffFares=b=>(1+staffPower(b,service))*(hasSkill(b,goodService)?1.04:1);
-const staffRiders=b=>hasSkill(b,goodName)?1.08:1;
-const researchPace=b=>hasSkill(b,scout)?.5:1;
-const teaching=b=>[state,...Object.values(state.others||{})].some(o=>o!==b&&hasSkill(o,mentor))?2:1;
+const staffPrice=(b,kind)=>1-staffPower(b,kind);
+const districtDeal=b=>hasSkill(b,'freeDistrict')&&(b.zones.length+1)%5===0?0:staffPrice(b,expansion);
+const perkDeal=b=>hasSkill(b,'builder')?.7:1;
+const luxuryDeal=(b,t)=>t>=3&&hasSkill(b,'luxury')?.75:1;
+const staffFares=b=>(1+staffPower(b,service))*(hasSkill(b,'showpiece')?1.08:1)*(hasSkill(b,'fiveStars')?1.25:1)*(hasSkill(b,'freePower')?1.2:1);
+const staffRiders=b=>(hasSkill(b,'goodName')?1.12:1)*(hasSkill(b,'welcome')?1.1:1)*(hasSkill(b,'boomtown')?1.35:1);
+const researchPace=b=>hasSkill(b,'scout')?.5:1;
+const staffSpeed=b=>(hasSkill(b,'tuneUp')?1.1:1)*(hasSkill(b,'racing')?1.35:1);
+const fullSpeed=c=>c.battery>=.5&&hasSkill(state,'fullSpeed')?1.15:1;
+const workshopEvery=()=>hasSkill(state,'sturdy')?40:10;
+const repairShare=b=>hasSkill(b,'sturdy')?.25:1;
+const fillPace=b=>hasSkill(b,'fastPlugs')?2:1;
+const staffRange=b=>hasSkill(b,'longRange')?1.3:1;
+const extraPlugs=b=>hasSkill(b,'morePlugs')?4:0;
+const visitorPay=1.4,visitorLift=1.4,ridePay=1.2;
+const staffVisitors=b=>hasSkill(b,'crowds')?visitorLift:1;
+// Riders like clean cars: they pay more while power is free.
+const nightPay=1.2,dayPay=1.1;
+const greenPay=h=>isPeak(h)?1:h<nightUntil||h>=peakUntil?hasSkill(state,'nightPower')?nightPay:1:hasSkill(state,'dayPower')?dayPay:1;
+const staffRidePay=(c,miles)=>(hour()>=eveningStart&&hasSkill(state,'evening')?ridePay:1)*(miles>longRide&&hasSkill(state,'longPay')?ridePay:1)*
+ greenPay(hour())*(hasSkill(state,'vip')&&(spots().byStop.has(c.pickup)||spots().byStop.has(c.drop))?visitorPay:1);
 
-// Two free cars for a new district. They come with their spaces and do not make
-// the next car dearer.
-const startCars=2;
+// The next car costs nothing when it is the tenth of its model, so nobody can
+// buy cheap cars to get a dear one. Prices then stop a little earlier on their
+// way down, or cars could be sold for more than they cost.
+const freeCar=(b,t,extra=0)=>hasSkill(b,'tenthCar')&&((b.bought?.[t]||0)+extra+1)%10===0;
+const newCarPrice=(t=0,extra=0)=>freeCar(state,t,extra)?0:carPrice(t,extra);
+function countBought(b,t,n=1){
+ if(hasSkill(b,'tenthCar'))(b.bought??={})[t]=((b.bought[t]||0)+n)%10;
+}
+
+// Twice the riders in a district's first week. `fresh` holds the seconds left.
+const openingWeek=7*360;
+const freshRiders=(b,z)=>b.fresh?.[z]>0?2:1;
+function openWeek(b,z){if(hasSkill(b,'opening'))(b.fresh??={})[z]=openingWeek}
+const nextStale=b=>b.fresh?Math.min(...Object.values(b.fresh)):Infinity;
+function ageOpenings(b,seconds){
+ for(const z in b.fresh)if((b.fresh[z]-=seconds)<=1e-6)delete b.fresh[z];
+ if(b.fresh&&!Object.keys(b.fresh).length)delete b.fresh;
+}
+
+// Free cars for a new district. They come with their spaces and do not make the
+// next car dearer.
+const startCars=4;
 function giveCars(b,room){
  if(room<startCars)b.depots[0].annex=(b.depots[0].annex||0)+startCars-Math.max(0,room);
  b.startingCars=(b.startingCars??1)+startCars;
+}
+
+// Managers from before each specialty had its own perks pick new ones. They
+// kept counting rides past the top level, so nobody starts beyond level 10.
+function renewStaff(b){
+ const m=b?.manager;
+ if(!m||m.picks)return;
+ if(m.rides>levelRides[9])m.rides=levelRides[9];
+ m.picks=[];delete m.skills;
 }
 
 // Learning in the city you play. Elsewhere, runCities does it.
@@ -97,13 +162,13 @@ function learn(b,rides){
  const m=b.manager;
  if(!m||!rides)return;
  const was=staffLevel(m);
- m.rides=(m.rides||0)+rides*teaching(b);
+ m.rides=(m.rides||0)+rides;
  if(staffLevel(m)>was){adRates={};levelNews(city().id,m,was)}
 }
 function levelNews(id,m,was){
- const pair=[0,1,2].find(p=>skillReady(m,p)&&was<skillLevel(p));
- if(!ready||pair==null||menu==='manager'&&sheet.open&&managed===id)return;
- announce({badge:portrait(personIn(m,id)),title:firstName(personIn(m,id))+' reached level '+staffLevel(m),text:'Pick a skill',action:'manager-'+id});
+ const now=staffLevel(m),pick=[...[0,1,2].map(skillLevel),secondLevel].some(n=>was<n&&now>=n),top=now===topLevel&&m.kind!=null;
+ if(!ready||!pick&&!top||menu==='manager'&&sheet.open&&managed===id)return;
+ announce({badge:portrait(personIn(m,id)),title:firstName(personIn(m,id))+' reached level '+now,text:top?staffKinds[m.kind].top[3]:'Pick a perk',action:'manager-'+id});
 }
 
 // Managers from before there were people get the first one of their city.
@@ -118,7 +183,7 @@ function candidates(id){
  }
  return list;
 }
-const ownPart=(m,id)=>({who:personIn(m,id),kind:m.kind,rides:m.rides||0,skills:[...m.skills||[]]});
+const ownPart=(m,id)=>({who:personIn(m,id),kind:m.kind,rides:m.rides||0,picks:[...m.picks||[]],both:m.both??null});
 // Send a manager to another of your cities. Two trade places. A city left
 // without one gives back what it had saved.
 function moveManager(from,to){
@@ -149,9 +214,12 @@ function personCard(m,id){
 const tile=(action,kind,ic,name,text,on)=>button(action,icon(ic)+'<b>'+name+'</b><span>'+text+'</span>','offer '+kind+(on?' chosen':''));
 function skillRows(m){
  if(m.kind==null)return '<h3>Pick a specialty</h3><div class="offers">'+staffKinds.map((k,i)=>tile('trait-'+i,'trait',k.icon,k.name,powerText(i,staffLevel(m)))).join('')+'</div>';
- const next=[0,1,2].find(pair=>!skillReady(m,pair));
- return (skillReady(m,0)?'<h3>'+(skillDue(m)==null?'Skills':'Pick a skill')+'</h3><div class="offers">'+staffSkills.map(([name,ic,text],k)=>skillReady(m,k>>1)?tile('skill-'+k,'skill',ic,name,text,m.skills?.[k>>1]===k%2):'').join('')+'</div>':'')+
-  (next==null?'':summaryRow('Next skill','Level '+skillLevel(next)));
+ const {perks,top}=staffKinds[m.kind],level=staffLevel(m),next=[0,1,2].find(pair=>!skillReady(m,pair)),due=skillDue(m);
+ const passed=level<secondLevel?'':[0,1,2].map(pair=>{const pick=m.picks?.[pair];if(pick==null)return '';const [,name,ic,text]=perks[2*pair+1-pick];return tile('extra-'+pair,'extra',ic,name,text,m.both===pair)}).join('');
+ return (skillReady(m,0)?'<h3>'+(due==null||due===3?'Perks':'Pick a perk')+'</h3><div class="offers">'+perks.map(([,name,ic,text],k)=>skillReady(m,k>>1)?tile('skill-'+k,'skill',ic,name,text,m.picks?.[k>>1]===k%2):'').join('')+'</div>':'')+
+  (passed?'<h3>One more</h3><div class="offers">'+passed+'</div>':'')+
+  (next==null?level<secondLevel?summaryRow('Next perk','Level '+secondLevel):'':summaryRow('Next perk','Level '+skillLevel(next)))+
+  (level<topLevel?summaryRow('Level\u00a0'+topLevel,top[3]):'<div class="offers">'+'<div class="offer skill top chosen">'+icon(top[2])+'<b>'+top[1]+'</b><span>'+top[3]+'</span></div></div>');
 }
 const candidateRows=id=>'<div class="offers people">'+candidates(id).map((w,i)=>button('candidate-'+i,portrait(w)+'<b>'+people[w][0]+'</b><span>'+powerText(w%4,1)+'</span>','offer candidate'+(i===candidate?' chosen':''))).join('')+'</div>';
 function moveRows(id){
@@ -162,16 +230,23 @@ function openStaffAction(a,id){
  const b=branchOf(managed),m=b?.manager;
  if(menu!=='manager'||!sheet.open||!b)return false;
  if(a.startsWith('candidate-')){if(candidates(managed)[id]!=null)candidate=id}
- else if(a.startsWith('trait-')){if(m&&m.kind==null&&staffKinds[id])improveCities(()=>{m.who=personIn(m,managed);m.kind=id;m.rides||=0;m.skills||=[]})}
+ else if(a.startsWith('trait-')){if(m&&m.kind==null&&staffKinds[id])improveCities(()=>{m.who=personIn(m,managed);m.kind=id;m.rides||=0;m.picks||=[]})}
  else if(a.startsWith('skill-')){
-   if(!m||m.kind==null||!staffSkills[id]||!skillReady(m,id>>1))return true;
-   improveCities(()=>{m.skills??=[];for(let i=0;i<id>>1;i++)m.skills[i]??=null;m.skills[id>>1]=id%2});
+   if(!m||m.kind==null||!staffKinds[m.kind].perks[id]||!skillReady(m,id>>1))return true;
+   improveCities(()=>{m.picks??=[];for(let i=0;i<id>>1;i++)m.picks[i]??=null;m.picks[id>>1]=id%2});
+ }else if(a.startsWith('extra-')){
+   if(!m||m.kind==null||staffLevel(m)<secondLevel||m.picks?.[id]==null)return true;
+   improveCities(()=>{m.both=id});
  }else if(a==='relocate')relocating=!relocating;
  else if(a.startsWith('sendto-')){
    if(!relocating||!moveManager(managed,id))return true;
    managed=id;relocating=false;toast(firstName(personIn(branchOf(id).manager,id))+' works in '+cityList[id].name+' now');
  }else return false;
- adRates={};show('manager');return true;
+ adRates={};if(b===state)fillPorts();
+ show('manager');return true;
 }
 const soundStaff=m=>(m.who===undefined||whole(m.who)&&m.who<people.length)&&(m.kind===undefined||whole(m.kind)&&m.kind<staffKinds.length)&&
- (m.rides===undefined||Number.isFinite(m.rides)&&m.rides>=0)&&(m.skills===undefined||Array.isArray(m.skills)&&m.skills.length<=3&&m.skills.every(k=>k===null||k===0||k===1));
+ (m.rides===undefined||Number.isFinite(m.rides)&&m.rides>=0)&&(m.picks===undefined||Array.isArray(m.picks)&&m.picks.length<=3&&m.picks.every(k=>k===null||k===0||k===1))&&
+ (m.both==null||whole(m.both)&&m.both<3);
+const soundOpenings=(b,count)=>[b.fresh,b.bought].every(o=>o==null||typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,n])=>whole(+k)&&Number.isFinite(n)&&n>=0))&&
+ Object.keys(b.fresh||{}).every(z=>+z<count);

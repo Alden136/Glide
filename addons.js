@@ -127,7 +127,7 @@ function updateSite(){
    if(c.power==='service')bays++;
    if(stops[c.waiting||c.power?c.drop:c.pickup]?.zone===zone)here++;
  }
- setText($('site-plugs'),plugs+' of '+(state.ports[zone]||0));setText($('site-cars'),fmt(here));setText($('site-bays'),bays+' of '+maintenanceBays());
+ setText($('site-plugs'),plugs+' of '+plugsAt(zone));setText($('site-cars'),fmt(here));setText($('site-bays'),bays+' of '+maintenanceBays());
  const row=currentDay().addons?.[zoneId];
  sheet.querySelectorAll('[data-today]').forEach(el=>{const kind=+el.dataset.today;setText(el,depotAddons[kind].today(Math.round(row?.[kind]||0)))});
 }

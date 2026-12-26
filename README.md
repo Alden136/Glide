@@ -35,26 +35,29 @@ All four also build the depots and plugs the cars need. A finished city sends yo
 
 Each city offers three people, each with one of four specialties. It works at all times, also in the city you play.
 
-| Specialty | Level 1 | Level 10 |
-|---|---|---|
-| Expansion | Districts and research cost 20% less | 38% |
-| Fleet | Cars and depots cost 15% less | 28.5% |
-| Energy | Plugs, stations and power cost 25% less | 47.5% |
-| Service | Rides pay 8% more | 12.5% |
+| Specialty | Level 1 | Level 10 | Level 20 |
+|---|---|---|---|
+| Expansion | Districts and research cost 20% less | 38% | 48% |
+| Fleet | Cars and depots cost 15% less | 28.5% | 36% |
+| Energy | Plugs, stations and power cost 25% less | 47.5% | 60% |
+| Service | Rides pay 8% more | 12.5% | 20% |
 
-Rides finished in their city take managers from level 1 to 10, which needs 160,000 rides. At levels 3, 6 and 9 they learn one of two skills, and you can switch between the two at any time:
+Rides finished in their city take managers up to level 20: 160,000 for level 10, a million for level 15 and five million for level 20. Each specialty has its own perks. At levels 3, 6 and 9 you choose one of two, and can switch between them at any time:
 
-| Level | One | Or the other |
-|---|---|---|
-| 3 | Head start: new districts open with two cars | Scout: research takes half the rides |
-| 6 | Good name: 8% more riders | Good service: rides pay 4% more |
-| 9 | Negotiator: everything for the city costs 5% less | Mentor: other managers learn twice as fast |
+| | Level 3 | Level 6 | Level 9 | Level 20 |
+|---|---|---|---|---|
+| Expansion | New districts open with 4 cars, or research takes half the rides | 12% more riders, or district upgrades cost 30% less | Every 5th district is free, or new districts have twice the riders for a week | 35% more riders in the whole city |
+| Fleet | Every 10th car of a model is free, or depots hold 25% more cars | Cars drive 10% faster, or make a quarter of the workshop visits | Luxury cars and up cost 25% less, or rides pay 8% more | Every car drives 35% faster |
+| Energy | Charging takes half the time, or cars go 30% farther on a charge | 4 extra plugs at every station, or free power and 20% more pay from 9 PM to 6 AM | Free power and 10% more pay from 6 AM to 4 PM, or cars at least half full drive 15% faster | Power is always free and every ride pays 20% more |
+| Service | Riders wait twice as long, or 10% more riders | Rides after 5 PM pay 20% more, or rides over 5 miles do | Major places get 40% more visitors, or rides to and from them pay 40% more | Every ride pays 25% more |
 
-Managers can move to another of your cities or trade places. They keep their level and skills. The goal, the share and the savings stay with a city, and one left without a manager returns its savings. Managers from before there were specialties start at level 1 and pick theirs for free.
+At level 15, a manager also gets one of the perks you passed on.
+
+Managers can move to another of your cities or trade places. They keep their level and perks. The goal, the share and the savings stay with a city, and one left without a manager returns its savings. Managers from before there were specialties start at level 1 and pick theirs for free. Managers from before each specialty had its own perks pick new ones for free and start from level 10 at most.
 
 The kinds of charging stations are in `stations.js`, and power prices and charging plans in `power.js`.
 
-What managers buy is in `managers.js`, and the people with their levels and skills in `staff.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
+What managers buy is in `managers.js`, and the people with their levels and perks in `staff.js`. They estimate income from the size of the city and the `sites` tables in `cities/`, so they need no map. `tests/managers.cjs` compares the estimate with a city that is really played.
 
 ### City goals
 

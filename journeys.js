@@ -246,7 +246,7 @@ function trafficMiles(c){
 function journeyPeriod(c,boarding=c.boardLevel||0){
  const seconds=(1+(c.pool?1:0))*(1-.25*boarding)+1;
  const distance=c.emptyMiles*pickupFactor()*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
- return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5];
+ return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5]/fullSpeed(c);
 }
 const driveTime=()=>.9**level(0)*.96**level(35);
 const routeFactor=driveTime;
@@ -259,7 +259,7 @@ function typicalMiles(){
 }
 const typicalPeriod=miles=>2-.25*level(20)+cruiseSeconds*(.45*pickupFactor()+miles)*routeFactor();
 function movePeriod(c){
- return Math.max(1,cruiseSeconds*trafficMiles(c)*routeFactor()/model(c)[5]);
+ return Math.max(1,cruiseSeconds*trafficMiles(c)*routeFactor()/model(c)[5]/fullSpeed(c));
 }
 // Both automatic repositioning and scheduled staging can cross district
 // boundaries. Compare road times to the nearest candidate curbs.

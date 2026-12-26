@@ -13,7 +13,9 @@ const kindAt=(z,b=state)=>b.stations?.[z]??fastHub;
 const usesPacks=z=>kindAt(z)===swapStation;
 const kindRoom=kind=>stationKinds[kind].size[1]+(kind===fastHub?4*level(19):0);
 const kindStart=kind=>stationKinds[kind].size[0]+(kind===fastHub?2*level(19):0);
-const fillTime=(kind,fast=level(9))=>stationKinds[kind].seconds*(kind===swapStation?1:1-.1*fast);
+const fillTime=(kind,fast=level(9))=>stationKinds[kind].seconds*(kind===swapStation?1:1-.1*fast)/fillPace(state);
+// What a station really has, with what a manager adds.
+const plugsAt=z=>state.ports[z]?state.ports[z]+extraPlugs(state):0;
 // How long a battery takes on average over the stations of this city.
 function usualFill(){
  const own=state.zones.filter(z=>state.ports[z]);
@@ -38,9 +40,9 @@ function setStation(z,kind){
 }
 
 // A swap takes a full pack at once. The used one is ready again some time later.
-const packTime=()=>45*(1-.1*level(9));
+const packTime=()=>45*(1-.1*level(9))/fillPace(state);
 const packsOut=z=>(state.packs?.[z]||[]).filter(t=>t>state.clock+1e-8);
-const packsReady=z=>Math.max(0,(state.ports[z]||0)-packsOut(z).length);
+const packsReady=z=>Math.max(0,plugsAt(z)-packsOut(z).length);
 const nextPack=z=>Math.min(...packsOut(z))-state.clock;
 function takePack(z){(state.packs??={})[z]=[...packsOut(z),state.clock+packTime()]}
 
@@ -63,7 +65,7 @@ const soundStations=b=>(b.stations==null||typeof b.stations==='object'&&!Array.i
 const countUnits=(n,kind)=>n+' '+stationKinds[kind].unit+(n===1?'':'s');
 const stationArt=(kind,n)=>stationLook(kind,stationSize(n||1,kind),'day').svg.replace('<svg','<svg class="depot-art"');
 function stationUse(z,used,queued){
- const n=state.ports[z]||0;
+ const n=plugsAt(z);
  return n?(usesPacks(z)?packsReady(z)+' of '+n+' packs ready':used+' of '+n+' plugs in use')+(queued?' · '+queued+' waiting':''):'No station';
 }
 function stationPanel(z){
@@ -74,7 +76,7 @@ function stationPanel(z){
   return '<div class="entry kind">'+stationArt(kind,k.size[0])+'<div class="detail"><b>'+k.name+'</b><small>'+Number(fillTime(kind).toFixed(1))+' s · up to '+countUnits(kindRoom(kind)+sitePorts(z),kind)+'</small><small>'+(kindLocked(kind)?'Needs Battery Swapping':k.good)+'</small></div>'+
    '<button class="cost" data-action="kind-'+kind+'"'+(kindLocked(kind)?' disabled':' data-price="'+price+'"')+'>'+money(price)+'</button></div>';
  };
- return (n?'<div class="op-card build-preview site-view">'+stationArt(now,n)+'<small>'+stationKinds[now].name+'</small><strong>'+countUnits(n,now)+'</strong><b id="station-use"></b></div><div class="specs">'+spec('',Number(fillTime(now).toFixed(1))+' s','to fill a battery')+(now===swapStation?spec('',Math.round(packTime())+' s','to refill a pack'):'')+spec('',hubLimit(z),stationKinds[now].unit+'s at most')+'</div>':'')+
+ return (n?'<div class="op-card build-preview site-view">'+stationArt(now,n)+'<small>'+stationKinds[now].name+'</small><strong>'+countUnits(plugsAt(z),now)+'</strong><b id="station-use"></b></div><div class="specs">'+spec('',Number(fillTime(now).toFixed(1))+' s','to fill a battery')+(now===swapStation?spec('',Math.round(packTime())+' s','to refill a pack'):'')+spec('',hubLimit(z),stationKinds[now].unit+'s at most')+'</div>':'')+
  (now<swapStation?'<h3>'+(now<0?'Build a station':'Upgrade')+'</h3>':'')+stationKinds.map(row).join('')+
  (n?'<div class="foot"><div class="pair">'+button('finddepot-'+z,icon('locate-fixed')+'Locate','plain')+
  (n<hubLimit(z)?button('port-'+z,'+2 '+stationKinds[now].unit+'s · '+money(portCost(z))):'<b class="max">Max size</b>')+'</div></div>':'');

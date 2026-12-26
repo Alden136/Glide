@@ -20,7 +20,7 @@ const whole=n=>Number.isInteger(n)&&n>=0;
 function soundBranch(b,id){
  const map=cityList[id].neighbors;
  return Boolean(b&&whole(b.cars)&&b.cars>0&&Array.isArray(b.trips)&&b.trips.length===b.cars&&
-  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length)&&soundAds(b,map.length)&&soundPerks(b,map.length)&&soundPartners(b,id)&&soundDepots(b,map.length)&&soundManager(b,map.length)&&soundStudy(b.manager?.study,id)&&soundGoals(b,id)&&soundStations(b)&&(b.charging==null||chargingPlans[b.charging]!=null)&&(b.accruedPower==null||Number.isFinite(b.accruedPower)));
+  Array.isArray(b.zones)&&b.zones.length>0&&new Set(b.zones).size===b.zones.length&&b.zones.every(z=>whole(z)&&z<map.length)&&soundAds(b,map.length)&&soundPerks(b,map.length)&&soundOpenings(b,map.length)&&soundPartners(b,id)&&soundDepots(b,map.length)&&soundManager(b,map.length)&&soundStudy(b.manager?.study,id)&&soundGoals(b,id)&&soundStations(b)&&(b.charging==null||chargingPlans[b.charging]!=null)&&(b.accruedPower==null||Number.isFinite(b.accruedPower)));
 }
 function readSave(text){
  let file;

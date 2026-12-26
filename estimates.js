@@ -18,7 +18,7 @@ function hourlyDemand(){
 // Income a minute over a day. Either the cars or the riders run out first.
 function dayIncome(trips,demands){
  const now=state.clock,booked=level(16)?6*state.zones.length:0,repeat=1/(1-.1*level(25));
- const fill=usualFill(),power=powerRate(12)*planCost()*(1-solarShare());
+ const fill=usualFill(),power=dayRate()*planCost()*(1-solarShare());
  let fares=0,room=0,rides=0;
  wholeDay=true;
  try{

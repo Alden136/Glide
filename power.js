@@ -4,10 +4,20 @@
 const powerCut=.08,nightUntil=6,peakFrom=16,peakUntil=21;
 const isPeak=(h=hour())=>h>=peakFrom&&h<peakUntil;
 const powerAt=h=>h<nightUntil?.5:isPeak(h)?2:1;
+// With the right manager it costs nothing for a part of the day: at night until
+// 6 AM, or by day until 4 PM. The evening only comes with the last level.
+const powerFree=(b,h)=>hasSkill(b,'freePower')||!isPeak(h)&&hasSkill(b,h<nightUntil||h>=peakUntil?'nightPower':'dayPower');
+const powerNow=h=>powerFree(state,h)?0:powerAt(h);
+// What is left of a bill, by the share of power that a day usually takes at
+// night, by day and in the evening.
+const powerParts=[.5,.4,.1];
+const powerLeft=b=>1-[3,12,18].reduce((n,h,i)=>n+(powerFree(b,h)?powerParts[i]:0),0);
 // The first eight cars charge for free. From 33 on, power costs its full price.
 const powerScale=()=>Math.max(0,Math.min(1,(totalCars()-8)/25));
 const plantCut=()=>1-.15*level(36);
-const powerRate=(h=hour())=>powerCut*price(1,false)*powerScale()*chargingDeal()*plantCut()*powerAt(h);
+const powerRate=(h=hour())=>powerCut*price(1,false)*powerScale()*chargingDeal()*plantCut()*powerNow(h);
+// The same over a whole day.
+const dayRate=()=>powerCut*price(1,false)*powerScale()*chargingDeal()*plantCut()*powerLeft(state);
 
 // When cars go and charge: whenever they need to, not in the evening, or, with
 // Smart Charging, when it suits each car best.
@@ -30,7 +40,7 @@ function topUpAt(){
 // Plugs and packs nobody uses or is on the way to.
 function freePlugs(cars){
  const free=[];
- for(const z of state.zones)free[z]=usesPacks(z)?packsReady(z):state.ports[z]||0;
+ for(const z of state.zones)free[z]=usesPacks(z)?packsReady(z):plugsAt(z);
  for(const c of cars)if(c.power==='heading'||c.power==='queue'||c.power==='charging'&&!usesPacks(c.station))free[c.station]--;
  return free;
 }
@@ -66,7 +76,7 @@ const planCost=()=>[1.15,1,.8][chargePlan()];
 const cityPower=()=>7*powerScale()*plantCut()*(level(10)?.8:1.1);
 function usualPower(){
  const days=state.reports.slice(0,3).filter(d=>d.power!=null),secs=days.reduce((n,d)=>n+d.seconds,0),fares=days.reduce((n,d)=>n+d.fares,0);
- return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:7*powerScale()*chargingDeal()*plantCut()*planCost()*(1-solarShare());
+ return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:7*powerScale()*chargingDeal()*plantCut()*planCost()*(1-solarShare())*powerLeft(state);
 }
 const runningShare=()=>overhead()+usualPower();
 
@@ -74,7 +84,7 @@ const runningShare=()=>overhead()+usualPower();
 function powerPrices(){
  const plan=chargePlan();
  return '<div class="specs">'+spec('power-now','','a mile now')+spec('power-today','','power today')+spec('',Number(usualFill().toFixed(1))+' s','to fill a battery')+'</div>'+
- '<div class="hours prices" role="img" aria-label="Power is half price from midnight to 6 AM and double from 4 to 9 PM">'+Array.from({length:24},(_,h)=>'<i class="p'+powerAt(h)*2+'" style="height:'+50*powerAt(h)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
+ '<div class="hours prices" role="img" aria-label="'+(powerLeft(state)<1?'Power is free for '+Array.from({length:24},(_,h)=>powerFree(state,h)).filter(Boolean).length+' hours a day':'Power is half price from midnight to 6 AM and double from 4 to 9 PM')+'">'+Array.from({length:24},(_,h)=>'<i class="p'+powerNow(h)*2+'" style="height:'+Math.max(5,50*powerNow(h))+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  '<div class="switch plans" role="group" aria-label="When cars charge">'+chargingPlans.map((name,i)=>'<button data-action="charging-'+i+'" class="'+(i===plan?'chosen':'')+'" aria-pressed="'+(i===plan)+'">'+(i===smartPlan&&!level(10)?icon('lock-keyhole'):'')+name+'</button>').join('')+'</div>';
 }
 function updatePower(){

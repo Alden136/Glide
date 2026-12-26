@@ -12,9 +12,9 @@ const costWeights=()=>[0,6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,
 // Points that company projects take off the running costs.
 const projectSavings=()=>(ownedProject(0)?4:0)+(ownedProject(5)?8:0);
 // A goal in Boulder makes stations cheaper.
-function overhead(charging=chargingDeal()){
+function overhead(charging=chargingDeal(),repairs=repairShare(state)){
  const weights=costWeights();
- return gridOverhead()*(1-(1-charging)*weights[3]/sumValues(weights));
+ return gridOverhead()*(1-((1-charging)*weights[3]+(1-repairs)*weights[1])/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
 const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
@@ -83,7 +83,7 @@ function chargeExpense(d,fare,percent){
  if(!fee)return 0;
  // Allocate by cumulative thresholds, leaving no rounding remainder.
  const ledger=d.ledger??=[0,0,0,0,0];
- const shares=costWeights();shares[3]*=chargingDeal();
+ const shares=costWeights();shares[1]*=repairShare(state);shares[3]*=chargingDeal();
  let sum=0;const weights=shares.map(n=>sum+=n);
  const paid=(d.ownership||0)+ledger[0],prior=(d.expenses||0)-paid;
  const after=prior+fee;
@@ -110,7 +110,7 @@ function companyPanel(){
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
 // apart as they start. Reductions stop short of what a used car sells for.
-const vehiclePrice=(t,n,b=state)=>Math.round(models[t][1]*Math.max(.56,(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))*staffPrice(b,fleetCare))/5)*5;
+const vehiclePrice=(t,n,b=state)=>Math.round(models[t][1]*Math.max(hasSkill(b,'tenthCar')?.62:.56,(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))*staffPrice(b,fleetCare)*luxuryDeal(b,t))/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;
@@ -120,7 +120,7 @@ function batchQuote(order=batch){
  const ok=target!==source&&models[target]&&modelOpen(target)&&Number.isSafeInteger(qty)&&qty>=1&&qty<=free;
  let cost=0;
  if(Number.isSafeInteger(qty)&&qty<=free&&models[target]){
-   if(buying)for(let i=0;i<qty;i++)cost+=carPrice(target,i);
+   if(buying)for(let i=0;i<qty;i++)cost+=newCarPrice(target,i);
    else cost=qty*swapCost(source,target);
  }
  const discount=buying&&qty>=5&&ownedProject(1)?Math.round(cost*.1):0;
@@ -136,7 +136,7 @@ function batchPanel(){
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
  '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
  (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small></div>'+
- '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+modelNeeds(batch.target)+'</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+money(q.cost):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
+ '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+modelNeeds(batch.target)+'</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+(q.cost?money(q.cost):'free'):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
 }
 function applyBatch(){
  const q=batchQuote();
@@ -144,7 +144,7 @@ function applyBatch(){
  state.balance-=q.cost;
  if(batch.source===-1){
    markChange('fleet size');
-   deployCars(batch.qty,batch.target);
+   countBought(state,batch.target,batch.qty);deployCars(batch.qty,batch.target);
  }else{
    markChange('models');
    for(const i of q.ids)convertCar(fleet[i],batch.target);

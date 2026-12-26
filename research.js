@@ -82,7 +82,7 @@ const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
 function roadSpeed(id){
  const clear=delays[0],usual=wholeDay?(5*delays[trafficLevel(id,2)]+2*delays[trafficLevel(id,5)])/7:delays[trafficLevel(id)],delay=clear+(usual-clear)*(1-.15*level(4))*(level(5)?.7:1);
  return delay*(level(6)?1:1+(night()?.12:0)+(wholeDay?.25/31:storm()?.25:0))/
-   (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2);
+   (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2)/staffSpeed(state);
 }
 const speedFactor=id=>daySpeeds?daySpeeds[id]??=roadSpeed(id):roadSpeed(id);
 // A tab below zero shows the quickest upgrades from every branch.
