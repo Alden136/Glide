@@ -92,7 +92,7 @@ const checks={
  },
  async 'perks open with the levels, and level 15 brings back one you passed on'({ev,p,tap}){
   await ev(company,{pay:3000,manager:staff(0,999)});await ev(()=>act('manager-1'));const m=()=>ev(()=>state.others[1].manager),has=k=>ev(k=>hasSkill(state.others[1],k),k);
-  assert.equal(await p.locator('.skill').count(),0);assert.match(await p.locator('#panel').innerText(),/Next perk\s+Level 3/);assert.match(await p.locator('#panel').innerText(),/Level 20\s+35% more riders/);
+  assert.equal(await p.locator('.skill').count(),0);assert.match(await p.locator('#panel').innerText(),/Next perk\s+Level 3/);assert.match(await p.locator('#panel').innerText(),/Level\s20\s+35% more riders/);
   await ev(()=>act('skill-0'));assert.deepEqual((await m()).picks,[]);
   await ev(()=>{state.others[1].manager.rides=1000;act('company')});assert.match(await p.locator('.staff').nth(1).innerText(),/Pick a perk/);
   await tap('manager-1');assert.equal(await p.locator('.skill').count(),2);await tap('skill-1');assert.ok(await has('scout')&&!await has('headStart'));
