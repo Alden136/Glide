@@ -173,7 +173,7 @@ const checks={
   await ev(company,{pay:3000,manager:staff(1,1,1e5)});
   await ev(()=>showMetro(true));const was=await ev(()=>metroCities.find(n=>n.city.id===1).open.length);
   await ev(()=>{runCities(5)});await p.waitForFunction(was=>metroCities.find(n=>n.city.id===1).open.length>was,was);
-  assert.ok(await ev(()=>metroCities.every(n=>n.el.isConnected)&&document.querySelectorAll('.city-marker').length===5));
+  assert.ok(await ev(()=>metroCities.every(n=>n.el.isConnected)&&document.querySelectorAll('.city-marker').length===cityList.length-1));
   assert.match(await p.locator('#notice').innerText(),/opened in Aurora/);
  },
  async 'a saved manager travels in a file, and a broken one is refused'({ev}){

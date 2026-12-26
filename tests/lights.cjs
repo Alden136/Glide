@@ -74,7 +74,7 @@ const checks={
  },
  async 'the map of every city lights up as well'({ev,p}){
   await ev(async()=>{state.paused=true;state.clock=360+180;state.display.both=true;placeMetro(await loadMetro());recenter()});
-  await p.waitForFunction(()=>metroCities.length===5&&groundBeyond().every(n=>lampSources.get(n.layers).tiles)&&lampSources.get(region)?.tiles);
+  await p.waitForFunction(()=>metroCities.length===cityList.length-1&&groundBeyond().every(n=>lampSources.get(n.layers).tiles)&&lampSources.get(region)?.tiles);
   await ev(()=>paintLights());assert.ok(await ev(at,21)>100);
  },
  async 'cars have headlights and taillights after dark'({ev}){

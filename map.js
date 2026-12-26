@@ -736,7 +736,7 @@ function zoom(r,x=width/2,y=midY,preview=false){
 }
 function bindMap(){
  const pts=new Map(),el=$('map');
- let moved=false,start,queued=false,timer,finger=false;
+ let moved=false,start,queued=false,timer,finger=false,spent=false;
  function gesture(){
   const [[x,y],[x2,y2]=[x,y]]=[...pts.values()];
   return [(x+x2)/2,(y+y2)/2,Math.hypot(x-x2,y-y2)];
@@ -754,7 +754,7 @@ function bindMap(){
      dropHold();
      if(!ready)return;
      // The rest of this touch belongs to the hold, not to the map or a button.
-     pts.clear();moved=true;
+     pts.clear();moved=spent=true;
      if(finger)buzz('hold');
      const type=next?'company':state.zones.includes(zone)?'district':'zone';
      withSound(type,()=>next?show(type):show(type,zone));
@@ -786,6 +786,9 @@ function bindMap(){
    if(!queued){queued=true;requestAnimationFrame(()=>{drawMap(true);queued=false})}
  };
  const release=e=>{dropHold();pts.delete(e.pointerId)};
+ // Letting go early counts as a tap on whatever the hold just opened.
+ document.addEventListener('pointerdown',()=>spent=false,true);
+ document.addEventListener('click',e=>{if(spent&&e.detail)e.stopPropagation();spent=false},true);
  // Phones answer a long press with a menu of their own.
  el.oncontextmenu=e=>{if(finger)e.preventDefault()};
  window.addEventListener('pointerup',release);

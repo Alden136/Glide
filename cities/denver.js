@@ -211,7 +211,12 @@ addCity({
   {to:5,zone:55,farZone:23,farName:'Bear Creek',gateway:2487,street:'West Eastman Place'},
   {to:5,zone:57,farZone:24,farName:'Academy Park',gateway:2550,street:'West Hampden Avenue Service Road'},
   {to:5,zone:59,farZone:24,farName:'Academy Park',gateway:2635,street:'South Yarrow Street'},
-  {to:5,zone:59,farZone:44,farName:'Lakehurst',gateway:2656,street:'West Marlowe Avenue'}
+  {to:5,zone:59,farZone:44,farName:'Lakehurst',gateway:2656,street:'West Marlowe Avenue'},
+  {to:6,zone:30,farZone:7,farName:'Inspiration Point',gateway:1314,street:'Depew Court'},
+  {to:6,zone:13,farZone:8,farName:'Lakeside',gateway:734,street:'Gray Street'},
+  {to:6,zone:30,farZone:8,farName:'Lakeside',gateway:1330,street:'Ames Street'},
+  {to:6,zone:12,farZone:15,farName:'Ridge at 38',gateway:708,street:'Gray Street'},
+  {to:6,zone:30,farZone:18,farName:'Tennyson Knolls',gateway:1314,street:'West 54th Avenue'}
  ],
  // The drawn streets reach this far east, past the shared border.
  east:23500,

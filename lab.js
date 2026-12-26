@@ -17,7 +17,9 @@ const regions={
  4:[['Central Fort Collins',[0,1,2,3,4,10,11,12]],['West Fort Collins',[7,8,9,15,20,45,46]],['Midtown Fort Collins',[13,16,17,18,21,22,23]],
   ['Southeast Fort Collins',[14,19,24,25,32,33,34]],['South Fort Collins',[26,27,28,29,30,31,35,36,37]],['North Fort Collins',[5,6,38,39,40,41,42,43,44]]],
  5:[['Central Lakewood',[0,1,2,3,13,15,16,17]],['North Lakewood',[4,5,6,7,8,9,10,11,25,36]],['South Lakewood',[18,19,20,21,22,23,24,43,44,45]],
-  ['Northwest Lakewood',[12,26,27,28,34,35,37]],['Southwest Lakewood',[14,29,30,31,32,33,38,39,40,41,42]]]
+  ['Northwest Lakewood',[12,26,27,28,34,35,37]],['Southwest Lakewood',[14,29,30,31,32,33,38,39,40,41,42]]],
+ 6:[['Central Arvada',[0,1,2,3,4,5,6,11]],['Wheat Ridge',[7,8,9,10,15,16,19,21,22,29]],['Northeast Arvada',[12,17,18,24,25,26,27,28]],
+  ['West Arvada',[13,14,20,23,31,32]],['Southwest Arvada',[30,36,37,38,39,40,48]],['Northwest Arvada',[33,34,35,41,42,43,44,45,46,47]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

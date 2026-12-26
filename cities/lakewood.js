@@ -122,7 +122,12 @@ addCity({
   {to:0,zone:23,farZone:55,farName:'Bear Valley',gateway:762,street:'South Reed Street'},
   {to:0,zone:24,farZone:57,farName:'Pinehurst',gateway:786,street:'South Teller Street'},
   {to:0,zone:24,farZone:59,farName:'Marston',gateway:798,street:'West Tufts Avenue'},
-  {to:0,zone:44,farZone:59,farName:'Marston',gateway:1408,street:'South Holland Street'}
+  {to:0,zone:44,farZone:59,farName:'Marston',gateway:1408,street:'South Holland Street'},
+  {to:6,zone:6,farZone:15,farName:'Ridge at 38',gateway:267,street:'Ingalls Street'},
+  {to:6,zone:8,farZone:19,farName:'Discovery Park',gateway:332,street:'West 34th Drive'},
+  {to:6,zone:10,farZone:22,farName:'Lewis Meadows',gateway:368,street:'West 35th Avenue'},
+  {to:6,zone:10,farZone:29,farName:'Clear Creek Crossing',gateway:383,street:'Clear Creek Drive'},
+  {to:6,zone:36,farZone:29,farName:'Clear Creek Crossing',gateway:1183,street:'Clear Creek Drive'}
  ],
  streetLabels:[
   [6145,-2200,'Sheridan Blvd',-90],[3730,-3400,'Wadsworth Blvd',-90],[1300,-5700,'Kipling St',-90],[-250,-5000,'Simms St',-90],[-3480,-2300,'Indiana St',-90],[2110,900,'Garrison St',-90],

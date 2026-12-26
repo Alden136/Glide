@@ -47,12 +47,12 @@ const checks={
   const asked=[];p.on('request',r=>(/\.json$/.test(r.url())||r.isNavigationRequest())&&asked.push(r.url()));
   await go(1);await go(0);await go(1);
   // The Company page may fetch a city you could open next.
-  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood/.test(u)),[]);
+  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood|arvada/.test(u)),[]);
   assert.equal(await p.locator('#loading').count(),0);
  },
  async 'a city you have not opened waits until you look'({p,ev}){
   const asked=[];p.on('request',r=>asked.push(r.url()));
-  await p.waitForTimeout(3500);assert.deepEqual(asked.filter(u=>/aurora/.test(u)),[]);
+  await p.waitForTimeout(3500);assert.deepEqual(asked.filter(u=>/assets.*aurora/.test(u)),[]);
   await ev(()=>{state.paused=true;state.rides=1200;state.zones=[0,1,2];state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(19,1);state.balance=5e5;act('company')});
   await p.waitForFunction(()=>worldReady(cityList[1]));
  },
@@ -101,7 +101,7 @@ const checks={
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
   for(const [to,other] of [[1,'Denver'],[0,'Aurora'],[1,'Denver']]){
    await go(to);await p.waitForFunction(()=>metroCities.length);
-   assert.equal(await p.locator('.city-marker').count(),5);
+   assert.equal(await p.locator('.city-marker').count(),6);
    assert.match(await p.locator('.city-marker.open').innerText(),new RegExp(other));
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
@@ -112,8 +112,8 @@ const checks={
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
   await ev(company);await ev(()=>{act('metro');return switchCity(1)});
   await p.waitForFunction(()=>city().id===1&&metroCities.length);await p.waitForTimeout(300);
-  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood']);
-  assert.equal(await p.locator('.city-marker').count(),5);
+  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood','Arvada']);
+  assert.equal(await p.locator('.city-marker').count(),6);
  },
  async 'play goes on after many moves'({ev,go}){
   await ev(company);

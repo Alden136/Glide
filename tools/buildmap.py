@@ -33,6 +33,7 @@ cities={
  'springs':('springszones','springsroads',38.875,-104.795,(-105.02,38.68,-104.57,39.07)),
  'collins':('collinszones','collinsroads',40.555,-105.065,(-105.22,40.40,-104.91,40.71)),
  'lakewood':('lakewoodzones','lakewoodroads',39.700,-105.125,(-105.28,39.55,-104.97,39.85)),
+ 'arvada':('arvadazones','arvadaroads',39.815,-105.130,(-105.30,39.66,-104.96,39.97)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}

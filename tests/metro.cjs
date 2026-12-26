@@ -161,15 +161,15 @@ const checks={
  },
  async 'a distant city joins the view once it is open'({ev,both}){
   await ev(company);await both();
-  const far=()=>ev(()=>{const n=metroCities.find(n=>n.city.id===2),[x,y]=screen((n.box[0]+n.box[2])/2,(n.box[1]+n.box[3])/2);return x>0&&y>0&&x<width&&y<height});
-  assert.equal(await far(),false,'An unopened city far away shrinks the map');
+  const far=()=>ev(()=>{const n=metroCities.find(n=>n.city.id===2),[x,y]=screen((n.box[0]+n.box[2])/2,(n.box[1]+n.box[3])/2);return x>0&&y>0&&x<width&&y<height}),before=await ev(()=>view.k);
   await ev(async()=>{const b=structuredClone(state.others[1]);Object.assign(b,{city:2,zones:[0,1,2]});state.others[2]=b;await showMetro(false);metroFiles=null;metroCities.forEach(n=>n.el.remove());metroCities=[];await showMetro(true);
    for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
   assert.equal(await far(),true);
+  assert.ok(before>1.1*await ev(()=>view.k),'An unopened city far away shrinks the map');
   // On a phone, no city name covers another or hides behind the buttons.
   const clash=await ev(()=>{drawMap();const r=[...document.querySelectorAll('.city-marker'),$('metro').parentElement].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
    return [r.length,r.some((a,i)=>r.some((b,j)=>j<i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1))]});
-  assert.deepEqual(clash,[4,false]);
+  assert.deepEqual(clash,[5,false]);
   // Roads cover the ground halfway between Denver and Boulder.
   const colors=await ev(()=>{
    drawMap();const n=metroCities.find(n=>n.city.id===2),[x,y]=screen(n.dx*.52,n.dy*.52),seen=new Set();
@@ -180,8 +180,8 @@ const checks={
  },
  async 'every open city keeps its name and the sides stay filled'({p,ev}){
   await ev(company);
-  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
-  for(const id of [0,1,2,3,4,5])for(const [w,h] of [[390,844],[1280,800]]){
+  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5,6])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  for(const id of [0,1,2,3,4,5,6])for(const [w,h] of [[390,844],[1280,800]]){
    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
    const got=await ev(async id=>{
     if(city().id!==id)await switchCity(id);recenter();
@@ -193,7 +193,7 @@ const checks={
     const swapped=at.flatMap(([n,e,a])=>at.filter(([,f,b])=>e<f&&Math.abs(a.top-b.top)<30&&a.left>b.left).map(([m])=>n+' east of '+m));
     return {swapped,names:rows.map(r=>r[0]).filter(Boolean).sort(),hit,sides,pause:$('pause').getBoundingClientRect().right<=innerWidth,out:rows.filter(([,r])=>r.left<0||r.right>innerWidth).map(r=>r[0])};
    },id);
-   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Aurora','Boulder','Colorado Springs','Denver','Fort Collins','Lakewood'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
+   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Arvada','Aurora','Boulder','Colorado Springs','Denver','Fort Collins','Lakewood'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
    assert.deepEqual(got.swapped,[],'Names on the wrong side from city '+id);
    assert.ok(got.sides.every(n=>n>12),'City '+id+' at '+w+': '+got.sides+' colors at the sides');
   }

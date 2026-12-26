@@ -3,6 +3,9 @@
 // browser has no room or no such storage, the game downloads as usual.
 // Fingerprints of the map files. tools/prints.py updates them.
 const mapPrints={
+ arvada:'40ebec4ef2bc8daf',
+ arvadaroads:'c5400ab2cd91664b',
+ arvadazones:'8385ef4b1529adbf',
  aurora:'422ada06159ac677',
  auroraroads:'b7318cb6f8917bae',
  aurorazones:'f0e5375407b3bd7e',
@@ -13,9 +16,9 @@ const mapPrints={
  collinsroads:'91752d592634e55d',
  collinszones:'cbc0f05ffa8fac5a',
  denver:'e8671e897bd2c74e',
- denverroads:'e3db26e7303befe8',
+ denverroads:'f1c2da7da446b86c',
  lakewood:'3ab96967fc532168',
- lakewoodroads:'29db6118c315abe4',
+ lakewoodroads:'18c5443caf3bdb44',
  lakewoodzones:'62a47d8905b6b750',
  region:'4a27852048bab79b',
  springs:'e4b75b2d564557ee',

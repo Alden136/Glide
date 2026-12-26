@@ -93,8 +93,12 @@ const checks={
  },
  async 'holding the city next door opens the company page'({ev,at,down,up,wait,p,opened}){
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
-  await down(await at(4,true));await opened();await up();
+  await ev(()=>{window.pressed=0;sheet.addEventListener('click',()=>pressed++)});
+  await down(await at(4,true));await opened();await up();await wait(80);
   assert.equal((await ev(page))[1],'company');
+  assert.equal(await ev(()=>pressed),0,'Letting go must not press the page that opened');
+  const row=p.locator('#panel [data-action=goals-1]').first();await (await row.evaluate(()=>'ontouchstart' in window)?row.tap():row.click());
+  assert.equal((await ev(page))[1],'goals','The next tap works again');
  },
  async 'the dispatch center can move from the district page'({ev,p}){
   await ev(company);await ev(()=>show('district',8));

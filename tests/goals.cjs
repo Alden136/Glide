@@ -27,7 +27,8 @@ const table=[
  ['Boulder',['Open all 22 districts','10% more riders'],['Game day','Folsom rides pay 25% more'],['Sunny city','Charging costs 25% less']],
  ['Colorado Springs',['Open 20 districts','5% more riders'],['Sightseeing','All three get 20% more visitors'],['Long roads','Long rides pay 10% more']],
  ['Fort Collins',['Open 25 districts','5% more riders'],['Old Town nights','Evening rides pay 10% more'],['Nobody left behind','Riders wait longer']],
- ['Lakewood',['Open 25 districts','5% more riders'],['Encore','Red Rocks rides pay 25% more'],['Dinner rush','Casa Bonita gets 25% more visitors']]
+ ['Lakewood',['Open 25 districts','5% more riders'],['Encore','Red Rocks rides pay 25% more'],['Dinner rush','Casa Bonita gets 25% more visitors']],
+ ['Arvada',['Open 25 districts','5% more riders'],['Night on the town','All three get 20% more visitors'],['Two neighbors','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -38,7 +39,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -101,6 +102,23 @@ const checks={
   await ev(()=>{countGoals({pickup:5,drop:6,intercity:1,crossing:crossings.findIndex(x=>x.to===0),miles:3},1)});assert.equal(await ev(()=>state.goals.count[2][0]),Math.min(300,from.n+1));
   // Lakewood also touches Denver, and has nothing to do with it.
   assert.equal(await ev(()=>cityList[1].crossings.every(x=>x.to===0)),true);
+ },
+ async 'Arvada counts rides with each neighbor from both sides'({ev,p}){
+  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.others={};for(const id of [5,6]){state.others[id]={...initial(id),cars:1,zones:cityList[id].neighbors.map((_,i)=>i),dividend:0};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k]}});
+  // Rides between Denver and Arvada. Those into Lakewood are none of Arvada's business.
+  const go=(to,n)=>ev(([to,n])=>{const i=crossings.findIndex(x=>x.to===to&&!x.express);countGoals({pickup:5,drop:6,intercity:1,crossing:i,miles:3},n)},[to,n]),count=()=>ev(()=>branchOf(6).goals?.count[2]);
+  await go(5,9);assert.equal(await count(),undefined);await go(6,30);assert.deepEqual(await count(),[30,0]);
+  await ev(()=>switchCity(5));await go(0,9);assert.deepEqual(await count(),[30,0]);await go(6,99);assert.deepEqual(await count(),[30,99]);
+  await ev(()=>switchCity(6));await go(5,1);await go(0,69);assert.deepEqual([await count(),await ev(()=>goalDone(6,2))],[[99,100],false]);
+  await ev(()=>act('goals-6'));const page=await p.locator('.goal-page').nth(2).innerText();assert.match(page,/Denver\s+99 \/ 100/);assert.match(page,/Lakewood\s+100 \/ 100/);
+  await go(0,1);assert.equal(await ev(()=>goalDone(6,2)),true);
+ },
+ async 'a night on the town only counts after five'({ev}){
+  await ev(move,6);await ev(company,[6,'all']);
+  const go=list=>ev(ride,list),many=(n,x)=>Array(n).fill([x,300]);
+  await ev(at,[4,14]);await go(many(9,'0'));assert.equal(await ev(()=>state.goals?.count[1]),undefined);
+  await ev(at,[4,19]);await go([...many(20,'0'),...many(20,'1'),...many(19,'2')]);assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(6,1)]),[[20,20,19],false]);
+  await go(many(1,'2'));assert.equal(await ev(()=>goalDone(6,1)),true);
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);
@@ -229,7 +247,7 @@ const checks={
   await ev(()=>act('stats'));assert.equal(await p.locator('.goal-card .gold-badge').count(),1);
   assert.notEqual(await ev(()=>carPaint(1,2)[0]),r.paint);assert.ok(await ev(()=>carPaint(1,2)===paints[1]));
   // Every model is told apart by its shape, and every city by its color.
-  assert.equal(await ev(()=>new Set(cityPaints.map(c=>c[0])).size),6);
+  assert.equal(await ev(()=>new Set(cityPaints.map(c=>c[0])).size),7);
   // The painted cars reach the map.
   await p.waitForFunction(()=>carArt(1,0).naturalWidth>0);
   const rgb=await ev(()=>{sheet.close();sprites=[];const c=carSprite(1,60),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;const want=[1,3,5].map(i=>parseInt(cityPaints[0][0].slice(i,i+2),16));for(let i=0;i<d.length;i+=4)if(d[i+3]>250&&want.every((v,k)=>Math.abs(v-d[i+k])<26))n++;return n});assert.ok(rgb>40,'Painted pixels '+rgb);

@@ -13,11 +13,13 @@ function goalGame(c,late=4){
  });
 }
 const eveningStart=17,longRide=5;
+// The city at the other end of a ride across the border of a city.
+const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city().id;
 // Finished by districts open (zones), solar roofs, a day with few riders
 // missed, or rides. `need` is how many rides each part takes, and `ride` tells
 // which ones count. A fare is settled at the pickup and a ride counts at the
 // end, so rides home from a game count a little longer. `places` are the ones
-// to visit. In played weeks, most goals take a city two to ten days.
+// to visit, and `cities` the ones to drive to. In played weeks, most goals take a city two to ten days.
 const cityGoals=[
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
   {name:'Season tickets',text:'20 rides to or from each',icon:'ticket',need:[20,20,20,20],places:[6,4,5,9],ride:(c,i)=>goalPlace(c,[6,4,5,9][i]),
@@ -45,7 +47,12 @@ const cityGoals=[
   {name:'Encore',text:'30 rides to or from Red Rocks shows',icon:'ticket',need:[30],places:[1],ride:c=>goalPlace(c,1)&&goalGame(c,6),
    gain:'Red Rocks rides pay 25% more',pay:[1.25,c=>goalPlace(c,1)]},
   {name:'Dinner rush',text:'75 rides to or from Casa Bonita',icon:'landmark',need:[75],places:[3],ride:c=>goalPlace(c,3),
-   gain:'Casa Bonita gets 25% more visitors',crowd:[1.25,[3]]}]
+   gain:'Casa Bonita gets 25% more visitors',crowd:[1.25,[3]]}],
+ [{name:'Open 25 districts',icon:'map',zones:25,gain:'5% more riders',riders:1.05},
+  {name:'Night on the town',text:'20 rides to or from each after 5\u00a0PM',icon:'moon',need:[20,20,20],places:[0,1,2],ride:(c,i)=>goalPlace(c,i)&&hour()>=eveningStart,
+   gain:'All three get 20% more visitors',crowd:[1.2,[0,1,2]]},
+  {name:'Two neighbors',text:'100 rides to or from each',icon:'handshake',need:[100,100],cities:[0,5],shared:true,ride:(c,i)=>acrossFrom(c,6)===[0,5][i],
+   gain:'Those rides pay 15% more',pay:[1.15,c=>!!c.intercity]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -143,7 +150,8 @@ function checkGoals(){
 // a second color for the roof and the sills.
 const cityPaints=[
  ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
- ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c']
+ ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
+ ['#a3423d','#dba39d','#702a27','#e6dcc3']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};
@@ -178,10 +186,10 @@ const goalCard=id=>button('goals-'+id,'<span class="goal-head"><strong>City goal
 function goalsPanel(id){
  const here=id===city().id;
  return cityGoals[id].map((g,k)=>{
-   const parts=goalParts(id,k),places=(g.places||[]).map((p,i)=>{
-     const name=cityList[id].places[p].name,part=g.need.length>1?parts[i]:null;
-     const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+part.join(' / ')+'</i>':'')+(here?icon('chevron-right'):'');
-     return here?button('place-'+p,inner,'goal-place'):'<div class="goal-place">'+inner+'</div>';
+   const parts=goalParts(id,k),places=(g.places||g.cities||[]).map((p,i)=>{
+     const name=g.places?cityList[id].places[p].name:cityList[p].name,part=g.need.length>1?parts[i]:null;
+     const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+part.join(' / ')+'</i>':'')+(here&&g.places?icon('chevron-right'):'');
+     return here&&g.places?button('place-'+p,inner,'goal-place'):'<div class="goal-place">'+inner+'</div>';
    }).join('');
    return '<section class="op-card goal-page'+(goalDone(id,k)?' done':'')+'"><div class="goal-top"><span class="symbol">'+icon(g.icon)+'</span><div class="detail">'+goalLine(id,k)+(g.text?'<small>'+g.text+'</small>':'')+'</div></div>'+
     goalBars(id,k)+places+'<p class="goal-gain">'+icon(goalDone(id,k)?'circle-check':'trophy')+g.gain+'</p></section>';

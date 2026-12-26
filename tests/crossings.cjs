@@ -38,6 +38,10 @@ const data={
   // The same from Denver into Lakewood, along Colfax, Alameda, Jewell and Hampden.
   const all=[...west.map(d=>d.shape),...moved(cityList[5])];
   for(const y of [500,3900,6500,8500,10600])for(let x=-13000;x<-3500;x+=25)assert.ok(all.some(s=>inside([x+.5,y+.5],s)||gap([x,y],s)<30),'Nobody covers '+x+','+y);
+  // Arvada fills the ground between the two, down to 32nd Avenue and over to Sheridan.
+  const corner=[...all,...moved(cityList[6])],covered=(x,y)=>corner.some(s=>inside([x+.5,y+.5],s))||corner.some(s=>gap([x,y],s)<30);
+  for(const y of [-5400,-4300,-3000,-2100])for(let x=-13800;x<-4400;x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  for(const x of [-12600,-10600,-8600,-6200])for(let y=-9000;y<3000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
  }
 };
 const company=()=>{
@@ -51,9 +55,9 @@ const company=()=>{
 const checks={
  async 'owning both sides opens a crossing, without research'({ev}){
   await ev(company);
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(37).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(42).fill(false)]);
   await ev(()=>{state.zones.push(50,48)});
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(35).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(40).fill(false)]);
   // A district added later joins its own street, and leaves the others alone.
   await ev(()=>{state.others[1].zones.push(10)});
   assert.deepEqual(await ev(()=>crossings.flatMap((x,i)=>crossingOpen(i)?[x.farName]:[])),['Northwest Aurora','Northwest Aurora','Northwest Aurora','Delmar Parkway','Morris Heights']);
@@ -209,6 +213,21 @@ const checks={
    return {was,mid,home:!c.intercity,battery:c.battery>0,rides:state.reports.reduce((n,d)=>n+(d.journeys?.[5]||0),0)};
   });
   assert.deepEqual([back.was,back.mid,back.home,back.battery],[[go.far,1,'Westwood'],2,true,true]);assert.ok(back.rides>=2);
+ },
+ async 'Arvada riders cross into Lakewood and Denver'({ev}){
+  await ev(company);
+  await ev(()=>{state.others[5]={...structuredClone(state.others[1]),city:5,zones:[6,8]};state.others[6]={...structuredClone(state.others[1]),city:6,zones:[8,15,19],ports:{8:4,15:4}};state.zones.push(12,13);initDemand();return switchCity(6)});
+  const r=await ev(async()=>{
+   state.paused=true;for(const id of [0,5])await loadWorld(cityList[id]);state.zones=[8,9,15,19];initDemand();planCharging();const cities={},wrong=[],ways=crossings.filter((_,i)=>crossingOpen(i));
+   for(let n=0;n<9000;n++){
+    const from=ways[n%ways.length].gateway,t={from,pickup:from,emptyMiles:0,model:2,battery:1};
+    if(!planJourney(t)||!t.intercity)continue;
+    const x=crossingOf(t),name=cityList[x.to].name;cities[name]=(cities[name]||0)+1;
+    if(!branchOf(x.to).zones.includes(built[x.to].stops[t.far]?.zone))wrong.push(name);
+   }
+   return {cities,wrong,open:crossings.filter((_,i)=>crossingOpen(i)).map(x=>x.farName)};
+  });
+  assert.deepEqual(r.open,['Edgewater','Crown Hill','Berkeley','West Highland']);assert.ok(r.cities.Denver>5&&r.cities.Lakewood>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);

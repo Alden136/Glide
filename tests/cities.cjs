@@ -11,7 +11,8 @@ const published={
  2:[[16,641,'61c26a0d789b'],[18,681,'b97cb992a75d'],[22,763,'19f3df56c82e']],
  3:[[35,1982,'6121cb925031'],[44,2413,'d3408eb3a0e5']],
  4:[[47,1386,'51a38b4a8c0b']],
- 5:[[46,1491,'8e9dc2df66ea']]
+ 5:[[46,1491,'8e9dc2df66ea']],
+ 6:[[49,1499,'3eb408534fd9']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -79,7 +80,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);
+  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$1\.50B/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);
@@ -90,7 +91,7 @@ const checks={
   const pay=await ev(()=>[backgroundRate(),state.others[0].dividend+state.others[1].dividend]);
   assert.equal(pay[0],pay[1]);
   await ev(()=>act('company'));
-  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),5);
+  assert.equal(await p.locator('#panel [data-action^=switchcity]').count(),6);
   await travel(0);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Denver',20,3,cash-3012000]);
   await travel(1);
