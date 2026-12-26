@@ -64,7 +64,7 @@ Each city has three goals, and each one brings a lasting reward in that city. Ri
 | --- | --- | --- | --- |
 | Denver | Open 40 districts | | 5% more riders |
 | | Season tickets | 20 rides each to or from Empower Field, Coors Field, Ball Arena and Dick’s Sporting Goods Park | Game rides pay 25% more |
-| | 50 airport rides | | Airport rides pay 15% more |
+| | 50 airport rides | Says when the Airport Permit or 27 miles of range is missing | Airport rides pay 15% more |
 | Aurora | Open 35 districts | | 5% more riders |
 | | Shopping spree | 150 rides to or from Southlands and Town Center | Both get 20% more visitors |
 | | Good neighbors | 300 rides between Aurora and Denver, counted from both sides | Those rides pay 15% more |

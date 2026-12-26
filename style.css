@@ -328,7 +328,7 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .goal-bars{display:flex;gap:4px;margin-top:6px}.goal-bars .track{flex:1;margin:0;background:var(--deep)}.goal-line.done+.goal-bars .track span,.goal-page.done .track span{background:var(--mint)}
 .goal-page+.goal-page{margin-top:-1px}.goal-top{display:flex;gap:12px;align-items:center}.goal-top .detail{flex:1;min-width:0}.goal-top small{display:block;margin-top:2px;color:var(--soft)}
 .goal-top .symbol{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--deep);color:var(--sun)}.goal-page.done .symbol{color:var(--mint)}.goal-top .symbol svg,#promotion .symbol svg{width:21px;height:21px}
-.goal-page>.goal-bars{margin:11px 0 9px}
+.goal-page>.goal-bars{margin:11px 0 9px}.goal-card small{display:block;margin-top:5px;color:var(--soft)}.goal-lack{width:100%;margin-bottom:9px;background:var(--deep)}
 .goal-place{width:100%;min-height:38px;white-space:normal;display:flex;align-items:center;gap:9px;padding:0;text-align:left;font-size:15px}.goal-place+.goal-place{border-top:1px solid #ffffff12}.goal-place .detail{flex:1;min-width:0}.goal-place b{font-weight:500}.goal-place i{width:auto;height:auto;font-size:15px;color:var(--soft)}.goal-place>svg{flex:none;width:17px;height:17px;color:var(--soft)}
 .goal-gain{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:15px;font-weight:600}.done .goal-gain{color:var(--mint)}.goal-gain svg{flex:none;width:17px;height:17px}
 .goal-prize>svg.mini{width:74px;height:auto;color:inherit}.goal-prize>.gold-badge{width:34px;height:34px}

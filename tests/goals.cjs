@@ -82,6 +82,18 @@ const checks={
   assert.equal(await ev(()=>goalDone(0,2)),false);await ev(()=>{for(let i=0;i<32;i++)countGoals({pickup:33,drop:terminal,airport:true,miles:25},1)});assert.ok(await ev(()=>goalDone(0,2)));
   close(await fare()/was,1.15);
  },
+ async 'the airport goal says what keeps cars from going'({ev,p}){
+  await ev(company,[0,'all',40]);await ev(()=>{for(const i of [1,21,22,23])state.levels[i]=0;fleet.forEach(c=>c.model=0)});
+  const hint=async()=>{await ev(()=>act('stats'));const card=await p.locator('#panel .goal-card').innerText();await ev(()=>act('goals-0'));const row=p.locator('#panel .goal-lack');return [await row.count()?(await row.innerText()).trim():'',/Needs|range/.test(card)]};
+  assert.deepEqual(await hint(),['Needs Airport Permit',true]);
+  await p.locator('#panel .goal-lack').click();assert.deepEqual(await ev(()=>[menu,picked]),['upgrades',23]);
+  // A Compact cannot make it that far until its battery is better.
+  await ev(()=>{for(const i of [21,22,23])state.levels[i]=1});assert.deepEqual(await hint(),['Cars need 27 mi of range',true]);
+  await p.locator('#panel .goal-lack').click();assert.deepEqual(await ev(()=>[menu,picked]),['upgrades',1]);
+  await ev(()=>fleet[3].model=2);assert.deepEqual(await hint(),['',false]);
+  await ev(()=>{fleet[3].model=0;state.levels[1]=3});assert.deepEqual(await hint(),['',false]);
+  await ev(()=>{state.levels[23]=0;state.goals.done=[2]});assert.deepEqual(await hint(),['',false]);
+ },
  async 'the ride loop counts what it brings, and saves keep it'({ev,p}){
   await ev(company,[0,'all',160]);
   await ev(()=>advance(1440,false));

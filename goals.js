@@ -20,11 +20,13 @@ const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city(
 // which ones count. A fare is settled at the pickup and a ride counts at the
 // end, so rides home from a game count a little longer. `places` are the ones
 // to visit, and `cities` the ones to drive to. In played weeks, most goals take a city two to ten days.
+// What keeps a goal from starting, and the upgrade that helps.
+const airportLack=()=>!level(23)?['Needs Airport Permit',23]:city().airport&&!fleet.some(c=>rangeMiles(c)>=airportRange)?['Cars need '+airportRange+' mi of range',1]:null;
 const cityGoals=[
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
   {name:'Season tickets',text:'20 rides to or from each',icon:'ticket',need:[20,20,20,20],places:[6,4,5,9],ride:(c,i)=>goalPlace(c,[6,4,5,9][i]),
    gain:'Game rides pay 25% more',pay:[1.25,c=>goalGame(c)]},
-  {name:'50 airport rides',icon:'route',need:[50],ride:c=>!!c.airport,gain:'Airport rides pay 15% more',pay:[1.15,c=>!!c.airport]}],
+  {name:'50 airport rides',icon:'route',need:[50],lack:()=>airportLack(),ride:c=>!!c.airport,gain:'Airport rides pay 15% more',pay:[1.15,c=>!!c.airport]}],
  [{name:'Open 35 districts',icon:'map',zones:35,gain:'5% more riders',riders:1.05},
   {name:'Shopping spree',text:'150 rides to or from Southlands and Town Center',icon:'shopping-bag',need:[150],places:[0,1],ride:c=>goalPlace(c,0,1),
    gain:'Both get 20% more visitors',crowd:[1.2,[0,1]]},
@@ -181,18 +183,19 @@ function goalText(id,k){
 const goalShare=([have,need])=>(100*Math.min(1,have/need)).toFixed(1)+'%';
 const goalBars=(id,k)=>'<span class="goal-bars">'+goalParts(id,k).map((part,i)=>'<span class="track"><span data-bar="'+[id,k,i].join('-')+'" style="width:'+goalShare(part)+'"></span></span>').join('')+'</span>';
 const goalLine=(id,k)=>'<span class="goal-line'+(goalDone(id,k)?' done':'')+'"><b>'+cityGoals[id][k].name+'</b><i data-goal="'+id+'-'+k+'">'+goalText(id,k)+'</i></span>';
+const goalLack=(id,k)=>goalDone(id,k)?null:cityGoals[id][k].lack?.();
 const goalCard=id=>button('goals-'+id,'<span class="goal-head"><strong>City goals</strong>'+goalMarks(id)+icon('chevron-right')+'</span>'+
- cityGoals[id].map((_,k)=>goalLine(id,k)+goalBars(id,k)).join(''),'op-card goal-card');
+ cityGoals[id].map((_,k)=>{const lack=goalLack(id,k);return goalLine(id,k)+goalBars(id,k)+(lack?'<small>'+lack[0]+'</small>':'')}).join(''),'op-card goal-card');
 function goalsPanel(id){
  const here=id===city().id;
  return cityGoals[id].map((g,k)=>{
-   const parts=goalParts(id,k),places=(g.places||g.cities||[]).map((p,i)=>{
+   const lack=goalLack(id,k),parts=goalParts(id,k),places=(g.places||g.cities||[]).map((p,i)=>{
      const name=g.places?cityList[id].places[p].name:cityList[p].name,part=g.need.length>1?parts[i]:null;
      const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+part.join(' / ')+'</i>':'')+(here&&g.places?icon('chevron-right'):'');
      return here&&g.places?button('place-'+p,inner,'goal-place'):'<div class="goal-place">'+inner+'</div>';
    }).join('');
    return '<section class="op-card goal-page'+(goalDone(id,k)?' done':'')+'"><div class="goal-top"><span class="symbol">'+icon(g.icon)+'</span><div class="detail">'+goalLine(id,k)+(g.text?'<small>'+g.text+'</small>':'')+'</div></div>'+
-    goalBars(id,k)+places+'<p class="goal-gain">'+icon(goalDone(id,k)?'circle-check':'trophy')+g.gain+'</p></section>';
+    goalBars(id,k)+(lack?button('pick-'+lack[1],lack[0]+icon('arrow-right'),'plain need goal-lack'):'')+places+'<p class="goal-gain">'+icon(goalDone(id,k)?'circle-check':'trophy')+g.gain+'</p></section>';
  }).join('')+'<div class="entry goal-prize">'+miniCar(1,cityPaints[id])+'<div class="detail">'+(cityDone(id)?'City complete':'Finish all three')+'<small>Gold badge and city paint</small></div>'+goldBadge()+'</div>';
 }
 function updateGoals(){
