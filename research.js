@@ -1,8 +1,8 @@
 // Stable numeric IDs keep existing saves compatible. The first three are legacy upgrades.
 const branches=[
- ['Driving','route',[0,3,4,5,6,7,35]],['Energy','zap',[1,8,9,10,11,12,36]],
- ['Revenue','coins',[2,13,14,15,16,17,37,38]],['City','map',[18,19,20,21,22,23,39,40]],['Growth','trophy',[24,25,26,27,28,29,41]],
- ['Trips','map-pin',[30,31,32,33,34,42]]
+ ['Driving','route',[0,3,4,5,6,7,43,35]],['Energy','zap',[1,8,9,10,11,12,36]],
+ ['Revenue','coins',[2,13,14,15,16,17,37,38]],['City','map',[18,19,20,21,22,23,45,39,40]],['Growth','trophy',[24,25,26,27,28,29,46,41]],
+ ['Trips','map-pin',[30,31,32,33,34,44,42]]
 ];
 const models=[
  // name, price, rides to unlock, range, fare, speed, in a few words, cost to run a minute
@@ -65,7 +65,11 @@ const upgrades=[
  ['Parts Supply',1e8,5,[21],n=>'-'+5*n+'% car prices','Every car costs less.',,3.5,5],
  ['Manager Academy',1e9,5,[],n=>'+'+5*n+'% income','Cities you are not in earn more.',,2.3,7],
  ['Statewide Ads',4e7,10,[29],n=>'+'+10*n+'% demand','More riders in every city.',,2.1,5],
- ['Distance Rates',3e9,10,[31],n=>'+$'+n+' a mile','Long rides pay more.',,1.5,9]
+ ['Distance Rates',3e9,10,[31],n=>'+$'+n+' a mile','Long rides pay more.',,1.5,9],
+ ['Event Shuttles',150000,3,[7,15],null,'Cars go to big places as crowds leave, and fill more seats there.',n=>'Up to '+(2+n)+' riders',4,2],
+ ['Border Lanes',3e6,4,[4],n=>borderShare(n)+'% of cars'+(n?', +'+25*n+'% fares':''),'More cars can drive to the next city at once, and those rides pay more.',,3,3],
+ ['Airport Fleet',1e7,4,[23],n=>airportMost(n)+' cars'+(n?', +'+10*n+'% fares':''),'More cars on the airport route, and those rides pay more.',,3,4],
+ ['Research Queue',10000,3,[3],n=>n?n+' lined up':'None','Line up what to research next.',,6]
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
@@ -127,13 +131,34 @@ function installTerminal(stops){
 }
 // One car for every 25 in the fleet can drive the airport route. They leave
 // Downtown at least 10 seconds apart, so they spread out along the way.
-const airportCars=(cars=fleet.length)=>airportOpen()?Math.max(1,Math.min(10,Math.ceil(cars/25))):0;
+// Airport Fleet adds three cars a level, up to a quarter of the fleet, and they
+// leave more often to match.
+const airportMost=(n=level(45))=>10+3*n;
+const airportCars=(cars=fleet.length)=>{
+ const usual=Math.max(1,Math.min(10,Math.ceil(cars/25)));
+ return airportOpen()?Math.max(usual,Math.min(usual+3*level(45),Math.floor(cars/4))):0;
+};
+const airportGap=()=>10/(1+level(45));
 const airportTraffic=()=>fmt(fleet.filter(c=>c.airport).length)+' of '+fmt(airportCars())+(airportCars()===1?' car':' cars');
+// Airport Fleet also calls in cars from Downtown and the districts around it.
+const airportStop=33;
+let airportCalls={at:null};
+function sendToAirport(c,from){
+ if(!level(45)||!airportOpen()||state.autoMoves===false||c.justMoved||state.queue[0]<1||!(hops[stops[from].zone]?.[0]<=1)||c.battery*batteryRange(c)<airportRange+3)return false;
+ const at=Math.floor(state.clock);
+ if(airportCalls.at!==at||airportCalls.fleet!==fleet){
+   airportCalls={at,fleet,wanted:airportCars(),coming:0};
+   for(const v of workingCars||fleet)if(v.airport)airportCalls.wanted--;else if(v.power==='moving'&&v.drop===airportStop)airportCalls.coming++;
+ }
+ if(airportCalls.coming>=Math.min(2,airportCalls.wanted)||!moveInto(c,from,0,8,[airportStop]))return false;
+ airportCalls.coming++;
+ return true;
+}
 function airportTurn(){
  let free=airportCars();
  for(const c of workingCars||fleet){
    if(!c.airport)continue;
-   if(!--free||!c.power&&c.drop===terminal&&c.p*(c.period||0)<10)return false;
+   if(!--free||!c.power&&c.drop===terminal&&c.p*(c.period||0)<airportGap())return false;
  }
  return free>0;
 }
@@ -143,7 +168,7 @@ function express(car,from,inbound){
  Object.assign(car,{from,pickup:inbound?terminal:33,drop:inbound?33:terminal,airport:true,
    miles:airportRoads[+inbound][0]/1609.344,rider:pick(riders),busy:false,waiting:false,p:0,needsRoute:true});
  car.emptyMiles=pickupMiles(car);
- car.fare=Math.round(price(car.miles,false)*model(car)[4]*(car.model===2?jobs[0][2]:1)*goalPay(car,car.miles)+3*level(14)); // always a long trip
+ car.fare=Math.round(price(car.miles,false)*model(car)[4]*(car.model===2?jobs[0][2]:1)*goalPay(car,car.miles)*(1+.1*level(45))+3*level(14)); // always a long trip
 }
 function pool(car){
  if(!(level(15)||car.model>=4)||car.intercity||car.airport||car.call>1)return;

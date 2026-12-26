@@ -58,11 +58,14 @@ function openWays(origin){
  return ways;
 }
 // Leave most of the fleet at home, and do not send everyone down one street.
+// Border Lanes lets more of them go.
 // The express has six places of its own.
+const borderShare=(n=level(44))=>15+5*n; // percent of the fleet
+const borderPay=()=>1+.25*level(44);
 function freeWays(ways){
- const busy=crossings.map(()=>0),street=Math.max(3,Math.ceil(state.cars*.03));
+ const busy=crossings.map(()=>0),street=Math.max(3,Math.ceil(state.cars*borderShare()/500));
  for(const c of workingCars||fleet)if(c.intercity)busy[c.crossing||0]++;
- const away=sumValues(busy.filter((_,i)=>!isExpress(i)))>=Math.max(3,state.cars*.15);
+ const away=sumValues(busy.filter((_,i)=>!isExpress(i)))>=Math.max(3,state.cars*borderShare()/100);
  return ways.filter(i=>isExpress(i)?busy[i]<6:!away&&busy[i]<street);
 }
 // Pick a district over there, then a curb in it, then the street to take.

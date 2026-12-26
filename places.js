@@ -97,6 +97,52 @@ function chooseVisit(origin,from){
  let r=Math.random()*going.reduce((n,[,w])=>n+w,0);
  return (going.find(([,n])=>(r-=n)<0)||going.at(-1))[0];
 }
+// Event Shuttles. Cars drive to a place while its crowd is leaving. Those with
+// nothing to do set off an hour ahead.
+let shuttles={at:null};
+function shuttlesTo(p){
+ const at=Math.floor(state.clock);
+ if(shuttles.at!==at||shuttles.fleet!==fleet){
+   shuttles={at,fleet,by:{}};
+   const {byStop}=spots();
+   for(const c of workingCars||fleet){const i=c.power==='moving'?byStop.get(c.drop):null;if(i!=null)shuttles.by[i]=(shuttles.by[i]||0)+1}
+ }
+ return shuttles.by[p.i]||0;
+}
+const crowdLeaves=(p,later=0)=>flow(p,'leave',weekday(state.clock+later),(9+Math.floor((state.clock+later)/15))%24)>=(p.games?1:.9);
+function sendShuttle(c,from,idle=false){
+ if(!level(43)||state.autoMoves===false||c.justMoved)return false;
+ const home=stops[from].zone;
+ let best,near=Infinity;
+ for(const p of spots().list){
+   const steps=hops[home]?.[p.zone];
+   if(steps==null||!state.zones.includes(p.zone)||p.curbs.includes(from)||steps>=near||!idle&&steps>3)continue;
+   if(!(crowdLeaves(p)?state.queue[p.zone]>=1:idle&&crowdLeaves(p,15)))continue;
+   if(shuttlesTo(p)>=Math.max(1,Math.ceil(state.cars*.03)))continue;
+   best=p;near=steps;
+ }
+ if(!best||!moveInto(c,from,best.zone,idle?45:15,best.curbs))return false;
+ shuttles.by[best.i]=(shuttles.by[best.i]||0)+1;
+ return true;
+}
+// With Event Shuttles, a car already at the curb of a crowd takes riders there.
+function crowdHere(stop){
+ const i=level(43)?spots().byStop.get(stop):null;
+ return i!=null&&state.queue[stops[stop].zone]>=1&&leaving(spots().list[i])>0;
+}
+// Others at the same curb get in too, for the same ride.
+function fillSeats(c){
+ const i=spots().byStop.get(c.pickup),z=stops[c.pickup].zone;
+ if(!level(43)||i==null||!leaving(spots().list[i])||c.intercity||c.corporate||c.call>1)return false;
+ const extra=Math.min(1+level(43),Math.floor(state.queue[z]));
+ if(extra<1)return false;
+ state.queue[z]-=extra;served(extra);
+ c.pool={extra,fraction:0,point:stops[c.pickup].point,zone:z};
+ const full=passengerFare({model:c.model,drop:c.drop},c.miles,tier(z)===2,z!==stops[c.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
+ creditAds(z,extra,adRiders(z,extra),full,paid);
+ c.fare+=extra*paid;
+ return true;
+}
 function recordVisits(c,d,riders){
  const {byStop}=spots(),a=byStop.get(c.pickup),b=byStop.get(c.drop);
  for(const i of a===b?[a]:[a,b])if(i!=null){

@@ -125,6 +125,55 @@ const checks={
    return [file(()=>{}),file(s=>delete s.research),file(s=>s.research.now.region=99),file(s=>s.research.now.left='x'),file(s=>s.research.done={0:[77]}),file(s=>s.research.topics=5),file(s=>s.research=3),file(s=>s.research.now.done='x')]});
   assert.deepEqual(r,[1,'none',...Array(6).fill('refused')]);
  },
+ async 'Research Queue starts the next project by itself'({ev,p,reload}){
+  await ev(company);
+  // Without it, nothing can wait behind the running project.
+  await ev(()=>{state.levels[46]=0;act('research');act('region-2');act('study')});
+  const other=await ev(()=>regions[0].findIndex((_,i)=>i>2&&regionNear(city(),state,i)));
+  await ev(i=>act('region-'+i),other);assert.equal(await p.locator('[data-action=study]').count(),0);
+  assert.ok(await p.locator('#panel .foot [data-action=pick-46]').isVisible());
+  await ev(()=>{state.levels[46]=2;act('research')});
+  // An area that only touches the one being researched can wait for it.
+  const far=await ev(()=>regions[0].findIndex((_,i)=>i>2&&!regionNear(city(),state,i)&&nextOffer({city:0,region:i})));assert.ok(far>1);
+  const had=await ev(()=>state.balance);
+  await ev(i=>act('region-'+i),far);await p.locator('[data-action=study]').click();
+  await ev(i=>act('region-'+i),other);assert.match(await p.locator('[data-action=study]').innerText(),/^Line up for \$/);
+  await p.locator('#panel .row.upgrade.chosen').click(); // tapping the picked box works too
+  const r=await ev(()=>({list:linedUp().map(s=>s.region),paid:linedUp().reduce((n,s)=>n+s.price,0),left:state.balance,room:queueRoom()}));
+  assert.deepEqual(r,{list:[far,other],paid:had-r.left,left:r.left,room:0});assert.ok(r.paid>0);
+  assert.match(await p.locator('#panel').innerText(),/Up next[^]*2nd in line|2nd in line[^]*Up next/);
+  // Full: a third one is not sold.
+  const third=await ev(()=>{const i=regions[0].findIndex((_,i)=>nextOffer({city:0,region:i}));act('region-'+i);return [i>0,studyPrice(),linedUp().length]});assert.deepEqual(third,[true,0,2]);
+  await ev(()=>save());await reload();
+  assert.deepEqual(await ev(()=>linedUp().map(s=>s.region)),[far,other]);
+  // Each starts when the one before it is done, also while away.
+  const run=await ev(()=>{const seen=[];ready=false;for(let i=0;i<4&&lab().now;i++){seen.push(lab().now.region);creditResearch(1e9)}ready=true;return [seen,state.research.done[0],linedUp().length,lab().now]});
+  assert.deepEqual(run,[[2,far,other],[2,far,other],0,null]);
+ },
+ async 'what can no longer be researched gives its money back'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.levels[46]=3;act('research');act('region-2');act('study');
+   const far=regions[0].findIndex((_,i)=>i>2&&!regionNear(city(),state,i)&&nextOffer({city:0,region:i})),near=regions[0].findIndex((_,i)=>i>2&&regionNear(city(),state,i));
+   const out=[],had=state.balance,first=lab().now.price;
+   for(const i of [far,near]){act('region-'+i);act('study')}
+   // Taking one off the list.
+   act('region-'+near);act('dropstudy');out.push(linedUp().length===1&&linedUp()[0].region===far);
+   act('region-'+near);act('study');
+   // Stopping the first one ends the area that needed it, and the other starts.
+   const price=linedUp()[1].price;act('region-2');act('stopstudy');
+   out.push(lab().now.region===near,linedUp().length,state.balance===had+first-price);
+   // An area that opened some other way is not researched twice.
+   act('region-2');act('study');lab().done[0]=[2];creditResearch(1e9);out.push(lab().now===null,linedUp().length,state.balance===had+first-price);
+   return out});
+  assert.deepEqual(r,[true,true,0,true,true,0,true]);
+ },
+ async 'a file with a broken queue is refused'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.levels[46]=3;act('research');act('region-1');act('study');state.research.queue=[{topic:16,price:5}];save();
+   const file=edit=>{const s=structuredClone(snapshot());edit(s.research.queue,s.research);try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'ok'}catch{return 'refused'}};
+   return [file(()=>{}),file(q=>q[0].price='x'),file(q=>q[0].topic=99),file(q=>q.push({city:0,region:88,price:1})),file(q=>q.push(null)),file((q,r)=>r.queue=4),file((q,r)=>r.queue=Array(4).fill(q[0]))]});
+  assert.deepEqual(r,['ok',...Array(6).fill('refused')]);
+ },
  async 'the map shows progress and the pages fit'({ev,p}){
   await ev(company);assert.ok(await p.locator('#research-chip').isHidden());
   await ev(()=>{act('research');act('region-1');act('study');sheet.close();hud()});assert.ok(await p.locator('#research-chip').isVisible());

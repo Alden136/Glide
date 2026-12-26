@@ -72,20 +72,47 @@ function studyOffer(s){
  return {price:regionPrice(c,b,s.region),...regionWork(b)};
 }
 const studyName=s=>s.topic!=null?upgrades[s.topic][0]:regions[s.city][s.region][0];
-const studyPrice=()=>{const o=!lab().now&&chosenStudy&&studyOffer(chosenStudy);return o?o.price:0};
+// Research Queue lines up what to do next. It is paid for when it joins, and
+// offered as if everything ahead of it were already finished.
+const linedUp=()=>state.research?.queue||[],queueRoom=()=>level(46)-linedUp().length;
+const isLinedUp=s=>linedUp().some(q=>sameStudy(q,s));
+function markStudied(s){
+ const r=lab();
+ if(s.topic!=null){if(!r.topics.includes(s.topic))r.topics.push(s.topic)}
+ else{const done=r.done[s.city]??=[];if(!done.includes(s.region))done.push(s.region)}
+}
+function nextOffer(s){
+ const r=lab(),{now,done,topics:known}=r;
+ if(!now||!level(46))return studyOffer(s);
+ const ahead=[now,...linedUp()];
+ if(ahead.some(q=>sameStudy(q,s)))return null;
+ r.done=structuredClone(done);r.topics=[...known];ahead.forEach(markStudied);
+ try{return studyOffer(s)}finally{r.done=done;r.topics=known}
+}
+const runStudy=(s,o)=>{lab().now={...s,left:o.rides,total:o.rides,done:0,time:0,most:o.seconds}};
+// Take the next one. What can no longer be done gives its money back.
+function continueQueue(){
+ const r=lab(),list=linedUp();
+ if(!list.length)return;
+ r.queue=[];
+ for(const s of list){
+  const o=nextOffer(s);
+  if(!o)state.balance+=s.price;else if(r.now)r.queue.push(s);else runStudy(s,o);
+ }
+}
+const studyPrice=()=>{const o=chosenStudy&&(!lab().now||queueRoom()>0)&&nextOffer(chosenStudy);return o?o.price:0};
 function beginStudy(s){
- const o=studyOffer(s);
- if(!o||lab().now||state.balance<o.price)return;
+ const r=lab(),o=nextOffer(s);
+ if(!o||r.now&&queueRoom()<1||state.balance<o.price)return;
  markChange('research');state.balance-=o.price;
- lab().now={...s,left:o.rides,total:o.rides,done:0,time:0,most:o.seconds,price:o.price};
+ const paid={...s,price:o.price};
+ if(r.now)(r.queue??=[]).push(paid);else runStudy(paid,o);
  plans=new WeakMap();
 }
 // Finished while nobody watched, for the report.
 let researched=[];
 function finishStudy(s){
- if(s.topic!=null){if(!lab().topics.includes(s.topic))lab().topics.push(s.topic)}
- else{const done=lab().done[s.city]??=[];if(!done.includes(s.region))done.push(s.region)}
- researched.push(studyName(s));
+ markStudied(s);researched.push(studyName(s));
 }
 // Runs with the service clock, so it is quicker at 4× and waits when paused.
 // Rides in this city are counted as they finish, by creditResearch.
@@ -101,7 +128,7 @@ function creditResearch(rides){
  if(!now)return;
  now.done+=rides;now.left=Math.max(0,now.total*(1-Math.max(now.done/now.total,now.time/now.most)));
  if(now.left>1e-6)return;
- lab().now=null;finishStudy(now);plans=new WeakMap();
+ lab().now=null;finishStudy(now);continueQueue();plans=new WeakMap();
  if(!ready)return;
  toast(studyName(now)+' is researched');playSound('build');
  if(sheet.open&&['research','expand','zone','upgrades'].includes(menu))refresh();
@@ -117,7 +144,7 @@ function regionMap(){
  for(const d of districts)for(const [x,y] of d.shape){box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y)}
  const w=box[2]-box[0],h=box[3]-box[1],pad=.02*Math.max(w,h);
  const shapes=regions[city().id].map(([,ids],i)=>{
-  const kind=now?.city===city().id&&now.region===i||theirs?.region===i?'now':regionOpen(city(),state,i)?'open':regionNear(city(),state,i)?'near':'far';
+  const kind=now?.city===city().id&&now.region===i||theirs?.region===i?'now':regionOpen(city(),state,i)?'open':isLinedUp({city:city().id,region:i})?'next':regionNear(city(),state,i)||nextOffer({city:city().id,region:i})?'near':'far';
   const path=ids.map(z=>'M'+districts[z].shape.map(([x,y])=>Math.round(x)+' '+Math.round(y)).join('L')+'Z').join('');
   return {i,html:'<path class="'+kind+(chosenStudy?.region===i&&chosenStudy.city===city().id?' chosen':'')+'" data-action="region-'+i+'" d="'+path+'"/>'};
  });
@@ -128,33 +155,35 @@ function regionMap(){
 const upgradeTabs=at=>'<div class="tabs">'+[['Quickest','best'],...branches.map(([label],i)=>[label,'tab-'+i]),['Research','research']].map(([label,action],i)=>button(action,label,i===at?'chosen':'')).join('')+'</div>';
 function researchPanel(){
  const c=city(),now=lab().now,theirs=state.manager?.study;
+ const near=s=>regionNear(c,state,s.region)||isLinedUp(s)||!!nextOffer(s);
  const areas=regions[c.id].map((_,i)=>({city:c.id,region:i})).filter(s=>!regionOpen(c,state,s.region));
- const list=[...areas.filter(s=>regionNear(c,state,s.region)),...Object.keys(topics).map(i=>({topic:+i})).filter(s=>!studied(s.topic)),...areas.filter(s=>!regionNear(c,state,s.region))];
+ const list=[...areas.filter(near),...Object.keys(topics).map(i=>({topic:+i})).filter(s=>!studied(s.topic)),...areas.filter(s=>!near(s))];
  if(chosenStudy&&(chosenStudy.topic!=null?studied(chosenStudy.topic):chosenStudy.city!==c.id||regionOpen(c,state,chosenStudy.region)))chosenStudy=null;
  chosenStudy??=now&&list.find(s=>sameStudy(s,now))||list.find(s=>studyOffer(s))||list[0]||null;
  const row=s=>{
-  const o=studyOffer(s),running=sameStudy(s,now)?now:s.region!=null&&theirs?.region===s.region?theirs:null,on=sameStudy(s,chosenStudy);
-  return '<button data-action="'+(s.topic!=null?'topic-'+s.topic:'region-'+s.region)+'" class="row upgrade'+(on?' chosen':'')+(o||running?'':' locked')+'" aria-pressed="'+on+'"><span class="detail"><b>'+studyName(s)+'</b><small>'+
-   (running?(running===theirs?'Your manager is on it':'Researching'):s.topic!=null?'Upgrade':regions[c.id][s.region][1].length+' districts')+(o&&!running?' · '+studyRides(o.rides):'')+'</small></span>'+
-   (running?'':o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
+  const o=nextOffer(s),spot=linedUp().findIndex(q=>sameStudy(q,s)),running=sameStudy(s,now)?now:s.region!=null&&theirs?.region===s.region?theirs:null,on=sameStudy(s,chosenStudy);
+  return '<button data-action="'+(s.topic!=null?'topic-'+s.topic:'region-'+s.region)+'" class="row upgrade'+(on?' chosen':'')+(o||running||spot>=0?'':' locked')+'" aria-pressed="'+on+'"><span class="detail"><b>'+studyName(s)+'</b><small>'+
+   (running?(running===theirs?'Your manager is on it':'Researching'):spot>=0?['Up next','2nd in line','3rd in line'][spot]:s.topic!=null?'Upgrade':regions[c.id][s.region][1].length+' districts')+(o&&!running?' · '+studyRides(o.rides):'')+'</small></span>'+
+   (running?'':spot>=0?icon('clock-3'):o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
    (running?'<span class="segments"><i><span data-study="'+(running===theirs?'theirs':'now')+'" style="width:'+studyBar(running)+'"></span></i></span>':'')+'</button>';
  };
  return upgradeTabs(branches.length+1)+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
 }
 function studyCard(now){
- const s=chosenStudy,o=s&&studyOffer(s);
- if(now&&(!s||sameStudy(s,now)||o))return '<section class="foot card"><div class="card-top"><h3>'+studyName(now)+'</h3><span id="study-left">'+studyLeft(now)+'</span></div><span class="track"><span data-study="now" style="width:'+studyBar(now)+'"></span></span>'+
-  button('stopstudy','Stop and get '+short(now.price)+' back','plain')+'</section>';
+ const s=chosenStudy,o=s&&nextOffer(s),waiting=linedUp().find(q=>sameStudy(q,s));
+ if(waiting)return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>Lined up</span></div>'+button('dropstudy','Remove and get '+short(waiting.price)+' back','plain')+'</section>';
+ if(now&&(!s||sameStudy(s,now)||o&&queueRoom()<1))return '<section class="foot card"><div class="card-top"><h3>'+studyName(now)+'</h3><span id="study-left">'+studyLeft(now)+'</span></div><span class="track"><span data-study="now" style="width:'+studyBar(now)+'"></span></span>'+
+  button('stopstudy','Stop and get '+short(now.price)+' back','plain')+(queueRoom()<1&&!finished(46)?button('pick-46','Line up '+(level(46)?'one more':'what comes next')+icon('chevron-right'),'plain'):'')+'</section>';
  if(!s)return '';
  const names=s.topic==null?regions[s.city][s.region][1].map(z=>districts[z].name):[];
  return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>'+(o?studyRides(o.rides):'')+'</span></div><p>'+(s.topic!=null?upgrades[s.topic][5]:names.slice(0,3).join(', ')+' and '+(names.length-3)+' more')+'</p>'+
-  (o?button('study','Research for '+money(o.price)):s.topic!=null?'<div class="needs">'+requirements(s.topic).map(j=>button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need')).join('')+'</div>':
+  (o?button('study',(now?'Line up':'Research')+' for '+money(o.price)):s.topic!=null?'<div class="needs">'+requirements(s.topic).map(j=>button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need')).join('')+'</div>':
    '<div class="needs"><small>'+(state.manager?.study?.region===s.region?'Your manager is on it':'Research an area next to it first')+'</small></div>')+'</section>';
 }
 // What stands between a closed district and its price.
 function researchNeeded(z){
  const i=regionOf(city().id,z),now=lab().now,name=regions[city().id][i][0];
- return '<p>'+(now?.city===city().id&&now.region===i?name+' is being researched. '+studyLeft(now)+'.':'Part of '+name+'. Research it to open districts here.')+'</p><div class="foot">'+button('research-'+i,'Go to Research')+'</div>';
+ return '<p>'+(now?.city===city().id&&now.region===i?name+' is being researched. '+studyLeft(now)+'.':isLinedUp({city:city().id,region:i})?name+' is lined up.':'Part of '+name+'. Research it to open districts here.')+'</p><div class="foot">'+button('research-'+i,'Go to Research')+'</div>';
 }
 function researchRow(){
  const now=lab().now,left=regions[city().id].some((_,i)=>!regionOpen(city(),state,i));
@@ -167,7 +196,11 @@ function openResearchAction(a,id){
  else if(a.startsWith('region-')&&regions[city().id][id]){if(!regionOpen(city(),state,id)){chosenStudy={city:city().id,region:id};show('research')}}
  else if(a.startsWith('topic-')&&topics[id]){chosenStudy={topic:id};show('research')}
  else if(a==='study'&&chosenStudy){beginStudy(chosenStudy);show('research')}
- else if(a==='stopstudy'&&lab().now){state.balance+=lab().now.price;lab().now=null;plans=new WeakMap();show('research')}
+ else if(a==='stopstudy'&&lab().now){state.balance+=lab().now.price;lab().now=null;continueQueue();plans=new WeakMap();show('research')}
+ else if(a==='dropstudy'&&isLinedUp(chosenStudy)){
+  const r=lab(),i=linedUp().findIndex(q=>sameStudy(q,chosenStudy));
+  state.balance+=r.queue.splice(i,1)[0].price;continueQueue();plans=new WeakMap();show('research');
+ }
  else return false;
  return true;
 }
@@ -200,5 +233,6 @@ const soundStudy=(s,id)=>s==null||typeof s==='object'&&whole(s.region)&&!!region
 function soundResearch(s){
  const r=s.research;
  return r===undefined||!!r&&typeof r==='object'&&!!r.done&&typeof r.done==='object'&&Object.entries(r.done).every(([id,list])=>regions[id]&&Array.isArray(list)&&list.every(i=>whole(i)&&regions[id][i]))&&
-  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.now==null||[r.now.done,r.now.time,r.now.most].every(n=>Number.isFinite(n)&&n>=0)&&r.now.most>0&&(r.now.topic!=null?!!topics[r.now.topic]&&soundTime(r.now):soundStudy(r.now,r.now.city)));
+  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.queue===undefined||Array.isArray(r.queue)&&r.queue.length<=upgrades[46][2]&&r.queue.every(q=>!!q&&Number.isFinite(q.price)&&q.price>=0&&(q.topic!=null?!!topics[q.topic]:whole(q.region)&&!!regions[q.city]?.[q.region])))&&
+  (r.now==null||[r.now.done,r.now.time,r.now.most].every(n=>Number.isFinite(n)&&n>=0)&&r.now.most>0&&(r.now.topic!=null?!!topics[r.now.topic]&&soundTime(r.now):soundStudy(r.now,r.now.city)));
 }

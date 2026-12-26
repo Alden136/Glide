@@ -693,7 +693,7 @@ function drawTraffic(){
    if(car.waiting||!route.steps?.length)continue;
    const pickup=phase<2;
    if(opts.markers&&!car.power){
-     if(car.pool&&(pickup||progress<car.pool.fraction))markers.push([car.pool.point,true,car.drop+3,0]);
+     if(car.pool?.fraction&&(pickup||progress<car.pool.fraction))markers.push([car.pool.point,true,car.drop+3,0]);
      markers.push([route.points.at(-1),pickup,car.pickup+car.drop,phase===1?Math.min(1,(car.p-car.arrival)/car.board):0]);
    }
    if(opts.routes==='Off'||(opts.routes==='Selected car'&&car!==selectedCar))continue;

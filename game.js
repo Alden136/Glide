@@ -198,7 +198,7 @@ function quote(car){
  // Legacy bookings use a single saved stop link. New ones use all street segments.
  if(!car.roadIds)car.miles=origin.links.find(l=>l[0]===car.drop)[1]/mile;
  car.busy=!isExchange(car.pickup)&&tier(origin.zone)===2;
- const bonus=car.corporate?contractPay:car.intercity&&isExpress(car.crossing||0)?expressPay:1;
+ const bonus=car.corporate?contractPay:car.intercity?isExpress(car.crossing||0)?expressPay:borderPay():1;
  car.fullFare=Math.round(bonus*passengerFare(car,car.miles,car.busy,!!car.intercity||origin.zone!==stops[car.drop].zone,isExchange(car.pickup)?null:origin.zone));
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
@@ -380,6 +380,7 @@ function requestRide(car,from,occupied){
  const targetZone=priorityZone();
  const favor=state.plan?.run?targetZone:-1;
  if(targetZone>=0&&car.waiting&&stageCar(car,from,targetZone))return;
+ if(favor<0&&(sendToAirport(car,from)||sendShuttle(car,from)))return;
  let preferred=false;
  function choose(id,ideal,avoid){
    let best=-Infinity,chosen;
@@ -415,9 +416,9 @@ function requestRide(car,from,occupied){
  const local=stops[from].zone;
  car.returning=!!(finishedRide&&level(30)&&state.zones.length>1&&favor<0&&
    state.queue[local]>=1&&Math.random()<level(30)*.2);
- const pickup=car.returning?from:choose(from,710,car.pickup);
+ const pickup=car.returning||favor<0&&crowdHere(from)?from:choose(from,710,car.pickup);
  if(pickup==null){
-   if(stageCar(car,from,targetZone))return;
+   if(stageCar(car,from,targetZone)||sendShuttle(car,from,true))return;
    if(!rebalance(car,from))park(car,from);
    return;
  }
@@ -442,8 +443,8 @@ function requestRide(car,from,occupied){
  if(car.call)state.calls[zone][job]--;
  if(!car.corporate)creditAds(zone,1,adRiders(zone),car.fullFare,car.fare);
  if(preferred)assignPriority(car);
- pool(car);schedule(car);
-
+ if(!fillSeats(car))pool(car);
+ schedule(car);
 }
 function newCar(index,type=0){
  const pressure=id=>demand(id)/(1+fleet.filter(c=>stops[c.waiting||c.power?c.drop:c.pickup].zone===id).length);

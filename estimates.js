@@ -72,7 +72,7 @@ function highwayTrips(trips){
  }finally{state.levels[33]--;[links,trees,markets,hops,streetKey]=own}
 }
 // Minutes to pay back, or null when it cannot be told or would never happen.
-const unknown=[12,18,19,23,24,28,34,39];
+const unknown=[12,18,19,23,24,28,34,39,43,44,45,46];
 function payback(id,base=dayBase()){
  if(!base||unknown.includes(id)||(id===27&&!city().event)||(id===30&&state.zones.length<2))return null;
  const trips=tripsWith(id,base.trips);
@@ -95,8 +95,9 @@ const awayIncome=list=>list.reduce((n,a)=>n+cityPay({dividend:changedRate(a.rate
 function estimate(id){
  if(id===28&&state.zones.length===districts.length)return 'All districts open';
  if(id===28)return 'Saves '+money(zonePrice()-zonePrice(level(28)+1))+' on the next district';
- if([23,27].includes(id)&&!city()[id===23?'airport':'event'])return 'Applies in '+cityList.filter(c=>c[id===23?'airport':'event']).map(c=>c.name).join(' and ');
- if(id===23)return 'About '+money(price(25.8,false))+' a ride out';
+ if([23,27,45].includes(id)&&!city()[id===27?'event':'airport'])return 'Applies in '+cityList.filter(c=>c[id===27?'event':'airport']).map(c=>c.name).join(' and ');
+ if(id===44&&!crossings.length)return 'Applies in '+cityList.filter(c=>c.crossings?.length).map(c=>c.name).join(', ');
+ if(id===23||id===45)return 'About '+money(price(25.8,false)*(1+.1*(level(45)+(id===45))))+' a ride out';
  if(id===39)return 'Saves '+money(carPrice(models.findLastIndex((_,t)=>modelOpen(t)))*.05/(1-.05*level(39)))+' on the next car';
  if(id===40&&totalCities()===1)return 'Needs a second city';
  if(id===30&&state.zones.length<2)return 'Needs two districts';

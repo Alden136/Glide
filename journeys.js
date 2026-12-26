@@ -263,10 +263,10 @@ function movePeriod(c){
 }
 // Both automatic repositioning and scheduled staging can cross district
 // boundaries. Compare road times to the nearest candidate curbs.
-function moveInto(c,from,z,limit){
+function moveInto(c,from,z,limit,stopIds=districts[z].stationIds){
  const [x,y]=stops[from].point;
  const distance=i=>(stops[i].point[0]-x)**2+(stops[i].point[1]-y)**2;
- const ids=[...districts[z].stationIds].sort((a,b)=>distance(a)-distance(b)).slice(0,6);
+ const ids=[...stopIds].sort((a,b)=>distance(a)-distance(b)).slice(0,6);
  let best;
  for(const stop of ids){
    const path=roadPath(from,stop);
