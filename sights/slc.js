@@ -18,7 +18,7 @@ addSights(({frame,ring,disc,panes,grid,patch,paint,lines,line,prism})=>{
    for(const x of [3,7,29,33])a+=tree(x,21,1.3);
    return a;
   }},
-  utes:{lot:[36,25],scale:1.42,ground:'#99928a',beams:towers.map(p=>[...p,12]),draw({tone,box,masts,glass}){
+  utes:{lot:[36,25],scale:1.42,ground:'#99928a',beams:towers.slice(0,2).map(p=>[...p,12]),draw({tone,box,masts,glass}){
    let a=box(2,3,32,19,2,'#a85340','#dfd5c4')+box(5,6,26,13,.25,'#43804a','#43804a',2);
    a+=lines(Array.from({length:11},(_,i)=>[[8+2*i,6,2.3],[8+2*i,19,2.3]]),tone('#f0edda'),.14);
    for(const y of [3,19])for(let i=0;i<5;i++)a+=box(4,y+(y===3?4-i:i)*.64,28,.65,.68,'#953439',i%2?'#ce4442':'#b22939',2+i*.68);
