@@ -1,5 +1,5 @@
 // Salt Lake City landmarks. Coordinates on each lot are in the same frame as the other cities.
-addSights(({frame,ring,disc,panes,grid,patch,paint,lines,line,prism})=>{
+addSights(({frame,ring,disc,panes,grid,paint,lines,line,prism,spotlight})=>{
  const street=frame(0,0),front=y=>(x,z)=>[x,y,z];
  const windows=(x,y,z,w,h,n,m,glass)=>panes(grid(front(y),x,z,w,h,n,m,.69,.75),glass);
  const stone='#e6dcc7',blue='#436376',copper='#ae6042';
@@ -26,13 +26,13 @@ addSights(({frame,ring,disc,panes,grid,patch,paint,lines,line,prism})=>{
    a+=box(2,8,1,9,6,'#5c5153',blue,2)+box(4,21,28,2,4,'#b0664c','#bfb5a4')+windows(5,23.1,.25,26,3.3,14,1,glass);
    return a+masts(towers,12);
   }},
-  deltaCenter:{lot:[32,25],scale:1.3,ground:'#aaa498',beams:[[5,20,10],[27,20,10]],draw({box,form,glass,tone}){
+  deltaCenter:{lot:[32,25],scale:1.3,ground:'#aaa498',beams:[[9,17,9],[23,17,9]],draw({box,form,glass,tone,glow}){
    const plan=[[3,6],[7,2],[25,2],[29,6],[29,18],[25,22],[7,22],[3,18]];
    let a=form(prism(plan,0,7,'#bcab8c','#e8dcc3'))+box(6,4,20,16,1.4,blue,'#dfdfd9',7);
    a+=lines(Array.from({length:9},(_,i)=>[[7+i*2.25,4,8.5],[7+i*2.25,20,8.5]]),tone('#999e9d'),.24);
    a+=windows(7,22.02,1,18,5,10,2,glass)+box(9,21,14,3,.55,blue,'#486982',3.4);
    for(const x of [7,24])a+=box(x,21,1,2,8,'#ded0b3',stone);
-   return a+paint([[14,22.1,4],[18,22.1,4],[16,22.1,6.8]],tone('#bd4b40'));
+   return a+[9,23].map(x=>spotlight(x,17,8.4,glow,box)).join('')+paint([[14,22.1,4],[18,22.1,4],[16,22.1,6.8]],tone('#bd4b40'));
   }},
   cityCreek:{lot:[32,24],scale:1.22,ground:'#c4b8a6',draw({shop,box,tree}){
    let a=shop(street,1,10,29,8,9,'#ccac8b',{floors:3,awning:blue});
