@@ -34,6 +34,7 @@ cities={
  'collins':('collinszones','collinsroads',40.555,-105.065,(-105.22,40.40,-104.91,40.71)),
  'lakewood':('lakewoodzones','lakewoodroads',39.700,-105.125,(-105.28,39.55,-104.97,39.85)),
  'arvada':('arvadazones','arvadaroads',39.815,-105.130,(-105.30,39.66,-104.96,39.97)),
+ 'westminster':('westminsterzones','westminsterroads',39.885,-105.045,(-105.21,39.73,-104.87,40.04)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -255,7 +256,7 @@ def add_shapes(zones,outlines,streets,taken=(),edges=()):
         area=Polygon(outline)
         mine=[int(i) for i in tree.query(area,'intersects') if int(i) not in owner and blocks[i].intersection(area).area>blocks[i].area*.7]
         # Drop highway medians that stick out, then keep one connected piece.
-        solid=unary_union([blocks[i] for i in mine]).buffer(-30).buffer(31)
+        solid=unary_union([blocks[i] for i in mine]).buffer(-30,join_style='mitre').buffer(31,join_style='mitre')
         mine=[i for i in mine if blocks[i].intersection(solid).area>blocks[i].area*.85]
         parts=unary_union([blocks[i] for i in mine]).buffer(-.1);parts=max(getattr(parts,'geoms',[parts]),key=lambda p:p.area)
         owner.update((i,n) for i in mine if parts.contains(blocks[i].representative_point()))
@@ -647,9 +648,9 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':22500,'denver':15500,'springs':15500}
+south={'aurora':22500,'denver':15500,'springs':15500,'westminster':13500}
 east={'denver':23500,'aurora':21000,'springs':15000}     # as in the city's file, where it goes past the wide map
-north={'denver':15500,'aurora':15500,'springs':19500}    # the same for the north
+north={'denver':15500,'aurora':15500,'springs':19500,'westminster':11500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.

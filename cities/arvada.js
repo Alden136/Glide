@@ -127,7 +127,20 @@ addCity({
   {to:0,zone:8,farZone:13,farName:'Berkeley',gateway:236,street:'Winona Court'},
   {to:0,zone:8,farZone:30,farName:'Regis',gateway:235,street:'Tennyson Street'},
   {to:0,zone:15,farZone:12,farName:'West Highland',gateway:460,street:'Winona Court'},
-  {to:0,zone:18,farZone:30,farName:'Regis',gateway:546,street:'Raleigh Street'}
+  {to:0,zone:18,farZone:30,farName:'Regis',gateway:546,street:'Raleigh Street'},
+  {to:7,zone:17,farZone:16,farName:'Westminster Station',gateway:505,street:'West 69th Drive'},
+  {to:7,zone:18,farZone:16,farName:'Westminster Station',gateway:548,street:'North Yates Street'},
+  {to:7,zone:18,farZone:40,farName:'Goat Hill',gateway:544,street:'Newton Street'},
+  {to:7,zone:18,farZone:42,farName:'Baker Reservoir',gateway:543,street:'63rd Avenue'},
+  {to:7,zone:18,farZone:43,farName:'Lowell Ponds',gateway:546,street:'Osceola Street'},
+  {to:7,zone:25,farZone:14,farName:'Wolff Run',gateway:778,street:'North Stuart Street'},
+  {to:7,zone:25,farZone:15,farName:'Harris Park',gateway:775,street:'North Quitman Street'},
+  {to:7,zone:27,farZone:46,farName:'Kings Mill',gateway:853,street:'Everett Street'},
+  {to:7,zone:28,farZone:0,farName:'Downtown Westminster',gateway:895,street:'North Fenton Street'},
+  {to:7,zone:28,farZone:3,farName:'Semper',gateway:903,street:'West 90th Avenue'},
+  {to:7,zone:28,farZone:14,farName:'Wolff Run',gateway:916,street:'West 80th Avenue'},
+  {to:7,zone:35,farZone:52,farName:'Standley Shores',gateway:1132,street:'West 88th Avenue'},
+  {to:7,zone:42,farZone:52,farName:'Standley Shores',gateway:1311,street:'West 86th Avenue'}
  ],
  streetLabels:[
   [6570,-2200,'Sheridan Blvd',-90],[4150,-2600,'Wadsworth Blvd',-90],[1740,-3600,'Kipling St',-90],[-685,-700,'Ward Rd',-90],[110,-2300,'Simms St',-90],[-3020,-4800,'Indiana St',-90],[-3830,3300,'McIntyre St',-90],[-2290,3500,'Eldridge St',-90],

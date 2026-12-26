@@ -445,7 +445,7 @@ function drawMap(preview=false,gently=false){
    z.el.style.fontSize=i===0&&compact?'17px':'';
    if(i>0 && open && k<.066||nameHidden(i,k)){z.el.hidden=true;continue}
    let hidden=((i?x<w+4||x>width-w-4:x<-w||x>width+w)||y<0||y>height-12||
-      (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<(i===0&&metroOn()?32:60));
+      (y>midY+available*.51-24 && Math.abs(x-width/2)<Math.min(width*.5,450)+w))||boxes.some(([bx,by,bw,bh])=>Math.abs(bx-x)<w+bw+8 && Math.abs(by-y)<(i===0&&metroOn()?14+(bh||18):60));
    z.el.hidden=hidden||((corridor||metroOn())&&k<.025&&i!==0);
    if(hidden){
      // Keep street names clear of district names just past the edge.

@@ -216,7 +216,11 @@ addCity({
   {to:6,zone:13,farZone:8,farName:'Lakeside',gateway:734,street:'Gray Street'},
   {to:6,zone:30,farZone:8,farName:'Lakeside',gateway:1330,street:'Ames Street'},
   {to:6,zone:12,farZone:15,farName:'Ridge at 38',gateway:708,street:'Gray Street'},
-  {to:6,zone:30,farZone:18,farName:'Tennyson Knolls',gateway:1314,street:'West 54th Avenue'}
+  {to:6,zone:30,farZone:18,farName:'Tennyson Knolls',gateway:1314,street:'West 54th Avenue'},
+  {to:7,zone:30,farZone:43,farName:'Lowell Ponds',gateway:1340,street:'Lowell Boulevard'},
+  {to:7,zone:31,farZone:44,farName:'Zuni',gateway:1369,street:'Raritan Way'},
+  {to:7,zone:31,farZone:45,farName:'Pecos Junction',gateway:1367,street:'Kalamath Street'},
+  {to:7,zone:47,farZone:45,farName:'Pecos Junction',gateway:2092,street:'Kalamath Street'}
  ],
  // The drawn streets reach this far east, past the shared border.
  east:23500,

@@ -19,7 +19,10 @@ const regions={
  5:[['Central Lakewood',[0,1,2,3,13,15,16,17]],['North Lakewood',[4,5,6,7,8,9,10,11,25,36]],['South Lakewood',[18,19,20,21,22,23,24,43,44,45]],
   ['Northwest Lakewood',[12,26,27,28,34,35,37]],['Southwest Lakewood',[14,29,30,31,32,33,38,39,40,41,42]]],
  6:[['Central Arvada',[0,1,2,3,4,5,6,11]],['Wheat Ridge',[7,8,9,10,15,16,19,21,22,29]],['Northeast Arvada',[12,17,18,24,25,26,27,28]],
-  ['West Arvada',[13,14,20,23,31,32]],['Southwest Arvada',[30,36,37,38,39,40,48]],['Northwest Arvada',[33,34,35,41,42,43,44,45,46,47]]]
+  ['West Arvada',[13,14,20,23,31,32]],['Southwest Arvada',[30,36,37,38,39,40,48]],['Northwest Arvada',[33,34,35,41,42,43,44,45,46,47]]],
+ 7:[['Central Westminster',[0,1,2,3,4,5,6,7]],['South Westminster',[13,14,15,16,17,18]],['North Westminster',[8,22,23,24,25,26,27,29]],
+  ['West Westminster',[9,10,28,46,47,48,49,50,51,52]],['East Westminster',[11,12,19,20,21,30,31,32,33,34,35]],
+  ['Sherrelwood and Berkley',[36,37,38,39,40,41,42,43,44,45]],['The Orchard',[53,54,55,56,57,58,59,60]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

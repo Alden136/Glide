@@ -28,7 +28,8 @@ const table=[
  ['Colorado Springs',['Open 20 districts','5% more riders'],['Sightseeing','All three get 20% more visitors'],['Long roads','Long rides pay 10% more']],
  ['Fort Collins',['Open 25 districts','5% more riders'],['Old Town nights','Evening rides pay 10% more'],['Nobody left behind','Riders wait longer']],
  ['Lakewood',['Open 25 districts','5% more riders'],['Encore','Red Rocks rides pay 25% more'],['Dinner rush','Casa Bonita gets 25% more visitors']],
- ['Arvada',['Open 25 districts','5% more riders'],['Night on the town','All three get 20% more visitors'],['Two neighbors','Those rides pay 15% more']]
+ ['Arvada',['Open 25 districts','5% more riders'],['Night on the town','All three get 20% more visitors'],['Two neighbors','Those rides pay 15% more']],
+ ['Westminster',['Open 30 districts','5% more riders'],['Wings and waves','Both get 25% more visitors'],['Early birds','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -39,7 +40,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -131,6 +132,23 @@ const checks={
   await ev(at,[4,14]);await go(many(9,'0'));assert.equal(await ev(()=>state.goals?.count[1]),undefined);
   await ev(at,[4,19]);await go([...many(20,'0'),...many(20,'1'),...many(19,'2')]);assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(6,1)]),[[20,20,19],false]);
   await go(many(1,'2'));assert.equal(await ev(()=>goalDone(6,1)),true);
+ },
+ async 'Westminster counts early rides, and pays more for them after'({ev}){
+  await ev(move,7);await ev(company,[7,'all']);
+  const early=n=>ev(ride,[[300,301,{},n]]),count=()=>ev(()=>state.goals.count[2]);
+  for(const h of [5,9]){await ev(at,[2,h]);await early(50)}assert.equal(await count(),undefined,'Only from 6 to 9 AM');
+  await ev(at,[2,6]);await early(250);await ev(at,[6,8]);await early(149);assert.deepEqual([await count(),await ev(()=>goalDone(7,2))],[[399],false]);
+  await early(1);assert.equal(await ev(()=>goalDone(7,2)),true);
+  const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
+  for(const [h,gain] of [[5,1],[6,1.15],[8,1.15],[9,1]]){await ev(at,[2,h]);await ev(finish,[]);const was=await fare();await ev(finish,[2]);close(await fare()/was,gain)}
+ },
+ async 'Westminster fills its butterfly house and water park'({ev}){
+  await ev(move,7);await ev(company,[7,'all']);
+  assert.deepEqual(await ev(()=>spots().list.slice(0,2).map(p=>p.name).sort()),['Butterfly Pavilion','Water World']);
+  await ev(ride,[...Array(50).fill(['0',300]),...Array(49).fill([300,'1'])]);assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(7,1)]),[[50,49],false]);
+  const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
+  await ev(ride,[['1',300]]);assert.equal(await ev(()=>goalDone(7,1)),true);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.25,1.25,1,1,1]);
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);
@@ -259,7 +277,7 @@ const checks={
   await ev(()=>act('stats'));assert.equal(await p.locator('.goal-card .gold-badge').count(),1);
   assert.notEqual(await ev(()=>carPaint(1,2)[0]),r.paint);assert.ok(await ev(()=>carPaint(1,2)===paints[1]));
   // Every model is told apart by its shape, and every city by its color.
-  assert.equal(await ev(()=>new Set(cityPaints.map(c=>c[0])).size),7);
+  assert.equal(await ev(()=>new Set(cityPaints.map(c=>c[0])).size),8);
   // The painted cars reach the map.
   await p.waitForFunction(()=>carArt(1,0).naturalWidth>0);
   const rgb=await ev(()=>{sheet.close();sprites=[];const c=carSprite(1,60),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;const want=[1,3,5].map(i=>parseInt(cityPaints[0][0].slice(i,i+2),16));for(let i=0;i<d.length;i+=4)if(d[i+3]>250&&want.every((v,k)=>Math.abs(v-d[i+k])<26))n++;return n});assert.ok(rgb>40,'Painted pixels '+rgb);

@@ -42,6 +42,9 @@ const data={
   const corner=[...all,...moved(cityList[6])],covered=(x,y)=>corner.some(s=>inside([x+.5,y+.5],s))||corner.some(s=>gap([x,y],s)<30);
   for(const y of [-5400,-4300,-3000,-2100])for(let x=-13800;x<-4400;x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
   for(const x of [-12600,-10600,-8600,-6200])for(let y=-9000;y<3000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  // Westminster goes on to the north, from Standley Lake over to I-25.
+  corner.push(...moved(cityList[7]));
+  for(const x of [-12600,-10000,-7500,-5500,-3500,-1000,-100])for(let y=x<-11500?-14600:x<-6500?-17000:-18600;y<0;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
  }
 };
 const company=()=>{
@@ -52,12 +55,23 @@ const company=()=>{
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
  state.others={1:b};save();
 };
+// Plan many rides at the open crossings and see where they end up.
+const riders=async([next,zones])=>{
+ state.paused=true;for(const id of next)await loadWorld(cityList[id]);state.zones=zones;initDemand();planCharging();const cities={},wrong=[],ways=crossings.filter((_,i)=>crossingOpen(i));
+ for(let n=0;n<9000;n++){
+  const from=ways[n%ways.length].gateway,t={from,pickup:from,emptyMiles:0,model:2,battery:1};
+  if(!planJourney(t)||!t.intercity)continue;
+  const x=crossingOf(t),name=cityList[x.to].name;cities[name]=(cities[name]||0)+1;
+  if(!branchOf(x.to).zones.includes(built[x.to].stops[t.far]?.zone))wrong.push(name);
+ }
+ return {cities,wrong,open:crossings.filter((_,i)=>crossingOpen(i)).map(x=>x.farName)};
+};
 const checks={
  async 'owning both sides opens a crossing, without research'({ev}){
   await ev(company);
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(42).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(46).fill(false)]);
   await ev(()=>{state.zones.push(50,48)});
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(40).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(44).fill(false)]);
   // A district added later joins its own street, and leaves the others alone.
   await ev(()=>{state.others[1].zones.push(10)});
   assert.deepEqual(await ev(()=>crossings.flatMap((x,i)=>crossingOpen(i)?[x.farName]:[])),['Northwest Aurora','Northwest Aurora','Northwest Aurora','Delmar Parkway','Morris Heights']);
@@ -217,17 +231,14 @@ const checks={
  async 'Arvada riders cross into Lakewood and Denver'({ev}){
   await ev(company);
   await ev(()=>{state.others[5]={...structuredClone(state.others[1]),city:5,zones:[6,8]};state.others[6]={...structuredClone(state.others[1]),city:6,zones:[8,15,19],ports:{8:4,15:4}};state.zones.push(12,13);initDemand();return switchCity(6)});
-  const r=await ev(async()=>{
-   state.paused=true;for(const id of [0,5])await loadWorld(cityList[id]);state.zones=[8,9,15,19];initDemand();planCharging();const cities={},wrong=[],ways=crossings.filter((_,i)=>crossingOpen(i));
-   for(let n=0;n<9000;n++){
-    const from=ways[n%ways.length].gateway,t={from,pickup:from,emptyMiles:0,model:2,battery:1};
-    if(!planJourney(t)||!t.intercity)continue;
-    const x=crossingOf(t),name=cityList[x.to].name;cities[name]=(cities[name]||0)+1;
-    if(!branchOf(x.to).zones.includes(built[x.to].stops[t.far]?.zone))wrong.push(name);
-   }
-   return {cities,wrong,open:crossings.filter((_,i)=>crossingOpen(i)).map(x=>x.farName)};
-  });
+  const r=await ev(riders,[[0,5],[8,9,15,19]]);
   assert.deepEqual(r.open,['Edgewater','Crown Hill','Berkeley','West Highland']);assert.ok(r.cities.Denver>5&&r.cities.Lakewood>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+ },
+ async 'Westminster riders cross into Arvada and Denver'({ev}){
+  await ev(company);
+  await ev(()=>{state.others[6]={...structuredClone(state.others[1]),city:6,zones:[18,28]};state.others[7]={...structuredClone(state.others[1]),city:7,zones:[16,43,0],ports:{16:4,43:4}};state.zones.push(30);initDemand();return switchCity(7)});
+  const r=await ev(riders,[[0,6],[0,14,16,43]]);
+  assert.deepEqual(r.open,['Tennyson Knolls','Tennyson Knolls','Lake Arbor','Lake Arbor','Regis']);assert.ok(r.cities.Denver>5&&r.cities.Arvada>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);

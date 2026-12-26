@@ -4,7 +4,7 @@
 // Fingerprints of the map files. tools/prints.py updates them.
 const mapPrints={
  arvada:'40ebec4ef2bc8daf',
- arvadaroads:'c5400ab2cd91664b',
+ arvadaroads:'e2391898b31e9fc1',
  arvadazones:'8385ef4b1529adbf',
  aurora:'422ada06159ac677',
  auroraroads:'b7318cb6f8917bae',
@@ -16,7 +16,7 @@ const mapPrints={
  collinsroads:'91752d592634e55d',
  collinszones:'cbc0f05ffa8fac5a',
  denver:'e8671e897bd2c74e',
- denverroads:'f1c2da7da446b86c',
+ denverroads:'673dd5e399830a54',
  lakewood:'3ab96967fc532168',
  lakewoodroads:'18c5443caf3bdb44',
  lakewoodzones:'62a47d8905b6b750',
@@ -24,6 +24,9 @@ const mapPrints={
  springs:'e4b75b2d564557ee',
  springsroads:'e28b6584910c4c03',
  springszones:'44c6aa4cf1756a1c',
+ westminster:'51e317449cb0d568',
+ westminsterroads:'ef12e0ed23198aff',
+ westminsterzones:'89e20370d1c579ee',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);

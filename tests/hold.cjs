@@ -94,7 +94,9 @@ const checks={
  async 'holding the city next door opens the company page'({ev,at,down,up,wait,p,opened}){
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
   await ev(()=>{window.pressed=0;sheet.addEventListener('click',()=>pressed++)});
-  await down(await at(4,true));await opened();await up();await wait(80);
+  // The city's name covers a part of it, so take the first district with a bare street.
+  let there;for(const z of [4,5,3,2,1,0])if(there=await at(z,true).catch(()=>null))break;
+  await down(there);await opened();await up();await wait(80);
   assert.equal((await ev(page))[1],'company');
   assert.equal(await ev(()=>pressed),0,'Letting go must not press the page that opened');
   const row=p.locator('#panel [data-action=goals-1]').first();await (await row.evaluate(()=>'ontouchstart' in window)?row.tap():row.click());

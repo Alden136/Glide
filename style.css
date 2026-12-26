@@ -70,7 +70,7 @@ b,strong{font-weight:700}
 .city-marker{pointer-events:auto}
 .marker.city-marker:not(.home){font-size:clamp(20px,2vw,28px);color:#fff}
 .city-marker .place{display:grid;justify-items:center}
-.city-marker small{font-size:13px;color:var(--soft)}
+.city-marker small{font-size:13px;color:var(--soft)}.brief .city-marker small{display:none}
 .hub{position:absolute;transform:translate(-50%,-50%);padding:0;background:none;pointer-events:auto}.hub[hidden]{display:none}
 .hub::before{content:'';position:absolute;inset:-6px}
 .garage{position:absolute;padding:0;background:none;pointer-events:auto}.garage[hidden]{display:none}
