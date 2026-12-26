@@ -196,6 +196,20 @@ const checks={
   // Prices and districts are the ones on the map.
   assert.deepEqual(await ev(async()=>{await switchCity(2);return [spots().list.every(p=>placeZone(city(),p.i)===p.zone),perkKinds.every((_,k)=>{const n=perk(0,k);return n===5||perkCost(city(),0,k,n)===perkPrice(0,k)})]}),[true,true]);
  },
+ async 'a balanced manager buys district upgrades that pay off, next to everything else'({ev}){
+  await ev(company,{id:2,cars:60,zones:await ev(near,8,2),depots:[{zone:0,tier:2}],manager:staff(3,0,[],0,1),pay:9000});
+  const r=await ev(()=>{const b=state.others[2],kinds=new Set,was=b.dividend,run=carryOut;carryOut=(b,c,p)=>{kinds.add(p.kind);run(b,c,p)};runCities(36000);carryOut=run;
+   return {kinds:[...kinds],perks:Object.values(b.perks||{}).flat().reduce((a,b)=>a+b,0),log:b.manager.log.upgrades,better:b.dividend>was,ok:soundBranch(b,2)}});
+  for(const k of ['perk','district','car'])assert.ok(r.kinds.includes(k),JSON.stringify(r));
+  assert.ok(!r.kinds.includes('partner')&&r.better&&r.ok&&r.log===r.perks,JSON.stringify(r));
+  // What an upgrade brings is worked out from its own district, and is what the whole city would say.
+  assert.ok(await ev(()=>{const b=state.others[2],c=cityList[2],income=s=>cityOutlook(...Object.values(s)).income;b.perks={[b.zones[0]]:[2,0,4]};b.partners={0:2};b.fresh={[b.zones[1]]:99};b.manager.rides=90000;b.manager.picks=[0,1,0];
+   const full=citySize(b,c),list=riderOptions(b,c,full,income(full)).filter(o=>o.kind==='perk');
+   return list.length>10&&list.every(({z,k,gain})=>{const levels=[...b.perks?.[z]||[0,0,0]];levels[k]++;return Math.abs(income(citySize({...b,perks:{...b.perks,[z]:levels}},c))-income(full)-gain)<1e-6*income(full)})}));
+  // The other two goals keep to districts and cars.
+  for(const goal of [1,2]){await ev(company,{id:2,cars:60,zones:await ev(near,8,2),depots:[{zone:0,tier:2}],manager:staff(3,0,[],goal,1),pay:9000});
+   assert.deepEqual(await ev(()=>{runCities(7200);return state.others[2].perks||{}}),{})}
+ },
  async 'the zones of all places come from the district table'({ev}){
   assert.deepEqual(await ev(async()=>{const bad=[];for(const c of cityList){const w=await loadWorld(c);(c.places||[]).forEach((p,i)=>{if(w.stops[p.stop].zone!==placeZone(c,i))bad.push(p.name)})}return bad}),[]);
  },

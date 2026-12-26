@@ -188,7 +188,8 @@ const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
-const price=(miles,busy)=>Math.round((5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1));
+const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1);
+const price=(miles,busy)=>Math.round(rawPrice(miles,busy));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
  return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*(crossing?1.10:1)+3*level(14));

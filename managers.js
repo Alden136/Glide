@@ -12,12 +12,13 @@ const siteName=(c,z)=>c.sites[z][0];
 // districts. Trips grow longer with the city. Rides follow the cars while
 // there are riders enough, and level off as those run out. The last five are what
 // upgrades and managers do to fares, charging costs, pace, repairs and power.
+// No rounding here, or a city would be worth more or less by where you are.
 const cityTrip=zones=>Math.min(4,1.2*zones**.24);
 function cityOutlook(zones,demand,counts,fares=1,charging=1,pace=1,repairs=1,power=1){
  const miles=cityTrip(zones),still=2-.25*level(20)-.5*(1-repairs),period=still+(typicalPeriod(miles)-still)/pace;
  let able=0,value=0,running=0;
  counts.forEach((n,t)=>{const m=models[t],trips=.87*n*m[5]*60/period;able+=trips;value+=trips*m[4];running+=n*m[7]});
- const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*price(miles,false)/network()*network(zones)*fares*value/able;
+ const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*rawPrice(miles,false)/network()*network(zones)*fares*value/able;
  return {able,most,income:.8*(rides*fare*(1-(overhead(charging,repairs)+charging*power*cityPower())/100)+passes()*zones/6)-running};
 }
 // What perks that work ride by ride come to in all, from played cities.
@@ -33,19 +34,26 @@ function countModels(b){
  for(let i=0;i<b.cars;i++)counts[savedModel(b.trips?.[i])]++;
  return counts;
 }
+// The riders of a district, and their fares and speed, with its upgrades.
+function districtPart(b,c,z,levels=b.perks?.[z]){
+ const [more,extra,faster]=[1,0,2].map(k=>1+perkKinds[k][2]*(levels?.[k]||0)),riders=c.demand[z]*more*freshRiders(b,z);
+ return {riders,fares:riders*extra,pace:riders*faster};
+}
+function districtSums(b,c){
+ const sum={riders:0,fares:0,pace:0};
+ for(const z of b.zones){const part=districtPart(b,c,z);for(const k in sum)sum[k]+=part[k]}
+ return sum;
+}
+// What rides to and from partners add to the fares, as a share of them.
+const partnerShare=(b,c)=>Math.min(.5,Object.entries(b.partners||{}).reduce((n,[i,level])=>n+level*partnerGain*2*weekVisitors(c.places[i])/168,0)/b.zones.reduce((n,z)=>n+c.demand[z],0));
 function citySize(b,c,counts=countModels(b)){
  const all=b.zones.reduce((n,z)=>n+c.demand[z],0);
- let riders=0,fares=0,pace=0,visits=0,guests=0;
- for(const z of b.zones){
-   const [more,extra,faster]=[1,0,2].map(k=>1+perkKinds[k][2]*(b.perks?.[z]?.[k]||0)),n=c.demand[z]*more*freshRiders(b,z);
-   riders+=n;fares+=n*extra;pace+=n*faster;
- }
- // Rides to and from a partner pay more.
- for(const [i,n] of Object.entries(b.partners||{}))visits+=n*partnerGain*2*weekVisitors(c.places[i])/168;
+ let guests=0;
+ const {riders,fares,pace}=districtSums(b,c);
  const add=perkEffect(b);
  if(add.guests)(c.places||[]).forEach((p,i)=>{if(b.zones.includes(placeZone(c,i)))guests+=2*weekVisitors(p)/168});
  const share=Math.min(.5,guests/all);
- return {zones:b.zones.length,demand:goalRiders(b,c.id)*riders*add.riders*(1+(staffVisitors(b)-1)*share/2),counts,fares:staffFares(b)*add.fares*(1+(hasSkill(b,'vip')?visitorPay-1:0)*share)*(fares/riders+Math.min(.5,visits/all)),
+ return {zones:b.zones.length,demand:goalRiders(b,c.id)*riders*add.riders*(1+(staffVisitors(b)-1)*share/2),counts,fares:staffFares(b)*add.fares*(1+(hasSkill(b,'vip')?visitorPay-1:0)*share)*(fares/riders+partnerShare(b,c)),
   charging:chargingFor(b,c.id),pace:pace/riders*staffSpeed(b)*add.pace,repairs:repairShare(b),power:powerLeft(b)};
 }
 const citySpaces=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i,b),0);
@@ -69,7 +77,8 @@ function choosePurchase(b,c){
      options.push({kind:'study',region,price,gain:0,back:gain>.01?(price/ids.length+districtPrice(c,b.zones,z,undefined,districtDeal(b)))/gain:1e9+price});
    });
  }
- if(goal===3)options.push(...riderOptions(b,c,counts,now.income));
+ if(goal===3)options.push(...riderOptions(b,c,size,now.income));
+ else if(goal===0)options.push(...riderOptions(b,c,size,now.income,false));
  if(goal!==1&&goal!==3||thin||goal===1&&!options.length){
    const t=pickModel(counts,b.cars),more=counts.map((n,i)=>n+(i===t));
    options.push({kind:'car',t,price:freeCar(b,t)?0:vehiclePrice(t,b.cars-(b.startingCars??1),b),gain:outlook({counts:more}).income-now.income});
@@ -81,16 +90,23 @@ function choosePurchase(b,c){
  const best=options.filter(worth).sort((x,y)=>wait(x)-wait(y))[0];
  return best?.kind==='car'&&roomFor(b,c)||best||null;
 }
-// Upgrades for the open districts and partnerships with their places.
-function riderOptions(b,c,counts,now){
- const list=[],gain=change=>cityOutlook(...Object.values(citySize({...b,...change},c,counts))).income-now;
+// Upgrades for the open districts, and partnerships with their places.
+function riderOptions(b,c,size,now,partners=true){
+ const list=[],income=size=>cityOutlook(...Object.values(size)).income-now;
+ // An upgrade changes one district, so only that one is counted again.
+ const sum=districtSums(b,c),deals=partnerShare(b,c);
  for(const z of b.zones){
-   const have=b.perks?.[z]||[0,0,0];
-   have.forEach((n,k)=>{if(n<perkMax)list.push({kind:'perk',z,k,price:perkCost(c,z,k,n,b),gain:gain({perks:{...b.perks,[z]:have.map((v,i)=>i===k?v+1:v)}})})});
+   const have=b.perks?.[z]||[0,0,0],was=districtPart(b,c,z);
+   have.forEach((n,k)=>{
+     if(n===perkMax)return;
+     const part=districtPart(b,c,z,have.map((v,i)=>i===k?v+1:v)),[riders,fares,pace]=['riders','fares','pace'].map(key=>sum[key]+part[key]-was[key]);
+     list.push({kind:'perk',z,k,price:perkCost(c,z,k,n,b),gain:income({...size,demand:size.demand*riders/sum.riders,
+       fares:size.fares*(fares/riders+deals)/(sum.fares/sum.riders+deals),pace:size.pace*(pace/riders)/(sum.pace/sum.riders)})});
+   });
  }
- (c.places||[]).forEach((p,i)=>{
+ if(partners)(c.places||[]).forEach((p,i)=>{
    const n=b.partners?.[i]||0;
-   if(n<partnerMax&&b.zones.includes(placeZone(c,i)))list.push({kind:'partner',i,price:partnerCost(p,n,b),gain:gain({partners:{...b.partners,[i]:n+1}})});
+   if(n<partnerMax&&b.zones.includes(placeZone(c,i)))list.push({kind:'partner',i,price:partnerCost(p,n,b),gain:income(citySize({...b,partners:{...b.partners,[i]:n+1}},c,size.counts))});
  });
  return list;
 }

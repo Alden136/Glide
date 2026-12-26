@@ -114,7 +114,7 @@ const checks={
   assert.ok(await visit(5,40)>1.15*grown.pay);
   // Coming back for a moment again and again changes nothing.
   const last=await ev(async()=>{const was=state.others[1].dividend;for(let i=0;i<6;i++){await switchCity(1);advance(20,false);await switchCity(0)}return state.others[1].dividend/was});
-  assert.ok(Math.abs(last-1)<.03,'Drifted to '+last);
+  assert.ok(Math.abs(last-1)<.01,'Drifted to '+last);
  },
  async 'cities grow while the game is closed, on skipped days too'({ev,p,reload}){
   await ev(company,{manager:staff(0,.5),pay:4000});

@@ -26,7 +26,7 @@ Money, rides, milestone progress, technology, company projects and display setti
 
 With a second city open, each city on the Company page can have a manager. Hiring costs twice the city's base price once, from $2,000 in Denver to $42,000 in Arvada. While you are elsewhere, also with the game closed, the manager spends 25, 50, 75 or 100% of what the city earns, at the prices you would pay, and the rest goes to you.
 
-- **Balanced** buys what pays for itself soonest, and stops when nothing would within a week.
+- **Balanced** buys whatever pays for itself soonest, district upgrades included, and stops when nothing would within a week.
 - **Districts** opens districts, with cars only when the city has far too few.
 - **Cars** adds cars until there are enough for the city's riders.
 - **Riders** buys district upgrades and partnerships, with cars only when the city has far too few.
