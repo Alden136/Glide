@@ -145,7 +145,6 @@ function placePanel(i){
  const p=spots().list[i],today=weekday(),open=placeOpen(p);
  const hours=Array.from({length:24},(_,h)=>arriving(p,today,h)+leaving(p,today,h)),top=Math.max(1,...hours);
  const days=dayNames.map((_,d)=>{let n=0;for(let h=0;h<24;h++)n+=leaving(p,d,h);return n}),most=Math.max(...days);
- const offer=(action,ic,name,line)=>button(action,icon(ic)+'<b>'+name+'</b><span>'+line+'</span>','offer');
  const next=nextCrowd(p);
  return '<p data-place="'+i+'"></p><div class="place-top">'+(open?'<div class="specs">'+spec('place-out','','leaving a minute')+spec('place-rides','','rides today')+spec('place-fares','','fares today')+'</div>':'')+'<div id="place-art"></div></div>'+
  '<div class="offers">'+(open?partnerTile(i)+offer('crowd-'+i,'navigation','Send cars',next<0?'For a few hours':next?'Crowd leaves at '+hourText((hour()+next)%24):'Crowd is leaving now')+
@@ -163,7 +162,7 @@ function updatePlaces(){
  art.classList.toggle('lively',lively());
  if($('place-out')){setText($('place-out'),fmt(Math.round(appeal(p.zone)*leaving(p))));setText($('place-rides'),fmt(row[0]));setText($('place-fares'),short(row[1]))}
  markHour();
- sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
+ markPrices();
 }
 function sendToPlace(i){
  const p=spots().list[i];

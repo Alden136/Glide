@@ -43,6 +43,8 @@ function setStation(z,kind){
 const packTime=()=>45*(1-.1*level(9))/fillPace(state);
 const packsOut=z=>(state.packs?.[z]||[]).filter(t=>t>state.clock+1e-8);
 const packsReady=z=>Math.max(0,plugsAt(z)-packsOut(z).length);
+// What every open district has for cars that come to charge.
+const allPlugs=()=>{const list=[];for(const z of state.zones)list[z]=usesPacks(z)?packsReady(z):plugsAt(z);return list};
 const nextPack=z=>Math.min(...packsOut(z))-state.clock;
 function takePack(z){(state.packs??={})[z]=[...packsOut(z),state.clock+packTime()]}
 

@@ -49,6 +49,14 @@ const checks={
   assert.deepEqual(await ev(()=>[state.campaigns.length,state.adResults.length,state.plan]),[0,1,null]);
   assert.equal(await ev(()=>state.adResults[0].end),end);assert.ok(await ev(()=>state.adResults[0].riders>0&&state.lastPlan.seconds>0));
  },
+ async 'an opening week runs its course before days are skipped'({ev}){
+  // Twice the riders for a week in half the districts, out of ten weeks. The
+  // fleet has cars to spare for them.
+  await ev(company,400);const plain=await ev(leave,70);
+  await ev(()=>{state.paused=false;state.fresh=Object.fromEntries(state.zones.slice(0,6).map(z=>[z,openingWeek]))});const r=await ev(leave,70);
+  assert.ok(r.played<30,'Played '+r.played);assert.ok(Math.abs(r.days-70)<.02);assert.equal(await ev(()=>state.fresh),undefined);
+  const more=r.rides/plain.rides-1;assert.ok(more>-.02&&more<.1,'It brought '+Math.round(100*more)+'% more rides');
+ },
  async 'repeating ones move along with the clock'({ev}){
   await ev(company,90);
   await ev(()=>{adDraft={kind:2,zone:0,repeat:true};if(!launchCampaign())throw Error('No campaign');state.plan={z:1,start:state.clock+30,end:state.clock+90,length:4,cap:10,repeat:true,prepared:0}});

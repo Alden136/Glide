@@ -116,7 +116,7 @@ return function(tier,extras=[],light='day'){
  const [midX,midY]=solid(lw/2,ld/2);
  // The middle of the lot stands on the curb. The charging station goes at its near left corner.
  return {tall:(bottom-top)/(right-left),x:(midX-left)/(right-left),y:(midY-top)/(right-left),corner:(solid(0,ld)[1]-midY)/(right-left),
-  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+  svg:modelSvg(art,left,top,right,bottom)};
 };
 })();
 // A charging station: plugs under a yellow roof with a bolt on it. The numbers
@@ -143,20 +143,18 @@ return function(size,light='day'){
   // The first post stays free on a small station.
   for(let i=r?0:1;i<posts;i+=2)art+=car(x+.3+i*bay+bay/2-.95,front+.35,(i+r)%4===1?'#1fd6a0':'#ffc814');
  }
- const left=solid(0,ld)[0],right=solid(lw,0)[0]+1.2,bottom=solid(lw,ld,-.6)[1],top=solid(.8,.9,4.7)[1];
- const part=([x,y])=>[(x-left)/(right-left),(y-top)/(right-left)];
- // Its middle stands on the curb. Beside a garage, its near right corner touches it.
- return {tall:(bottom-top)/(right-left),middle:part(solid(lw/2,ld/2)),corner:part(solid(lw+.7,ld)),
-  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+ return framed(art,lw,ld,solid(.8,.9,4.7)[1]);
 };
 })();
+const modelSvg=(art,left,top,right,bottom)=>'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>';
 // Frame a model: the part of the picture it fills, and where its middle and its
-// near right corner are.
+// near right corner are. The middle stands on the curb. Beside a garage, the
+// corner of a station touches it.
 function framed(art,lw,ld,top,extra=1.2){
  const {solid}=blocks,left=solid(0,ld)[0],right=solid(lw,0)[0]+extra,bottom=solid(lw,ld,-.6)[1];
  const part=([x,y])=>[(x-left)/(right-left),(y-top)/(right-left)];
  return {tall:(bottom-top)/(right-left),middle:part(solid(lw/2,ld/2)),corner:part(solid(lw+.7,ld)),
-  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+  svg:modelSvg(art,left,top,right,bottom)};
 }
 // Curb plugs: slim posts along the sidewalk, with cars parked in the street.
 function curbModel(size,light='day'){
@@ -173,7 +171,7 @@ function curbModel(size,light='day'){
 }
 // A swap station: a car drives into the bay, beside a rack of full packs.
 function swapModel(size,light='day'){
- const {onTop,onFront,onSide,at,solid}=blocks,{lit,tone,box,car,lot}=at(light),bays=size+1,h=4.4,rack=4.6,w=bays*4.4+rack+.6,d=6,lw=w+1.6,ld=11.4,x=.8,y=.8,front=y+d;
+ const {onTop,onFront,at,solid}=blocks,{lit,tone,box,car,lot}=at(light),bays=size+1,h=4.4,rack=4.6,w=bays*4.4+rack+.6,d=6,lw=w+1.6,ld=11.4,x=.8,y=.8,front=y+d;
  let art=lot(lw,ld)+box(x,y,w,d,h,'#d5dddb','#1fbf8f');
  // Panels on the roof, and a battery sign.
  art+=onTop(x+.5,y+.5,w-1,d-1,h+.02,tone('#17323a'));

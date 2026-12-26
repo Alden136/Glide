@@ -8,7 +8,7 @@ function fullDays(){return Math.max(state.campaigns.length?14:9,Math.ceil(5e5/da
 // Weekends differ from workdays, so only whole weeks make a fair average.
 const averageDays=()=>7*Math.floor(fullDays()/7);
 // Things that happen once have to end before their days can stand for others.
-const oneOff=()=>state.plan&&!state.plan.repeat||state.campaigns.some(c=>!c.repeat||state.balance<20*c.cost);
+const oneOff=()=>state.fresh||state.plan&&!state.plan.repeat||state.campaigns.some(c=>!c.repeat||state.balance<20*c.cost);
 // Move the clock over whole days, along with everything that is timed by it.
 function skipDays(days){
  const shift=days*dayLength;

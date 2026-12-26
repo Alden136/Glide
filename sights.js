@@ -139,6 +139,6 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
  const spots=[...art.matchAll(/ d="M([^"]*)/g)].flatMap(m=>m[1].split(/[LMZ]+/).filter(Boolean).map(p=>p.split(' ').map(Number)));
  const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),left=Math.min(...xs)-.3,right=Math.max(...xs)+.3,top=Math.min(...ys)-.3,bottom=Math.max(...ys)+.3,[mx,my]=solid(w/2,d/2);
  return {scale,tall:(bottom-top)/(right-left),x:(mx-left)/(right-left),y:(my-top)/(right-left),
-  svg:'<svg viewBox="'+[left,top,right-left,bottom-top].map(v=>v.toFixed(2)).join(' ')+'" aria-hidden="true">'+art+'</svg>'};
+  svg:modelSvg(art,left,top,right,bottom)};
 };
 })();

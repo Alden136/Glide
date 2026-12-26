@@ -48,6 +48,9 @@ function lightKey(){
 const lowPanel=type=>type==='district'||type==='place';
 const pages=(active,list)=>'<div class="switch">'+list.map(([a,name])=>button(a,name,a===active?'chosen':'')).join('')+'</div>';
 const garagePages=active=>pages(active,[['buy','Buy'],['cars','My cars'],['depots','Depots']]);
+// Amounts you can't pay yet turn red.
+const markPrices=()=>sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
+const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
 const spec=(id,value,label)=>'<div><b'+(id?' id="'+id+'"':'')+'>'+value+'</b><span>'+label+'</span></div>';
 
 // One car in the strip of models, with what it costs now.
@@ -187,7 +190,6 @@ function ridesTo(z){
 function districtPanel(z){
  const site=sitesIn(z).at(-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
- const offer=(action,ic,name,line,cost)=>button(action,icon(ic)+'<b>'+name+'</b><span'+(cost?' data-price="'+cost+'"':'')+'>'+line+'</span>','offer');
  return '<p id="here-missed"></p>'+(state.fresh?.[z]?summaryRow('Twice the riders',plural(Math.ceil(state.fresh[z]/360),'day')+' left'):'')+'<div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
@@ -199,7 +201,7 @@ function districtPanel(z){
 }
 function updateDistrict(){
  sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed':'')});
- sheet.querySelectorAll('[data-price]').forEach(el=>el.classList.toggle('short',+el.dataset.price>state.balance));
+ markPrices();
  if(menu!=='district')return;
  const z=zoneId,n=missedIn(z);
  let here=0,used=0;
@@ -274,7 +276,7 @@ function placeMissedPin(boxes){
 
 // The day's receipt. Costs step down from what came in.
 function receiptRows(d){
- return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([name,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
+ return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
 }
 function dayReceipt(d){
  const rows=receiptRows(d),total=Math.max(1,rows.reduce((n,[,v])=>n+Math.max(0,v),0)),kept=earned(d);

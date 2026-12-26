@@ -297,7 +297,6 @@ function marketTime(h=hour()){
  if(h>=23||h<3)return 'n';
  return 'a';
 }
-const marketLabel={w:'Morning commute',l:'Lunch & shopping',h:'Heading home',e:'Evening outings',n:'Late returns',a:'Everyday travel'};
 function destinationMarket(origin,work=false){
  const event=gameNight(),time=work?'w':marketTime();
  const key=origin+time+Number(event);

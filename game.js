@@ -53,7 +53,6 @@ const curbCharge=c=>.01*level(11)*(c.pool?3:2);
 const percent=c=>Math.round(100*c.battery)+'%';
 // Two more plugs or packs, or the first station of a district.
 const portCost=i=>state.ports[i]?growCost(kindAt(i),state.ports[i],chargingDeal()):stationPrice(curbPlugs,i);
-const atHub=(id,mode)=>fleet.filter(c=>c.station===id&&c.power===mode).length;
 let chargers=[],reverseLinks=[],nearest=[];
 function prepareStations(c,districts,stops){
  const reverseLinks=stops.map(()=>[]);
@@ -104,8 +103,7 @@ function joinQueue(c){
  c.phase=6;
 }
 function fillPorts(cars=fleet){
- const free=[],waiting=[];
- for(const z of state.zones)free[z]=usesPacks(z)?packsReady(z):plugsAt(z);
+ const free=allPlugs(),waiting=[];
  for(const c of cars){
    if(c.power==='charging'&&!usesPacks(c.station))free[c.station]--;
    else if(c.power==='queue')waiting.push(c);
@@ -185,7 +183,6 @@ function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
 }
 const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
-const demandLabel=id=>['Quiet','Steady','Busy'][tier(id)];
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
 const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1);
@@ -510,7 +507,6 @@ function rideSummary(c){
  return phases[c.phase]+' · '+c.rider+' · '+street;
 }
 function dispatchHud(){
- const occupied=fleet.filter(c=>!c.waiting&&!c.power&&c.phase>=2).length;
  const electric=fleet.filter(c=>c.power).length;
  const idle=fleet.filter(c=>c.waiting).length;
  const single=fleet.length===1,busy=fleet.length-idle-electric;

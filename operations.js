@@ -99,7 +99,6 @@ const atTime=t=>hourText((9+Math.floor(t/15))%24);
 const clockLabel=t=>{const h=(9+Math.floor(t/15))%24;return (h%12||12)+':'+String(Math.floor(t%15*4)).padStart(2,'0')+(h<12?' AM':' PM')};
 const spanText=s=>{const t=Math.round(s);return t>=3600?Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m':(t>=60?Math.floor(t/60)+'m ':'')+t%60+'s'};
 const signed=(v,fmt=String)=>v===0?'Even':(v>0?'+':'−')+fmt(Math.abs(v));
-const stat=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
 const summaryRow=(label,value)=>'<div class="op-row"><span>'+label+'</span><b>'+value+'</b></div>';
 let reportDay=null,reportStamp='',draft;
 function timeRows(d){

@@ -208,9 +208,10 @@ function dailyEvents(){
 }
 
 // A trade changes the existing vehicle in place. No new slot or trip is created.
-// Going down returns half the difference, like selling does.
+// Going down returns half the difference, like selling does. Going up never
+// costs less than that, or a manager's discount would make it pay to go back.
 let garageCar=0,tradeTarget=1,garageScroll=0;
-const swapCost=(from,to)=>models[to][1]>models[from][1]?carPrice(to)-carPrice(from):-Math.floor((models[from][1]-models[to][1])/2);
+const swapCost=(from,to)=>{const half=Math.ceil((models[to][1]-models[from][1])/2);return half>0?Math.max(half,carPrice(to)-carPrice(from)):half};
 const tradeCost=(c,t)=>swapCost(c.model||0,t);
 const swapText=(n,cost)=>cost<0?'Switch'+n+' and get '+money(-cost):(n?'Switch'+n:'Switch')+' for '+money(cost);
 function garage(){

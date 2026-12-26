@@ -43,7 +43,7 @@ function cityMarker(c,branch,detail){
 }
 const metroDetail=(c,b)=>b.cars+(b.cars===1?' car':' cars')+' · '+perMin(cityKeeps(b,c));
 function metroCity(c,world){
- const {districts:zones,stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
+ const {stops:points}=world,ground=cityGround(c,world),{branch,open}=ground;
  const detail=branch?metroDetail(c,branch):money(c.permit||0);
  const n={...ground,el:cityMarker(c,branch,detail),stops:points,cars:[]};
  if(branch){

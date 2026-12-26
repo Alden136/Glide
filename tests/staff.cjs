@@ -145,10 +145,20 @@ const checks={
    const all=want(2,12),free=carPrice(2,9);out.twelve=paid(2,12)===all-free;out.count=[...Object.entries(state.bought)];
    state.manager={...d,picks:[1,0]};const lux=vehiclePrice(3,9),std=vehiclePrice(1,9);state.manager=d;out.lux=[vehiclePrice(3,9)/lux,vehiclePrice(1,9)/std];
    delete state.manager;const plain=capacity();state.manager=b;out.room=capacity()/plain;while(fleet.length<capacity())deployCars(1,0);const n=fleet.length;delete state.manager;out.full=capacity()===n&&spaces()===0;
-   const over=overhead();state.manager=c;out.less=overhead()<over;const visits=()=>{state.reports=[];let n=0;const was=fillWorkshops;for(const c of fleet)c.tripsDone=0;for(let i=1;i<=200;i++)if(i%workshopEvery()===0)n++;return n};out.visits=visits();delete state.manager;out.usual=visits();return out},
+   const over=overhead();state.manager=c;out.less=overhead()<over;delete state.manager;
+   // Every car is about to finish its 10th, 20th, 30th or 40th ride.
+   state.manager=c;out.visits=[10,20,30,40].map(n=>{let seen=0;for(const c of fleet)Object.assign(c,{tripsDone:n-1,power:null});advance(60,false);for(const c of fleet)if(c.power==='service'||c.power==='workshop')seen++;return seen>0});
+   return out},
    [staff(1,1000,[0]),staff(1,1000,[1]),staff(1,13000,[1,1]),staff(1,90000,[1,0,0])]);
   assert.ok(r.nine&&r.other&&r.next&&r.twelve,JSON.stringify(r));assert.equal(r.tenth,0);assert.match(r.says,/Free/);assert.deepEqual(r.count,[['1',0],['2',2]]);
-  assert.ok(Math.abs(r.lux[0]-.75)<.01&&r.lux[1]===1,r.lux.join());assert.ok(Math.abs(r.room-1.25)<.01&&r.full&&r.less,JSON.stringify(r));assert.deepEqual([r.visits,r.usual],[5,20]);
+  assert.ok(Math.abs(r.lux[0]-.75)<.01&&r.lux[1]===1,r.lux.join());assert.ok(Math.abs(r.room-1.25)<.01&&r.full&&r.less,JSON.stringify(r));assert.deepEqual(r.visits,[false,false,false,true]);
+  // Trading up and back down never pays, whatever the manager takes off.
+  const trades=await ev(list=>{
+   const out=[];while(fleet.length>1)fleet.pop();
+   for(const m of list)for(const factory of [false,true])for(const n of [1,3,5,9]){state.manager=m;state.projects=factory?{6:true}:{};while(fleet.length<n)fleet.push({...fleet[0]});
+    for(let a=0;a<models.length;a++)for(let t=a+1;t<models.length;t++){const both=swapCost(a,t)+swapCost(t,a);if(both<0)out.push(models[a][0]+' to '+models[t][0]+' '+both)}fleet.length=1}
+   state.projects={};delete state.manager;return out},[staff(1,1000,[1]),staff(1,90000,[1,1,0]),staff(1,5e6,[1,1,1])]);
+  assert.deepEqual(trades,[]);
   // Managers get their tenth car as well.
   await ev(company,{cars:30,zones:await ev(near,12),depots:[{zone:0,tier:3}],pay:9000,manager:staff(1,1000,[0],2,1)});
   assert.equal(await ev(()=>{const b=state.others[1],c=cityList[1];b.ports=Object.fromEntries(b.zones.map(z=>[z,8]));let free=0;b.bought={};models.forEach((_,t)=>b.bought[t]=9);plans=new WeakMap();const p=cityPlan(b,c);free=p.kind==='car'&&p.price===0;if(!free)return JSON.stringify(p);const cars=b.cars,fund=b.manager.fund;runCities(.001);return free&&b.cars>cars&&b.bought[p.t]===0&&b.manager.fund>=fund&&soundBranch(b,1)}),true);
@@ -157,7 +167,7 @@ const checks={
   const r=await ev(([a,b,c,d,e,f])=>{
    state.balance=1e9;state.zones=[0,1,2,3];state.depots=[{zone:0,tier:3}];initDemand();planCharging();deployCars(60,1);const full=()=>[fillTime(1),rangeMiles({model:1}),plugsAt(0),...[3,12,18,22].map(h=>powerRate(h))];
    const none=full(),out={};for(const [k,m] of Object.entries({a,b,c,d,e,f})){state.manager=m;out[k]=full().map((v,i)=>v/none[i])}out.plugs=[none[2]];state.manager=c;out.plugs.push(plugsAt(0));
-   for(const c of fleet){Object.assign(c,{power:'queue',station:0,joined:0,waiting:false,drop:chargers[0]})}fillPorts();out.used=atHub(0,'charging');return out},[staff(2,1000,[0]),staff(2,1000,[1]),staff(2,13000,[0,0]),staff(2,13000,[0,1]),staff(2,90000,[0,0,0]),staff(2,5e6,[0,0,1])]);
+   for(const c of fleet){Object.assign(c,{power:'queue',station:0,joined:0,waiting:false,drop:chargers[0]})}fillPorts();out.used=fleet.filter(c=>c.station===0&&c.power==='charging').length;return out},[staff(2,1000,[0]),staff(2,1000,[1]),staff(2,13000,[0,0]),staff(2,13000,[0,1]),staff(2,90000,[0,0,0]),staff(2,5e6,[0,0,1])]);
   assert.ok(Math.abs(r.a[0]-.5)<1e-9&&r.a[1]===1);assert.ok(Math.abs(r.b[1]-1.3)<1e-9&&r.b[0]===1);assert.equal(r.plugs[1],r.plugs[0]+4);assert.equal(r.used,r.plugs[1]);
   const free=k=>r[k].slice(3).map(v=>v===0);assert.deepEqual([free('d'),free('e'),free('f')],[[true,false,false,true],[false,true,false,false],[true,true,true,true]]);
  },

@@ -116,8 +116,8 @@ const extraPlugs=b=>hasSkill(b,'morePlugs')?4:0;
 const visitorPay=1.4,visitorLift=1.4,ridePay=1.2;
 const staffVisitors=b=>hasSkill(b,'crowds')?visitorLift:1;
 // Riders like clean cars: they pay more while power is free.
-const nightPay=1.2,dayPay=1.1;
-const greenPay=h=>isPeak(h)?1:h<nightUntil||h>=peakUntil?hasSkill(state,'nightPower')?nightPay:1:hasSkill(state,'dayPower')?dayPay:1;
+const greenPays={nightPower:1.2,dayPower:1.1};
+const greenPay=h=>hasSkill(state,powerPerk(h))&&greenPays[powerPerk(h)]||1;
 const staffRidePay=(c,miles)=>(hour()>=eveningStart&&hasSkill(state,'evening')?ridePay:1)*(miles>longRide&&hasSkill(state,'longPay')?ridePay:1)*
  greenPay(hour())*(hasSkill(state,'vip')&&(spots().byStop.has(c.pickup)||spots().byStop.has(c.drop))?visitorPay:1);
 
@@ -219,7 +219,7 @@ function skillRows(m){
  return (skillReady(m,0)?'<h3>'+(due==null||due===3?'Perks':'Pick a perk')+'</h3><div class="offers">'+perks.map(([,name,ic,text],k)=>skillReady(m,k>>1)?tile('skill-'+k,'skill',ic,name,text,m.picks?.[k>>1]===k%2):'').join('')+'</div>':'')+
   (passed?'<h3>One more</h3><div class="offers">'+passed+'</div>':'')+
   (next==null?level<secondLevel?summaryRow('Next perk','Level '+secondLevel):'':summaryRow('Next perk','Level '+skillLevel(next)))+
-  (level<topLevel?summaryRow('Level\u00a0'+topLevel,top[3]):'<div class="offers">'+'<div class="offer skill top chosen">'+icon(top[2])+'<b>'+top[1]+'</b><span>'+top[3]+'</span></div></div>');
+  (level<topLevel?summaryRow('Level\u00a0'+topLevel,top[3]):'<div class="offers"><div class="offer skill top chosen">'+icon(top[2])+'<b>'+top[1]+'</b><span>'+top[3]+'</span></div></div>');
 }
 const candidateRows=id=>'<div class="offers people">'+candidates(id).map((w,i)=>button('candidate-'+i,portrait(w)+'<b>'+people[w][0]+'</b><span>'+powerText(w%4,1)+'</span>','offer candidate'+(i===candidate?' chosen':''))).join('')+'</div>';
 function moveRows(id){

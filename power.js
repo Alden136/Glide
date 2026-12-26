@@ -4,9 +4,10 @@
 const powerCut=.08,nightUntil=6,peakFrom=16,peakUntil=21;
 const isPeak=(h=hour())=>h>=peakFrom&&h<peakUntil;
 const powerAt=h=>h<nightUntil?.5:isPeak(h)?2:1;
-// With the right manager it costs nothing for a part of the day: at night until
-// 6 AM, or by day until 4 PM. The evening only comes with the last level.
-const powerFree=(b,h)=>hasSkill(b,'freePower')||!isPeak(h)&&hasSkill(b,h<nightUntil||h>=peakUntil?'nightPower':'dayPower');
+// The manager's perk that makes it free at an hour: at night until 6 AM, or by
+// day until 4 PM. The evening only comes with the last level.
+const powerPerk=h=>isPeak(h)?'freePower':h<nightUntil||h>=peakUntil?'nightPower':'dayPower';
+const powerFree=(b,h)=>hasSkill(b,'freePower')||hasSkill(b,powerPerk(h));
 const powerNow=h=>powerFree(state,h)?0:powerAt(h);
 // What is left of a bill, by the share of power that a day usually takes at
 // night, by day and in the evening.
@@ -39,8 +40,7 @@ function topUpAt(){
 }
 // Plugs and packs nobody uses or is on the way to.
 function freePlugs(cars){
- const free=[];
- for(const z of state.zones)free[z]=usesPacks(z)?packsReady(z):plugsAt(z);
+ const free=allPlugs();
  for(const c of cars)if(c.power==='heading'||c.power==='queue'||c.power==='charging'&&!usesPacks(c.station))free[c.station]--;
  return free;
 }
