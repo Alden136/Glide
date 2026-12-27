@@ -135,31 +135,6 @@ function openDepotAction(a,id){
  return true;
 }
 
-// Ordinary requests have a finite waiting queue. Record missed and matched
-// requests only when resolved, so an open request isn't counted as a loss.
-function arrivals(d,z,rate,seconds){
- jobArrivals(z,rate,seconds);
- const carry=state.arrivalCarry??={};
- const pending=(carry[z]||0)+seconds*rate/60;
- const added=Math.floor(pending+1e-9);
- carry[z]=pending-added;
- const requests=state.queue[z]+added,limit=queueLimit(rate);
- if(requests>limit){
-   d.missed=(d.missed||0)+requests-limit;
-   const where=d.missedIn??={};
-   where[z]=(where[z]||0)+requests-limit;
- }
- state.queue[z]=Math.min(limit,requests);
- adArrivals(z,seconds);
-}
-function served(n=1){
- const d=currentDay();
- d.accepted=(d.accepted||0)+n;
-}
-function missedText(d){
- const missed=Math.round(d.missed||0),total=missed+(d.accepted||0);
- return total?fmt(missed):'—';
-}
 function fleetStats(){
  const f={loaded:0,pickup:0,charge:0,idle:0,service:0,moving:0,queue:0,workshop:0};
  let secondsPerMile=0,shared=0,traffic=0;

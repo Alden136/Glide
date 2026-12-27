@@ -136,7 +136,7 @@ function fillSeats(c){
  if(!level(43)||i==null||!leaving(spots().list[i])||c.intercity||c.corporate||c.call>1)return false;
  const extra=Math.min(1+level(43),Math.floor(state.queue[z]));
  if(extra<1)return false;
- state.queue[z]-=extra;served(extra);
+ state.queue[z]-=extra;served(z,extra);
  c.pool={extra,fraction:0,point:stops[c.pickup].point,zone:z};
  const full=passengerFare({model:c.model,drop:c.drop},c.miles,tier(z)===2,z!==stops[c.drop].zone,z),paid=Math.round(full*(1-adCut(z)));
  creditAds(z,extra,adRiders(z,extra),full,paid);

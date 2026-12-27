@@ -14,7 +14,7 @@ const pick=async(p,key,value)=>{
 const shown=()=>{const n=q=>[...document.querySelectorAll('#districts '+q)].filter(e=>!e.hidden).length;return {names:n('.marker'),pins:n('.hub'),missed:n('#missed-pin')}};
 const checks={
  async 'map labels can be thinned out or turned off'({p,ev}){
-  await ev(company);await ev(()=>{currentDay().missedIn={0:50};drawMap()});
+  await ev(company);await ev(()=>{noteRiders(0,50,20);weighDistricts();drawMap()});
   const all=await ev(shown);assert.ok(all.names>1&&all.pins>=1&&all.missed===1,JSON.stringify(all));
   await pick(p,'labels','Fewer');const few=await ev(shown);
   assert.equal(few.pins,0);assert.ok(few.names>=1&&few.names<=all.names);assert.equal(few.missed,1);

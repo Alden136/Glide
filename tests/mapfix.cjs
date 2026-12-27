@@ -16,7 +16,7 @@ const url='http://127.0.0.1:3000/';
   for(const method of ['click','tap']){
    await p.evaluate(()=>{
     if(sheet.open)act('close');
-    state.paused=true;currentDay().missedIn={0:12};
+    state.paused=true;noteRiders(0,12,6);weighDistricts();
     Object.assign(view,{x:districts[0].x,y:districts[0].y+500,k:.12,auto:false});
     drawMap();hud();
    });

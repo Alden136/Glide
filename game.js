@@ -399,7 +399,7 @@ function requestRide(car,from,occupied){
  const originRange=car.battery*batteryRange(car);
  if(airportOpen()&&originRange>=airportRange&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=airportRange+l[1]/1609.344))&&
     state.queue[0]>=1&&airportTurn()){
-   state.queue[0]--;served();express(car,from,false);creditAds(0,1,adRiders(0),car.fare,car.fare);schedule(car);return;
+   state.queue[0]--;served(0);express(car,from,false);creditAds(0,1,adRiders(0),car.fare,car.fare);schedule(car);return;
  }
  const targetZone=priorityZone();
  const favor=state.plan?.run?targetZone:-1;
@@ -458,7 +458,7 @@ function requestRide(car,from,occupied){
    car.drop=from;sendToStation(car);return;
  }
  const source=car.corporate?state.contracts:state.queue;
- source[zone]--;served();
+ source[zone]--;served(zone);
  car.waiting=false;
  car.waitingSince=undefined;
  car.rider=pick(riders);
@@ -477,7 +477,7 @@ function newCar(index,type=0){
  const first=!index&&city().firstRide;
  if(first){
    Object.assign(c,first);
-   state.queue[0]--;served();quote(c);
+   state.queue[0]--;served(0);quote(c);
  }
  else{
    const busy=new Set(fleet.flatMap(v=>[v.from,v.pickup,v.drop]));
@@ -642,7 +642,7 @@ function advance(seconds,live,intermediate=false){
    recalc=state.clock>=boundary;
    if(recalc&&endCampaigns(live))market=true;
    if(state.clock>=nextHour){
-     market=true;ageOpenings(state,15);
+     market=true;ageOpenings(state,15);weighDistricts();
      if(hour()===0)d.subs+=dailyPay();
      if((index+1)%24===0)dayOver(d);
      dailyEvents();

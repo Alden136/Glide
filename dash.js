@@ -31,7 +31,7 @@ function setBack(type,prev,prevZone){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
    backTo=goalsFrom;return;
  }
- backTo=type==='station'&&prev!=='district'?'power':prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place','station'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
+ backTo=type==='station'&&prev!=='district'?'power':prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place','station','buy','depots'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -156,7 +156,6 @@ function updateShowroom(){
 }
 
 // Districts: what to open next, and how the open ones are doing.
-const missedIn=(z,d=currentDay())=>Math.round(d.missedIn?.[z]||0);
 const districtPages=active=>pages(active,[['expand','Open next'],['demand','My districts'],['places','Places']]);
 function coverageStrip(){
  const others=otherCities(),here=coverageIn(city(),state.zones),total=coverage(),all=coverageIn(city(),districts.map((_,i)=>i));
@@ -190,7 +189,7 @@ function ridesTo(z){
 function districtPanel(z){
  const site=sitesIn(z).at(-1),n=state.ports[z]||0,full=n>=hubLimit(z);
  const hours=Array.from({length:24},(_,h)=>marketDemand(z,state.clock,h)),top=Math.max(...hours);
- return '<p id="here-missed"></p>'+(state.fresh?.[z]?summaryRow('Twice the riders',plural(Math.ceil(state.fresh[z]/360),'day')+' left'):'')+'<div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
+ return missedHead()+(state.fresh?.[z]?summaryRow('Twice the riders',plural(Math.ceil(state.fresh[z]/360),'day')+' left'):'')+'<div class="specs">'+spec('here-rate','','requests a min')+spec('here-cars','','cars here now')+spec('here-plugs','',usesPacks(z)?'packs ready':'plugs in use')+'</div>'+
  '<div class="hours" role="img" aria-label="Requests by hour. Busiest at '+hourText(hours.indexOf(top))+'">'+hours.map(v=>'<i style="height:'+Math.max(6,100*v/top)+'%"></i>').join('')+'</div><div class="hour-now"><span id="hour-now"></span></div>'+
  perkTiles(z)+'<div class="offers">'+offer('favor-'+z,'navigation','Send cars','For a few hours')+
  (n&&!full?offer('port-'+z,'plug-zap','Add 2 '+stationKinds[kindAt(z)].unit+'s',money(portCost(z)),portCost(z)):'')+
@@ -200,16 +199,16 @@ function districtPanel(z){
  (level(22)?offer('center-'+z,'radio','Dispatch center',state.centerZone===z?'Here, 25% faster driving':'Move here for 25% faster driving'):'')+'</div>'+placeOffers(z)+ridesTo(z);
 }
 function updateDistrict(){
- sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed':'')});
+ sheet.querySelectorAll('[data-missed]').forEach(el=>{const n=missedIn(+el.dataset.missed);setText(el,n?fmt(n)+' missed'+shareIn(+el.dataset.missed):'')});
  markPrices();
  if(menu!=='district')return;
- const z=zoneId,n=missedIn(z);
+ const z=zoneId;
  let here=0,used=0;
  for(const c of fleet){
    if(c.power==='charging'&&c.station===z)used++;
    if(stops[c.waiting||c.power?c.drop:c.pickup]?.zone===z)here++;
  }
- setText($('here-missed'),n?fmt(n)+(n===1?' rider':' riders')+' missed today':'No riders missed today');
+ updateMissed(z);
  setText($('here-rate'),fmt(demand(z)));setText($('here-cars'),fmt(here));setText($('here-plugs'),usesPacks(z)?packsReady(z)+' of '+plugsAt(z):used+' of '+plugsAt(z));
  markHour();
 }
@@ -254,26 +253,6 @@ function boxOf(shape){
  const xs=shape.map(p=>p[0]),ys=shape.map(p=>p[1]);
  return {left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
 }
-// The district losing the most riders today gets one pin on the map.
-function placeMissedPin(boxes){
- const el=$('missed-pin'),d=currentDay();
- let worst=-1;
- for(const z of state.zones)if(missedIn(z,d)>=5&&(worst<0||missedIn(z,d)>missedIn(worst,d)))worst=z;
- el.hidden=worst<0||noLabels()||(sheet.open&&lowPanel(menu))||(metroOn()&&view.k<.025);
- if(el.hidden)return;
- const z=districts[worst];
- let [x,y]=screen(z.x,z.y);
- if(!z.el.hidden){x=parseFloat(z.el.style.left);y=parseFloat(z.el.style.top)-16}
- if(!z.ad.hidden)y=Math.min(y,parseFloat(z.ad.style.top)-16);
- if(width<700&&y>height-280)x=Math.min(x,width-120); // clear of the map buttons
- el.hidden=x<60||x>width-60||y<100||y>height-20;
- el.style.left=x+'px';el.style.top=y+'px';
- el.dataset.action='district-'+worst;
- el.innerHTML='<span>'+icon('users-round')+fmt(missedIn(worst,d))+' missed</span>';
- el.setAttribute('aria-label',z.name+', '+missedIn(worst,d)+' riders missed today');
- if(!el.hidden)boxes.push([x,y-22,50]);
-}
-
 // The day's receipt. Costs step down from what came in.
 function receiptRows(d){
  return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
@@ -287,7 +266,7 @@ function dayReceipt(d){
  };
  const best=Object.entries(d.pickups).sort((a,b)=>b[1]-a[1])[0],today=d===state.reports[0];
  return '<section class="receipt"><span>'+(today?'Kept so far':'You kept')+'</span><strong class="'+(kept<0?'loss':'')+'">'+money(kept)+'</strong>'+rows.map(([name,v])=>bar(name,v)).join('')+
- '<div class="specs">'+spec('',fmt(d.rides),'rides')+spec('',missedText(d),today?'Missed today':'Missed')+spec('',best?byName(best[0]):'None yet','best district')+'</div></section>';
+ '<div class="specs">'+spec('',fmt(d.rides),'rides')+missedSpec(d)+spec('',best?byName(best[0]):'None yet','best district')+'</div></section>';
 }
 // Sections the player opened stay open while the numbers refresh.
 const openFolds=new Set();

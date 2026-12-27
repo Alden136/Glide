@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await ev(()=>{act('purchase');if(fleet.length!==80)throw Error('Over capacity');act('bulk');batch.qty=1;act('applybatch');if(fleet.length!==80)throw Error('Batch over capacity');act('close');advance(70,false);act('report')});
   await shot('analytics');
   await ev(()=>{
-    if(!sheet.textContent.includes('Missed today'))throw Error('No live utilization');
+    if(!/missed/.test(sheet.querySelector('.receipt .specs')?.textContent))throw Error('No live utilization');
     if(currentDay().ownership!==Math.floor(70*80*1/60))throw Error('Ownership on idle cars');
     const f=fleetStats();
     if(f.idle===0||f.idle+f.loaded+f.pickup+f.service+f.charge+f.moving!==80)throw Error('Fleet breakdown');

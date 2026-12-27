@@ -212,6 +212,9 @@ a{color:inherit}
 .entry>strong{color:var(--mint)}
 .price{padding:7px 12px;border-radius:13px;background:var(--deep);color:var(--sun);font-weight:700}
 .price.short{color:#96a1a4}
+.missed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+.missed-head p{color:var(--soft)}.missed-head b{display:block;font-size:17px;line-height:1.2}.missed-head b:empty{display:none}
+#here-cause{flex:none}
 .missed{color:var(--alert);font-weight:700;font-size:15px}
 .row .signal{margin-right:7px}
 .specs{display:flex;gap:10px;padding:2px 4px}
