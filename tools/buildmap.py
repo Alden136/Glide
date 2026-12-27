@@ -38,6 +38,7 @@ cities={
  'slc':('slczones','slcroads',40.755,-111.891,(-112.05,40.60,-111.73,40.91)),
  'thornton':('thorntonzones','thorntonroads',39.915,-104.945,(-105.11,39.76,-104.78,40.07)),
  'centennial':('centennialzones','centennialroads',39.600,-104.945,(-105.10,39.45,-104.69,39.75)),
+ 'broomfield':('broomfieldzones','broomfieldroads',39.965,-105.080,(-105.25,39.81,-104.92,40.13)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -353,8 +354,9 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
         # A median between two districts can be open at the edge of town. Left so,
         # it would read as a deep notch and cut the corner beside it.
         # The next city can also close its open end, which leaves a hole.
-        whole=unary_union([*shapes,*taken]).buffer(.5,join_style='mitre').buffer(-.5,join_style='mitre');whole=max(getattr(whole,'geoms',[whole]),key=lambda q:q.area)
-        holes=[q for q in map(Polygon,whole.interiors) if q.area<5e5];whole=Polygon(whole.exterior)
+        whole=unary_union([*shapes,*taken]).buffer(.5,join_style='mitre').buffer(-.5,join_style='mitre')
+        # A median can also cut a district off from all the others, so look at every body.
+        bodies=getattr(whole,'geoms',[whole]);holes=[q for body in bodies for q in map(Polygon,body.interiors) if q.area<5e5];whole=unary_union([Polygon(body.exterior) for body in bodies])
         shut=whole.buffer(20,join_style='mitre').buffer(-20,join_style='mitre').difference(whole)
         for piece in [*getattr(shut,'geoms',[shut]),*holes]:
             if piece.area<50 or max(around(piece),default=-1)<first:continue
@@ -684,9 +686,9 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':22500,'denver':15500,'springs':15500,'westminster':13500}
+south={'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'denver':15500,'aurora':15500,'springs':19500,'westminster':11500}    # the same for the north
+north={'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.

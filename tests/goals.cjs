@@ -32,7 +32,8 @@ const table=[
  ['Westminster',['Open 30 districts','5% more riders'],['Wings and waves','Both get 25% more visitors'],['Early birds','Those rides pay 15% more']],
  ['Salt Lake City',['Open 20 districts','5% more riders'],['Capitol to campus','Both get 20% more visitors'],['Home crowd','Game rides pay 25% more']],
  ['Thornton',['Open 30 districts','5% more riders'],['Family day out','All three get 20% more visitors'],['Weekend town','Weekend rides pay 10% more']],
- ['Centennial',['Open 40 districts','5% more riders'],['Grand tour','All five get 15% more visitors'],['Office crowd','Those rides pay 15% more']]
+ ['Centennial',['Open 40 districts','5% more riders'],['Grand tour','All five get 15% more visitors'],['Office crowd','Those rides pay 15% more']],
+ ['Broomfield',['Open 40 districts','5% more riders'],['Street fair','Main Street gets 25% more visitors'],['In the middle','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -43,7 +44,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40,40],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -186,6 +187,21 @@ const checks={
   await go(1);assert.equal(await ev(()=>goalDone(10,2)),true);
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
   for(const [t,gain] of [[[1,15],1],[[1,16],1.15],[[4,18],1.15],[[1,19],1],[[5,17],1]]){await ev(at,t);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
+ async 'Broomfield counts Friday evenings on Main Street and rides with three neighbors'({ev,p}){
+  await ev(move,11);await ev(company,[11,'all']);
+  assert.deepEqual(await ev(()=>spots().list.map(p=>p.name)),['FlatIron Crossing','Rocky Mountain Metro Airport','Main Street Louisville','Waneka Lake','Broomfield Amphitheater']);
+  for(const t of [[4,16],[3,19],[5,19]]){await ev(at,t);await ev(ride,Array(9).fill(['2',300]))}
+  await ev(at,[4,19]);await ev(ride,[['0',300],['4',300]]);assert.equal(await ev(()=>state.goals.count[1]),undefined,'Only Main Street on Friday from 5 PM');
+  await ev(ride,Array(9).fill(['2',300]));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(11,1)]),[[9],false]);
+  const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
+  await ev(ride,[[300,'2']]);assert.equal(await ev(()=>goalDone(11,1)),true);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1,1,1.25,1,1]);
+  const go=(to,n)=>ev(([to,n])=>countGoals({pickup:5,drop:6,intercity:1,crossing:crossings.findIndex(x=>x.to===to),miles:3},n),[to,n]);
+  await go(2,35);await go(7,30);await go(9,29);assert.deepEqual(await ev(()=>[state.goals.count[2],goalDone(11,2)]),[[30,30,29],false]);
+  await ev(()=>act('goals-11'));const page=await p.locator('.goal-page').nth(2).innerText();for(const line of [/Boulder\s+30 \/ 30/,/Westminster\s+30 \/ 30/,/Thornton\s+29 \/ 30/])assert.match(page,line);
+  await go(9,1);assert.equal(await ev(()=>goalDone(11,2)),true);
+  assert.deepEqual(await ev(()=>[2,7,9].map(to=>{const i=crossings.findIndex(x=>x.to===to),fare=done=>{state.goals.done=done;return passengerFare({model:1,pickup:300,drop:301,intercity:1,crossing:i},4,false,true,3)};return +(fare([2])/fare([])).toFixed(2)})),[1.15,1.15,1.15]);
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);

@@ -69,6 +69,10 @@ addCity({
   [736,'Boulder Valley Ranch','h'],[754,'Marshall Mesa','h']
  ],
  event:{zone:2,stops:[112,113]},
+ crossings:[
+  {to:11,zone:15,farZone:78,farName:'Legion Park',gateway:634,street:'69th Street'},
+  {to:11,zone:15,farZone:79,farName:'Baseline Reservoir',gateway:637,street:'Clover Lane'}
+ ],
  streetLabels:[
   [-1720,-3300,'Broadway',-90],[900,255,'Arapahoe Ave'],[2300,-1385,'Valmont Rd'],[-900,-2157,'Iris Ave'],[2000,1880,'Baseline Rd'],
   [3130,900,'55th St',-90],[1400,-3790,'Jay Rd'],[300,-1900,'28th St',-90],[720,-700,'30th St',-90],[400,4080,'Table Mesa Dr'],

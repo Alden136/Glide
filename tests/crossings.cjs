@@ -39,7 +39,8 @@ const data={
   const all=[...west.map(d=>d.shape),...moved(cityList[5])];
   for(const y of [500,3900,6500,8500,10600])for(let x=-13000;x<-3500;x+=25)assert.ok(all.some(s=>inside([x+.5,y+.5],s)||gap([x,y],s)<30),'Nobody covers '+x+','+y);
   // Arvada fills the ground between the two, down to 32nd Avenue and over to Sheridan.
-  const corner=[...all,...moved(cityList[6])],covered=(x,y)=>corner.some(s=>inside([x+.5,y+.5],s))||corner.some(s=>gap([x,y],s)<30);
+  const corner=[...all,...moved(cityList[6])],boxes=new Map(),boxOf=s=>boxes.get(s)||boxes.set(s,[0,1].flatMap(k=>[Math.min(...s.map(p=>p[k]))-30,Math.max(...s.map(p=>p[k]))+30])).get(s);
+  const covered=(x,y)=>{const close=corner.filter(s=>{const [l,r,t,b]=boxOf(s);return x>=l&&x<=r&&y>=t&&y<=b});return close.some(s=>inside([x+.5,y+.5],s))||close.some(s=>gap([x,y],s)<30)};
   for(const y of [-5400,-4300,-3000,-2100])for(let x=-13800;x<-4400;x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
   for(const x of [-12600,-10600,-8600,-6200])for(let y=-9000;y<3000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
   // Westminster goes on to the north, from Standley Lake over to I-25.
@@ -52,6 +53,11 @@ const data={
   corner.push(...moved(cityList[10]),...moved(aurora));
   for(const x of [-2000,0,2500,4500,6500,8000,9600,12500])for(let y=8000;y<19800;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
   for(const x of [16500,18000,20000])for(let y=8000;y<18000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  // Broomfield joins Boulder, Westminster and Thornton.
+  corner.push(...moved(cityList[11]),...moved(cityList[2]));
+  for(const x of [-10000,-7500,-5500,-3500,-1000])for(let y=x<-1000?-29500:-28900;y<-14000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  for(const y of [-27000,-26000,-25000])for(let x=-12000;x<(y<-25000?1300:3000);x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  for(let x=-24000;x<-10000;x+=25)assert.ok(covered(x,-28600),'Nobody covers '+x);
  }
 };
 const company=()=>{
@@ -262,6 +268,16 @@ const checks={
   assert.deepEqual(r.open,['Rosedale','Denver Tech Center','Heather Gardens','Sagebrush','Copperleaf']);assert.ok(r.cities.Denver>5&&r.cities.Aurora>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
   await ev(()=>switchCity(1));r=await ev(riders,[[10],[18,24,41]]);
   assert.deepEqual(r.open,['Cherry Creek Reservoir','Piney Creek','Park View']);assert.ok(r.cities.Centennial>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+ },
+ async 'Broomfield riders cross into Boulder, Westminster and Thornton'({ev}){
+  await ev(company);
+  await ev(()=>{const b=state.others[1];for(const [id,zones,ports] of [[2,[15],{15:4}],[7,[27,28],{27:4,28:4}],[9,[47,50],{47:4,50:4}],[11,[13,14,30,78,79],{13:4,14:4,30:4,78:4,79:4}]])state.others[id]={...structuredClone(b),city:id,zones,ports};return switchCity(11).then(()=>{fleet=[]})});
+  let r=await ev(riders,[[2,7,9],[13,14,30,78,79]]);
+  assert.deepEqual(r.open,['Cherryvale','Cherryvale','Greenway Park','Walnut Creek','The Grove','Quail Valley']);assert.ok(['Boulder','Westminster','Thornton'].every(c=>r.cities[c]>5),JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+  for(const [id,zones,open] of [[2,[15],['Legion Park','Baseline Reservoir']],[9,[47,50],['Grant Street','Grant Street']]]){
+   await ev(id=>switchCity(id).then(()=>{fleet=[]}),id);r=await ev(riders,[[11],zones]);
+   assert.deepEqual(r.open,open);assert.ok(r.cities.Broomfield>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+  }
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);

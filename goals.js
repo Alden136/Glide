@@ -75,7 +75,12 @@ const cityGoals=[
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
   {name:'Grand tour',text:'75 rides to or from each',icon:'trophy',need:[75,75,75,75,75],places:[0,1,2,3,4],ride:(c,i)=>goalPlace(c,i),
    gain:'All five get 15% more visitors',crowd:[1.15,[0,1,2,3,4]]},
-  {name:'Office crowd',text:'400 weekday rides from 4 to 7\u00a0PM',icon:'users-round',need:[400],ride:()=>officeRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>officeRide()]}]
+  {name:'Office crowd',text:'400 weekday rides from 4 to 7\u00a0PM',icon:'users-round',need:[400],ride:()=>officeRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>officeRide()]}],
+ [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
+  {name:'Street fair',text:'10 rides to or from Main Street on Friday evenings',icon:'ticket',need:[10],places:[2],ride:c=>goalPlace(c,2)&&weekday()===4&&hour()>=eveningStart,
+   gain:'Main Street gets 25% more visitors',crowd:[1.25,[2]]},
+  {name:'In the middle',text:'30 rides to or from each',icon:'handshake',need:[30,30,30],cities:[2,7,9],shared:true,ride:(c,i)=>acrossFrom(c,11)===[2,7,9][i],
+   gain:'Those rides pay 15% more',pay:[1.15,c=>[2,7,9].includes(acrossFrom(c,11))]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -175,7 +180,7 @@ const cityPaints=[
  ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
  ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
- ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8']
+ ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

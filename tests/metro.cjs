@@ -128,7 +128,9 @@ const checks={
   await p.locator('#districts .marker[data-zone="0"]').click();assert.equal(await ev(()=>menu),'district');
   // One that is not open yet is never bought by a tap.
   await ev(()=>{act('close');state.balance=1e12;recenter()});const had=await ev(()=>state.balance);
-  await p.locator('.city-marker',{hasText:'Lakewood'}).click();
+  // The name of a closed city past the edge or under the top bar does not crowd the others.
+  assert.deepEqual(await ev(()=>{drawMap();return metroCities.filter(n=>!n.branch&&!n.el.hidden).filter(n=>{const x=parseFloat(n.el.style.left),y=parseFloat(n.el.style.top),w=n.el.offsetWidth/2;return x<w||x>width-w||y-n.el.offsetHeight/2<50}).map(n=>n.city.name)}),[]);
+  await p.locator('.city-marker',{hasText:'Centennial'}).click();
   assert.deepEqual(await ev(()=>[menu,city().id,state.balance]),['company',1,had]);
  },
  async 'a name over the border goes there as well'({p,ev}){
@@ -197,7 +199,7 @@ const checks={
   // On a phone, no city name covers another or hides behind the buttons.
   const clash=await ev(()=>{drawMap();const r=[...document.querySelectorAll('.city-marker'),$('metro').parentElement].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
    return [r.length,r.some((a,i)=>r.some((b,j)=>j<i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1))]});
-  assert.deepEqual(clash,[8,false]);
+  assert.deepEqual(clash,[9,false]);
   // Roads cover the ground halfway between Denver and Boulder.
   const colors=await ev(()=>{
    drawMap();const n=metroCities.find(n=>n.city.id===2),[x,y]=screen(n.dx*.52,n.dy*.52),seen=new Set();
@@ -208,8 +210,8 @@ const checks={
  },
  async 'every open city keeps its name and the sides stay filled'({p,ev}){
   await ev(company);
-  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5,6,7,9,10])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
-  for(const id of [0,1,2,3,4,5,6,7,9,10])for(const [w,h] of [[390,844],[1280,800]]){
+  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5,6,7,9,10,11])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  for(const id of [0,1,2,3,4,5,6,7,9,10,11])for(const [w,h] of [[390,844],[1280,800]]){
    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
    const got=await ev(async id=>{
     if(city().id!==id)await switchCity(id);recenter();
@@ -223,10 +225,38 @@ const checks={
     const upside=lie.flatMap(([n,x,y,a])=>lie.filter(([,u,v,b])=>v-y>Math.abs(u-x)&&a.top>=b.bottom-1).map(([m])=>n+' below '+m));
     return {swapped,upside,names:rows.map(r=>r[0]).filter(Boolean).sort(),hit,sides,pause:$('pause').getBoundingClientRect().right<=innerWidth,out:rows.filter(([n,r])=>r.left<0||r.right>innerWidth||n&&r.bottom>$('map').getBoundingClientRect().top+midY+available*.5).map(r=>r[0])};
    },id);
-   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Arvada','Aurora','Boulder','Centennial','Colorado Springs','Denver','Fort Collins','Lakewood','Thornton','Westminster'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
+   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Arvada','Aurora','Boulder','Broomfield','Centennial','Colorado Springs','Denver','Fort Collins','Lakewood','Thornton','Westminster'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
    assert.deepEqual(got.swapped,[],'Names on the wrong side from city '+id);assert.deepEqual(got.upside,[],'Names upside down from city '+id);
    assert.ok(got.sides.every(n=>n>12),'City '+id+' at '+w+': '+got.sides+' colors at the sides');
   }
+ },
+ async 'the names around Denver lie on their own cities'({p,ev}){
+  await ev(company);
+  await ev(()=>{const b=structuredClone(state.others[1]);state.zones=districts.map((_,i)=>i);for(const id of [1,2,5,6,7,9,10,11])state.others[id]={...structuredClone(b),city:id,zones:cityList[id].neighbors.map((_,i)=>i)}});
+  let off=0;
+  for(const [w,h] of [[390,844],[1280,800]])for(const id of [0,1,2,5,6,7,9,10,11]){
+   await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
+   const lost=await ev(async id=>{
+    if(city().id!==id)await switchCity(id);if(!metroOn())await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50));
+    state.paused=false;hud();recenter();drawMap();state.paused=true;
+    const inside=([px,py],shape)=>shape.reduce((c,[x,y],i)=>{const [u,v]=shape.at(i-1);return (y>py)!==(v>py)&&px<(u-x)*(py-y)/(v-y)+x?!c:c},false),map=$('map').getBoundingClientRect();
+    return metroCities.filter(n=>n.branch).flatMap(n=>{
+     const r=n.el.getBoundingClientRect(),x=(r.left+r.right)/2-map.left,y=(r.top+r.bottom)/2-map.top,at=[(x-width/2)/view.k+view.x-n.dx,(y-midY)/view.k+view.y-n.dy];
+     if(n.open.some(i=>inside(at,n.districts[i].shape)))return [];
+     return [[n.city.name,Math.round(Math.min(...n.open.flatMap(i=>n.districts[i].shape.map(([u,v])=>Math.hypot(u-at[0],v-at[1])*view.k))))]]});
+   },id);
+   // A name in the crowd may stand right beside its city.
+   assert.deepEqual(lost.filter(([,gap])=>gap>12),[],'From city '+id+' at '+w);off+=lost.length;
+  }
+  assert.ok(off<=9,off+' names beside their city');
+ },
+ async 'names move back when the resume button goes'({p,ev}){
+  await ev(company);
+  await ev(async()=>{const b=structuredClone(state.others[1]);state.zones=districts.map((_,i)=>i);for(const id of [1,2,5,6,7,9,10,11])state.others[id]={...structuredClone(b),city:id,zones:cityList[id].neighbors.map((_,i)=>i)};await switchCity(11);await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50));hud();recenter();drawMap()});
+  const spots=()=>ev(()=>metroCities.filter(n=>!n.el.hidden).map(n=>[n.city.name,n.el.style.left,n.el.style.top].join(' ')));
+  const paused=await spots();assert.equal(await ev(()=>$('paused').hidden),false);
+  const [now,fresh]=await ev(()=>{const at=()=>metroCities.filter(n=>!n.el.hidden).map(n=>[n.city.name,n.el.style.left,n.el.style.top].join(' '));state.paused=false;hud();drawMap();const now=at();nameRest.key='';drawMap();const fresh=at();state.paused=true;return [now,fresh]});
+  assert.notDeepEqual(fresh,paused);assert.deepEqual(now,fresh);
  },
  async 'the top bar fits a long city name'({p,ev}){
   await ev(company);await ev(()=>{state.others[3]={...structuredClone(state.others[1]),city:3,zones:[0]};return switchCity(3)});
