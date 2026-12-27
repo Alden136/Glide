@@ -188,8 +188,9 @@ const checks={
   const before=await ev(()=>{
    const s=JSON.parse(localStorage.getItem(saveKey));
    // Stand in for a new graph: every street number and stop link has changed.
+   s.trips=s.trips.map(openCar);
    for(const t of s.trips){if(t.roadIds)t.roadIds=t.roadIds.map(()=>999999);if(t.pathIds)t.pathIds=[t.pathIds[0],999999]}
-   s.roadVersion=.5;s.paused=true;ready=false;localStorage.setItem(saveKey,JSON.stringify(s));
+   s.roadVersion=.5;s.paused=true;ready=false;localStorage.setItem(saveKey,JSON.stringify({...s,trips:s.trips.map(packCar)}));
    return s.trips.map(t=>t.idle?['idle',t.idle[0]]:t.power?[t.power]:['ride',t.rider,t.fare,t.pickup,t.drop,t.p]);
   });
   const kinds=new Set(before.map(t=>t[0]));

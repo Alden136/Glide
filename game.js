@@ -262,8 +262,15 @@ function save(){
      localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
    }
    localStorage.setItem(saveKey,JSON.stringify(snapshot()));storeOK=true;return true;
- }catch{storeOK=false}
+ }catch(e){
+   storeFull=e?.name==='QuotaExceededError';
+   if(!(e instanceof DOMException))console.warn(e);
+   if(storeOK)toast(storeTrouble()+' · progress is not saved');
+   storeOK=false;
+ }
 }
+let storeFull=false;
+const storeTrouble=()=>storeFull?'Storage full':'Storage unavailable';
 function funds(value){state.balance+=value;state.earned+=value}
 function toast(text){
  const box=document.createElement('span');box.className='toast';box.textContent=text;
@@ -470,6 +477,7 @@ function newCar(index,type=0){
 function restoreCar(saved,index){
  if(saved?.idle)return restoreIdle(saved);
  if(!saved)return newCar(index);
+ saved=openCar(saved);
  let c;
  if(Array.isArray(saved)){
    // Migrate legacy trip saves at a stop close to their scheduled drop-off.
@@ -488,7 +496,7 @@ function restoreCar(saved,index){
  const far=c.far!=null;
  if(far)rejoinFar(c);
  if(staleRoads)replan(c);
- else if(far&&c.intercity&&c.roadIds)measureJourney(c,c.roadIds,c.intercity);
+ else if(c.roadIds&&(far&&c.intercity||!c.parts))measureJourney(c,c.roadIds,c.intercity);
  // Older saves can hold a car that was sent charging with no station to go to.
  if(c.power&&(!stops[c.drop]||c.station==null&&['heading','queue','charging'].includes(c.power))){
    c.drop=[c.drop,c.pathIds?.[0],c.from].find(id=>stops[id])??districts[0].stationIds[0];

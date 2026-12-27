@@ -24,6 +24,7 @@ let staleRoads=false;
 function convertRoads(){
  const {roadVersion,oldRoads}=city(),convert=oldRoads?.[state.roadVersion||0];
  if(state.roadVersion===roadVersion)return;
+ state.trips=state.trips.map(openCar);
  if(convert)for(const trip of state.trips){if(trip?.roadIds)trip.roadIds=convert(trip.roadIds)}
  else staleRoads=true;
  state.roadVersion=roadVersion;

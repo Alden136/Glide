@@ -16,6 +16,6 @@ function upgradeSave(s){
  // Cars used to open by rides alone. Keep the ones an older game had.
  if(!Number.isInteger(s.unlocked))s.unlocked=oldRides.findLastIndex(n=>(s.rides||0)>=n);
  convertStudies(s);
- for(const b of [s,...Object.values(s.others||{})])renewStaff(b);
+ for(const b of [s,...Object.values(s.others||{})]){renewStaff(b);if(Array.isArray(b?.trips))b.trips=b.trips.map(packCar)}
  return s;
 }

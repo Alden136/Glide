@@ -270,7 +270,33 @@ function saveVehicle(c){
  if(c.power&&c.power!=='moving'&&!c.intercity&&!c.airport){
    delete saved.roadIds;delete saved.parts;delete saved.pool;
  }
- return saved;
+ return packCar(saved);
+}
+// A browser keeps about five million characters. Thousands of cars in many
+// cities only fit without names and in one character per street. The order of
+// this list is part of every save, so new names go at the end.
+const carKeys=['p','battery','model','from','pickup','drop','rider','miles','busy','fullFare','fare','emptyMiles','curb','dwell','board','arrival','phase','tripsDone','airport','intercity','roadIds','returning','corporate','highway','place','pool','kind','boardLevel','justMoved','driveMiles','waiting','station','pathIds','toStation','power','joined','remaining','call','far','farBack','crossing','packBase','heading','shine','washer','waitingSince'];
+// Characters that mean something in a page or stand in pairs are left out.
+const packRoads=ids=>Array.isArray(ids)&&ids.every(id=>id>0&&id<62000)?ids.map(id=>String.fromCharCode(id+(id<0xd700?256:2304))).join(''):ids;
+const openRoads=text=>typeof text==='string'?Array.from(text,s=>{const n=s.charCodeAt(0);return n-(n<0xd800?256:2304)}):text;
+function packCar(c){
+ if(!c||c.idle||c.car||Array.isArray(c)||typeof c!=='object')return c;
+ // The miles in each district follow from the streets.
+ const {parts,...rest}=c,more=parts&&!c.roadIds?{parts}:{},car=[];
+ for(const [k,v] of Object.entries(rest)){
+   if(v===undefined)continue;
+   const i=carKeys.indexOf(k);
+   if(i<0)more[k]=v;else car[i]=k==='roadIds'?packRoads(v):v;
+ }
+ for(let i=0;i<car.length;i++)car[i]??=i in car?null:[]; // an empty list is a gap
+ return Object.keys(more).length?{car,more}:{car};
+}
+function openCar(t){
+ if(!Array.isArray(t?.car))return t;
+ const c={...t.more};
+ t.car.forEach((v,i)=>{if(carKeys[i]&&!(Array.isArray(v)&&!v.length))c[carKeys[i]]=v});
+ if(c.roadIds!=null)c.roadIds=openRoads(c.roadIds); // empty at the border itself
+ return c;
 }
 function restoreIdle(saved){
  const [drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved,shine,washer]=saved.idle;

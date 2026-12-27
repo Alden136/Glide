@@ -88,7 +88,7 @@ async function switchCity(to){
  finally{moving=false;cover?.remove()}
  // The game kept running during a download, so check again.
  if(!canMove(to))return;
- if(!save()){toast('Storage unavailable · stayed in '+cityName());return}
+ if(!save()){toast(storeTrouble()+' · stayed in '+cityName());return}
  const text=JSON.stringify(leaveFor(to));
  try{localStorage.setItem(saveKey,text)}
  catch{toast('Storage full · city unchanged');return}

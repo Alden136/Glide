@@ -160,7 +160,7 @@ function rejoinFar(c){
 // Cars out there need the streets they are on before they return to the map.
 function loadFarSides(c,branch){
  const list=waysOut(c);
- const cities=new Set((branch?.trips||[]).flatMap(t=>t?.far==null?[]:[list[t.crossing]?.to]));
+ const cities=new Set((branch?.trips||[]).map(openCar).flatMap(t=>t?.far==null?[]:[list[t.crossing||0]?.to]));
  return Promise.all([...cities].filter(to=>cityList[to]).map(to=>loadWorld(cityList[to]).catch(()=>{})));
 }
 // With a street open over the border, the map goes on into the next city.

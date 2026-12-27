@@ -9,6 +9,21 @@ const company=()=>{
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
  state.others={1:b};hud();save();
 };
+// A large fleet on the road, with rides over the border and cars at chargers.
+const busy=n=>{
+ state.paused=true;state.rides=6e6;state.milestone=99;state.rank=5;state.balance=1e9;state.zones=districts.map((_,i)=>i);
+ for(const z of state.zones)state.ports[z]=6;state.depots=state.zones.slice(0,12).map(zone=>({zone,tier:4}));
+ const b={...initial(1),cars:12,startingCars:1,zones:cityList[1].neighbors.map((_,i)=>i),dividend:300};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+ state.others={1:b};initDemand();planCharging();deployCars(n,2);advance(600,false);save();
+};
+// How saves used to hold a car on the road.
+const oldCar=c=>{
+ if(c.waiting)return saveVehicle(c);
+ const {farIds,approach,ride,route,period,progress,needsRoute,startProgress,...saved}=c;
+ if(c.power&&c.power!=='moving'&&!c.intercity&&!c.airport){delete saved.roadIds;delete saved.parts;delete saved.pool}
+ return saved;
+};
 // Everything built for a city, and everything a new page would start with.
 const world=()=>{
  const s=snapshot();delete s.saved;
@@ -124,6 +139,48 @@ const checks={
     if(!Number.isFinite(state.balance)||!fleet.some(c=>c.roadIds))throw Error('Play stopped')});
   }
   assert.deepEqual(await ev(()=>[state.cars,state.others[1].cars]),[30,12]);
+ },
+ async 'a saved car comes back the same from little room'({ev}){
+  await ev(busy,200);
+  const r=await ev(()=>{
+   const raw=fleet.map(oldCar),saved=JSON.parse(JSON.stringify(snapshot().trips)),wrong=[];
+   // Everything about the ride and its way is there again on the same streets.
+   const pick=c=>JSON.stringify(Object.fromEntries(Object.keys(oldCar(c)).sort().map(k=>[k,c[k]??null])));
+   const before=fleet.map(c=>c.power?null:pick(c)),before2=fleet.map(c=>[c.p,c.power,c.drop,c.battery,c.route?.len]);
+   state.trips=saved;resetFleet();
+   fleet.forEach((c,i)=>{if(before[i]&&before[i]!==pick(c))wrong.push(before[i]+' became '+pick(c));ensureRoute(c);
+    if(JSON.stringify([c.p,c.power,c.drop,c.battery])!==JSON.stringify(before2[i].slice(0,4)))wrong.push('power '+before2[i])});
+   return {wrong:wrong.slice(0,2),driving:before.filter(Boolean).length,models:JSON.stringify(countModels({...state,trips:saved}))===JSON.stringify(models.map((_,m)=>fleet.filter(c=>(c.model||0)===m).length)),size:JSON.stringify(saved).length/JSON.stringify(raw).length};
+  });
+  assert.deepEqual(r.wrong,[]);assert.ok(r.driving>100,r.driving+' driving');assert.equal(r.models,true);assert.ok(r.size<.4,'Still '+Math.round(r.size*100)+'% of the old size');
+ },
+ async 'a company in every city with a full storage gets room again'({ev,go,reload}){
+  await ev(busy,400);
+  // An older game: every city holds its cars the long way, as much as storage takes.
+  const was=await ev(()=>{
+   const s=JSON.parse(JSON.stringify(snapshot())),trips=JSON.stringify(fleet.map(oldCar));s.trips=JSON.parse(trips);
+   for(const c of cityList.slice(2)){
+    const b={...initial(c.id),cars:fleet.length,zones:[0,1],dividend:300,trips:JSON.parse(trips)};
+    for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+    for(const t of b.trips){delete t.far;delete t.pathIds}
+    s.others[c.id]=b;const text=JSON.stringify(s);
+    if(text.length>5e6){delete s.others[c.id];break}
+   }
+   ready=false;localStorage.setItem(saveKey,JSON.stringify(s));return [localStorage.getItem(saveKey).length,Object.keys(s.others).length];
+  });
+  assert.ok(was[0]>4e6,was.join());
+  await reload();
+  assert.ok(await ev(()=>localStorage.getItem(saveKey).length)<was[0]*.45,await ev(()=>localStorage.getItem(saveKey).length)+' from '+was[0]);
+  await go(1);assert.deepEqual(await ev(()=>[fleet.length,state.others[0].cars]),[12,401]);
+ },
+ async 'a full storage is said once, not kept quiet'({ev,p}){
+  await ev(company);
+  const said=()=>p.locator('#notice .toast').allInnerTexts();
+  await ev(()=>{window.write=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')};$('notice').replaceChildren();save()});
+  assert.match((await said()).join(),/storage full.*not saved/i);
+  await ev(()=>{$('notice').replaceChildren();save()});assert.deepEqual(await said(),[]);
+  await ev(()=>switchCity(1));assert.match((await said()).join(),/storage full.*stayed in Denver/i);
+  await ev(()=>{Storage.prototype.setItem=window.write;save()});assert.equal(await ev('storeOK'),true);
  }
 };
 (async()=>{
@@ -137,7 +194,7 @@ const checks={
     p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text())});
     if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
     const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached'});
-    await p.goto(url);await ready();
+    await p.goto(url);await ready();await ev('window.oldCar='+oldCar);
     await check({p,ev,reload:async()=>{await p.reload();await ready()},go:async id=>{
      await ev(()=>{window.samePage=true;act('company')});await p.locator('#panel [data-action=switchcity-'+id+']').click();
      await p.waitForFunction(id=>typeof ready!=='undefined'&&ready&&city().id===id,id);

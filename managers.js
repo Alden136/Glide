@@ -28,7 +28,7 @@ function perkEffect(b){
   fares:(has('evening')?1.07:1)*(has('longPay')?1.05:1)*(has('nightPower')?1.05:1)*(has('dayPower')?1.04:1),
   pace:(has('fullSpeed')?1.12:1)*(has('fastPlugs')?1.05:1)*(has('longRange')?1.03:1)*(has('morePlugs')?1.02:1)};
 }
-const savedModel=t=>(t?.idle?t.idle[1]:t?.model)||0;
+const savedModel=t=>(t?.idle?t.idle[1]:t?.car?t.car[2]:t?.model)||0;
 function countModels(b){
  const counts=models.map(()=>0);
  for(let i=0;i<b.cars;i++)counts[savedModel(b.trips?.[i])]++;
