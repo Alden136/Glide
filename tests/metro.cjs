@@ -104,11 +104,37 @@ const checks={
   await ev(company);await both();await ev(()=>save());
   await p.reload();await ready();await p.waitForFunction(()=>metroCities.length);
   assert.deepEqual(await ev(seen),{here:true,there:true});
-  await p.locator('.city-marker',{hasText:'Aurora'}).click();
-  await p.locator('#panel [data-action=switchcity-1]').click();
+  await ev(()=>act('company'));await p.locator('#panel [data-action=switchcity-1]').click();
   await p.waitForFunction(()=>city().id===1&&metroCities.length);
   assert.match(await p.locator('.city-marker',{hasText:'Denver'}).innerText(),/Denver\s+19 cars/i);
   assert.deepEqual(await ev(seen),{here:true,there:true});
+ },
+ async 'tapping the name of a city goes there'({p,ev,both}){
+  await ev(company);await both();
+  const wide=await ev(()=>view.k);
+  await p.locator('.city-marker',{hasText:'Aurora'}).click();
+  await p.waitForFunction(()=>ready&&city().id===1&&metroCities.length);
+  // No page in the way, and the map looks at Aurora with the others still around it.
+  assert.deepEqual(await ev(()=>[sheet.open,metroOn(),view.k>0,state.others[0].cars]),[false,true,true,19]);
+  const near=await ev(()=>view.k);assert.ok(near>1.3*wide,near+' after '+wide);
+  assert.equal((await ev(seen)).here,true);
+  // The map button still shows them all, and the name of this city comes back to it.
+  await p.locator('[data-action=center]').click();assert.deepEqual(await ev(seen),{here:true,there:true});
+  assert.ok(await ev(()=>view.k)<near*.8);
+  await p.locator('#districts .marker[data-zone="0"]').click();
+  assert.deepEqual(await ev(()=>[sheet.open,city().id]),[false,1]);assert.ok(Math.abs(await ev(()=>view.k)-near)<1e-9);
+  // Up close it is a district like any other.
+  await ev(()=>{view.k=.12;view.x=districts[0].x;view.y=districts[0].y;drawMap()});
+  await p.locator('#districts .marker[data-zone="0"]').click();assert.equal(await ev(()=>menu),'district');
+  // One that is not open yet is never bought by a tap.
+  await ev(()=>{act('close');state.balance=1e12;recenter()});const had=await ev(()=>state.balance);
+  await p.locator('.city-marker',{hasText:'Lakewood'}).click();
+  assert.deepEqual(await ev(()=>[menu,city().id,state.balance]),['company',1,had]);
+ },
+ async 'a name over the border goes there as well'({p,ev}){
+  await ev(company);await ev(async()=>{state.zones=districts.map((_,i)=>i);state.others[1].zones=cityList[1].neighbors.map((_,i)=>i);await loadWorld(cityList[1]);recenter();view.auto=false;const c=crossings.find(x=>x.to===1),s=stops[c.gateway].point;Object.assign(view,{x:s[0]+3000,y:s[1],k:.05});drawMap()});
+  const name=p.locator('.city-marker:visible',{hasText:'Aurora'});await name.click();
+  await p.waitForFunction(()=>ready&&city().id===1);assert.deepEqual(await ev(()=>[sheet.open,metroOn()]),[false,false]);
  },
  async 'a city you have not opened shows its price'({p,ev,both}){
   await ev(()=>{state.paused=true;hud()});await both();

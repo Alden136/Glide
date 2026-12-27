@@ -355,7 +355,7 @@ Some waiting riders suit one model, and that model earns the multiple shown on t
 
 Airport Permit opens a route to the airport. One car for every 25 in the fleet can drive it, up to 10 cars. They leave Downtown at least 10 seconds apart. Airport Fleet raises the limit. A car needs 27 miles of charge at the Downtown pickup. Cars recharge at Terminal East and bring a passenger back. Live rides shows how many cars are on the route and opens the corridor. Airport cars are drawn before other cars, so they show even when the map draws only a few. Past the Denver base map, main roads from assets/region.json fill the ground. This route does not expand the coverage statistic. The outbound and return geometry in airport.js is derived from © OpenStreetMap contributors via Project OSRM and covered by the same ODbL terms as the city map.
 
-Tap the map button above the zoom controls, or use Company, to see the Colorado cities in their real positions on a shared map. Another city shows its service area, cars and net rate, or only its name when cities far apart are in view. Tap its name to manage it or switch. Its cars are drawn for show: its income still comes from the estimate above. A city you have not opened shows its permit price.
+Tap the map button above the zoom controls, or use Company, to see the Colorado cities in their real positions on a shared map. Another city shows its service area, cars and net rate, or only its name when cities far apart are in view. Tap its name to go there, or your own city's name to move in on it. Hold a city to open Company. Its cars are drawn for show: its income still comes from the estimate above. A city you have not opened shows its permit price.
 
 ## Run from source
 

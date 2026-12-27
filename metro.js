@@ -33,12 +33,13 @@ function cityGround(c,{layers,districts:zones}){
  return {city:c,branch,dx,dy,open,districts:zones,key:c.id+':'+open,layers,area:traceArea(zones,open),
   box:[Math.min(...xs)+dx,Math.min(...ys)+dy,Math.max(...xs)+dx,Math.max(...ys)+dy]};
 }
-// The company page opens from the name. The shared map adds what a city earns.
+// The name of an open city goes there, and of a closed one to the company page.
+// The shared map adds what a city earns.
 function cityMarker(c,branch,detail){
  const el=document.createElement('button');
- el.className='marker city-marker'+(branch?' open':'');el.dataset.action='company';el.hidden=true;
+ el.className='marker city-marker'+(branch?' open':'');el.dataset.action=branch?'visit-'+c.id:'company';el.hidden=true;
  el.innerHTML=(branch?'':'<i>'+icon('lock-keyhole')+'</i>')+'<span class="place">'+c.name+(detail?'<small>'+detail+'</small>':'')+'</span>';
- el.setAttribute('aria-label',(branch?'Manage ':'Open ')+c.name+(detail?', '+detail:''));
+ el.setAttribute('aria-label',(branch?'Go to ':'Open ')+c.name+(detail?', '+detail:''));
  return el;
 }
 const metroDetail=(c,b)=>b.cars+(b.cars===1?' car':' cars')+' · '+perMin(cityKeeps(b,c));

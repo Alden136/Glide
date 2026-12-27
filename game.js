@@ -1088,6 +1088,7 @@ function act(a){
  if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openStaffAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
  if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
+ if(a.startsWith('visit-'))return visitCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
  else if(a==='several'){
    const source=Math.max(0,models.findIndex((_,i)=>fleet.some(c=>(c.model||0)===i)));

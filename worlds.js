@@ -67,6 +67,12 @@ const warmOwned=()=>warm(otherCities().map(([c])=>c));
 const permitFor=to=>state.others?.[to]?0:cityList[to].permit||0;
 const canMove=to=>ready&&!!cityList[to]&&cityList[to]!==city()&&(!!state.others?.[to]||rankIndex()>=1&&state.balance>=permitFor(to));
 let moving=false;
+// From its name on the map. The shared map stays on but moves in on the city.
+async function visitCity(to){
+ if(!state.others?.[to])return;
+ await switchCity(to);
+ if(city().id===to&&metroOn())lookHome();
+}
 // Leave this city to a manager and take over another, opening it if needed.
 async function switchCity(to){
  if(moving||!canMove(to))return;

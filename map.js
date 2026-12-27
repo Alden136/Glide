@@ -164,15 +164,25 @@ function resize(){
  fit=Math.min(width/3670,available/3700,.26);
  if(view.auto)recenter();else if(!lookAgain())drawMap();
 }
-function recenter(){
- following=false;
+// What shows this city, or every city on the shared map.
+function frameOf(all){
  let points=state.zones.flatMap(i=>districts[i].shape);
  let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- if(metroOn())for(const n of metroCities)if(inFrame(n)){const [l,t,r,b]=n.box;xs.push(l,r);ys.push(t,b)}
+ if(all)for(const n of metroCities)if(inFrame(n)){const [l,t,r,b]=n.box;xs.push(l,r);ys.push(t,b)}
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
- const behind=besidePanel(),keys=metroOn()&&width<600?width-$('metro').parentElement.offsetLeft:0; // clear of the map buttons
- view.k=overviewScale=Math.min(fit,(width-behind-keys)*(keys?.94:.83)/(r-l),available*.81/(b-t));view.auto=true;
- view.x=(l+r)/2+(behind+keys)/2/view.k;view.y=(t+b)/2;
+ const behind=besidePanel(),keys=all&&width<600?width-$('metro').parentElement.offsetLeft:0; // clear of the map buttons
+ const k=Math.min(fit,(width-behind-keys)*(keys?.94:.83)/(r-l),available*.81/(b-t));
+ return {k,x:(l+r)/2+(behind+keys)/2/k,y:(t+b)/2};
+}
+function recenter(){
+ following=false;
+ Object.assign(view,frameOf(metroOn()),{auto:true});overviewScale=view.k;
+ drawMap();
+}
+// On the shared map, look at the city you are in.
+function lookHome(){
+ following=false;
+ Object.assign(view,frameOf(false),{auto:false});
  drawMap();
 }
 // A new district must not change the zoom. Slide only if it is out of sight.
@@ -797,6 +807,8 @@ function bindMap(){
  el.onclick=e=>{
    if(moved&&e.detail!==0){e.stopPropagation();return}
    const marker=e.target.closest('[data-zone]');
+   // From far out this is the name of the city, not of its first district.
+   if(marker?.dataset.zone==='0'&&metroOn()&&view.k<.8*frameOf(false).k){lookHome();return}
    if(marker&&!marker.disabled)show(marker.classList.contains('open')?'district':'zone',Number(marker.dataset.zone));
  };
  el.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.17),e.clientX-el.getBoundingClientRect().left,e.clientY-el.getBoundingClientRect().top,true)};
