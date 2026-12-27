@@ -8,10 +8,10 @@ const models=[
  // name, price, rides to unlock, range, fare, speed, in a few words, cost to run a minute
  ['Compact',500,0,22,1,1,'Cheapest to buy and run',1],
  ['Standard',1000,25,28,1.18,1.12,'Takes any ride',2],
- ['Long Range',2500,100,48,1.25,1.14,'Long trips',2],
- ['Luxury',7500,0,32,2,1,'Premium riders',3],
- ['RoboVan',18000,0,38,1.35,1.12,'Groups',4],
- ['Next-Gen Robotaxi',60000,0,64,2.25,1.6,'Fastest on every ride',4]
+ ['Long Range',2200,100,48,1.25,1.14,'Long trips',2],
+ ['Luxury',6400,0,32,2,1,'Premium riders',3],
+ ['RoboVan',15000,0,38,1.35,1.12,'Groups',4],
+ ['Next-Gen Robotaxi',50000,0,64,2.25,1.6,'Fastest on every ride',4]
 ];
 // The dearer models come with a company rank. Older games keep the ones they
 // had opened by rides, up to `state.unlocked`.

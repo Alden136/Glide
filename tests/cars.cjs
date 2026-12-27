@@ -10,6 +10,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
    assert.ok(row[t]>=1.9*row[t-1],'each model costs about twice the one below, or more');
    assert.ok(Math.abs(row[t]/row[0]/(prices[0][t]/prices[0][0])-1)<.02,'a bigger garage keeps the models as far apart');
  }
+ assert.deepEqual(prices[0],[500,1000,2200,6400,15000,50000]);
  for(let i=1;i<5;i++)assert.ok(prices[i][0]>prices[i-1][0],'a bigger garage costs more to grow');
 
  const r=await page.evaluate(()=>{
@@ -44,7 +45,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
    batch={source:5,target:0,qty:2};const q=batchQuote(),had=state.balance,n=fleet.filter(c=>c.model===5).length;show('bulk');applyBatch();
    return {back,down,up,cost,total:before-state.balance+(q.cost<0?-q.cost:0),q:q.cost,gain:state.balance-had,left:n-fleet.filter(c=>c.model===5).length};
  });
- assert.equal(swap.down,0);assert.equal(swap.up,3);assert.equal(swap.back,3500);
+ assert.equal(swap.down,0);assert.equal(swap.up,3);assert.equal(swap.back,2950);
  assert.ok(swap.cost>swap.back);assert.ok(swap.q<0);assert.equal(swap.gain,-swap.q);assert.equal(swap.left,2);
 
  // Prices are on every model button, and the ticket names the ride.

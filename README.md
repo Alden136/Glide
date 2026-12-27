@@ -357,10 +357,10 @@ A Standard unlocks at 25 rides and a Long Range at 100. Luxury comes with City O
 | --- | ---: | --- |
 | Compact | $500 | Cheapest to buy and run |
 | Standard | $1,000 | Takes any ride |
-| Long Range | $2,500 | Long trips, 3× |
-| Luxury | $7,500 | Premium riders, 4× |
-| RoboVan | $18,000 | Groups, 6× |
-| Next-Gen Robotaxi | $60,000 | Fastest on every ride |
+| Long Range | $2,200 | Long trips, 3× |
+| Luxury | $6,400 | Premium riders, 4× |
+| RoboVan | $15,000 | Groups, 6× |
+| Next-Gen Robotaxi | $50,000 | Fastest on every ride |
 
 Some waiting riders suit one model, and that model earns the multiple shown on top of its usual fare. Long trips need districts further apart. Premium riders are most common in the evening, downtown and in nightlife districts, and groups at rush hour and events. The nearest suitable car picks them up on its own. The showroom shows how many of each model there is work for. `jobs.js` holds these rules.
 
