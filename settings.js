@@ -1,7 +1,7 @@
 // Settings live in state.display and are saved with the game. They change how
 // it looks and feels, never what it earns.
 const mapDefaults={labels:'All',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,both:false,
- sound:'Normal',fares:true,vibrate:true,motion:false,confirm:'Off',performance:false};
+ sound:'Normal',fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
 const stillPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canBuzz=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
 function mapSettings(){
@@ -23,6 +23,7 @@ function mapSettings(){
    toggle('motion','Reduce motion',stillPhone()))+
   group('Your game',
    select('confirm','Confirm purchases',['Off','Over 25% of cash','Always']),
+   select('area','Area',['Square miles','Square kilometers']),
    toggle('performance','Save battery'));
 }
 function changeSetting(option,value){

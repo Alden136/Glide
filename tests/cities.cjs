@@ -43,7 +43,12 @@ function checkData(){
   const area=s=>Math.abs(s.reduce((sum,[x,y],i)=>sum+s.at(i-1)[0]*y-x*s.at(i-1)[1],0))/2/1609.344**2;
   // Managers plan with this table instead of the map. tools/sites.py writes it.
   assert.deepEqual(c.sites,zones.map((z,i)=>[z.name,z.x,z.y,z.stops.length,c.sites[i]?.[4]]),c.name+' sites, run tools/sites.py');
-  assert.deepEqual(c.areas,zones.map(z=>+area(z.shape).toFixed(2)),c.name+' areas in square miles');
+  // The map draws every city with Denver's scale. On the ground, a degree of
+  // longitude is shorter further north.
+  const ground=s=>{const ys=s.map(p=>p[1]),f=(c.origin[0]-(Math.min(...ys)+Math.max(...ys))/2/111100)*Math.PI/180;
+   return (111412.84*Math.cos(f)-93.5*Math.cos(3*f)+.118*Math.cos(5*f))*(111132.954-559.822*Math.cos(2*f)+1.175*Math.cos(4*f))/(85650*111100)};
+  assert.deepEqual(c.areas.length,zones.length);
+  zones.forEach((z,i)=>assert.ok(Math.abs(c.areas[i]-area(z.shape)*ground(z.shape))<.0051,z.name+' is not '+c.areas[i]+' square miles, run tools/sites.py'));
   // Districts open one neighbor at a time, so every stop must be able to drive
   // into each neighboring district, or its cars could never reach a charger.
   const from=zones.map((_,i)=>zones.slice(0,i).reduce((k,z)=>k+z.stops.length,0)),home=stops.map((_,s)=>from.findLastIndex(f=>f<=s));
@@ -119,6 +124,13 @@ const checks={
   await ev(()=>act('stats'));assert.match(await p.locator('#panel').innerText(),new RegExp('Coverage\\s+'+total.replace('.','\\.')+' square miles'));
   await travel(0);
   assert.equal(await page(),total+' square miles '+mi(sum(0,here))+' in Denver '+mi(sum(1,[0,1]))+' in Aurora');
+  // The same ground in square kilometers, and the parts still add up.
+  await ev(()=>act('settings'));await p.locator('[data-display=area]').selectOption('Square kilometers');
+  const km=(id,zones)=>Math.round(25.8998811*zones.reduce((n,z)=>n+cityList[id].areas[z],0))/10,large=mi(km(0,here)+km(1,[0,1]));
+  assert.equal(await page(),large+' square kilometers '+mi(km(0,here))+' in Denver '+mi(km(1,[0,1]))+' in Aurora');
+  await ev(()=>act('stats'));assert.match(await p.locator('#panel').innerText(),new RegExp('Coverage\\s+'+large.replace('.','\\.')+' square kilometers'));
+  assert.equal(await ev(()=>areaText(1)),'2.59 km²');
+  await ev(()=>{changeSetting('area','Square miles')});assert.equal(await ev(()=>areaText(1)),'1.00 mi²');
   await travel(2);
   assert.match(await page(),/ in Boulder [\d.]+ in 2 other cities$/);
  },

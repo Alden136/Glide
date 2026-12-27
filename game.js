@@ -287,11 +287,14 @@ function receipt(car){
  $('receipts').append(el);el.onanimationend=()=>el.remove();fareSound();
 }
 // Zones share edges but never overlap. Round only after summing.
-// Square miles served in one city, then in all of them. Tenths per city, so
-// the parts on screen always add up to the total.
-const coverageIn=(c,zones)=>Math.round(10*zones.reduce((sum,z)=>sum+c.areas[z],0))/10;
+// Ground served in one city, then in all of them. Tenths per city, so the
+// parts on screen always add up to the total. Areas are kept in square miles.
+const inKilometers=()=>state.display?.area==='Square kilometers';
+const shownArea=area=>inKilometers()?area*2.58998811:area;
+const areaUnit=()=>inKilometers()?'square kilometers':'square miles';
+const coverageIn=(c,zones)=>Math.round(10*shownArea(zones.reduce((sum,z)=>sum+c.areas[z],0)))/10;
 const coverage=()=>otherCities().reduce((sum,[c,b])=>sum+coverageIn(c,b.zones),coverageIn(city(),state.zones));
-const areaText=area=>area.toFixed(2)+' mi²';
+const areaText=area=>shownArea(area).toFixed(2)+(inKilometers()?' km²':' mi²');
 function refreshIncome(){
  const estimate=rate();
  $('income').textContent=(estimate<0?'':'+')+short(estimate)+' a minute';
