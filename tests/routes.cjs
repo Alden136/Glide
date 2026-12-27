@@ -61,7 +61,7 @@ const checks={
   assert.equal(await ev(()=>{const all=branches.flatMap(b=>b[2]);return all.length===upgrades.length&&new Set(all).size===all.length}),true);
   // Where a city has no border or airport, the page says where it helps.
   await ev(async()=>{(state.others??={})[8]={...initial(8)};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[8][k];await switchCity(8)});
-  for(const [id,text] of [[44,/Applies in Denver, Aurora, Lakewood, Arvada, Westminster, Thornton/],[45,/Applies in Denver/]]){await ev(id=>act('pick-'+id),id);assert.match(await p.locator('#panel .foot.card').innerText(),text)}
+  for(const [id,text] of [[44,/Applies in Denver, Aurora, Lakewood, Arvada, Westminster, Thornton, Centennial/],[45,/Applies in Denver/]]){await ev(id=>act('pick-'+id),id);assert.match(await p.locator('#panel .foot.card').innerText(),text)}
  }
 };
 (async()=>{

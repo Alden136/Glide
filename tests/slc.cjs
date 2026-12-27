@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await ev(()=>{Object.assign(view,{x:300,y:-950,k:.104,auto:false});drawMap();renderTraffic()});await shot('center');
   await ev(()=>{act('place-0')});await shot('capitol');
   await ev(async()=>{act('close');await switchCity(0);await showMetro(true)});
-  assert.deepEqual(await ev(()=>[city().id,metroCities.length,metroCities.every(n=>n.city.id!==8),state.others[8].cars]),[0,8,true,56]);
+  assert.deepEqual(await ev(()=>[city().id,metroCities.length,metroCities.every(n=>n.city.id!==8),state.others[8].cars]),[0,9,true,56]);
   await ev(async()=>{await switchCity(8);save()});await p.reload();await load();
   assert.deepEqual(await ev(()=>[city().id,fleet.length,state.zones.length,metroOn(),$('metro').hidden]),[8,56,34,false,true]);
   assert.deepEqual(errors,[]);

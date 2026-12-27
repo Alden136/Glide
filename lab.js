@@ -29,7 +29,11 @@ const regions={
     ['West Side',[29,30,31,32]]],
  9:[['Central Thornton',[0,1,2,3,8,9,11,58]],['South Thornton',[4,5,10,19]],['Northglenn',[6,7,12,13,14,15,16]],['East Thornton',[17,18,33,34,35,36]],
   ['Eastlake and Hunters Glen',[20,21,22,23,24,25,26,27]],['Riverdale',[32,37,38,39,40,41,42]],
-  ['North Thornton',[28,29,30,31,43,44,45,46,47]],['Far North Thornton',[48,49,50,51,52,53,54,55,56,57]]]
+  ['North Thornton',[28,29,30,31,43,44,45,46,47]],['Far North Thornton',[48,49,50,51,52,53,54,55,56,57]]],
+ 10:[['Central Centennial',[0,1,2,3,4,6,7,8,9,10]],['South Centennial',[5,11,12,13,14,15]],['Littleton',[49,50,51,52,53,54,55,56]],
+  ['Tech Center',[35,36,37,38,40]],['Cherry Hills and Greenwood',[26,27,28,29,30,31,32,33,34]],['Englewood',[18,19,20,21,22,23,24,25]],
+  ['South Platte',[44,45,46,47,48]],['Inverness and Park Meadows',[16,17,57,58,59]],['Cherry Creek',[39,41,42,43]],
+  ['Airport and Dove Valley',[60,61,62,63,64,65,66,67]],['East Centennial',[68,69,70,71,72,73,74,75,76,77,78]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

@@ -48,6 +48,10 @@ const data={
   // Thornton begins where Westminster ends, along I-25.
   corner.push(...moved(cityList[9]));
   for(const y of [-23000,-20000,-17000,-14000,-11500])for(let x=-800;x<3000;x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  // Centennial lies along the south side of Denver and Aurora.
+  corner.push(...moved(cityList[10]),...moved(aurora));
+  for(const x of [-2000,0,2500,4500,6500,8000,9600,12500])for(let y=8000;y<19800;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  for(const x of [16500,18000,20000])for(let y=8000;y<18000;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
  }
 };
 const company=()=>{
@@ -72,9 +76,9 @@ const riders=async([next,zones])=>{
 const checks={
  async 'owning both sides opens a crossing, without research'({ev}){
   await ev(company);
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(46).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,false,true,...Array(62).fill(false)]);
   await ev(()=>{state.zones.push(50,48)});
-  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(44).fill(false)]);
+  assert.deepEqual(await ev(()=>crossings.map((_,i)=>crossingOpen(i))),[false,true,true,true,true,...Array(60).fill(false)]);
   // A district added later joins its own street, and leaves the others alone.
   await ev(()=>{state.others[1].zones.push(10)});
   assert.deepEqual(await ev(()=>crossings.flatMap((x,i)=>crossingOpen(i)?[x.farName]:[])),['Northwest Aurora','Northwest Aurora','Northwest Aurora','Delmar Parkway','Morris Heights']);
@@ -250,6 +254,14 @@ const checks={
   assert.deepEqual(r.open,['Westbury','Timber Lake']);assert.deepEqual(Object.keys(r.cities),['Westminster']);assert.ok(r.cities.Westminster>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
   await ev(()=>switchCity(7));r=await ev(riders,[[9],[31,56]]);
   assert.deepEqual(r.open,['Webster Lake','Carr']);assert.ok(r.cities.Thornton>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+ },
+ async 'Centennial riders cross into Denver and Aurora'({ev}){
+  await ev(company);
+  await ev(()=>{state.others[1].zones=[18,24,41];state.others[1].ports={18:4,24:4,41:4};state.others[10]={...structuredClone(state.others[1]),city:10,zones:[18,36,43,68,71],ports:{18:4,36:4,43:4,68:4,71:4}};state.zones.push(62,70);initDemand();return switchCity(10)});
+  let r=await ev(riders,[[0,1],[18,36,43,68,71]]);
+  assert.deepEqual(r.open,['Rosedale','Denver Tech Center','Heather Gardens','Sagebrush','Copperleaf']);assert.ok(r.cities.Denver>5&&r.cities.Aurora>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+  await ev(()=>switchCity(1));r=await ev(riders,[[10],[18,24,41]]);
+  assert.deepEqual(r.open,['Cherry Creek Reservoir','Piney Creek','Park View']);assert.ok(r.cities.Centennial>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);

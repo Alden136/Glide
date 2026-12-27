@@ -37,6 +37,7 @@ cities={
  'westminster':('westminsterzones','westminsterroads',39.885,-105.045,(-105.21,39.73,-104.87,40.04)),
  'slc':('slczones','slcroads',40.755,-111.891,(-112.05,40.60,-111.73,40.91)),
  'thornton':('thorntonzones','thorntonroads',39.915,-104.945,(-105.11,39.76,-104.78,40.07)),
+ 'centennial':('centennialzones','centennialroads',39.600,-104.945,(-105.10,39.45,-104.69,39.75)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -320,20 +321,48 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
     only where one is number first or later. Returns the ground that changed hands."""
     shapes=[Polygon(z['shape']) for z in zones];moved=[];next_door=unary_union(list(taken))
     stops=[[Point(s[0]) for s in z['stops']] for z in zones]
-    fresh=lambda piece:any(p.distance(piece)<1 for p in shapes[first:])
+    wide={};beside=next_door.buffer(2)
+    def fat(z):
+        # A meter wider on every side. Kept until the district changes.
+        if wide.get(z,(None,))[0] is not shapes[z]:b=shapes[z].buffer(1);wide[z]=(shapes[z],b,b.bounds)
+        return wide[z][1]
+    def around(piece):
+        # Districts within a meter. A look at the bounds rules out most of town.
+        a,b,c,d=piece.bounds
+        for z in range(len(shapes)):
+            fat(z);w,s,e,n=wide[z][2]
+            if w<=c and e>=a and s<=d and n>=b and shapes[z].distance(piece)<1:yield z
     def border(piece,skip=None):
-        near={z:piece.exterior.intersection(p.buffer(1)).length for z,p in enumerate(shapes) if z!=skip and p.distance(piece)<1}
+        near={z:piece.exterior.intersection(fat(z)).length for z in around(piece) if z!=skip}
         return max(near.items(),key=lambda v:v[1],default=(None,0))
     def clean(p):
         p=p.buffer(.5,join_style='mitre').buffer(-.5,join_style='mitre')
         return Polygon(max(getattr(p,'geoms',[p]),key=lambda q:q.area).exterior)
+    def share(strip):
+        # Every district gets the part along its own side. A long median given
+        # to one of them would fall apart with the next cut.
+        wide=2.6*strip.area/strip.length+2;along=lambda z:strip.exterior.intersection(fat(z)).length
+        for z in sorted(set(around(strip)),key=along,reverse=True):
+            part=strip.intersection(shapes[z].buffer(wide,join_style='mitre'));strip=strip.difference(part)
+            shapes[z]=clean(unary_union([shapes[z],part.difference(next_door)]))
     # Closing a notch can leave a stub and the other way around, so repeat both.
+    # Two districts could hand each other the same corner forever, so once is enough.
+    given=set()
     for _ in range(8):
         before=len(moved)
+        # A median between two districts can be open at the edge of town. Left so,
+        # it would read as a deep notch and cut the corner beside it.
+        # The next city can also close its open end, which leaves a hole.
+        whole=unary_union([*shapes,*taken]).buffer(.5,join_style='mitre').buffer(-.5,join_style='mitre');whole=max(getattr(whole,'geoms',[whole]),key=lambda q:q.area)
+        holes=[q for q in map(Polygon,whole.interiors) if q.area<5e5];whole=Polygon(whole.exterior)
+        shut=whole.buffer(20,join_style='mitre').buffer(-20,join_style='mitre').difference(whole)
+        for piece in [*getattr(shut,'geoms',[shut]),*holes]:
+            if piece.area<50 or max(around(piece),default=-1)<first:continue
+            share(piece);moved.append(piece)
         # Notches in the outer border, which belong to nobody.
         while True:
             whole=clean(unary_union([*shapes,*taken]))
-            piece=next((p for p in shortcuts(whole,480,1.7,5e5) if p.intersection(whole).area<p.area*.02 and border(p)[0] is not None),None)
+            piece=next((p for p in shortcuts(whole,480,1.85,5e5) if p.intersection(whole).area<p.area*.02 and border(p)[0] is not None),None)
             if piece is None:break
             z,_=border(piece);shapes[z]=clean(unary_union([shapes[z],piece.difference(unary_union([*(p for i,p in enumerate(shapes) if i!=z),next_door]))]));moved.append(piece)
         # Stubs go to the district around them, or go away at the outer border.
@@ -341,24 +370,26 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
             while True:
                 mine=shapes[z];limit=min(4e5,mine.area*.12)
                 for piece in shortcuts(mine,420,2.2,limit):
-                    if piece.difference(mine).area>piece.area*.02 or not fresh(piece):continue
+                    if piece.difference(mine).area>piece.area*.02 or z<first and max(around(piece),default=-1)<first:continue
                     rest=clean(mine.difference(piece.buffer(.01)))
                     if any(rest.distance(s)>2 for s in stops[z]):continue
                     to,length=border(piece,z);cut=piece.exterior.intersection(rest.buffer(1)).length
-                    outside=piece.length-cut-sum(piece.exterior.intersection(p.buffer(1)).length for i,p in enumerate(shapes) if i!=z)
+                    outside=piece.length-cut-sum(piece.exterior.intersection(fat(i)).length for i in around(piece) if i!=z)
                     # Ground along the next city stays, so the two keep touching.
-                    if taken and piece.exterior.intersection(next_door.buffer(2)).length>30:continue
+                    if taken and piece.exterior.intersection(beside).length>30:continue
                     if to is None or length<=outside:
                         # A sharp corner against a neighbor is no stub. Cutting it leaves a wedge.
                         if length>outside*.4:continue
                         to=None
+                    trade=(z,to,round(piece.area),*map(round,piece.bounds))
+                    if trade in given:continue
                     # A needed street has to stay inside or along its own districts.
                     if any(z in pair and to not in pair and not unary_union([rest,*(shapes[i] for i in pair if i!=z)]).buffer(3).covers(line.intersection(piece.buffer(4))) for pair,line in protect):continue
                     if to is not None:
                         joined=unary_union([shapes[to],piece])
                         if joined.buffer(.6).geom_type!='Polygon':continue
                         shapes[to]=clean(joined)
-                    shapes[z]=rest;moved.append(piece);break
+                    shapes[z]=rest;moved.append(piece);given.add(trade);break
                 else:break
         if len(moved)==before:break
     else:print('borders still changing after 8 rounds')
@@ -609,6 +640,8 @@ def crossings(name,other):
         at=assets/f'{file}.json';rows,corridor=json.loads(at.read_text());express,_,to=listed(city)
         pairs=[(t,corridor[express+2*i:express+2*i+2]) for i,t in enumerate(to)]
         assert all(len(p)==2 for t,p in pairs if t!=far_id),city+' lists more crossings than it has roads'
+        # Roads that are not listed yet would be lost here.
+        assert len(corridor)<=express+2*len(to),city+' has roads to list as crossings first'
         n=next((i for i,(t,_) in enumerate(pairs) if t==far_id),len(pairs))
         rest=[[r for t,p in part if t!=far_id for r in p] for part in (pairs[:n],pairs[n:])]
         at.write_text(json.dumps([rows,corridor[:express]+rest[0]+roads+rest[1]],separators=(',',':')))
@@ -652,7 +685,7 @@ main_roads=('secondary','primary','trunk','motorway')
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
 south={'aurora':22500,'denver':15500,'springs':15500,'westminster':13500}
-east={'denver':23500,'aurora':21000,'springs':15000}     # as in the city's file, where it goes past the wide map
+east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
 north={'denver':15500,'aurora':15500,'springs':19500,'westminster':11500}    # the same for the north
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)

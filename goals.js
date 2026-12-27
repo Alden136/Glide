@@ -14,6 +14,8 @@ function goalGame(c,late=4){
 }
 const eveningStart=17,longRide=5;
 const earlyRide=()=>hour()>=6&&hour()<9;
+// Weekdays when the offices close.
+const officeRide=()=>!weekendDay(weekday())&&hour()>=16&&hour()<19;
 // The city at the other end of a ride across the border of a city.
 const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city().id;
 // Finished by districts open (zones), solar roofs, a day with few riders
@@ -32,8 +34,8 @@ const cityGoals=[
   {name:'Shopping spree',text:'150 rides to or from Southlands and Town Center',icon:'shopping-bag',need:[150],places:[0,1],ride:c=>goalPlace(c,0,1),
    gain:'Both get 20% more visitors',crowd:[1.2,[0,1]]},
   // These count and pay from the other side of the border too.
-  {name:'Good neighbors',text:'300 rides between Aurora and Denver',icon:'handshake',need:[300],shared:true,ride:c=>!!c.intercity,
-   gain:'Those rides pay 15% more',pay:[1.15,c=>!!c.intercity]}],
+  {name:'Good neighbors',text:'300 rides between Aurora and Denver',icon:'handshake',need:[300],shared:true,ride:c=>acrossFrom(c,1)===0,
+   gain:'Those rides pay 15% more',pay:[1.15,c=>acrossFrom(c,1)===0]}],
  [{name:'Open all 22 districts',icon:'map',zones:22,gain:'10% more riders',riders:1.1},
   {name:'Game day',text:'15 rides to or from Folsom Field games',icon:'ticket',need:[15],places:[2],ride:c=>goalPlace(c,2)&&goalGame(c,6),
    gain:'Folsom rides pay 25% more',pay:[1.25,c=>goalPlace(c,2)]},
@@ -55,7 +57,7 @@ const cityGoals=[
   {name:'Night on the town',text:'20 rides to or from each after 5\u00a0PM',icon:'moon',need:[20,20,20],places:[0,1,2],ride:(c,i)=>goalPlace(c,i)&&hour()>=eveningStart,
    gain:'All three get 20% more visitors',crowd:[1.2,[0,1,2]]},
   {name:'Two neighbors',text:'100 rides to or from each',icon:'handshake',need:[100,100],cities:[0,5],shared:true,ride:(c,i)=>acrossFrom(c,6)===[0,5][i],
-   gain:'Those rides pay 15% more',pay:[1.15,c=>!!c.intercity]}],
+   gain:'Those rides pay 15% more',pay:[1.15,c=>[0,5].includes(acrossFrom(c,6))]}],
  [{name:'Open 30 districts',icon:'map',zones:30,gain:'5% more riders',riders:1.05},
   {name:'Wings and waves',text:'50 rides to or from each',icon:'waves',need:[50,50],places:[0,1],ride:(c,i)=>goalPlace(c,i),
    gain:'Both get 25% more visitors',crowd:[1.25,[0,1]]},
@@ -69,7 +71,11 @@ const cityGoals=[
   {name:'Family day out',text:'40 rides to or from each',icon:'trophy',need:[40,40,40],places:[0,1,3],ride:(c,i)=>goalPlace(c,[0,1,3][i]),
    gain:'All three get 20% more visitors',crowd:[1.2,[0,1,3]]},
   {name:'Weekend town',text:'1,000 rides on Saturdays and Sundays',icon:'sun',need:[1000],ride:()=>weekendDay(weekday()),
-   gain:'Weekend rides pay 10% more',pay:[1.1,()=>weekendDay(weekday())]}]
+   gain:'Weekend rides pay 10% more',pay:[1.1,()=>weekendDay(weekday())]}],
+ [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
+  {name:'Grand tour',text:'75 rides to or from each',icon:'trophy',need:[75,75,75,75,75],places:[0,1,2,3,4],ride:(c,i)=>goalPlace(c,i),
+   gain:'All five get 15% more visitors',crowd:[1.15,[0,1,2,3,4]]},
+  {name:'Office crowd',text:'400 weekday rides from 4 to 7\u00a0PM',icon:'users-round',need:[400],ride:()=>officeRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>officeRide()]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -169,7 +175,7 @@ const cityPaints=[
  ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
  ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
- ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c']
+ ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

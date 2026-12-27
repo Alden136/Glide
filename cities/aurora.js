@@ -173,7 +173,16 @@ addCity({
   {to:0,zone:61,farZone:79,farName:'Green Valley North',gateway:2348,street:'East Beekman Place'},
   {to:0,zone:62,farZone:79,farName:'Green Valley North',gateway:2395,street:'East 54th Avenue'},
   {to:0,zone:62,farZone:80,farName:'Peña Station',gateway:2426,street:'East 60th Avenue'},
-  {to:0,zone:63,farZone:80,farName:'Peña Station',gateway:2459,street:'East 61st Avenue'}
+  {to:0,zone:63,farZone:80,farName:'Peña Station',gateway:2459,street:'East 61st Avenue'},
+  {to:10,zone:18,farZone:43,farName:'Cherry Creek Reservoir',gateway:799,street:'South Dam Road'},
+  {to:10,zone:24,farZone:68,farName:'Piney Creek',gateway:1008,street:'East Crestline Place'},
+  {to:10,zone:25,farZone:68,farName:'Piney Creek',gateway:1037,street:'East Prentice Avenue'},
+  {to:10,zone:26,farZone:69,farName:'Smoky Hill',gateway:1074,street:'East Prentice Drive'},
+  {to:10,zone:26,farZone:70,farName:'Smoky Ridge',gateway:1073,street:'East Prentice Avenue'},
+  {to:10,zone:41,farZone:70,farName:'Smoky Ridge',gateway:1650,street:'South Dunkirk Way'},
+  {to:10,zone:41,farZone:71,farName:'Park View',gateway:1598,street:'South Netherland Street'},
+  {to:10,zone:42,farZone:71,farName:'Park View',gateway:1701,street:'East Alamo Lane'},
+  {to:10,zone:49,farZone:73,farName:'Greenfield',gateway:1962,street:'East Caley Lane'}
  ],
  streetLabels:[
   [900,-20,'Colfax Ave'],[4000,1600,'6th Ave'],[900,3240,'Alameda Ave'],[2300,4830,'Mississippi Ave'],[700,7240,'Iliff Ave'],

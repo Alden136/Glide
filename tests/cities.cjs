@@ -15,7 +15,8 @@ const published={
  6:[[49,1499,'3eb408534fd9']],
  7:[[61,1420,'89db8a54df89']],
  8:[[34,926,'9860dca0ddfc']],
- 9:[[59,1254,'efba164cf97a']]
+ 9:[[59,1254,'efba164cf97a']],
+ 10:[[79,2214,'485b0bf3563d']]
 };
 function checkData(){
  for(const [id,c] of cityList.entries()){
@@ -83,7 +84,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$1\.50B/);assert.match(text,/Westminster\s+61 districts\s+Open · \$4\.00B/);assert.match(text,/Thornton\s+59 districts\s+Open · \$15\.00B/);
+  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$1\.50B/);assert.match(text,/Westminster\s+61 districts\s+Open · \$4\.00B/);assert.match(text,/Thornton\s+59 districts\s+Open · \$15\.00B/);assert.match(text,/Centennial\s+79 districts\s+Open · \$30\.00B/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);

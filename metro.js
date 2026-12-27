@@ -106,57 +106,87 @@ let nameRest={key:'',k:1,at:new Map()};
 // Half the width of the name of the city you are in.
 const homeWidth=()=>Math.max(33,Math.min(54,width*.032),cityName().length*5.6);
 const nameEase=k=>Math.max(0,Math.min(1,k/nameRest.k-1));
+// Finds a free place for the name of every city, on it or close by. The names
+// also lie like the cities do. Returns whether each has a good one.
+function settleNames(list,half,middleOf){
+ // Keep clear of the stations, the map buttons, the dashboard and the city you are in.
+ const map=$('map').getBoundingClientRect(),[hx,hy]=screen(districts[0].x,districts[0].y);
+ const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
+ const own=Math.max(42,homeWidth()+9),ox=Math.max(own,Math.min(width-own,hx));
+ busy.push([ox-own,hy-14,ox+own,hy+14],[0,midY+available*.5-12,width,height+99]);
+ for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
+ const home=[districts[0].x,districts[0].y],seat=[ox,hy];
+ // Side by side from west to east, one above the other from north to south,
+ // where that is how the cities lie.
+ const swapped=([ax,ay],[x,y],[bx,by],[px,py],h)=>Math.abs(y-py)<h?Math.abs(bx-ax)>Math.abs(by-ay)*.4&&(bx<ax?x<px:x>px):Math.abs(by-ay)>Math.abs(bx-ax)*.4&&(by<ay?y<py:y>py);
+ const covers=([x,y,w,h],l,t,r,b)=>{const u=Math.min(x+w,r)-Math.max(x-w,l),v=Math.min(y+h,b)-Math.max(y-h,t);return u>0&&v>0?2e4+20*u*v:0};
+ const names=list.map(n=>{
+   const [x1,y1]=screen(n.box[0],n.box[1]),[x2,y2]=screen(n.box[2],n.box[3]),mid=middleOf(n),[cx,cy]=screen(...mid),[w,h]=half(n),z=n.districts[0],[px,py]=screen(z.x+n.dx,z.y+n.dy),at=[];
+   const add=(x,y)=>{
+     if(x-w<4||x+w>width-4||y-h<=50)return;
+     // Close to its first district, and best of all on it.
+     let cost=4*Math.hypot(Math.max(0,Math.abs(x-px)-w),Math.max(0,Math.abs(y-py)-h))+(at.length?.1*Math.hypot(x-px,y-py)+2:0)+(swapped(mid,[x,y],home,seat,h+14)?3000:0);
+     for(const r of busy)cost+=covers([x,y,w,h],...r);
+     at.push([x,y,w,h,cost]);
+   };
+   add(px,py);add(cx,cy);
+   for(const u of [.3,.5,.7])for(const v of [.3,.5,.7])add(x1+(x2-x1)*u,y1+(y2-y1)*v);
+   const inside=x=>x>-w&&x<width+w?Math.max(w+4,Math.min(width-w-4,x)):x;
+   for(const x of [x1-w-8,x2+w+8,x1-w-36,x2+w+36,cx-w-6,cx+w+6,cx,x1,x2])for(let d=0;d<=132;d+=11)for(const y of d?[cy-d,cy+d]:[cy])add(inside(x),y);
+   for(const x of [cx,x1,x2,x1-w,x2+w])for(const d of [4,16,28,52])for(const y of [y1-h-d,y2+h+d])add(inside(x),y);
+   at.sort((a,b)=>a[4]-b[4]);return {n,mid,at};
+ }).filter(o=>o.at.length);
+ const cost=(o,p,limit)=>{
+   let sum=p[4];
+   for(const q of names)if(q!==o&&q.on){const [x,y,w,h]=q.on;sum+=covers(p,x-w-2,y-h,x+w+2,y+h)+(swapped(o.mid,p,q.mid,q.on,p[3]+h)?3000:0);if(sum>=limit)break}
+   return sum;
+ };
+ const pick=o=>{
+   let to=o.on,low=to?cost(o,to,Infinity):Infinity;
+   for(const p of o.at){if(p[4]>=low)break;const c=cost(o,p,low);if(c<low-.01){low=c;to=p}}
+   return to;
+ },both=(o,q)=>cost(o,o.on,Infinity)+cost(q,q.on,Infinity);
+ // Try them in a few orders, let each move to a better place while there is
+ // one, and keep the order that ends best.
+ let least=Infinity,best=[];
+ const away=o=>Math.hypot(o.mid[0]-home[0],o.mid[1]-home[1]),first=[o=>o.mid[0],o=>-o.mid[0],o=>o.mid[1],o=>-o.mid[1],away,o=>-away(o)];
+ // The six plain orders nearly always do. Mixed ones follow while a name is out of place.
+ for(let i=0;i<6||least>=3000&&i<14;i++){
+   const by=first[i]||(o=>(names.indexOf(o)+1)*(i*7+3)%31);
+   const order=[...names].sort((a,b)=>by(a)-by(b));for(const o of names)o.on=null;
+   for(let round=0,moved=true;moved&&round<9;round++){
+     moved=false;
+     for(const o of order){const to=pick(o);if(to!==o.on){o.on=to;moved=true}}
+     // Two names can be in each other's way. Lift one, move the other, then put it back.
+     if(!moved)for(const o of order)if(cost(o,o.on,Infinity)>=3000)for(const q of order)if(q!==o){
+       const was=[o.on,q.on],before=both(o,q);q.on=null;o.on=pick(o);q.on=pick(q);
+       if(both(o,q)<before-.01){moved=true;break}
+       [o.on,q.on]=was;
+     }
+   }
+   // Every pair counts from both sides, which is the same for all orders.
+   const sum=names.reduce((sum,o)=>sum+cost(o,o.on,Infinity),0);
+   if(sum<least){least=sum;best=names.map(o=>o.on)}
+ }
+ names.forEach((o,i)=>{const [cx,cy]=screen(...o.mid);nameRest.at.set(o.n.city.id,[best[i][0]-cx,best[i][1]-cy])});
+ return least<3000;
+}
 // Returns the boxes so district names keep clear of city names.
 function placeMetroLabels(){
  const boxes=[],list=groundBeyond(),shared=metroOn(),half=n=>[n.el.offsetWidth/2||60,n.el.offsetHeight/2||20];
- // A name sits on its city, anywhere inside its outline's box, or beside it, first on the side where it lies among the others.
- const east=n=>(n.box[0]+n.box[2])/2,middle=list.reduce((sum,n)=>sum+east(n),districts[0].x)/(list.length+1);
- const spots=n=>{
-   const [l,t,r,b]=n.box,[x1,y1]=screen(l,t),[x2,y2]=screen(r,b),x=(x1+x2)/2,cy=(y1+y2)/2,z=n.districts[0],[w,h]=half(n);
-   const inside=[[.5,.3],[.5,.7],[.3,.5],[.7,.5],[.3,.3],[.7,.3],[.3,.7],[.7,.7]];
-   const near=x=>Math.abs(x-width/2)<width/2+w?Math.max(w+4,Math.min(width-w-4,x)):x;
-   const beside=(d,y)=>{const pair=[[near(x2+w+d),y],[near(x1-w-d),y]];return east(n)<middle?pair.reverse():pair};
-   return [screen(z.x+n.dx,z.y+n.dy),...(shared?[[x,cy],...inside.map(([u,v])=>[near(x1+(x2-x1)*u),y1+(y2-y1)*v]),...[8,36,64].flatMap(d=>beside(d,cy)),[near(x),y1-h-4],[x2-w,y1-h-4],[x2-w,y1-h-16],[near(x),y2+h+4],[x2-w,y2+h+4],...[y2+h,y1-h].flatMap(y=>beside(8,y)),[x,y2+h+16],[x,y1-h-40],
-    // Many cities close together: step up and down on every side.
-    ...[24,48,72,96].flatMap(s=>[cy+s,cy-s].flatMap(y=>beside(8,y))),...[28,52,76].flatMap(s=>[[near(x),y1-h-s],[near(x),y2+h+s]])]:[])];
- };
+ const east=n=>(n.box[0]+n.box[2])/2,middleOf=n=>[east(n),(n.box[1]+n.box[3])/2];
  for(const n of list)n.el.hidden=false;
- // Far out, only the bare names fit near their cities.
- $('districts').classList.toggle('brief',shared&&view.k<.005);
+ // Far out, or where the prices do not fit, only the bare names show.
+ const brief=on=>$('districts').classList.toggle('brief',on),far=shared&&view.k<.005;
  const key=[city().id,shared,view.x,view.y,view.k,width,height,...list.map(n=>n.city.id+':'+n.open)].join();
  if(view.auto&&key!==nameRest.key){
-   nameRest={key,k:view.k,at:new Map()};
-   // Keep clear of the stations, the map buttons, the dashboard and the city you are in.
-   const map=$('map').getBoundingClientRect(),[hx,hy]=screen(districts[0].x,districts[0].y);
-   const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
-   const own=Math.max(42,homeWidth()+9),ox=Math.max(own,Math.min(width-own,hx));
-   busy.push([ox-own,hy-14,ox+own,hy+14],[0,midY+available*.5-12,width,height+99]);
-   for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
-   // Names read like the cities: side by side from west to east, one above the
-   // other from north to south where that is how the cities lie.
-   const middleOf=n=>[east(n),(n.box[1]+n.box[3])/2],home=[districts[0].x,districts[0].y],seat=[ox,hy];
-   const swapped=([ax,ay],[x,y],[bx,by],[px,py],h)=>Math.abs(y-py)<Math.max(40,h*2.2)?(bx<ax?x<px:x>px):Math.abs(by-ay)>Math.abs(bx-ax)*.4&&(by<ay?y<py:y>py);
-   const order=[...list].sort((a,b)=>east(a)-east(b)).map(n=>({n,all:spots(n),half:half(n),mid:middleOf(n)}));
-   const cost=(o,[x,y])=>{
-     const [w,h]=o.half;if(x-w<4||x+w>width-4||y-h<=50)return Infinity;
-     // To cover something is worse than to be out of order.
-     const covers=([l,t,r,b])=>4*Math.max(0,Math.min(x+w,r)-Math.max(x-w,l))*Math.max(0,Math.min(y+h,b)-Math.max(y-h,t));
-     let sum=busy.reduce((sum,r)=>sum+covers(r),0)+(swapped(o.mid,[x,y],home,seat,h)?w*h/2:0);
-     for(const q of order)if(q!==o&&q.at)sum+=covers([q.at[0]-q.half[0],q.at[1]-q.half[1],q.at[0]+q.half[0],q.at[1]+q.half[1]])+(swapped(o.mid,[x,y],q.mid,q.at,h)?w*h/2:0);
-     return sum;
-   };
-   // The first free spot, or the one that covers least. A name without one
-   // may find it once the others have moved.
-   for(let round=0,left=1;round<6&&left;round++){left=0;for(const o of order){
-     if(o.at&&!cost(o,o.at))continue;
-     let i=0,least=Infinity;
-     for(const [j,p] of o.all.entries()){const c=cost(o,p);if(c<least){i=j;least=c}if(!c)break}
-     o.at=o.all[i];nameRest.at.set(o.n.city.id,i);if(least)left++;
-   }}
- }
+   nameRest={key,k:view.k,at:new Map(),brief:far};brief(far);
+   if(shared&&!settleNames(list,half,middleOf)&&!far){nameRest.brief=true;brief(true);settleNames(list,half,middleOf)}
+ }else brief(far||shared&&nameRest.brief&&view.k<nameRest.k*1.5);
  for(const n of list){
-   const all=spots(n),[w,h]=half(n),[hx,hy]=all[0],[rx,ry]=all[nameRest.at.get(n.city.id)]||all[0],e=nameEase(view.k);
-   const x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
+   const z=n.districts[0],[w,h]=half(n),[hx,hy]=screen(z.x+n.dx,z.y+n.dy),[cx,cy]=screen(...middleOf(n)),off=nameRest.at.get(n.city.id),e=nameEase(view.k),far=Math.max(1,view.k/nameRest.k);
+   // It keeps its distance to the city, however the map moves.
+   const [rx,ry]=off?[cx+off[0]*far,cy+off[1]*far]:[hx,hy],x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
    n.el.hidden=noLabels()&&!shared||x<-w||x>width+w||y<-h||y>height+h;
    if(n.el.hidden)continue;
    n.el.style.left=x+'px';n.el.style.top=y+'px';boxes.push([x,y,w,h]);

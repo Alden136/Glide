@@ -69,7 +69,7 @@ const checks={
  },
  async 'every city lights up and nothing is saved'({ev}){
   await ev(()=>{state.rank=5;state.milestone=99;state.rides=9e5;state.balance=1e11});
-  for(const c of [1,2,3,4,5,6,7,8,9]){await ev(c=>switchCity(c),c);assert.equal(await ev(()=>city().id),c);assert.ok(await ev(at,21)>50,'City '+c)}
+  for(const c of [1,2,3,4,5,6,7,8,9,10]){await ev(c=>switchCity(c),c);assert.equal(await ev(()=>city().id),c);assert.ok(await ev(at,21)>50,'City '+c)}
   assert.ok(!/lamp|lights/.test(await ev(()=>JSON.stringify(state))));
  },
  async 'the map of every city lights up as well'({ev,p}){

@@ -31,7 +31,8 @@ const table=[
  ['Arvada',['Open 25 districts','5% more riders'],['Night on the town','All three get 20% more visitors'],['Two neighbors','Those rides pay 15% more']],
  ['Westminster',['Open 30 districts','5% more riders'],['Wings and waves','Both get 25% more visitors'],['Early birds','Those rides pay 15% more']],
  ['Salt Lake City',['Open 20 districts','5% more riders'],['Capitol to campus','Both get 20% more visitors'],['Home crowd','Game rides pay 25% more']],
- ['Thornton',['Open 30 districts','5% more riders'],['Family day out','All three get 20% more visitors'],['Weekend town','Weekend rides pay 10% more']]
+ ['Thornton',['Open 30 districts','5% more riders'],['Family day out','All three get 20% more visitors'],['Weekend town','Weekend rides pay 10% more']],
+ ['Centennial',['Open 40 districts','5% more riders'],['Grand tour','All five get 15% more visitors'],['Office crowd','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -42,7 +43,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -115,8 +116,10 @@ const checks={
   await ev(()=>{state.others[1].goals.done=[]});await ev(()=>switchCity(1));assert.equal(await ev(()=>city().id),1);
   assert.equal(await ev(()=>state.goals.count[2][0]),from.n);
   await ev(()=>{countGoals({pickup:5,drop:6,intercity:1,crossing:crossings.findIndex(x=>x.to===0),miles:3},1)});assert.equal(await ev(()=>state.goals.count[2][0]),Math.min(300,from.n+1));
-  // Lakewood also touches Denver, and has nothing to do with it.
-  assert.equal(await ev(()=>cityList[1].crossings.every(x=>x.to===0)),true);
+  // Rides into Centennial neither count nor pay more.
+  const far=await ev(()=>{const i=crossings.findIndex(x=>x.to===10),ride={model:1,pickup:300,drop:301,intercity:1,crossing:i},fare=()=>passengerFare(ride,4,false,true,3);
+   state.goals.count={};state.goals.done=[];countGoals({...ride,miles:3},5);const plain=fare();state.goals.done=[2];return [state.goals.count[2],fare()/plain]});
+  assert.deepEqual(far,[undefined,1]);
  },
  async 'Arvada counts rides with each neighbor from both sides'({ev,p}){
   await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.others={};for(const id of [5,6]){state.others[id]={...initial(id),cars:1,zones:cityList[id].neighbors.map((_,i)=>i),dividend:0};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k]}});
@@ -127,6 +130,8 @@ const checks={
   await ev(()=>switchCity(6));await go(5,1);await go(0,69);assert.deepEqual([await count(),await ev(()=>goalDone(6,2))],[[99,100],false]);
   await ev(()=>act('goals-6'));const page=await p.locator('.goal-page').nth(2).innerText();assert.match(page,/Denver\s+99 \/ 100/);assert.match(page,/Lakewood\s+100 \/ 100/);
   await go(0,1);assert.equal(await ev(()=>goalDone(6,2)),true);
+  // The two it names pay more, and Westminster does not.
+  assert.deepEqual(await ev(()=>[0,5,7].map(to=>{const i=crossings.findIndex(x=>x.to===to),fare=done=>{state.goals.done=done;return passengerFare({model:1,pickup:300,drop:301,intercity:1,crossing:i},4,false,true,3)};return +(fare([2])/fare([])).toFixed(2)})),[1.15,1.15,1]);
  },
  async 'a night on the town only counts after five'({ev}){
   await ev(move,6);await ev(company,[6,'all']);
@@ -166,6 +171,21 @@ const checks={
   await go(1);assert.equal(await ev(()=>goalDone(9,2)),true);
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
   for(const [d,gain] of [[4,1],[5,1.1],[6,1.1],[0,1]]){await ev(at,[d,12]);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
+ async 'Centennial counts its five places and rides home from the offices'({ev}){
+  await ev(move,10);await ev(company,[10,'all']);
+  assert.deepEqual(await ev(()=>spots().list.map(p=>p.name)),['Fiddler’s Green Amphitheatre','Park Meadows','Hudson Gardens','Main Street Littleton','Centennial Airport']);
+  await ev(at,[2,12]);await ev(ride,[0,1,2,3,4].flatMap(i=>Array(i<4?75:74).fill([''+i,300])));
+  assert.deepEqual(await ev(()=>[state.goals.count[1],state.goals.count[2],goalDone(10,1)]),[[75,75,75,75,74],undefined,false]);
+  const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
+  await ev(ride,[[300,'4']]);assert.equal(await ev(()=>goalDone(10,1)),true);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.15,1.15,1.15,1.15,1.15]);
+  const go=n=>ev(ride,[[300,301,{},n]]);
+  for(const t of [[2,15],[2,19],[5,17],[6,17]]){await ev(at,t);await go(50)}assert.equal(await ev(()=>state.goals.count[2]),undefined,'Only on weekdays from 4 to 7 PM');
+  await ev(at,[0,16]);await go(250);await ev(at,[4,18]);await go(149);assert.deepEqual(await ev(()=>[state.goals.count[2],goalDone(10,2)]),[[399],false]);
+  await go(1);assert.equal(await ev(()=>goalDone(10,2)),true);
+  const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
+  for(const [t,gain] of [[[1,15],1],[[1,16],1.15],[[4,18],1.15],[[1,19],1],[[5,17],1]]){await ev(at,t);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);
