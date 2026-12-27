@@ -19,6 +19,11 @@ const published={
  10:[[79,2214,'485b0bf3563d']]
 };
 function checkData(){
+ // Income grows more slowly the bigger a company gets, so the later cities may
+ // not cost many times the one before.
+ const permits=cityList.map(c=>c.permit||0).sort((a,b)=>a-b);
+ permits.forEach((v,i)=>assert.ok(permits[i-1]<5e7||!i||v<=3*permits[i-1],'A city for $'+v+' after one for $'+permits[i-1]));
+ assert.ok(permits.at(-1)<=3e9,'The dearest city costs $'+permits.at(-1));
  for(const [id,c] of cityList.entries()){
   assert.equal(c.id,id,'City ids follow their order');
   const zones=JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[1]+'.json')));
@@ -89,7 +94,7 @@ const checks={
   await company(ev);
   await ev(()=>act('company'));
   const text=await p.locator('#panel').innerText();
-  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$30\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$150\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$500\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$1\.50B/);assert.match(text,/Westminster\s+61 districts\s+Open · \$4\.00B/);assert.match(text,/Thornton\s+59 districts\s+Open · \$15\.00B/);assert.match(text,/Centennial\s+79 districts\s+Open · \$30\.00B/);
+  assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$20\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$75\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$200\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$400\.00M/);assert.match(text,/Westminster\s+61 districts\s+Open · \$700\.00M/);assert.match(text,/Thornton\s+59 districts\s+Open · \$1\.50B/);assert.match(text,/Centennial\s+79 districts\s+Open · \$2\.00B/);
   const cash=await ev('state.balance');
   await travel(1);
   assert.deepEqual(await ev(()=>[cityName(),state.cars,state.zones.length,state.balance]),['Aurora',1,1,cash-12000]);

@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await ev(()=>{state.paused=true;state.rank=5;state.rides=15000;state.milestone=9;state.balance=9e9;save();act('company')});
   await p.locator('[data-action=switchcity-8]').tap();
   await p.waitForFunction(()=>ready&&city().id===8);
-  assert.deepEqual(await ev(()=>[cityName(),state.balance,fleet.length,districts.length,stops.length,$('metro').hidden]),['Salt Lake City',1e9,1,34,927,true]);
+  assert.deepEqual(await ev(()=>[cityName(),state.balance,fleet.length,districts.length,stops.length,$('metro').hidden]),['Salt Lake City',8e9,1,34,927,true]);
   await shot('downtown');
   const info=await ev(()=>{
    const started=state.rides;advance(200,false);save();

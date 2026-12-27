@@ -1,5 +1,5 @@
 addCity({
- id:9,name:'Thornton',summary:'Outlet shopping, county fairs and Northglenn',permit:15e9,
+ id:9,name:'Thornton',summary:'Outlet shopping, county fairs and Northglenn',permit:15e8,
  origin:[39.915,-104.945],
  files:['thornton','thorntonzones','thorntonroads'],
  firstCharger:8,

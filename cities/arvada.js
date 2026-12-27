@@ -1,5 +1,5 @@
 addCity({
- id:6,name:'Arvada',summary:'Olde Town nights, shows and Wheat Ridge',permit:15e8,
+ id:6,name:'Arvada',summary:'Olde Town nights, shows and Wheat Ridge',permit:4e8,
  origin:[39.815,-105.13],
  files:['arvada','arvadazones','arvadaroads'],
  firstCharger:11,

@@ -1,5 +1,5 @@
 addCity({
- id:10,name:'Centennial',summary:'Littleton, Englewood and the Tech Center',permit:30e9,
+ id:10,name:'Centennial',summary:'Littleton, Englewood and the Tech Center',permit:2e9,
  origin:[39.600,-104.945],
  files:['centennial','centennialzones','centennialroads'],
  firstCharger:13,

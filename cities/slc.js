@@ -1,5 +1,5 @@
 addCity({
- id:8,name:'Salt Lake City',stateCode:'UT',summary:'Capitol Hill, campus games and the Wasatch foothills',permit:8e9,
+ id:8,name:'Salt Lake City',stateCode:'UT',summary:'Capitol Hill, campus games and the Wasatch foothills',permit:1e9,
  origin:[40.755,-111.891],
  files:['slc','slczones','slcroads'],
  firstCharger:0,

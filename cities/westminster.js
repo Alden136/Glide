@@ -1,5 +1,5 @@
 addCity({
- id:7,name:'Westminster',summary:'Butterflies, water slides and movie nights',permit:4e9,
+ id:7,name:'Westminster',summary:'Butterflies, water slides and movie nights',permit:7e8,
  origin:[39.885,-105.045],
  files:['westminster','westminsterzones','westminsterroads'],
  south:13500,north:11500, // the wide base map goes on to here
