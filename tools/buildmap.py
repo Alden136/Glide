@@ -36,6 +36,7 @@ cities={
  'arvada':('arvadazones','arvadaroads',39.815,-105.130,(-105.30,39.66,-104.96,39.97)),
  'westminster':('westminsterzones','westminsterroads',39.885,-105.045,(-105.21,39.73,-104.87,40.04)),
  'slc':('slczones','slcroads',40.755,-111.891,(-112.05,40.60,-111.73,40.91)),
+ 'thornton':('thorntonzones','thorntonroads',39.915,-104.945,(-105.11,39.76,-104.78,40.07)),
 }
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}

@@ -159,7 +159,14 @@ addCity({
   {to:0,zone:43,farZone:30,farName:'Regis',gateway:1050,street:'Newton Street'},
   {to:0,zone:44,farZone:31,farName:'Chaffee Park',gateway:1073,street:'West Dixie Place'},
   {to:0,zone:45,farZone:31,farName:'Chaffee Park',gateway:1108,street:'Beach Court'},
-  {to:0,zone:45,farZone:47,farName:'Globeville',gateway:1108,street:'West Warner Place'}
+  {to:0,zone:45,farZone:47,farName:'Globeville',gateway:1108,street:'West Warner Place'},
+  {to:9,zone:31,farZone:16,farName:'Webster Lake',gateway:757,street:'Grant Street'},
+  {to:9,zone:32,farZone:6,farName:'Kiwanis Park',gateway:787,street:'Carol Lane'},
+  {to:9,zone:35,farZone:3,farName:'Civic Center',gateway:845,street:'Grant Street'},
+  {to:9,zone:36,farZone:3,farName:'Civic Center',gateway:889,street:'East 84th Avenue'},
+  {to:9,zone:56,farZone:24,farName:'Carr',gateway:1330,street:'East 124th Avenue'},
+  {to:9,zone:58,farZone:25,farName:'Thorncreek',gateway:1370,street:'East 132nd Avenue'},
+  {to:9,zone:60,farZone:47,farName:'The Grove',gateway:1414,street:'Grant Street'}
  ],
  streetLabels:[
   [-700,-1200,'Sheridan Blvd',-90],[-700,4900,'Sheridan Blvd',-90],[1705,900,'Federal Blvd',-90],[1705,6000,'Federal Blvd',-90],[905,2700,'Lowell Blvd',-90],[3335,4500,'Pecos St',-90],[4135,-2500,'Huron St',-90],[2515,-5700,'Zuni St',-90],[-4380,-1200,'Wadsworth Pkwy',-90],[-7165,-300,'Simms St',-90],

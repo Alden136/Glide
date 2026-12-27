@@ -30,7 +30,8 @@ const table=[
  ['Lakewood',['Open 25 districts','5% more riders'],['Encore','Red Rocks rides pay 25% more'],['Dinner rush','Casa Bonita gets 25% more visitors']],
  ['Arvada',['Open 25 districts','5% more riders'],['Night on the town','All three get 20% more visitors'],['Two neighbors','Those rides pay 15% more']],
  ['Westminster',['Open 30 districts','5% more riders'],['Wings and waves','Both get 25% more visitors'],['Early birds','Those rides pay 15% more']],
- ['Salt Lake City',['Open 20 districts','5% more riders'],['Capitol to campus','Both get 20% more visitors'],['Home crowd','Game rides pay 25% more']]
+ ['Salt Lake City',['Open 20 districts','5% more riders'],['Capitol to campus','Both get 20% more visitors'],['Home crowd','Game rides pay 25% more']],
+ ['Thornton',['Open 30 districts','5% more riders'],['Family day out','All three get 20% more visitors'],['Weekend town','Weekend rides pay 10% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -41,7 +42,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -151,6 +152,21 @@ const checks={
   await ev(ride,[['1',300]]);assert.equal(await ev(()=>goalDone(7,1)),true);
   assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.25,1.25,1,1,1]);
  },
+ async 'Thornton counts its family places and its weekends'({ev}){
+  await ev(move,9);await ev(company,[9,'all']);
+  assert.deepEqual(await ev(()=>[0,1,3].map(i=>spots().list[i].name)),['Carpenter Park','Denver Premium Outlets','Boondocks Fun Center']);
+  await ev(at,[2,12]);await ev(ride,[...Array(40).fill(['0',300]),...Array(40).fill([300,'1']),...Array(39).fill(['3',300])]);
+  assert.deepEqual(await ev(()=>[state.goals.count[1],state.goals.count[2],goalDone(9,1)]),[[40,40,39],undefined,false]);
+  const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
+  await ev(ride,[['3',300]]);assert.equal(await ev(()=>goalDone(9,1)),true);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.2,1.2,1,1.2,1]);
+  const go=n=>ev(ride,[[300,301,{},n]]);
+  await ev(at,[4,23]);await go(50);assert.equal(await ev(()=>state.goals.count[2]),undefined,'Friday is no weekend');
+  await ev(at,[5,10]);await go(600);await ev(at,[6,20]);await go(399);assert.deepEqual(await ev(()=>[state.goals.count[2],goalDone(9,2)]),[[999],false]);
+  await go(1);assert.equal(await ev(()=>goalDone(9,2)),true);
+  const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
+  for(const [d,gain] of [[4,1],[5,1.1],[6,1.1],[0,1]]){await ev(at,[d,12]);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);
   await ev(ride,Array(80).fill(['0',300]));await ev(ride,Array(69).fill([300,'1']));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(1,1)]),[[149],false]);
@@ -251,7 +267,7 @@ const checks={
   assert.equal(await p.locator('#panel .body [data-action^=place-]').count(),0);await p.locator('.back').click();assert.equal(await ev(()=>menu),'company');
   // A goal finished meanwhile leaves you on the page you are reading.
   await ev(()=>{show('goals',2);state.goals.count[2]=[49];countGoals({pickup:33,drop:terminal,airport:true,miles:25},1);hud()});assert.deepEqual(await ev(()=>[menu,zoneId,$('title').textContent]),['goals',2,'Boulder']);await ev(()=>act('company'));
-  await ev(()=>act('goals-9'));assert.equal(await ev(()=>menu),'company');
+  await ev(()=>act('goals-99'));assert.equal(await ev(()=>menu),'company');
  },
  async 'a finished goal says so once, one after another'({ev,p}){
   await ev(company,[0,[0,1,2,3]]);await ev(()=>{hud();state.goals.count={1:[20,20,20,19]};countGoals({pickup:spots().list[9].curbs[0],drop:300,miles:2},1);hud()});

@@ -47,7 +47,7 @@ const checks={
   const asked=[];p.on('request',r=>(/\.json$/.test(r.url())||r.isNavigationRequest())&&asked.push(r.url()));
   await go(1);await go(0);await go(1);
   // The Company page may fetch a city you could open next.
-  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood|arvada|westminster|slc/.test(u)),[]);
+  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood|arvada|westminster|slc|thornton/.test(u)),[]);
   assert.equal(await p.locator('#loading').count(),0);
  },
  async 'a city you have not opened waits until you look'({p,ev}){
@@ -57,10 +57,10 @@ const checks={
   await p.waitForFunction(()=>worldReady(cityList[1]));
  },
  async 'cities get ready one at a time, and the one you tap goes first'({p,ev,reload}){
-  await ev(()=>{state.paused=true;state.rides=1200;state.rank=5;state.balance=1e10;save()});await reload();
+  await ev(()=>{state.paused=true;state.rides=1200;state.rank=5;state.balance=1e11;save()});await reload();
   const begun=()=>worlds.filter((w,i)=>w&&!built[i]).length;
   await ev(()=>act('company'));assert.equal(await ev(begun),0,'The page opens first');
-  // Look at every moment from here until all six are ready.
+  // Look at every moment from here until all are ready.
   const most=await ev(async()=>{let most=0;while(cityList.some(c=>!worldReady(c))){most=Math.max(most,worlds.filter((w,i)=>w&&!built[i]).length);await new Promise(done=>setTimeout(done,4))}return most});
   assert.equal(most,1);
   await reload();const last=await ev(()=>cityList.length-1);
@@ -101,7 +101,7 @@ const checks={
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
   for(const [to,other] of [[1,'Denver'],[0,'Aurora'],[1,'Denver']]){
    await go(to);await p.waitForFunction(()=>metroCities.length);
-   assert.equal(await p.locator('.city-marker').count(),7);
+   assert.equal(await p.locator('.city-marker').count(),8);
    assert.match(await p.locator('.city-marker.open').innerText(),new RegExp(other));
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
@@ -112,8 +112,8 @@ const checks={
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
   await ev(company);await ev(()=>{act('metro');return switchCity(1)});
   await p.waitForFunction(()=>city().id===1&&metroCities.length);await p.waitForTimeout(300);
-  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood','Arvada','Westminster']);
-  assert.equal(await p.locator('.city-marker').count(),7);
+  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood','Arvada','Westminster','Thornton']);
+  assert.equal(await p.locator('.city-marker').count(),8);
  },
  async 'play goes on after many moves'({ev,go}){
   await ev(company);

@@ -45,6 +45,9 @@ const data={
   // Westminster goes on to the north, from Standley Lake over to I-25.
   corner.push(...moved(cityList[7]));
   for(const x of [-12600,-10000,-7500,-5500,-3500,-1000,-100])for(let y=x<-11500?-14600:x<-6500?-17000:-18600;y<0;y+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
+  // Thornton begins where Westminster ends, along I-25.
+  corner.push(...moved(cityList[9]));
+  for(const y of [-23000,-20000,-17000,-14000,-11500])for(let x=-800;x<3000;x+=25)assert.ok(covered(x,y),'Nobody covers '+x+','+y);
  }
 };
 const company=()=>{
@@ -239,6 +242,14 @@ const checks={
   await ev(()=>{state.others[6]={...structuredClone(state.others[1]),city:6,zones:[18,28]};state.others[7]={...structuredClone(state.others[1]),city:7,zones:[16,43,0],ports:{16:4,43:4}};state.zones.push(30);initDemand();return switchCity(7)});
   const r=await ev(riders,[[0,6],[0,14,16,43]]);
   assert.deepEqual(r.open,['Tennyson Knolls','Tennyson Knolls','Lake Arbor','Lake Arbor','Regis']);assert.ok(r.cities.Denver>5&&r.cities.Arvada>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+ },
+ async 'Thornton and Westminster riders cross I-25'({ev}){
+  await ev(company);
+  await ev(()=>{state.others[7]={...structuredClone(state.others[1]),city:7,zones:[31,56],ports:{31:4,56:4}};state.others[9]={...structuredClone(state.others[1]),city:9,zones:[16,14,24],ports:{16:4,24:4}};return switchCity(9)});
+  let r=await ev(riders,[[7],[14,16,24]]);
+  assert.deepEqual(r.open,['Westbury','Timber Lake']);assert.deepEqual(Object.keys(r.cities),['Westminster']);assert.ok(r.cities.Westminster>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
+  await ev(()=>switchCity(7));r=await ev(riders,[[9],[31,56]]);
+  assert.deepEqual(r.open,['Webster Lake','Carr']);assert.ok(r.cities.Thornton>5,JSON.stringify(r.cities));assert.deepEqual(r.wrong,[]);
  },
  async 'district pages name the districts across the border'({ev,p}){
   await ev(company);

@@ -26,7 +26,10 @@ const regions={
  8:[['City Center',[0,1,2,3,4]],['Capitol and Avenues',[5,6,7,8,33]],
     ['University and Foothills',[9,10,11,12,13]],['Liberty and Ballpark',[14,15,16,17]],
     ['East Side',[18,19,20,22,23]],['Sugar House and South Salt Lake',[21,24,25,26,27,28]],
-    ['West Side',[29,30,31,32]]]
+    ['West Side',[29,30,31,32]]],
+ 9:[['Central Thornton',[0,1,2,3,8,9,11,58]],['South Thornton',[4,5,10,19]],['Northglenn',[6,7,12,13,14,15,16]],['East Thornton',[17,18,33,34,35,36]],
+  ['Eastlake and Hunters Glen',[20,21,22,23,24,25,26,27]],['Riverdale',[32,37,38,39,40,41,42]],
+  ['North Thornton',[28,29,30,31,43,44,45,46,47]],['Far North Thornton',[48,49,50,51,52,53,54,55,56,57]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};
