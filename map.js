@@ -201,8 +201,8 @@ function keepView(z){
 function drawStreetLayers(k,line,fill,ground,set=layers){
  const at=id=>nearPath(set[id],ground);
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
-   const water=darkMap()?'#1a3645':'#24495a';
-   if(!farOut(k))fill(at('block'),darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022');fill(at('green'),darkMap()?'#172622':'#1e3029');fill(at('water'),water);
+   const water=frost(darkMap()?'#1a3645':'#24495a',.1);
+   if(!farOut(k))fill(at('block'),frost(darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022',.25));fill(at('green'),frost(darkMap()?'#172622':'#1e3029',.33));fill(at('water'),water);
    line(at('rail'),'#232a2c',.86*a);
    if(!farOut(k))line(at('creek'),water,3.7*a);line(at('river'),water,9*a);
    const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
@@ -215,7 +215,7 @@ function drawStreetLayers(k,line,fill,ground,set=layers){
    return a;
 }
 const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
-const groundColor=()=>darkMap()?'#0e1315':duskMap()?'#191617':'#13181a';
+const groundColor=()=>frost(darkMap()?'#0e1315':duskMap()?'#191617':'#13181a',.25);
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south}){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
@@ -305,7 +305,7 @@ function paintStreets(c,picture,area,left=0,top=0){
 // change or the map has moved, the old picture stays, in place of the new one,
 // while that is painted a piece at a time out of sight.
 let nextPicture=null;
-const mapTones=()=>[darkMap(),duskMap(),state.zones.map(trafficLevel).join('')].join('|');
+const mapTones=()=>[darkMap(),duskMap(),snowCover(),state.zones.map(trafficLevel).join('')].join('|');
 const pieceSize=130;
 const slideMap=transform=>{$('streets').style.transform=$('lights').style.transform=transform};
 // The ground a picture covers, and whether that is all the screen shows now.

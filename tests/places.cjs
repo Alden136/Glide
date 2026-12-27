@@ -37,7 +37,7 @@ const checks={
  async 'a company that owns every place earns only a little more'({ev}){
   // Its visitors were always part of a district's riders. The week moves them.
   await ev(company,[[...Array(12).keys()]]);
-  const r=await ev(at=>{at=eval('('+at+')');let before=0,after=0;const one={};
+  const r=await ev(at=>{at=eval('('+at+')');weatherOn=()=>({kind:'clear',from:0,to:0});let before=0,after=0;const one={};
    for(let d=0;d<7;d++)for(let h=0;h<24;h++){at([d,h]);for(const z of state.zones){const n=marketDemand(z)/appeal(z),was=city().demand[z]*localDemand(z,h,3)*cycles[(Math.floor(state.clock/45)+z*3)%8];before+=was;after+=n;(one[z]??=[0,0])[0]+=was;one[z][1]+=n}}
    return [after/before,Object.entries(one).map(([z,[a,b]])=>[districts[z].name,b/a])]},String(at));
   assert.ok(r[0]>1&&r[0]<1.05,'All '+r[0].toFixed(3));for(const [name,n] of r[1])assert.ok(n>.95&&n<1.15,name+' '+n.toFixed(3));

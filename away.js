@@ -5,7 +5,8 @@ const dayLength=360;
 // Days worth playing in full. A bigger fleet shows its average sooner. Below
 // nine, the report would have gaps. Campaigns even out over two weeks.
 function fullDays(){return Math.max(state.campaigns.length?14:9,Math.ceil(5e5/dayLength/fleet.length))}
-// Weekends differ from workdays, so only whole weeks make a fair average.
+// Weekends differ from workdays, so only whole weeks make a fair average. The
+// weather changes with the seasons and is evened out over the whole time.
 const averageDays=()=>7*Math.floor(fullDays()/7);
 // Things that happen once have to end before their days can stand for others.
 const oneOff=()=>state.fresh||state.plan&&!state.plan.repeat||state.campaigns.some(c=>!c.repeat||state.balance<20*c.cost);
@@ -45,13 +46,16 @@ async function settle(seconds,progress){
  while(oneOff()&&spare()>2)await play(dayLength);
  const days=spare();
  if(days>2){
+   const first=dayAt();
    skipDays(days);left-=days*dayLength;
    // Other cities are quick to work out, so they never need an average.
    funds(Math.round(runCities(days*dayLength)));progressResearch(days*dayLength);
    // Start counting so that only whole days are averaged.
    await play(left-averageDays()*dayLength);
    const since=mark();
-   await play(left);
+   // The played days bring the weather of all the days they stand for.
+   steadySky=averageSky(first,days+fullDays());
+   try{await play(left)}finally{steadySky=null}
    payDays(days,since);
  }else await play(left);
 }

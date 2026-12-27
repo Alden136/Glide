@@ -1,5 +1,6 @@
 addCity({
  id:2,name:'Boulder',summary:'campus crowds and tech commuters',permit:3e6,
+ climate:-3,
  origin:[40.017,-105.262],
  files:['boulder','boulderzones','boulderroads'],
  firstCharger:19,

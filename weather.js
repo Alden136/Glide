@@ -1,0 +1,120 @@
+// Weather. A week is a season, and four of them make a year. Bad weather brings
+// more riders and better fares than it takes away in speed, so it never costs
+// money. Every day is settled in advance from its number, so the forecast is
+// always right and nothing about it has to be saved.
+const skies={
+ clear:{riders:1,fares:1,slow:0,range:1},
+ hot:{name:'Hot',icon:'thermometer-sun',riders:1,fares:1,slow:0,range:1,outdoors:1.5},
+ rain:{name:'Rain',icon:'cloud-rain',riders:1.25,fares:1.2,slow:.1,range:1},
+ snow:{name:'Snow',icon:'snowflake',riders:1.5,fares:1.4,slow:.25,range:.8}
+};
+// How often it rains or snows, the usual high in °C and how far a day can be off.
+const seasons=[['Spring',.4,13,8],['Summer',.25,31,5],['Fall',.28,13,8],['Winter',.4,0,5]];
+const seasonOf=day=>Math.floor((day+3)/7)&3;
+const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
+const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
+// A new company starts with two dry days.
+const wetDay=(day,salt)=>day>1&&skyDice(day,salt*10)<seasons[seasonOf(day)][1];
+const dayWeather=new Map();
+// What a day brings to a city and from which hour until which. Cities of a
+// state share their fronts. In a colder one, more of the rain falls as snow.
+function weatherOn(day,c=city()){
+ const key=c.id+':'+day;
+ if(dayWeather.has(key))return dayWeather.get(key);
+ const salt=c.stateCode==='CO'?1:2,roll=n=>skyDice(day,salt*10+n),[,,usual,spread]=seasons[seasonOf(day)];
+ const high=usual+(2*roll(1)-1)*spread+(c.climate||0),long=roll(3);
+ let kind='clear',from=0,to=0;
+ if(wetDay(day,salt)){
+   // Snow stays special: a second wet day in the cold stays dry.
+   kind=high>=3?'rain':wetDay(day-1,salt)?'clear':'snow';
+   if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+8+Math.floor(long*5))}
+   else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
+ }else if(high>=30){kind='hot';from=11;to=23}
+ const found={kind,from,to:Math.min(24,to)};
+ if(dayWeather.size>4e3)dayWeather.clear();
+ dayWeather.set(key,found);
+ return found;
+}
+let skyMemo={};
+// Set while days stand for the ones that were skipped: their average weather.
+let steadySky=null;
+function skyAt(clock=state.clock,h){
+ if(steadySky)return steadySky;
+ const time=Math.floor(clock/15),of=state.city||0;
+ if(skyMemo.time===time&&skyMemo.h===h&&skyMemo.of===of)return skyMemo.sky;
+ const {kind,from,to}=weatherOn(dayAt(clock)),at=h??(time+9)%24,sky=skies[at>=from&&at<to?kind:'clear'];
+ skyMemo={time,h,of,sky};
+ return sky;
+}
+// The average weather of some days, an hour counting as much as it has riders.
+const hourWeights=Array.from({length:24},(_,h)=>h<6?.35:h<22?1.3:.8);
+function averageSky(first,days,c=city()){
+ const sum={riders:0,fares:0,slow:0,range:0,outdoors:0},total=days*hourWeights.reduce((a,b)=>a+b);
+ for(let day=first;day<first+days;day++){
+   const {kind,from,to}=weatherOn(day,c);
+   hourWeights.forEach((w,h)=>{const sky=skies[h>=from&&h<to?kind:'clear'];for(const k in sum)sum[k]+=(sky[k]??1)*w/total});
+ }
+ return sum;
+}
+// Ten years, for estimates that look past today.
+const usualSkies=[];
+const usualSky=(c=city())=>usualSkies[c.id]??=averageSky(4,280,c);
+const weatherGain=(key,clock,h)=>wholeDay?usualSky()[key]:skyAt(clock,h)[key];
+// A car that sets off now may still be out when the snow starts.
+const coldRange=(ahead=0)=>wholeDay?usualSky().range:Math.min(skyAt().range,ahead?skyAt(state.clock+ahead).range:1);
+// Lakes, parks and open-air stages fill up on a hot day.
+const openAir=p=>p.kind==='outdoors'||/Amphitheat/.test(p.name);
+const sunSeekers=(p,day,h)=>day===weekday()&&openAir(p)&&skyAt(state.clock,h).outdoors||1;
+
+// While playing: say when snow is on its way and when it starts.
+const hoursLeft=({to})=>to===24?'midnight':hourText(to);
+function announceWeather(){
+ const today=weatherOn(dayAt());
+ if(today.kind!=='snow')return;
+ if(hour()===today.from-3)toast('Snow from '+hourText(today.from)+' · Charge your cars');
+ else if(hour()===today.from)toast('Snow until '+hoursLeft(today)+' · 50% more riders');
+}
+
+// The forecast on the clock's page.
+const skyIcon=()=>skyAt().icon||(night()?'moon':twilight()?'sunset':'sun');
+const skyName=()=>skyAt().name||'Clear';
+const weatherHours=d=>d.kind==='clear'?'':d.from===5&&d.to===24?'All day':(d.from%12||12)+((d.from<12)===(d.to<12)?'':d.from<12?'\u00a0AM':'\u00a0PM')+'–\u200b'+(d.to===24?'12\u00a0AM':hourText(d.to).replace(' ','\u00a0'));
+function weatherEffects(sky){
+ const list=[];
+ if(sky.riders>1)list.push(['+'+Math.round(100*(sky.riders-1))+'%','riders']);
+ if(sky.fares>1)list.push(['+'+Math.round(100*(sky.fares-1))+'%','fares']);
+ if(sky.outdoors)list.push(['+'+Math.round(100*(sky.outdoors-1))+'%','visitors outdoors']);
+ if(sky.slow&&!level(6))list.push(['−'+Math.round(100*(1-1/(1+sky.slow)))+'%','speed']);
+ if(sky.range<1)list.push(['−'+Math.round(100*(1-sky.range))+'%','range']);
+ return '<div class="specs">'+list.map(([v,l])=>spec('',v,l)).join('')+'</div>';
+}
+const forecastDays=5;
+function forecastPanel(){
+ const now=dayAt(),h=hour(),days=Array.from({length:forecastDays},(_,i)=>({...weatherOn(now+i),i})),next=days.find(d=>d.kind!=='clear'&&(d.i||h<d.to));
+ const when=d=>d.i?dayNames[(weekday()+d.i)%7]+', '+weatherHours(d):h>=d.from?'Until '+hoursLeft(d):'Today, '+weatherHours(d);
+ return '<div class="forecast">'+days.map(d=>{const over=!d.i&&h>=d.to,sky=skies[over?'clear':d.kind];
+   return '<div class="'+(d.i?'':'now')+'" data-sky="'+(over?'clear':d.kind)+'"><b>'+(d.i?shortDay((weekday()+d.i)%7):'Today')+'</b>'+icon(sky.icon||'sun')+'<span>'+(sky.name||'Clear')+'</span><small>'+(over?'':weatherHours(d))+'</small></div>'}).join('')+'</div>'+
+  (next?'<section class="next-sky" data-sky="'+next.kind+'"><h3>'+skies[next.kind].name+'</h3><p>'+when(next)+'</p>'+weatherEffects(skies[next.kind])+'</section>':'');
+}
+const forecastStamp=()=>[city().id,dayAt(),hour(),level(6)].join();
+function updateForecast(){
+ const el=$('forecast');
+ if(el&&el.dataset.stamp!==forecastStamp()){el.dataset.stamp=forecastStamp();el.innerHTML=forecastPanel()}
+}
+
+// On the map: rain or snow falling, and pale ground once snow has settled.
+// It stays white for ten hours after the last flake.
+function snowCover(){
+ if(!state.display?.weather)return false;
+ const now=state.clock/15+9;
+ return [0,-1].some(i=>{const day=dayAt()+i,d=weatherOn(day);return d.kind==='snow'&&now>=24*day+d.from+1&&now<24*day+d.to+10});
+}
+const frosted={};
+// A map color with snow on it.
+const frost=(hex,much)=>!snowCover()?hex:frosted[hex+much]??='#'+[1,3,5].map((i,k)=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-much)+[178,198,208][k]*much).toString(16).padStart(2,'0')).join('');
+function paintWeather(){
+ const el=$('weather'),sky=skyAt(),kind=state.display.weather&&lively()&&(sky===skies.rain?'rain':sky===skies.snow?'snow':'')||'';
+ if(el.dataset.sky!==kind)el.dataset.sky=kind;
+ const still=String(!!state.paused);
+ if(el.dataset.still!==still)el.dataset.still=still;
+}

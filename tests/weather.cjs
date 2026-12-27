@@ -1,0 +1,121 @@
+// Weather: a forecast that comes true, bad days that pay, and a map that shows it.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const company=()=>{
+ state.paused=true;state.rides=48210;state.milestone=99;state.balance=5e6;state.zones=[0,1,2,3,4,5,6,7];for(const z of state.zones)state.ports[z]=6;
+ state.depots=[{zone:0,tier:4}];initDemand();planCharging();deployCars(30,1);hud();
+};
+// Added to each page: the first coming day with this sky, the clock at an hour
+// of a day, and a sky that lasts until `real` is put back.
+const helpers=()=>{
+ window.find=kind=>{let d=dayAt();while(weatherOn(d).kind!==kind)d++;return {...weatherOn(d),day:d}};
+ window.at=(day,h)=>{state.clock=(day*24+h-9)*15;hud()};
+ window.real=weatherOn;
+ window.force=(kind,from=0,to=24)=>{const day={kind,from,to};weatherOn=()=>day;skyMemo={}};
+ window.unforce=()=>{weatherOn=real;skyMemo={}};
+};
+const checks={
+ async 'the first two days are dry, and snow never falls two days in a row'({ev}){
+  const r=await ev(()=>cityList.map(c=>{const days=Array.from({length:2800},(_,d)=>weatherOn(d,c).kind),n=k=>days.filter(d=>d===k).length/2800;
+   return [c.name,days[0]+days[1],days.some((d,i)=>d==='snow'&&days[i+1]==='snow'),n('rain'),n('snow'),n('hot')]}));
+  for(const [name,first,twice,rain,snow,hot] of r){
+   assert.ok(!/rain|snow/.test(first),name);assert.ok(!twice,name+' has snow twice');
+   assert.ok(rain>.12&&rain<.3,name+' rain '+rain);assert.ok(snow>.02&&snow<.12&&snow<rain,name+' snow '+snow);assert.ok(hot>.02&&hot<.2,name+' hot '+hot);
+  }
+ },
+ async 'each city has its own weather'({ev}){
+  const r=await ev(()=>{const kinds=c=>Array.from({length:560},(_,d)=>weatherOn(d,cityList[c]).kind),[denver,boulder,collins,slc]=[0,2,4,8].map(kinds),n=(a,x,b,y)=>a.filter((k,i)=>k===x&&b[i]===y).length;
+   return {boulder:n(boulder,'snow',denver,'rain'),collins:n(collins,'snow',denver,'rain'),never:n(denver,'snow',boulder,'rain'),apart:slc.filter((k,i)=>k!==denver[i]).length,near:kinds(5).join()===denver.join()}});
+  assert.ok(r.boulder>0&&r.collins>=r.boulder,JSON.stringify(r));assert.equal(r.never,0);assert.ok(r.apart>100);assert.ok(r.near);
+ },
+ async 'the same day brings the same weather after a reload'({p,ev}){
+  const read=()=>JSON.stringify(cityList.map(c=>Array.from({length:60},(_,d)=>weatherOn(d,c))));
+  const was=await ev(read);await p.reload();await p.waitForSelector('#loading',{state:'detached'});assert.equal(await ev(read),was);
+ },
+ async 'rain and snow bring riders and fares, and slow the cars'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const out={},f=find('snow');at(f.day,14);
+   for(const kind of ['clear','rain','snow']){force(kind);out[kind]=[marketDemand(1),passengerFare(fleet[0],3,false,false,1),roadSpeed(1),batteryRange({model:1}),batteryRange({model:1,airport:'to'})];state.levels[6]=1;out[kind].push(roadSpeed(1));state.levels[6]=0}
+   return out});
+  const gain=(k,i)=>r[k][i]/r.clear[i];
+  assert.ok(Math.abs(gain('rain',0)-1.25)<.01&&Math.abs(gain('snow',0)-1.5)<.01,'Riders');assert.ok(gain('rain',1)>1.1&&gain('snow',1)>1.3,'Fares');
+  assert.ok(gain('rain',2)>1.05&&gain('snow',2)>gain('rain',2),'Speed');assert.equal(gain('rain',3),1);assert.ok(Math.abs(gain('snow',3)-.8)<.01,'Range');
+  assert.equal(gain('snow',4),1,'The airport express keeps its range');assert.equal(gain('snow',5),1,'Advanced Sensors');
+ },
+ async 'a snowy day earns more than a clear one, and no car runs dry'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const out={};ready=false;
+   for(const kind of ['clear','snow']){let sum=0,low=1;for(let k=0;k<4;k++){
+    state.reports=[];state.queue={};fleet=[];state.clock=(8*24+7-9)*15;force(kind,9,18);initDemand();deployCars(25,1);
+    const was=state.balance;for(let i=0;i<12*15;i++){advance(1,false);low=Math.min(low,...fleet.map(c=>c.battery))}sum+=state.balance-was}
+    out[kind]=[sum,low]}
+   return out});
+  assert.ok(r.snow[0]>r.clear[0]*1.05,'Snow '+r.snow+' clear '+r.clear);assert.ok(r.snow[1]>.01,'Lowest battery '+r.snow[1]);
+ },
+ async 'estimates use the average of a year and stay the same in a storm'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const f=find('snow'),sum=()=>JSON.stringify(hourlyDemand());u=usualSky();at(f.day,14);force('clear');const before=sum();force('snow');return {same:before===sum(),u,left:wholeDay}});
+  assert.ok(r.same);assert.ok(!r.left);assert.ok(r.u.riders>1&&r.u.riders<1.08);assert.ok(r.u.range<1&&r.u.range>.95);
+ },
+ async 'a hot day fills the lakes and open-air stages'({ev}){
+  const r=await ev(async()=>{await loadWorld(cityList[11]);const w=built[11];state.city=11;stops=w.stops;districts=w.districts;
+   const read=kind=>{force(kind);return spots().list.map(p=>[p.name,openAir(p),Array.from({length:24},(_,h)=>arriving(p,weekday(),h)).reduce((a,b)=>a+b)])},cool=read('clear'),hot=read('hot');
+   return cool.map((c,i)=>[c[0],c[1],c[2]?hot[i][2]/c[2]:null])});
+  assert.ok(r.find(p=>p[0]==='Waneka Lake')[1]&&r.find(p=>p[0]==='Broomfield Amphitheater')[1]);
+  for(const [name,open,gain] of r)if(gain)assert.ok(Math.abs(gain-(open?1.5:1))<.01,name+' '+gain);
+ },
+ async 'the forecast shows five days that come true'({p,ev}){
+  await ev(company);await ev(()=>act('conditions'));
+  const shown=await p.locator('.forecast>div').evaluateAll(a=>a.map(e=>e.dataset.sky)),coming=await ev(()=>Array.from({length:5},(_,i)=>weatherOn(dayAt()+i).kind));
+  assert.equal(shown.length,5);assert.deepEqual(shown.slice(1),coming.slice(1));
+  await ev(()=>{const f=find('snow');at(f.day,f.from-2);updatePanel()});
+  assert.match(await p.locator('.next-sky').innerText(),/Snow\s+Today, .*\s+\+50%\s+riders\s+\+40%\s+fares/);
+  await ev(()=>{state.clock+=45;hud();updatePanel()});assert.match(await p.locator('.next-sky').innerText(),/Snow\s+Until /);
+  assert.equal(await ev(()=>$('time').dataset.sky),'snow');assert.match(await p.locator('#time').getAttribute('aria-label'),/snow/);
+ },
+ async 'snow is announced three hours ahead and when it starts'({ev}){
+  await ev(company);
+  const r=await ev(()=>{const f=find('snow'),out=[];toast=t=>out.push(t);for(let h=f.from-4;h<=f.from+2;h++){at(f.day,h);announceWeather()}return out});
+  assert.equal(r.length,2,r.join());assert.match(r[0],/^Snow from .* · Charge your cars$/);assert.match(r[1],/^Snow until /);
+ },
+ async 'rain and snow show on the map, stop when paused and can be turned off'({p,ev}){
+  await ev(company);const look=()=>({sky:$('weather').dataset.sky,seen:getComputedStyle($('weather')).visibility,ground:groundColor(),riders:marketDemand(1),touch:getComputedStyle($('weather')).pointerEvents});
+  await ev(()=>{const f=find('snow');state.speed=0;state.paused=false;at(f.day,f.from+2);state.paused=true;hud()});
+  const on=await ev(look);assert.equal(on.sky,'snow');assert.equal(on.seen,'visible');assert.equal(on.touch,'none');
+  assert.equal(await ev(()=>getComputedStyle($('weather').firstElementChild).animationPlayState),'paused');
+  await ev(()=>act('settings'));await p.locator('[data-display=weather]').setChecked(false);await ev(()=>hud());const off=await ev(look);
+  assert.equal(off.sky,'');assert.notEqual(off.ground,on.ground,'The ground is not white any more');assert.equal(off.riders,on.riders,'It still snows');
+  await p.locator('[data-display=weather]').setChecked(true);await p.locator('[data-display=motion]').setChecked(true);await ev(()=>hud());assert.equal(await ev(()=>$('weather').dataset.sky),'','Nothing moves with less motion');
+ },
+ async 'the ground stays white for a while and then clears'({ev}){
+  await ev(company);
+  assert.deepEqual(await ev(()=>{const f=find('snow');return [f.from,f.from+2,f.to-1,f.to+8,f.to+11].map(h=>{at(f.day,h);return snowCover()})}),[false,true,true,true,false]);
+ },
+ async 'the clock fits its icon beside the day on every phone'({p,ev}){
+  await ev(company);
+  for(const width of [320,360,390,430,768,1280]){
+   await p.setViewportSize({width,height:800});await ev(()=>hud());
+   const r=await ev(()=>{const box=e=>e.getBoundingClientRect(),bar=box($('time')),i=box($('time').querySelector('svg')),day=box($('time').querySelector('span')),spans=[...$('time').querySelectorAll('span')].map(box);
+    return {inside:i.top>=bar.top&&i.bottom<=bar.bottom&&i.left>=bar.left&&i.right<=bar.right,size:i.width,level:Math.abs((i.top+i.bottom)-(day.top+day.bottom))/2,over:spans.some(s=>i.right>s.left+1&&i.left<s.right-1&&i.bottom>s.top+1&&i.top<s.bottom-1)}});
+   assert.ok(r.size>0&&r.inside&&!r.over&&r.level<3,width+' '+JSON.stringify(r));
+  }
+ }
+};
+(async()=>{
+ const browser=await chromium.launch(),todo=Object.entries(checks);let failed=0;
+ const worker=async()=>{
+  for(let next;next=todo.shift();){
+   const [name,check]=next,p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   try{
+    await p.goto(process.env.GLIDE_HTML?'file://'+process.env.GLIDE_HTML:url);await p.waitForSelector('#loading',{state:'detached'});await p.evaluate(helpers);
+    await check({p,ev:p.evaluate.bind(p)});assert.deepEqual(errors,[]);console.log('ok: '+name);
+   }catch(e){failed++;console.error('FAILED '+name+'\n'+String(e.stack).slice(0,700))}
+   await p.close();
+  }
+ };
+ await Promise.all([worker(),worker(),worker()]);
+ await browser.close();
+ if(failed){console.error(failed+' failed');process.exit(1)}
+ console.log('Weather passed');
+})().catch(e=>{console.error(e);process.exit(1)});

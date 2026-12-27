@@ -28,7 +28,7 @@ const upgrades=[
  ['Predictive Dispatch',1250,1,[0],n=>'-'+15*n+'% pickup time','Cars set off for riders sooner.'],
  ['Traffic Prediction',900,5,[0],n=>'-'+15*n+'% traffic delay','Cars steer around traffic.'],
  ['Vehicle Communication',3700,1,[4],null,'Cars warn each other. 30% less delay.'],
- ['Advanced Sensors',2600,1,[3],null,'Night and storms no longer slow cars.'],
+ ['Advanced Sensors',2600,1,[3],null,'Night and bad weather no longer slow cars.'],
  ['AI Fleet Manager',11500,1,[5,6],n=>'-'+30*n+'% pickup time','Sends the best car. Shifts can repeat daily.'],
  ['Regenerative Braking',1350,4,[1],n=>8*n+'% recovered','Win back energy while braking.'],
  ['Fast Charging',1600,4,[1],null,'Plugs and spare packs fill faster.',n=>chargeSeconds(n).toFixed(0)+'s at a hub'],
@@ -78,14 +78,13 @@ const finished=i=>level(i)>=upgrades[i][2];
 const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length||rankShort(i)||!studied(i)?Infinity:techPrice(i);
 const passes=()=>400*level(17)+2000*level(38);
 const dailyPay=()=>passes()*state.zones.length;
-const storm=()=>Math.floor(state.clock/15)%31===5;
 const eventActive=(id,h=hour())=>city().event?.zone===id&&level(27)&&h>=18&&h<22;
 const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
 // Traffic Prediction and Vehicle Communication bring streets closer to the
 // speed of an empty road.
 function roadSpeed(id){
  const clear=delays[0],usual=wholeDay?(5*delays[trafficLevel(id,2)]+2*delays[trafficLevel(id,5)])/7:delays[trafficLevel(id)],delay=clear+(usual-clear)*(1-.15*level(4))*(level(5)?.7:1);
- return delay*(level(6)?1:1+(night()?.12:0)+(wholeDay?.25/31:storm()?.25:0))/
+ return delay*(level(6)?1:1+(night()?.12:0)+weatherGain('slow'))/
    (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2)/staffSpeed(state);
 }
 const speedFactor=id=>daySpeeds?daySpeeds[id]??=roadSpeed(id):roadSpeed(id);

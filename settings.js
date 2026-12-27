@@ -1,6 +1,6 @@
 // Settings live in state.display and are saved with the game. They change how
 // it looks and feels, never what it earns.
-const mapDefaults={labels:'All',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,both:false,
+const mapDefaults={labels:'All',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
  sound:'Normal',fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
 const stillPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canBuzz=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
@@ -15,7 +15,7 @@ function mapSettings(){
    select('limit','Cars shown',['Auto','5','10','20','40','All']),
    select('traffic','Background traffic',['Off','Low','Medium','High']),
    select('routes','Route lines',['Off','Selected car','All visible']),
-   toggle('markers','Passenger markers'))+
+   toggle('markers','Passenger markers'),toggle('weather','Rain and snow'))+
   group('Sound and feel',
    select('sound','Sound',Object.keys(volumes)),toggle('fares','Fare chimes'),
    canBuzz()?toggle('vibrate','Vibration'):'',

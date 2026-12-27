@@ -148,7 +148,8 @@ function powerPosition(c){
  }
  c.needsRoute=false;
 }
-const batteryRange=c=>Math.max(model(c)[3],c.packBase||0)*rangeGain();
+// Snow takes a fifth of the range, but not on the airport express.
+const batteryRange=(c,ahead=0)=>Math.max(model(c)[3],c.packBase||0)*rangeGain()*(c.airport?1:coldRange(ahead));
 function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
  return c.chargeNext||c.battery<=lowEnough()||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
@@ -179,7 +180,7 @@ const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29))*(1+.
 const appeal=id=>cityAppeal()*perkGain(id,1)*freshRiders(state,id)*goalRiders(state,city().id);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
- return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]+crowdIn(id,day,h));
+ return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
 const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
@@ -189,7 +190,7 @@ const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network
 const price=(miles,busy)=>Math.round(rawPrice(miles,busy));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*weatherGain('fares')*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;
@@ -645,7 +646,7 @@ function advance(seconds,live,intermediate=false){
      if(hour()===0)d.subs+=dailyPay();
      if((index+1)%24===0)dayOver(d);
      dailyEvents();
-     if(live)announceCrowds();
+     if(live){announceCrowds();announceWeather()}
    }
    const available=[];
    let portsChanged=false,workChanged=false;
@@ -881,8 +882,10 @@ function refreshClock(force=false){
  if(!force&&minute===lastClock)return;
  lastClock=minute;
  const level=trafficLevel(0);
- $('time').innerHTML=icon(night()?'moon':twilight()?'sunset':'sun')+'<span>'+timeText().replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
- $('time').setAttribute('aria-label',timeText()+', '+trafficNames[level].toLowerCase()+' traffic');
+ $('time').innerHTML=icon(skyIcon())+'<span>'+timeText().replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
+ $('time').dataset.sky=skyName().toLowerCase();
+ $('time').setAttribute('aria-label',timeText()+', '+skyName().toLowerCase()+', '+trafficNames[level].toLowerCase()+' traffic');
+ paintWeather();
  const average=Math.round(fleet.reduce((v,c)=>v+c.battery,0)*100/fleet.length);
  $('energy').textContent=average+'%';
  document.querySelector('.battery').style.setProperty('--charge',average+'%');
@@ -898,7 +901,7 @@ function refreshClock(force=false){
 }
 function updatePowerPanel(){
  if(menu==='conditions'){
-   $('time-title').textContent=timeText()+(storm()?' · Storm':'')+(gameNight()?' · Concert night':'')+' · '+(night()?'Night':twilight()?'Twilight':'Day');
+   $('time-title').textContent=timeText()+' · '+seasons[seasonOf(dayAt())][0]+(gameNight()?' · Concert night':'');updateForecast();
    state.zones.forEach(id=>{
      const level=trafficLevel(id),el=$('delay-'+id);
      el.dataset.level=level;
@@ -943,7 +946,7 @@ function powerPanel(){
  return html;
 }
 function conditionsPanel(){
- let html='<p id="time-title"></p><div class="specs">'+spec('','7–9 AM','rush hour')+spec('','4–7 PM','rush hour')+'</div>';
+ let html='<p id="time-title"></p><div id="forecast"></div><h3>Traffic</h3><div class="specs">'+spec('','7–9 AM','rush hour')+spec('','4–7 PM','rush hour')+'</div>';
  for(const id of state.zones)html+=entry(districts[id].name,'','<small id="delay-'+id+'"></small>');
  return html;
 }
@@ -984,7 +987,7 @@ function show(type,id=0){
  }else if(type==='power'){
    title='Charging';html=powerPanel();
  }else if(type==='conditions'){
-   title='Traffic';html=conditionsPanel();
+   title='Weather and traffic';html=conditionsPanel();
  }else if(type==='demand'){
    title='Districts';html=demandPanel();
  }else if(type==='place'){

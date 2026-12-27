@@ -1,5 +1,6 @@
 addCity({
  id:11,name:'Broomfield',summary:'Louisville, Lafayette, Superior and Erie',permit:25e8,
+ climate:-2,
  origin:[39.965,-105.080],
  files:['broomfield','broomfieldzones','broomfieldroads'],
  firstCharger:9,

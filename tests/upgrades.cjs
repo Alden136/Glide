@@ -70,7 +70,8 @@ const checks={
   assert.ok(r.clear[0]<r.traffic[0]*.75&&r.clear[1]<r.traffic[1]*.95&&r.clear[2]===r.traffic[2],JSON.stringify(r));
  },
  async 'highway navigation says when there is no highway to use'({ev}){
-  await ev(company,[few,8]);assert.match(await ev(()=>estimate(33)),/No highway/);
+  // Three trips on a highway would be enough for a payback time.
+  await ev(company,[few,2]);assert.match(await ev(()=>estimate(33)),/No highway/);
  },
  async 'a card without a payback time says why'({ev}){
   await ev(company,[few,60]);

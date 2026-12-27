@@ -262,7 +262,7 @@ function safeJourney(c){
  const x=c.intercity===1&&crossingOf(c);
  const remaining=(nearest[x?x.gateway:c.drop].meters+(x?x.back.len+(c.farBack||0):0))/mile;
  const drive=energyMiles(c,0,c.emptyMiles+c.miles);
- return c.battery*batteryRange(c)>=drive+remaining+.15;
+ return c.battery*batteryRange(c,60)>=drive+remaining+.15;
 }
 function trafficMiles(c){
  let distance=0;

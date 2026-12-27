@@ -1,8 +1,8 @@
 // How soon an upgrade earns back its price. Recent trips stand in for the next
 // ones and are priced through a whole day, so rush hour and night both count.
 const sampleSize=40;
-// While this is on, every day is the average of a week, a storm is spread over
-// the month and speeds are kept for the hour being worked out.
+// While this is on, every day is the average of a week, weather is spread over
+// the year and speeds are kept for the hour being worked out.
 let wholeDay=false,daySpeeds=null;
 function sampleTrips(){
  const trips=fleet.filter(c=>!c.waiting&&!c.power&&!c.airport&&c.intercity!==2);

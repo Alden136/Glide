@@ -47,6 +47,7 @@
 <script defer src="marketing.js"></script>
 <script defer src="perks.js"></script>
 <script defer src="places.js"></script>
+<script defer src="weather.js"></script>
 <script defer src="partners.js"></script>
 <script defer src="goals.js"></script>
 <script defer src="garages.js"></script>
@@ -78,6 +79,7 @@
  <section id="world">
   <div id="map" aria-label="Denver service map. Drag to move, pinch or scroll to zoom.">
    <canvas id="streets"></canvas><canvas id="lights" hidden></canvas><canvas id="traffic"></canvas>
+   <div id="weather" aria-hidden="true"><i></i><i></i></div>
    <div id="districts"></div><div id="receipts" aria-hidden="true"></div>
   </div>
   <button hidden id="priority-chip" data-action="strategy"></button>
@@ -94,7 +96,7 @@
  <div class="topbar">
   <div class="cluster">
    <button class="city" aria-label="Company and cities" data-action="company"></button>
-   <button id="time" data-action="conditions" aria-label="Time and traffic"></button>
+   <button id="time" data-action="conditions" aria-label="Time, weather and traffic"></button>
   </div>
   <div class="cluster">
    <button data-action="speed" id="speed" aria-label="Change game speed"></button>

@@ -38,8 +38,8 @@ function flow(p,way,day,h){
  return (kind[way][h]||0)*kind.days[day];
 }
 // Riders a minute on their way there, and waiting there for a ride home.
-const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*p.size*flow(p,'go',day,h);
-const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*usualLeaving(p,day,h);
+const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*p.size*flow(p,'go',day,h);
+const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*usualLeaving(p,day,h);
 // Before the visitors that a finished goal brings.
 const usualLeaving=(p,day,h)=>p.size*flow(p,'leave',day,h);
 

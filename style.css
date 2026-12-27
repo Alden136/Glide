@@ -36,7 +36,7 @@ b,strong{font-weight:700}
 .cluster button{height:46px;min-width:46px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:600;white-space:nowrap;border-radius:24px}
 .cluster svg{width:19px;height:19px}
 .city{padding:0 8px 0 13px}.city svg{color:var(--sun)}
-#time{padding:0 14px 0 6px}#time svg{display:none}
+#time{padding:0 14px 0 6px}
 #time i{width:9px;height:9px;border-radius:50%;background:var(--dot)}
 [data-level="0"]{--dot:var(--mint)}[data-level="1"]{--dot:var(--sun)}[data-level="2"]{--dot:var(--alert)}
 #speed{padding-left:4px;font-weight:700}
@@ -507,6 +507,26 @@ details h3{margin-top:18px}
 .panel-open .keys{background:var(--deep)}
 .panel-open .keys button{background:none;color:var(--soft);box-shadow:none}
 .panel-open .keys button[aria-current]{color:var(--sun)}
+/* Weather over the map. Each layer is one small picture that repeats and slides
+   by its own height, so nothing has to be drawn again while it falls. */
+#weather{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;opacity:0;visibility:hidden;transition:opacity 1.8s,visibility 0s 1.8s}
+#weather[data-sky=rain],#weather[data-sky=snow]{opacity:1;visibility:visible;transition:opacity 1.8s}
+#weather i{position:absolute;left:-12vh;right:-12vh;top:calc(-12vw - 240px);bottom:-12vw;width:auto;height:auto;rotate:11deg}
+#weather[data-sky=rain] i,#weather[data-sky=snow] i{animation:fall .42s linear infinite;--drop:240px}
+#weather[data-still=true] i{animation-play-state:paused!important}
+#weather[data-sky=rain] i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='240'%3E%3Cg stroke='%23b8d3df' stroke-width='1.2' stroke-linecap='round' opacity='0.42'%3E%3Cpath d='M50 32v17'/%3E%3Cpath d='M19 94v17'/%3E%3Cpath d='M179 176v17'/%3E%3Cpath d='M150 57v17'/%3E%3Cpath d='M107 64v17'/%3E%3Cpath d='M46 199v17'/%3E%3Cpath d='M64 138v17'/%3E%3Cpath d='M144 187v17'/%3E%3Cpath d='M171 27v17'/%3E%3Cpath d='M120 147v17'/%3E%3Cpath d='M95 29v17'/%3E%3C/g%3E%3C/svg%3E")}
+#weather[data-sky=rain] i+i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='200'%3E%3Cg stroke='%23b8d3df' stroke-width='1' stroke-linecap='round' opacity='0.28'%3E%3Cpath d='M127 43v11'/%3E%3Cpath d='M73 61v11'/%3E%3Cpath d='M47 150v11'/%3E%3Cpath d='M19 90v11'/%3E%3Cpath d='M108 132v11'/%3E%3Cpath d='M16 167v11'/%3E%3Cpath d='M106 86v11'/%3E%3Cpath d='M50 111v11'/%3E%3Cpath d='M143 129v11'/%3E%3C/g%3E%3C/svg%3E");--drop:200px;animation-duration:.5s}
+#weather[data-sky=snow] i{rotate:9deg;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='240'%3E%3Cg fill='%23eef4f6' opacity='0.72'%3E%3Ccircle cx='131' cy='45' r='1.8'/%3E%3Ccircle cx='125' cy='88' r='1.6'/%3E%3Ccircle cx='173' cy='221' r='2.3'/%3E%3Ccircle cx='49' cy='204' r='1.8'/%3E%3Ccircle cx='30' cy='25' r='2.4'/%3E%3Ccircle cx='159' cy='137' r='2.1'/%3E%3Ccircle cx='208' cy='139' r='1.7'/%3E%3Ccircle cx='120' cy='134' r='1.7'/%3E%3C/g%3E%3C/svg%3E");animation-duration:5.5s}
+#weather[data-sky=snow] i+i{rotate:-7deg;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='200'%3E%3Cg fill='%23eef4f6' opacity='0.5'%3E%3Ccircle cx='84' cy='96' r='1.1'/%3E%3Ccircle cx='45' cy='87' r='1.2'/%3E%3Ccircle cx='121' cy='85' r='1.4'/%3E%3Ccircle cx='44' cy='44' r='1.1'/%3E%3Ccircle cx='13' cy='55' r='1.1'/%3E%3Ccircle cx='100' cy='143' r='1.0'/%3E%3Ccircle cx='80' cy='56' r='1.3'/%3E%3Ccircle cx='64' cy='163' r='1.3'/%3E%3Ccircle cx='107' cy='176' r='1.1'/%3E%3Ccircle cx='134' cy='19' r='1.1'/%3E%3Ccircle cx='172' cy='109' r='1.2'/%3E%3Ccircle cx='174' cy='40' r='1.4'/%3E%3C/g%3E%3C/svg%3E");--drop:200px;animation-duration:7.5s}
+@keyframes fall{from{transform:none}to{transform:translateY(var(--drop))}}
+[data-sky]{--sky:var(--soft)}[data-sky=rain]{--sky:#8fc1d8}[data-sky=snow]{--sky:#e6eff3}[data-sky=hot]{--sky:#e0905c}
+#time svg{width:15px;height:15px;margin-right:7px;color:var(--sky)}
+.forecast{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.forecast>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px;border-radius:14px;background:var(--row);min-width:0}
+.forecast b{font-size:14px;line-height:1.1}.forecast svg{width:24px;height:24px;margin:3px 0;color:var(--sky)}
+.forecast span{font-size:14px;line-height:1.1}.forecast small{font-size:13px;line-height:1.15;min-height:28px;color:var(--soft)}
+.forecast .now{box-shadow:inset 0 0 0 2px #566368}
+.next-sky{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--row)}.next-sky h3{margin:0;color:var(--sky)}.next-sky p{margin:2px 0 10px;color:var(--soft)}.next-sky .specs{padding:0}
 @media(max-width:899px) and (min-height:501px){.panel-open .keys em{top:2px;right:calc(50% - 32px)}}
 .panel-open .keys em{background:var(--sun);color:var(--ink)}
 @media(max-width:899px) and (min-height:501px){
@@ -530,7 +550,7 @@ details h3{margin-top:18px}
 @media(max-width:480px){
  /* The day sits above the time, to leave room for the city. */
  #time{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;line-height:1.15;text-align:left}
- #time span+span{margin:0;grid-area:2/1}#time span:first-of-type{font-size:12px;color:var(--soft)}#time i{grid-area:1/2/3/3}
+ #time span+span{margin:0;grid-area:2/1}#time span:first-of-type{grid-area:1/1;justify-self:start;font-size:12px;color:var(--soft)}#time i{grid-area:1/2/3/3}#time svg{grid-area:1/1;justify-self:end;margin:0;width:14px;height:14px}
  .city.long{font-size:13px;line-height:1.1;text-align:left;white-space:normal}.city.long span{width:min-content}
  .city[data-city="Salt Lake City"] span{width:58px}
 }
