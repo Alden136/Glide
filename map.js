@@ -253,19 +253,19 @@ function drawDistrictPreview(canvas,z){
 const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
 // Express routes stay in the background, behind riders and borders.
 const expressColor='#8fb3a9';
+// A whole city can be wider than its own map. The region goes on from there.
+function pastEdge(tx,ty,k,portrait,corridor){
+ const [own,tall]=cityFrames[portrait?0:1],{north,south,east}=city();
+ return sameState(cityList[0])&&(-tx/k<-own||(width-tx)/k>(!portrait&&east||own)||corridor&&(-ty/k<-(north||tall)||(height-ty)/k>(south||tall)));
+}
 // The streets, districts and express lines, or the part of them in one area.
 function paintStreets(c,picture,area,left=0,top=0){
- const {tx,ty,k,ground,express,corridor,portrait,detail}=picture;
+ const {tx,ty,k,ground,express,portrait,detail,past}=picture;
  c.setTransform(pixel,0,0,pixel,marginX*pixel-left,marginY*pixel-top);c.fillStyle=groundColor();c.fillRect(-marginX,-marginY,width+2*marginX,height+2*marginY);
  c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
  function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
  function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
  const seen=area||paintedGround(k,tx,ty),a=drawStreetLayers(k,line,fill,seen);
- // A whole city can be wider than its own map. The region goes on from there.
- const [own,tall]=cityFrames[portrait?0:1],{north,south,east}=city();
- const past=sameState(cityList[0])&&(-tx/k<-own||(width-tx)/k>(!portrait&&east||own)||corridor&&(-ty/k<-(north||tall)||(height-ty)/k>(south||tall)));
- if(past)loadRegion();
- picture.past=past;
  if(ground.length||past&&region)drawMetro(ground,c,k,line,fill,detail,seen);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
  {
    const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
@@ -407,7 +407,11 @@ function drawMap(preview=false,gently=false){
  // Keep labels and moving vehicles in world coordinates during gestures.
  // Transform the last street raster until the camera settles.
  clearTimeout(settleMap);
- const place=[corridor,colfax,metroOn(),state.display.labels,ground.map(n=>n.key).join(),state.zones.join(',')].join('|'),spot=[tx,ty,k,view.auto,place].join('|'),key=spot+'|'+mapTones();
+ const past=pastEdge(tx,ty,k,portrait,corridor);
+ if(past)loadRegion();
+ // Ground past the city can join a picture later, a piece at a time.
+ const outside=[...ground.map(n=>n.key),region&&(past||ground.length)?'region':''].join('|');
+ const place=[corridor,colfax,metroOn(),state.display.labels,state.zones.join(',')].join('|'),spot=[tx,ty,k,view.auto,place,outside].join('|'),key=spot+'|'+mapTones();
  // The old picture can stay for now if it only has the wrong colors or place.
  const still=painted?.spot===spot,same=painted?.key===key;
  if(preview)movedAt=performance.now();
@@ -421,11 +425,11 @@ function drawMap(preview=false,gently=false){
    slideMap('translate('+(tx-painted.tx*ratio)+'px,'+(ty-painted.ty*ratio)+'px) scale('+ratio+')');
    if(!later)settleMap=setTimeout(()=>drawMap(false,true),90);
  }else slideMap('');
- const picture={key,spot,place,tx,ty,k,ground,express,corridor,portrait,detail};
+ const picture={key,spot,place,tx,ty,k,ground,express,portrait,detail,past};
  if(redraw){
-   painted={key,spot,place,tx,ty,k,ground:groundOf(picture)};nextPicture=null;
+   painted={key,spot,place,tx,ty,k,past,ground:groundOf(picture)};nextPicture=null;
    $('receipts').replaceChildren();
-   paintStreets(c,picture);painted.past=picture.past;
+   paintStreets(c,picture);
  }else if(preview||!still)$('receipts').replaceChildren();
  const boxes=placeMetroLabels(),beyond=[];
  for(const [i,z] of districts.entries()){

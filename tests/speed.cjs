@@ -1,0 +1,104 @@
+// A company in many cities has to stay quick: its cars, night lights, saves
+// and the first picture after opening.
+// Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const url='http://127.0.0.1:3000/';
+const company=(cars=300)=>{state.paused=true;state.balance=1e12;state.rides=5e6;state.milestone=99;state.rank=9;state.levels=upgrades.map(u=>u[2]);state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=8;initDemand();planCharging();deployCars(cars-state.cars,2);advance(60,false);hud()};
+// Another city, with every district open and a few parked cars.
+const open=ids=>{state.others??={};for(const id of ids){
+ const b={...initial(id),cars:5,startingCars:1,zones:cityList[id].sites.map((_,i)=>i),dividend:100,trips:Array.from({length:5},(_,i)=>({idle:[i,0,1,0,0,0,0,false]}))};
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
+ state.others[id]=b}save()};
+const checks={
+ async 'cars keep the form that browsers read fast'({ev}){
+  await ev(company);
+  const slow=await ev(()=>{for(let i=0;i<1500;i++)advance(1/5,true);const fast=new Function('c','return %HasFastProperties(c)');return [fleet.filter(c=>!fast(c)).length,[...new Set(fleet.flatMap(c=>Object.keys(c).filter(k=>!(k in blankCar()))))]]});
+  assert.deepEqual(slow,[0,[]],'Cars that are slow to read, and fields they did not start with');
+ },
+ async 'a short route does not search the whole city and is the same'({ev}){
+  await ev(company);
+  const r=await ev(()=>{
+   let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647,wrong=[];let short=0;
+   const full=(a,b)=>{const prev=shortestPaths(links,streets,a),ids=[];for(let n=b;n!==a;){const id=prev[n];if(!id)return null;ids.push(id);n=streets[id].a}return ids.reverse()};
+   for(let i=0;i<600;i++){
+    const a=random()*terminal|0;let b=random()*terminal|0;
+    // Two in three go close by, and some start where another ride did.
+    if(i%3){b=a;for(let n=0;n<1+i%9;n++)b=stops[b].links[random()*stops[b].links.length|0][0]}
+    if(a===b)continue;
+    if(i%3){trees.clear();roadPath(a,b);if(trees.get(a).part)short++}
+    for(const end of [b,random()*terminal|0,b])if(end!==a&&String(roadPath(a,end))!==String(full(a,end)))wrong.push([a,end]);
+   }
+   return {short,wrong};
+  });
+  assert.deepEqual(r.wrong,[]);assert.ok(r.short>350,'Only '+r.short+' short searches');
+ },
+ async 'routes kept for later stay few while playing'({ev}){
+  await ev(company);
+  const kept=await ev(()=>{for(let a=0;a<1500;a++)roadPath(a,stops[a].links[0][0]);advance(.1,true);return [trees.size,trees.has(1499)]});
+  assert.ok(kept[0]<=400,kept[0]+' routes kept');assert.equal(kept[1],true,'The latest stay');
+ },
+ async 'lights look only where a city has some'({ev,p}){
+  await ev(open,[1,2,3,4,8]);
+  await ev(async()=>{state.paused=true;changeSetting('colors','Always night');await showMetro(true)});
+  await p.waitForFunction(()=>region&&lampSources.get(region).tiles&&metroCities.every(n=>lampSources.get(n.layers).tiles),null,{timeout:60000});
+  const r=await ev(()=>{
+   // Every square with lights is looked at once, however many the screen has.
+   let looks=0,squares=0;const sets=[layers,region,...metroCities.map(n=>n.layers)].map(s=>lampSources.get(s));
+   for(const s of sets){squares+=s.tiles.length;s.keep=s.tiles;s.tiles=new Proxy(s.tiles,{get(t,k){if(/^\d+$/.test(String(k)))looks++;return Reflect.get(t,k)}})}
+   lampsShown='';try{paintLights()}finally{for(const s of sets)s.tiles=s.keep}
+   const el=$('lights'),d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let lit=0;for(const v of d)if(v)lit++;
+   return {looks,squares,lit,screen:(width+2*marginX)*(height+2*marginY)/view.k**2/lampTile**2*sets.length};
+  });
+  assert.ok(r.lit>1000,'Lights are on');assert.equal(r.looks,r.squares);assert.ok(r.screen>10*r.squares,'A map this far out has '+r.screen+' squares');
+ },
+ async 'autosave rests longer and packs only what changed'({ev}){
+  assert.deepEqual(await ev(()=>window.timers.filter(t=>t>=1000&&t<=60000)),[15000]);
+  await ev(company);await ev(open,[1,2]);
+  const r=await ev(()=>{
+   const keep=JSON.stringify,packed=[];JSON.stringify=function(v,...a){for(const [id,b] of Object.entries(state.others))if(v===b.trips)packed.push(id);return keep.call(this,v,...a)};
+   const stored=()=>localStorage.getItem(saveKey),same=()=>{const a=JSON.parse(stored()),b=JSON.parse(keep(state));const sort=o=>Array.isArray(o)?o.map(sort):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sort(o[k])])):o;return keep(sort(a))===keep(sort(b))};
+   try{
+    const out=[];save();out.push([packed.splice(0).length,same()]);save();out.push([packed.splice(0).length,same()]);
+    // A manager buys a car and a district.
+    const b=state.others[2];b.trips.push({idle:[3,0,1,0,0]});b.cars++;b.balance=5;state.others[1].dividend=7;save();out.push([packed.splice(0),same()]);
+    return out;
+   }finally{JSON.stringify=keep}
+  });
+  assert.deepEqual(r.slice(1),[[0,true],[['2'],true]]);assert.equal(r[0][1],true);
+ },
+ async 'the game opens on its own city, and its neighbors are drawn in after'({p,ev,reload}){
+  await ev(company);await ev(open,[1,5,10]);
+  // Rides over the border load the cities they are in before the game opens.
+  await ev(async()=>{for(const id of [1,5,10])await loadWorld(cityList[id]);drawMap();
+   for(const c of fleet.slice(0,60))for(let n=0;n<300&&c.far==null;n++){for(const z of state.zones)state.queue[z]=15;c.battery=1;requestRide(c,crossings[1+n%(crossings.length-1)].gateway)}
+   state.display.colors='Always day';save()});
+  await reload();
+  const was=await ev(()=>({first:pictures[0],over:fleet.filter(c=>c.far!=null&&c.farIds).length}));
+  assert.ok(was.over>30,'Only '+was.over+' cars over the border');assert.equal(was.first,0,'The first picture has '+was.first+' neighbors');
+  await p.waitForFunction(()=>painted&&painted.spot.includes('|1:')&&!nextPicture,null,{timeout:40000});
+  await p.waitForFunction(()=>region&&!nextPicture,null,{timeout:40000});await p.waitForTimeout(800);
+  assert.equal(await ev(()=>pictures.length),1,'The whole map was drawn at once again');
+  // What came in pieces is what drawing it at once gives.
+  const off=await ev(()=>{const read=()=>road.getImageData(0,0,road.canvas.width,road.canvas.height).data,a=read();painted=null;drawMap();const b=read();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>40)n++;return n/(a.length/4)});
+  assert.ok(off<.002,'Pictures differ in '+off);
+ }
+};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--js-flags=--allow-natives-syntax']}),only=process.argv[2];let failed=0;
+ const check=async([name,run])=>{
+  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  // Note the timers, and how many neighbors each picture of the whole map has.
+  await p.addInitScript(()=>{window.timers=[];const every=window.setInterval;window.setInterval=(f,ms,...a)=>{timers.push(ms);return every(f,ms,...a)};
+   window.pictures=[]});
+  await p.route('**/map.js',async r=>{const a=await r.fetch();await r.fulfill({response:a,body:(await a.text())+"\n{const real=paintStreets;window.paintStreets=paintStreets=(c,picture,area,...a)=>{if(!area&&c===road)pictures.push(picture.ground.length);return real(c,picture,area,...a)}}"})});
+  try{
+   if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
+   await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
+   await run({p,ev:(f,a)=>p.evaluate(f,a),reload:async()=>{await p.reload();await p.waitForSelector('#loading',{state:'detached'})}});assert.deepEqual(errors,[])}
+  catch(e){failed++;console.log('FAIL',name,'\n ',e.message.slice(0,500))}
+  await p.close();
+ };
+ const list=Object.entries(checks).filter(([n])=>!only||n.includes(only));
+ for(let i=0;i<list.length;i+=2)await Promise.all(list.slice(i,i+2).map(check));
+ await browser.close();if(failed)process.exit(1);console.log('Speed passed');
+})();

@@ -114,7 +114,7 @@ function planCrossing(c){
  // One rider in five at the border, and fewer further away from it.
  const steps=Math.min(...ways.map(i=>hops[origin][crossings[i].zone]));
  if(Math.random()>=Math.max(.05,.2*.8**steps))return false;
- const free=freeWays(ways),forget=()=>{for(const key of ['crossing','far','farIds','farBack'])delete c[key];c.place=''};
+ const free=freeWays(ways),forget=()=>{c.crossing=c.far=c.farIds=c.farBack=undefined;c.place=''};
  // The express goes first, because it is researched and pays the most.
  if(isExpress(free[0])){if(bookCrossing(c,free[0]))return true;forget()}
  const streets=free.filter(i=>!isExpress(i));
@@ -155,7 +155,7 @@ function returnShuttle(c){
 function rejoinFar(c){
  if(c.far==null)return;
  c.farIds=built[crossingOf(c).to]?.stops[c.far]&&farPath(c.crossing||0,c.far,c.intercity===2||isExchange(c.pickup));
- if(!c.farIds){delete c.far;delete c.farIds;delete c.farBack}
+ if(!c.farIds){c.far=c.farIds=c.farBack=undefined}
 }
 // Cars out there need the streets they are on before they return to the map.
 function loadFarSides(c,branch){
@@ -164,9 +164,10 @@ function loadFarSides(c,branch){
  return Promise.all([...cities].filter(to=>cityList[to]).map(to=>loadWorld(cityList[to]).catch(()=>{})));
 }
 // With a street open over the border, the map goes on into the next city.
-let nextDoor=[],nextDoorKey='';
+// The first picture leaves it out, to open sooner.
+let nextDoor=[],nextDoorKey='',opening=true;
 function groundBeyond(){
- const near=metroOn()?[]:cityList.filter(c=>c!==city()&&built[c.id]&&crossings.some((x,i)=>x.to===c.id&&crossingOpen(i)));
+ const near=metroOn()||opening?[]:cityList.filter(c=>c!==city()&&built[c.id]&&crossings.some((x,i)=>x.to===c.id&&crossingOpen(i)));
  const key=city().id+'|'+near.map(c=>c.id+':'+state.others[c.id].zones).join('|');
  if(key!==nextDoorKey){
    nextDoorKey=key;for(const n of nextDoor)n.el.remove();

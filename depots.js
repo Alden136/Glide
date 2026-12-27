@@ -298,9 +298,20 @@ function openCar(t){
  if(c.roadIds!=null)c.roadIds=openRoads(c.roadIds); // empty at the border itself
  return c;
 }
+// Browsers read objects of one form fastest. Every car has all of its fields
+// from the start, empty at first, and none is ever added or deleted.
+const blankCar=u=>({
+ p:u,battery:u,model:u,from:u,pickup:u,drop:u,rider:u,miles:u,busy:u,fullFare:u,fare:u,
+ emptyMiles:u,curb:u,dwell:u,board:u,arrival:u,phase:u,tripsDone:u,airport:u,intercity:u,roadIds:u,
+ returning:u,corporate:u,highway:u,place:u,pool:u,kind:u,boardLevel:u,justMoved:u,driveMiles:u,
+ waiting:u,station:u,pathIds:u,toStation:u,power:u,joined:u,remaining:u,call:u,far:u,farBack:u,
+ crossing:u,packBase:u,heading:u,shine:u,washer:u,waitingSince:u,farIds:u,parts:u,ride:u,
+ approach:u,route:u,progress:u,period:u,startProgress:u,dispatchAt:u,needsRoute:u,justDropped:u,
+ chargeNext:u
+});
 function restoreIdle(saved){
  const [drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved,shine,washer]=saved.idle;
- const c={drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved};
+ const c=Object.assign(blankCar(),{drop,model,battery,tripsDone,waitingSince,packBase,heading,justMoved});
  if(shine)Object.assign(c,{shine,washer});
  park(c,drop);return c;
 }
@@ -319,7 +330,7 @@ function deployCars(qty,type){
  for(let i=0;i<qty;i++){
    const area=zones.reduce((a,b)=>a.requests/(a.n+1)>b.requests/(b.n+1)?a:b);
    const ids=districts[area.z].stationIds;
-   const c={battery:1,model:type};
+   const c=blankCar();c.battery=1;c.model=type;
    park(c,ids[area.n++%ids.length]);fleet.push(c);state.cars++;
  }
 }

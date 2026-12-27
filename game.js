@@ -126,7 +126,7 @@ function sendToStation(c){
    c.pathIds.push(node);
  }
  c.waiting=false;c.fare=0;c.rider='';c.p=0;
- delete c.waitingSince;delete c.chargeNext;
+ c.waitingSince=c.chargeNext=undefined;
  c.power='heading';c.phase=5;c.needsRoute=true;
  if(!c.toStation)joinQueue(c);
 }
@@ -135,7 +135,7 @@ function towToStation(c){
  const [x,y]=stops[c.drop].point,away=z=>Math.hypot(stops[chargers[z]].point[0]-x,stops[chargers[z]].point[1]-y);
  c.station=state.zones.filter(z=>state.ports[z]).sort((a,b)=>away(a)-away(b))[0]??0;
  c.pathIds=[c.drop];c.toStation=0;c.waiting=false;c.fare=0;c.rider='';
- delete c.waitingSince;delete c.chargeNext;
+ c.waitingSince=c.chargeNext=undefined;
  joinQueue(c);
 }
 function powerPosition(c){
@@ -254,6 +254,19 @@ function snapshot(){
  state.trips=fleet.map(saveVehicle);
  state.version=4;return state;
 }
+// Cars in other cities stand still while you are away from them, so their part
+// of the save is written out once.
+const tripTexts=new WeakMap();
+function tripText(trips){
+ let kept=tripTexts.get(trips);
+ if(kept?.cars!==trips.length)tripTexts.set(trips,kept={cars:trips.length,text:JSON.stringify(trips)});
+ return kept.text;
+}
+function saveText({others,...own}){
+ if(!others)return JSON.stringify(own);
+ const cities=Object.entries(others).map(([id,{trips=[],...rest}])=>'"'+id+'":{"trips":'+tripText(trips)+JSON.stringify(rest).replace(/^{(?!})/,',')).join();
+ return JSON.stringify(own).slice(0,-1)+',"others":{'+cities+'}}';
+}
 function save(){
  if(!ready)return;
  try{
@@ -261,7 +274,7 @@ function save(){
    if(damagedSave!=null){
      localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
    }
-   localStorage.setItem(saveKey,JSON.stringify(snapshot()));storeOK=true;return true;
+   localStorage.setItem(saveKey,saveText(snapshot()));storeOK=true;return true;
  }catch(e){
    storeFull=e?.name==='QuotaExceededError';
    if(!(e instanceof DOMException))console.warn(e);
@@ -379,8 +392,8 @@ function locateCar(car){
 function requestRide(car,from,occupied){
  // Match a nearby waiting rider, then choose their destination independently.
  // Stops in a newly unlocked district become eligible at the next dispatch.
- delete car.dispatchAt;
- const finishedRide=car.justDropped;delete car.justDropped;
+ car.dispatchAt=undefined;
+ const finishedRide=car.justDropped;car.justDropped=undefined;
  clearJourney(car);
  const originRange=car.battery*batteryRange(car);
  if(airportOpen()&&originRange>=airportRange&&(from===33||stops[from].links.some(l=>l[0]===33&&originRange>=airportRange+l[1]/1609.344))&&
@@ -446,10 +459,10 @@ function requestRide(car,from,occupied){
  const source=car.corporate?state.contracts:state.queue;
  source[zone]--;served();
  car.waiting=false;
- delete car.waitingSince;
+ car.waitingSince=undefined;
  car.rider=pick(riders);
  quote(car);
- if(car.call===1&&car.miles<2){delete car.call;quote(car)} // too short for the higher fare
+ if(car.call===1&&car.miles<2){car.call=undefined;quote(car)} // too short for the higher fare
  if(car.call)state.calls[zone][job]--;
  if(!car.corporate)creditAds(zone,1,adRiders(zone),car.fullFare,car.fare);
  if(preferred)assignPriority(car);
@@ -459,7 +472,7 @@ function requestRide(car,from,occupied){
 function newCar(index,type=0){
  const pressure=id=>demand(id)/(1+fleet.filter(c=>stops[c.waiting||c.power?c.drop:c.pickup].zone===id).length);
  const zone=[...state.zones].sort((a,b)=>pressure(b)-pressure(a))[0];
- const c={p:0,battery:1,model:type};
+ const c=Object.assign(blankCar(),{p:0,battery:1,model:type});
  const first=!index&&city().firstRide;
  if(first){
    Object.assign(c,first);
@@ -486,9 +499,9 @@ function restoreCar(saved,index){
    // Migrate legacy trip saves at a stop close to their scheduled drop-off.
    const [zone,i,p]=saved,d=districts[zone],end=d.legacy[i];
    const distance=id=>Math.hypot(stops[id].point[0]-end[0],stops[id].point[1]-end[1]);
-   c={p,battery:1};
+   c=Object.assign(blankCar(),{p,battery:1});
    requestRide(c,[...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0]);
- }else c={...saved};
+ }else c=Object.assign(blankCar(),saved);
  // The virtual airport stop follows all city stops and shifts when the map grows.
  if(c.intercity===1)c.drop=crossingOf(c).exchange;
  if(c.intercity===2)c.from=c.pickup=crossingOf(c).exchange;
@@ -671,9 +684,9 @@ function advance(seconds,live,intermediate=false){
        if(c.battery>=1-1e-9){
          // A smaller replacement pack must still get the booked return
          // passenger from DEN to Downtown. Retire the old pack back in town.
-         if(c.power!=='terminal'||rangeMiles(c)>=airportRange)delete c.packBase;
+         if(c.power!=='terminal'||rangeMiles(c)>=airportRange)c.packBase=undefined;
          if(c.power==='terminal'){
-           delete c.chargeNext;
+           c.chargeNext=undefined;
            c.battery=1;c.power=null;c.station=null;express(c,terminal,true);schedule(c);c.period=0;continue;
          }
          if(fx?.plugs.has(c.station)&&!usesPacks(c.station))tally(d,fx.plugs.get(c.station),quickPlugs,1);
@@ -699,7 +712,7 @@ function advance(seconds,live,intermediate=false){
        c.startProgress=null;
      }
      if(c.p<1-1e-9)continue;
-     delete c.dispatchAt;
+     c.dispatchAt=undefined;
      if(c.power==='heading'){joinQueue(c);portsChanged=true;continue}
      if(c.power==='moving'){c.power=null;c.station=null;available.push(c);continue}
      if(live&&seconds<1)receipt(c);
@@ -719,7 +732,7 @@ function advance(seconds,live,intermediate=false){
      c.tripsDone=(c.tripsDone||0)+1;
      // An outbound express trip counts toward the same maintenance cycle.
      // Keep the airport reservation through service and terminal charging.
-     if(c.drop===terminal)delete c.chargeNext;
+     if(c.drop===terminal)c.chargeNext=undefined;
      else if(!isExchange(c.drop)){
        c.airport=false;c.intercity=0;c.justDropped=true;
        if(level(25)&&Math.random()<.1*level(25)){const z=stops[c.drop].zone;state.queue[z]++;if(state.adBase[z])state.adBase[z].queue++}
@@ -746,13 +759,13 @@ function advance(seconds,live,intermediate=false){
          c.waitingSince=state.clock;
        }
        c.p=0;c.period=0;
-       if(needsCharge(c)){delete c.justDropped;sendToStation(c);portsChanged=true}
+       if(needsCharge(c)){c.justDropped=undefined;sendToStation(c);portsChanged=true}
      }
      const topUp=topUpAt(),free=topUp?freePlugs(cars):null;
      for(const c of available){
        if(c.power)continue;
        if(topUp&&c.battery<topUp&&free[nearest[c.drop].station]>0){
-         delete c.justDropped;sendToStation(c);free[c.station]--;portsChanged=true;continue;
+         c.justDropped=undefined;sendToStation(c);free[c.station]--;portsChanged=true;continue;
        }
        requestRide(c,c.drop,occupied);
        if(c.power){
@@ -1259,9 +1272,11 @@ async function boot(){
  if(oldSave)state.version=2;
  initDepots(state,oldSave);
  for(const [,branch] of otherCities())initDepots(branch,oldSave);
- const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state)]);
+ // With the lettering at hand, the map is drawn only once.
+ const letters=document.fonts.load('600 12px Saira').catch(()=>{});
+ const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state),Promise.race([letters,pause(1500)])]);
  initDemand();enterWorld(world);bindMap();resize();resetFleet();
- document.fonts.ready.then(repaintMap);
+ if(!document.fonts.check('600 12px Saira'))document.fonts.ready.then(repaintMap);
  await away(state.saved);
  if(oldSave&&totalCities()>1){
    for(const [,branch] of otherCities())branch.dividend=(branch.dividend||0)-2*branch.cars;
@@ -1269,6 +1284,7 @@ async function boot(){
  }
  prev=Date.now();ready=true;save();
  $('loading').remove();
+ requestAnimationFrame(()=>setTimeout(()=>{opening=false;drawMap(false,true)}));
  metroButton();if(state.display.both)showMetro(true);
  if(damaged)toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off');
  sheet.oninput=e=>{if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
@@ -1344,7 +1360,9 @@ async function boot(){
    else{await away(prev);prev=Date.now();save()}
  });
  window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());save()}});
- setInterval(()=>{if(!document.hidden)save()},4000);
+ // Purchases and leaving the page save at once. After a crash, the time since
+ // the last save is settled like any other absence.
+ setInterval(()=>{if(!document.hidden)save()},15000);
  animate();settleLoad();
  setTimeout(warmOwned,1500);
  setTimeout(()=>keepGame().catch(()=>{}),4000);

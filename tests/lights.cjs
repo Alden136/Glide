@@ -29,10 +29,10 @@ const checks={
   assert.ok(r.lit>2000&&r.off<r.lit*.03,JSON.stringify(r));
  },
  async 'they stand beside streets, thickest downtown, and stay put between visits'({ev,p}){
-  const read=async()=>{await lampsOf(layers);await lampSources.get(layers).work;const tiles=lampSources.get(layers).tiles;
+  const read=async()=>{await lampsOf(layers);await lampSources.get(layers).work;const tiles=lampSources.get(layers).tiles,at=(x,y)=>tiles.find(t=>t.i===Math.floor(x/lampTile)&&t.j===Math.floor(y/lampTile)).list;
    let sum=0,all=0;for(const t of tiles.values()){all+=t.list.length/lampSize;for(let i=0;i<t.list.length;i+=lampSize*50)sum+=t.list[i]}
-   const share=(x,y)=>{const l=tiles.get(Math.floor(x/lampTile)+','+Math.floor(y/lampTile)).list;let n=0;for(let i=0;i<l.length&&l[i+2]<.2;i+=lampSize)n++;return n};
-   const home=tiles.get(Math.floor(districts[0].x/lampTile)+','+Math.floor(districts[0].y/lampTile)).list;
+   const share=(x,y)=>{const l=at(x,y);let n=0;for(let i=0;i<l.length&&l[i+2]<.2;i+=lampSize)n++;return n};
+   const home=at(districts[0].x,districts[0].y);
    const points=stops.filter(s=>s.zone===0).flatMap(s=>s.links.flatMap(l=>[s.point,...l[2],stops[l[0]].point]));let near=0,seen=0;
    for(let i=0;i<home.length;i+=lampSize*4){seen++;if(points.some(([x,y])=>Math.hypot(x-home[i],y-home[i+1])<160))near++}
    const far=districts.map(z=>z).sort((a,b)=>Math.hypot(b.x,b.y)-Math.hypot(a.x,a.y))[3];

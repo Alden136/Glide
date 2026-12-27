@@ -81,7 +81,7 @@ function finishService(fx,c,d){
  const z=c.station,charged=fx.workshop.get(z),washed=fx.wash.get(z);
  if(charged!=null){
    if(c.battery<1)tally(d,charged,workshop,1);
-   c.battery=1;delete c.packBase;
+   c.battery=1;c.packBase=undefined;
  }
  if(washed!=null&&!c.shine&&(fx.shiny[washed]||0)<siteSpaces(state.depots[washed],washed)){
    c.shine=shineRides;c.washer=washed;increase(fx.shiny,washed,1);
@@ -91,7 +91,7 @@ function finishService(fx,c,d){
 function creditRide(fx,c,d){
  if(c.shine){
    if(state.depots[c.washer])tally(d,c.washer,carWash,c.fare-c.fare/shineGain);
-   if(!--c.shine){if(fx?.shiny[c.washer])fx.shiny[c.washer]--;delete c.shine;delete c.washer}
+   if(!--c.shine){if(fx?.shiny[c.washer])fx.shiny[c.washer]--;c.shine=c.washer=undefined}
  }
 }
 

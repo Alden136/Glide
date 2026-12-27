@@ -177,6 +177,8 @@ const checks={
   for(const [w,h] of [[1280,800],[844,390]]){
    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
    await ev(async()=>{recenter();for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50));drawMap()});
+   // The ground around the city joins the picture in pieces.
+   await p.waitForFunction(()=>!nextPicture);
    // Colors in a strip along each side of the screen.
    const sides=await ev(()=>[6,width-46].map(x=>{
     const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;

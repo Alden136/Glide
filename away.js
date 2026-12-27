@@ -68,7 +68,7 @@ async function away(since){
    // Suppress live ticks and autosaves until the whole interval is settled.
    // If the page closes, the last complete save can still replay the interval.
    const wasReady=ready;
-   ready=false;
+   ready=false;settling=true;
    const box=document.createElement('dialog');
    box.className='catchup';
    box.setAttribute('aria-label','Processing offline rides');
@@ -82,7 +82,7 @@ async function away(since){
        caption.textContent='Settling rides · '+Math.floor(100*bar.value)+'%';
      });
    }finally{
-     box.close();box.remove();ready=wasReady;
+     box.close();box.remove();ready=wasReady;settling=false;forgetPaths();
    }
    if(sheet.open&&['garage','trade','buy','bulk'].includes(menu))show(menu);
    hud();

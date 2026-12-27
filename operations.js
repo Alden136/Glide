@@ -57,7 +57,7 @@ function endPriority(cancelled=false){
    state.lastPlan={...p.run,z:p.z,start:p.start,end:state.clock,cancelled,
      prior:cancelled?null:historicalWindow(p.start,p.length)};
  }
- for(const c of fleet)delete c.dispatchAt;
+ for(const c of fleet)c.dispatchAt=undefined;
  state.recapReady=!cancelled;
  if(p.repeat&&!cancelled){
    p.start+=360;p.end+=360;p.run=null;p.prepared=0;

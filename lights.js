@@ -29,7 +29,7 @@ async function buildLamps(source){
  };
  const put=(x,y,lamp)=>{
    const key=Math.floor(x/lampTile)+','+Math.floor(y/lampTile);
-   let t=tiles.get(key);if(!t)tiles.set(key,t={busy:busy(x,y),list:[]});
+   let t=tiles.get(key);if(!t)tiles.set(key,t={i:Math.floor(x/lampTile),j:Math.floor(y/lampTile),busy:busy(x,y),list:[]});
    const r=random(),late=random(),all=late<(lamp?.75:.08+.24*t.busy);
    t.list.push(x,y,random()*(region?.2:(1.25-t.busy)**1.6),lamp?0:r<.68?1:r<.88?2:3,
      5.7+(lamp?.8:1.9)*wave(x,y)+.6*random()-.4*t.busy,all?18+.8*random():lamp?12.5+2*random():firstOff+3.4*late+.8*t.busy,
@@ -68,7 +68,8 @@ async function buildLamps(source){
    order.forEach((from,i)=>{for(let n=0;n<lampSize;n++)t.list[i*lampSize+n]=list[from+n]});
    if(++done%60===0)await new Promise(go=>setTimeout(go));
  }
- return tiles;
+ // Far out, the screen has many more squares than those with lights.
+ return [...tiles.values()].sort((a,b)=>a.i-b.i||a.j-b.j);
 }
 // The lights of a map, once they are worked out.
 function lampsOf(set){
@@ -121,9 +122,10 @@ function paintLights(){
    const tiles=lampsOf(set);
    if(!tiles)return;
    const x0=tx+ox*k,y0=ty+oy*k,left=(-marginX-x0)/k,right=(width+marginX-x0)/k,top=(-marginY-y0)/k,bottom=(height+marginY-y0)/k;
-   for(let i=Math.floor(left/lampTile);i<=right/lampTile;i++)for(let j=Math.floor(top/lampTile);j<=bottom/lampTile;j++){
-     const t=tiles.get(i+','+j),list=t?.list;
-     if(!list)continue;
+   const i0=Math.floor(left/lampTile),j0=Math.floor(top/lampTile);
+   for(const t of tiles){
+     const {i,j,list}=t;
+     if(i<i0||i>right/lampTile||j<j0||j>bottom/lampTile)continue;
      // Busy districts glow as a whole, more so as the evening goes on.
      const glow=(t.busy-.62)*dusk*(time>12?.6:1);
      if(!calm&&glow>.002&&!hiddenHere(first,(i+.5)*lampTile+ox,(j+.5)*lampTile+oy))glows.push([x0+(i+.5)*lampTile*k,y0+(j+.5)*lampTile*k,glow]);

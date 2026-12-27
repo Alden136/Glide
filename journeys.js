@@ -76,7 +76,7 @@ function planStreets(){
  if(key===streetKey)return;
  streetKey=key;
  const open=new Set(state.zones);
- links=openStreets(streets,junctions.length,open,!!level(33));trees=[];markets=new Map();
+ links=openStreets(streets,junctions.length,open,!!level(33));trees=new Map();markets=new Map();
  hops=districts.map((_,z)=>hopsFrom(city(),z,state.zones));
 }
 // Streets that these open districts allow, listed by the junction they leave.
@@ -108,10 +108,25 @@ function hopsFrom(c,z,zones){
  }
  return depth;
 }
-// Cache one compact predecessor edge per reachable junction and origin.
+// Keep one compact predecessor edge per reachable junction for recent origins.
 // Only new coverage or highway permission invalidates these trees. Traffic
 // changes journey time during a ride without rewriting its booked path.
-const pathsFrom=start=>trees[start]??=shortestPaths(links,streets,start);
+// Most rides are short, so a search ends once it reaches its goal. Settling a
+// long absence starts from the same curbs again and again, so there each search
+// covers the whole city and is kept.
+const keptPaths=400;
+let settling=false;
+function pathsFrom(start,goal=-1){
+ const kept=trees.get(start);
+ if(kept&&(!kept.part||goal>=0&&(kept[goal]||goal===start)))return kept;
+ const prev=shortestPaths(links,streets,start,false,settling?-1:goal);
+ trees.delete(start);trees.set(start,prev);
+ if(!settling)forgetPaths();
+ return prev;
+}
+function forgetPaths(){
+ for(const old of trees.keys()){if(trees.size<=keptPaths)break;trees.delete(old)}
+}
 // The same streets as plain numbers, which are much quicker to walk.
 const flatStreets=new WeakMap(),buckets=4096;
 function flatten(links,streets,back){
@@ -134,13 +149,20 @@ function flatten(links,streets,back){
 // Backwards, it finds the way from every junction to this one. Junctions wait
 // in buckets by distance, nearest first. One that turns out to be closer than
 // it seemed moves to an earlier bucket and passes the better distance on.
-function shortestPaths(links,streets,start,back){
+// With a goal, it stops there and marks the result as part of the city.
+function shortestPaths(links,streets,start,back,goal=-1){
  let flat=flatStreets.get(links);
  if(!flat)flatStreets.set(links,flat=flatten(links,streets,back));
  const {n,from,ids,ends,costs,scale,distance,head,next,last,slot}=flat,prev=new Uint16Array(n);
  distance.fill(Infinity);head.fill(-1);slot.fill(-1);
  distance[start]=0;head[0]=start;next[start]=last[start]=-1;slot[start]=0;
- for(let waiting=1,bucket=0;waiting;bucket=(bucket+1)%buckets)for(let a;(a=head[bucket])>=0;){
+ for(let waiting=1,bucket=0;waiting;bucket=(bucket+1)%buckets){
+  if(goal>=0&&distance[goal]<Infinity&&slot[goal]<0){
+    // A better way to the junctions still waiting may yet turn up.
+    for(let a of head)for(;a>=0;a=next[a])prev[a]=0;
+    prev.part=true;break;
+  }
+  for(let a;(a=head[bucket])>=0;){
    head[bucket]=next[a];if(next[a]>=0)last[next[a]]=-1;
    slot[a]=-1;waiting--;
    for(let k=from[a],end=from[a+1],near=distance[a];k<end;k++){
@@ -158,11 +180,12 @@ function shortestPaths(links,streets,start,back){
      if(head[to]>=0)last[head[to]]=b;
      head[to]=b;slot[b]=to;
    }
+  }
  }
  return prev;
 }
 function roadPath(start,end){
- const prev=pathsFrom(start),ids=[];
+ const prev=pathsFrom(start,end),ids=[];
  for(let node=end;node!==start;){
    const id=prev[node];
    if(!id)return null;
@@ -189,10 +212,12 @@ function rideShape(c){
  if(c.intercity===1){x.out.points.forEach(add);beyond()}
  return makeRoute(points);
 }
+// Browsers read an object much more slowly once a field has been deleted from
+// it, and every car is read many times a second. So fields are only emptied.
 function clearJourney(c){
  c.roadIds=null;c.parts=null;c.intercity=0;c.returning=false;c.corporate=false;
  c.highway=false;c.place='';c.pool=null;c.kind=null;c.airport=false;
- delete c.call;delete c.crossing;delete c.far;delete c.farIds;delete c.farBack;
+ c.call=c.crossing=c.far=c.farIds=c.farBack=undefined;
  c.boardLevel=level(20);
 }
 // Distances for fares and battery use include every curve. Only the clock
@@ -279,7 +304,7 @@ function moveInto(c,from,z,limit,stopIds=districts[z].stationIds){
    best=trip;limit=time;
  }
  if(!best)return false;
- delete c.waitingSince;
+ c.waitingSince=undefined;
  Object.assign(c,{from,drop:best.drop,roadIds:best.roadIds,parts:best.parts,station:z,
    power:'moving',toStation:best.miles,p:0,waiting:false,needsRoute:true,fare:0,justMoved:true});
  return true;

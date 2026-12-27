@@ -222,7 +222,7 @@ function showGrowth(){
    }
    if(i>=0)setText(metroCities[i].el.querySelector('small'),metroDetail(c,b));
  }
- if(opened)drawMap();
+ if(opened)drawMap(false,true);
  hud();
 }
 

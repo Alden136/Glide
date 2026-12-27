@@ -6,7 +6,7 @@ function loadWorld(c){
  rushed.add(c.id);return startWorld(c);
 }
 function startWorld(c){
- return worlds[c.id]??=buildWorld(c).then(w=>{built[c.id]=w;if(ready)drawMap();return w},e=>{worlds[c.id]=null;throw e});
+ return worlds[c.id]??=buildWorld(c).then(w=>{built[c.id]=w;if(ready)drawMap(false,true);return w},e=>{worlds[c.id]=null;throw e});
 }
 // Cities the player is waiting for. The rest get ready behind the game.
 const rushed=new Set();
@@ -89,7 +89,7 @@ async function switchCity(to){
  // The game kept running during a download, so check again.
  if(!canMove(to))return;
  if(!save()){toast(storeTrouble()+' · stayed in '+cityName());return}
- const text=JSON.stringify(leaveFor(to));
+ const text=saveText(leaveFor(to));
  try{localStorage.setItem(saveKey,text)}
  catch{toast('Storage full · city unchanged');return}
  try{

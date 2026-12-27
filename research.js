@@ -164,7 +164,7 @@ function airportTurn(){
 }
 function express(car,from,inbound){
  clearJourney(car);
- delete car.waitingSince;
+ car.waitingSince=undefined;
  Object.assign(car,{from,pickup:inbound?terminal:33,drop:inbound?33:terminal,airport:true,
    miles:airportRoads[+inbound][0]/1609.344,rider:pick(riders),busy:false,waiting:false,p:0,needsRoute:true});
  car.emptyMiles=pickupMiles(car);
