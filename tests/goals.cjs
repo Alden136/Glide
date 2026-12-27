@@ -192,8 +192,9 @@ const checks={
   await ev(move,11);await ev(company,[11,'all']);
   assert.deepEqual(await ev(()=>spots().list.map(p=>p.name)),['FlatIron Crossing','Rocky Mountain Metro Airport','Main Street Louisville','Waneka Lake','Broomfield Amphitheater']);
   for(const t of [[4,16],[3,19],[5,19]]){await ev(at,t);await ev(ride,Array(9).fill(['2',300]))}
-  await ev(at,[4,19]);await ev(ride,[['0',300],['4',300]]);assert.equal(await ev(()=>state.goals.count[1]),undefined,'Only Main Street on Friday from 5 PM');
-  await ev(ride,Array(9).fill(['2',300]));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(11,1)]),[[9],false]);
+  await ev(at,[4,19]);assert.ok(await ev(()=>[17,18,19,20].every(h=>flow(spots().list[2],'leave',4,h)>.3)),'Main Street has visitors on Friday evenings');
+  await ev(ride,[['0',300],['4',300]]);assert.equal(await ev(()=>state.goals.count[1]),undefined,'Only Main Street on Friday from 5 PM');
+  await ev(ride,Array(19).fill(['2',300]));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(11,1)]),[[19],false]);
   const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
   await ev(ride,[[300,'2']]);assert.equal(await ev(()=>goalDone(11,1)),true);
   assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1,1,1.25,1,1]);

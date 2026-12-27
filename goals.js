@@ -77,7 +77,7 @@ const cityGoals=[
    gain:'All five get 15% more visitors',crowd:[1.15,[0,1,2,3,4]]},
   {name:'Office crowd',text:'400 weekday rides from 4 to 7\u00a0PM',icon:'users-round',need:[400],ride:()=>officeRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>officeRide()]}],
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
-  {name:'Street fair',text:'10 rides to or from Main Street on Friday evenings',icon:'ticket',need:[10],places:[2],ride:c=>goalPlace(c,2)&&weekday()===4&&hour()>=eveningStart,
+  {name:'Street fair',text:'20 rides to or from Main Street on Friday evenings',icon:'ticket',need:[20],places:[2],ride:c=>goalPlace(c,2)&&weekday()===4&&hour()>=eveningStart,
    gain:'Main Street gets 25% more visitors',crowd:[1.25,[2]]},
   {name:'In the middle',text:'30 rides to or from each',icon:'handshake',need:[30,30,30],cities:[2,7,9],shared:true,ride:(c,i)=>acrossFrom(c,11)===[2,7,9][i],
    gain:'Those rides pay 15% more',pay:[1.15,c=>[2,7,9].includes(acrossFrom(c,11))]}]

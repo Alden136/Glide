@@ -101,7 +101,7 @@ Each city has three goals, and each one brings a lasting reward in that city. Ri
 | | Grand tour | 75 rides each to or from Fiddler’s Green, Park Meadows, Hudson Gardens, Main Street Littleton and Centennial Airport | All five get 15% more visitors |
 | | Office crowd | 400 weekday rides from 4 to 7 PM | Those rides pay 15% more |
 | Broomfield | Open 40 districts | | 5% more riders |
-| | Street fair | 10 rides to or from Main Street Louisville on Friday evenings | Main Street gets 25% more visitors |
+| | Street fair | 20 rides to or from Main Street Louisville on Friday evenings | Main Street gets 25% more visitors |
 | | In the middle | 30 rides each to or from Boulder, Westminster and Thornton | Those rides pay 15% more |
 
 The card on the city’s page (tap your balance) shows how far you are, and a tap opens the full list. The Company page shows a star for each finished goal. Finish all three and the city gets a gold badge, and the cars there wear its colors, such as orange and blue in Denver. Around a game means from two hours before it until the last fans are home.

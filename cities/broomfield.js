@@ -132,7 +132,7 @@ addCity({
  places:[
   {name:'FlatIron Crossing',kind:'shops',icon:'shopping-bag',look:['flatiron'],at:[-4561,3594],stop:434,size:34},
   {name:'Rocky Mountain Metro Airport',kind:'trip',icon:'plane',look:['metro'],at:[-2673,6150],stop:449,size:30},
-  {name:'Main Street Louisville',kind:'trip',icon:'landmark',look:['louisville'],at:[-4400,-1480],stop:903,size:26,until:22},
+  {name:'Main Street Louisville',kind:'shops',icon:'shopping-bag',look:['louisville'],at:[-4400,-1480],stop:903,size:26},
   {name:'Waneka Lake',kind:'outdoors',icon:'waves',look:['waneka'],at:[-2800,-3230],stop:1192,size:30},
   {name:'Broomfield Amphitheater',kind:'stadium',show:true,icon:'ticket',look:['bowl'],at:[940,5180],stop:24,size:26,games:[[4,19],[5,19]]}
  ],
