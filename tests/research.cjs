@@ -70,7 +70,14 @@ const checks={
    for(let i=1;i<6;i++)state.others={...state.others,[i]:{...initial(i),zones:cityList[i].sites.map((_,z)=>z)}};o.push(at());delete state.others;
    // Without a single ride the clock alone finishes it, exactly then.
    beginStudy({city:0,region:1});const now=state.research.now;progressResearch(now.most-1);o.push(!!state.research.now);progressResearch(1.01);o.push(!!state.research.now,Math.max(...Object.values(topics).map(t=>t[2])));return o});
-  assert.deepEqual(r[0],[2000,300]);assert.ok(r[1][0]>1e4&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
+  assert.deepEqual(r[0],[2000,300]);assert.ok(r[1][0]>2000&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
+ },
+ async 'later areas need only a few more rides'({ev,reload}){
+  const r=await ev(()=>[0,1,2,10,20,50,Object.values(regions).reduce((n,l)=>n+l.length-1,0)].map(areaRides));
+  assert.deepEqual(r.slice(0,6),[2000,2150,2300,3500,5000,9500]);assert.ok(r[6]<20000,r.join());
+  // One that began with a higher count keeps its share, and what it still needs shrinks with it.
+  await ev(company);await ev(()=>{beginStudy({city:0,region:1});Object.assign(state.research.now,{total:40000,done:10000,left:30000,time:30});save()});await reload();
+  const now=await ev(()=>state.research.now);assert.deepEqual([now.total,now.done,now.left,now.time],[2000,500,1500,30]);
  },
  async 'rides in your other cities count too'({ev}){
   await ev(company);await ev(second);
@@ -81,7 +88,7 @@ const checks={
   await ev(company);await ev(second);
   await ev(()=>{state.research={done:{0:[2,3]},topics:[],now:{city:0,region:1,left:1800,total:7200,price:9}};state.others[1].manager.study={region:1,left:3600,total:7200,price:5};save()});await reload();
   const r=await ev(()=>[state.research.now,state.others[1].manager.study]);
-  assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2400);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
+  assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2300);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
  },
  async 'research goes on while away and is reported'({ev,reload,p}){
   await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;save();const s=JSON.parse(localStorage[saveKey]);s.saved=Date.now()-3600e3;ready=false;localStorage[saveKey]=JSON.stringify(s)});await reload();
