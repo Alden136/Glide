@@ -88,7 +88,7 @@ const checks={
   const r=await ev(()=>{
    state.balance=1e7;state.zones=[0,1,2,3,4];for(const z of state.zones)state.ports[z]=6;state.depots=[{zone:0,tier:3}];deployCars(11,1);initDemand();planCharging();
    ready=false;state.paused=false;state.clock=360*8+180;const keep=Math.random;save();const start=JSON.stringify(state);
-   const run=show=>{let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647;const at=JSON.parse(start);for(const k in at)state[k]=at[k];resetFleet();const s=spots().list.find(p=>p.name==='Coors Field');let most=0;
+   const run=show=>{let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647;const at=JSON.parse(start);for(const k in state)if(!(k in at))delete state[k];Object.assign(state,at);lately={};;resetFleet();const s=spots().list.find(p=>p.name==='Coors Field');let most=0;
     for(let i=0;i<150;i++){advance(.4,true);if(show){view.auto=false;view.k=.2;[view.x,view.y]=s.at;drawMap();crowdsAt=-1e9;renderTraffic();most=Math.max(most,s.people?.length||0)}}
     return [[Math.round(state.balance*100),state.rides,fleet.map(c=>[c.pickup,c.drop,c.p])],most]};
    const a=run(false),b=run(true);Math.random=keep;return [a[0],b[0],b[1]]});

@@ -642,7 +642,7 @@ function advance(seconds,live,intermediate=false){
    recalc=state.clock>=boundary;
    if(recalc&&endCampaigns(live))market=true;
    if(state.clock>=nextHour){
-     market=true;ageOpenings(state,15);weighDistricts();
+     market=true;ageOpenings(state,15);weighDistricts();askHour(live);
      if(hour()===0)d.subs+=dailyPay();
      if((index+1)%24===0)dayOver(d);
      dailyEvents();
@@ -720,7 +720,7 @@ function advance(seconds,live,intermediate=false){
      recordJourney(c,d);
      if(pads)charge(c,curbCharge(c),d);
      const passengers=1+(c.pool?.extra||0);
-     recordVisits(c,d,passengers);countGoals(c,passengers);learn(state,passengers);
+     recordVisits(c,d,passengers);countGoals(c,passengers);countAsk(c,passengers);learn(state,passengers);
      const expense=chargeExpense(d,c.fare,operatingPercent);
      profit+=c.fare-expense;count+=passengers;
      d.rides+=passengers;d.fares+=c.fare;h.fares+=c.fare;
@@ -970,6 +970,8 @@ function show(type,id=0){
    title='Company';html=companyPanel();warm(cityList.filter((_,i)=>canMove(i)));
  }else if(type==='manager'){
    title='City manager';html=managerPanel();sheet.dataset.staff=managerStamp();
+ }else if(type==='requests'){
+   title='Requests';html=requestsPanel();sheet.dataset.asks=askStamp();
  }else if(type==='goals'){
    title=cityList[id].name;html=goalsPanel(id);
  }else if(type==='ranks'){
@@ -1161,6 +1163,9 @@ function act(a){
  else if(a==='best'||a.startsWith('tab-')){tab=a==='best'?-1:id;picked=null;show('upgrades');sheet.scrollTop=0}
  else if(a.startsWith('pick-')&&upgrades[id]){pickUpgrade(id)}
  else if(a.startsWith('station-')){if(state.zones.includes(id))show('station',id)}
+ else if(a==='requests')show('requests');
+ else if(a.startsWith('takeask-'))takeAsk(id);
+ else if(a==='dropask')dropAsk();
  else if(a.startsWith('goals-')){if(cityList[id])show('goals',id)}
  else if(a.startsWith('place-')){if(spots().list[id])show('place',id)}
  else if(a.startsWith('crowd-'))sendToPlace(id);

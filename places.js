@@ -98,7 +98,8 @@ function chooseVisit(origin,from){
  return (going.find(([,n])=>(r-=n)<0)||going.at(-1))[0];
 }
 // Event Shuttles. Cars drive to a place while its crowd is leaving. Those with
-// nothing to do set off an hour ahead.
+// nothing to do set off an hour ahead. A request does this for its own place.
+const hasShuttles=i=>level(43)||askedPlace()===i;
 let shuttles={at:null};
 function shuttlesTo(p){
  const at=Math.floor(state.clock);
@@ -111,12 +112,12 @@ function shuttlesTo(p){
 }
 const crowdLeaves=(p,later=0)=>flow(p,'leave',weekday(state.clock+later),(9+Math.floor((state.clock+later)/15))%24)>=(p.games?1:.9);
 function sendShuttle(c,from,idle=false){
- if(!level(43)||state.autoMoves===false||c.justMoved)return false;
+ if(!level(43)&&askedPlace()==null||state.autoMoves===false||c.justMoved)return false;
  const home=stops[from].zone;
  let best,near=Infinity;
  for(const p of spots().list){
    const steps=hops[home]?.[p.zone];
-   if(steps==null||!state.zones.includes(p.zone)||p.curbs.includes(from)||steps>=near||!idle&&steps>3)continue;
+   if(steps==null||!hasShuttles(p.i)||!state.zones.includes(p.zone)||p.curbs.includes(from)||steps>=near||!idle&&steps>3)continue;
    if(!(crowdLeaves(p)?state.queue[p.zone]>=1:idle&&crowdLeaves(p,15)))continue;
    if(shuttlesTo(p)>=Math.max(1,Math.ceil(state.cars*.03)))continue;
    best=p;near=steps;
@@ -127,13 +128,13 @@ function sendShuttle(c,from,idle=false){
 }
 // With Event Shuttles, a car already at the curb of a crowd takes riders there.
 function crowdHere(stop){
- const i=level(43)?spots().byStop.get(stop):null;
- return i!=null&&state.queue[stops[stop].zone]>=1&&leaving(spots().list[i])>0;
+ const i=spots().byStop.get(stop);
+ return i!=null&&hasShuttles(i)&&state.queue[stops[stop].zone]>=1&&leaving(spots().list[i])>0;
 }
 // Others at the same curb get in too, for the same ride.
 function fillSeats(c){
  const i=spots().byStop.get(c.pickup),z=stops[c.pickup].zone;
- if(!level(43)||i==null||!leaving(spots().list[i])||c.intercity||c.corporate||c.call>1)return false;
+ if(i==null||!hasShuttles(i)||!leaving(spots().list[i])||c.intercity||c.corporate||c.call>1)return false;
  const extra=Math.min(1+level(43),Math.floor(state.queue[z]));
  if(extra<1)return false;
  state.queue[z]-=extra;served(z,extra);

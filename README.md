@@ -270,6 +270,12 @@ The icon by the clock shows the weather now, and tapping it opens a five-day for
 
 Colorado cities share their fronts, but Boulder, Fort Collins, Colorado Springs and Broomfield are colder, so some of Denver's rain falls there as snow. Salt Lake City has weather of its own. Payback estimates and the other cities' earnings use the average of a year. Rain, falling snow and white ground on the map can be turned off with Rain and snow in Settings, which changes only the picture. `weather.js` settles each day from its number, so nothing about it is saved.
 
+### Requests
+
+Small optional jobs that come from what goes on in the city: serve most riders until the snow stops, drive people to and from a game or show, finish rides in the rain, at night, across town or at the airport, or help the district that misses the most riders. From five cars and two districts on, up to two are offered at a time under **Requests** on the city's page. One can be taken at a time, and its bar stays on the map.
+
+Targets follow the size of the company and how many riders it has served lately. A request pays about three hours of income (half as much again for snow) or doubles a district's riders for a day. While a request for a place is running, cars go to its crowd as they do with Event Shuttles. Nothing is lost when time runs out or when a request is dropped or ignored; another comes along later. Each city keeps its own, and new ones are only offered while you play.
+
 ### Major places
 
 Zoos, museums, stadiums, malls and parks draw crowds. A place comes with its district. Riders head there when it opens, and more of them need a ride home later. Zoos and parks are busiest on weekends, shops on Saturday, and stadiums on their game or show days:

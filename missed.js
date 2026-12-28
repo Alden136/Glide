@@ -32,6 +32,7 @@ function latelyBy(){
 function noteRiders(z,missed,taken){
  const row=latelyBy().riders[z]??=[0,0];
  row[0]+=missed;row[1]+=taken;
+ weighAsk(missed,taken);
 }
 // Each hour, find the districts that miss many of their riders. One stays on
 // the list until it is clearly better, so it does not come and go.

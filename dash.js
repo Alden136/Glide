@@ -31,7 +31,7 @@ function setBack(type,prev,prevZone){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
    backTo=goalsFrom;return;
  }
- backTo=type==='station'&&prev!=='district'?'power':prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place','station','buy','depots'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
+ backTo=type==='requests'?'stats':prev==='requests'&&['strategy','power'].includes(type)?'requests':type==='station'&&prev!=='district'?'power':prev==='goals'&&type==='place'?'goals-'+prevZone:prev==='district'&&['marketing','strategy','construction','power','site','place','station','buy','depots'].includes(type)?'district-'+prevZone:prev==='place'&&['strategy','district','zone'].includes(type)?'place-'+prevZone:prev==='site'&&type==='construction'?'site-'+prevZone:
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
@@ -255,7 +255,7 @@ function boxOf(shape){
 }
 // The day's receipt. Costs step down from what came in.
 function receiptRows(d){
- return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
+ return [['Ride fares',d.fares],['Milestone rewards',d.bonus],['Expansion grant',d.grant],['Requests',d.requests],['Subscriptions',d.subs],['Managed cities',d.dividends],['Public parking',d.parking],['Company costs',-(d.expenses||0)],['Marketing',-(d.marketing||0)]].filter(([,v],i)=>v||!i).map(([name,v])=>[name,v||0]);
 }
 function dayReceipt(d){
  const rows=receiptRows(d),total=Math.max(1,rows.reduce((n,[,v])=>n+Math.max(0,v),0)),kept=earned(d);
@@ -276,7 +276,7 @@ const fold=(name,html)=>'<details data-fold="'+name+'"'+(openFolds.has(name)?' o
 function overviewPanel(){
  const tile=(action,ic,name)=>button(action,icon(ic)+name,'tile');
  return '<div id="reward"></div><div class="tiles">'+tile('dispatch','radio','Live rides')+tile('strategy','navigation','Send cars')+tile('power','plug-zap','Charging')+tile('marketing','megaphone','Marketing')+
- tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+goalCard(city().id)+
+ tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+requestsRow()+goalCard(city().id)+
  summaryRow('Income','<span id="projection"></span>')+(level(17)?summaryRow('Subscriptions',money(dailyPay())+' a day'):'')+summaryRow('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces')+
  summaryRow('Coverage',coverage().toFixed(1)+' '+areaUnit())+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
 }

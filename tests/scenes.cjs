@@ -91,7 +91,7 @@ const checks={
   assert.equal(await look(()=>{state.display.performance=false;view.k=.03}),0,'Far away');
  },
  async 'the cars do the same with and without them'({ev}){
-  const r=await ev(()=>{const run=show=>{let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647;const at=JSON.parse(start);for(const k in at)state[k]=at[k];resetFleet();for(let i=0;i<120;i++){advance(.5,true);if(show){const r=Math.random;Math.random=()=>.5;scenesAt=0;moveScenes(i*1000);Math.random=r}}return [Math.round(state.balance),state.rides,+state.clock.toFixed(2),fleet.map(c=>c.battery.toFixed(4)).join()]};
+  const r=await ev(()=>{const run=show=>{let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647;const at=JSON.parse(start);for(const k in state)if(!(k in at))delete state[k];Object.assign(state,at);lately={};resetFleet();for(let i=0;i<120;i++){advance(.5,true);if(show){const r=Math.random;Math.random=()=>.5;scenesAt=0;moveScenes(i*1000);Math.random=r}}return [Math.round(state.balance),state.rides,+state.clock.toFixed(2),fleet.map(c=>c.battery.toFixed(4)).join()]};
    ready=false;state.paused=false;save();const start=JSON.stringify(state);return [run(false),run(true)]});
   assert.deepEqual(r[0],r[1]);
  }
