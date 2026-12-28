@@ -539,7 +539,7 @@ function advance(seconds,live,intermediate=false){
  // Large fleets settle parked cars in batches. Never carry their charging
  // time over an hour boundary, where the tariff or charging plan can change.
  let padStart=started;
- const pace=c=>c.power==='terminal'?fills[fastHub]:usesPacks(c.station)?fills[swapStation]:fx?.plugs.has(c.station)?fills[kindAt(c.station)]/2:fills[kindAt(c.station)];
+ const pace=c=>c.power==='terminal'?fills[fastHub]:usesPacks(c.station)?fills[swapStation]:fills[kindAt(c.station)]/(fx?.plugs.has(c.station)?2:1);
  const previous=idx?null:fleet.map(c=>c.phase);
  const oldPlan=state.plan,oldRun=oldPlan?.run;
  // Stop at each simulated hour, vehicle arrival and charging completion.
@@ -633,7 +633,7 @@ function advance(seconds,live,intermediate=false){
            c.chargeNext=undefined;
            c.battery=1;c.power=null;c.station=null;express(c,terminal,true);schedule(c);c.period=0;continue;
          }
-         if(fx?.plugs.has(c.station)&&!usesPacks(c.station))tally(d,fx.plugs.get(c.station),quickPlugs,1);
+         if(fx?.plugs.has(c.station)&&!usesPacks(c.station))tally(d,fx.plugs.get(c.station)[0],quickPlugs,1);
          c.battery=1;c.power=null;c.station=null;c.pathIds=null;
          available.push(c);portsChanged=true;
        }

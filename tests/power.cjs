@@ -45,12 +45,13 @@ const checks={
   const r=await ev(bill,[12]);const share=await ev(()=>solarShare());assert.ok(share>.3);close(r.paid,r.miles*r.rate*(1-share),.03);
   const saved=await ev(()=>currentDay().addons[0][3]);close(saved,r.miles*r.rate*share,.03);
  },
- async 'a battery bank gives the night price all evening, here and next door'({ev}){
-  await ev(company,[4,60]);await ev(()=>{state.depots=[{zone:0,tier:4,addons:[5]}]});
+ async 'a battery bank gives the night price around the clock, as far as its depot reaches'({ev}){
+  await ev(company,[4,60]);await ev(()=>{state.depots=[{zone:0,tier:2,addons:[5]}]});
   const near=await ev(()=>city().neighbors[0].find(z=>state.zones.includes(z))),far=await ev(()=>state.zones.find(z=>z&&!city().neighbors[0].includes(z))??-1);
   let r=await ev(bill,[18,near]);close(r.paid,r.miles*r.rate/4,.03);assert.ok(await ev(()=>currentDay().addons[0][5]>0));
-  r=await ev(bill,[12,near]);close(r.paid,r.miles*r.rate,.03);
-  if(far>=0){r=await ev(bill,[18,far]);close(r.paid,r.miles*r.rate,.03)}
+  r=await ev(bill,[12,near]);close(r.paid,r.miles*r.rate/2,.03);
+  r=await ev(bill,[3,near]);close(r.paid,r.miles*r.rate,.03);
+  if(far>=0){r=await ev(bill,[18,far]);close(r.paid,r.miles*r.rate,.03);await ev(()=>{state.depots[0].tier=4});r=await ev(bill,[18,far]);close(r.paid,r.miles*r.rate/4,.03)}
  },
  async 'no other cost holds power any more, and every dollar is in the report'({ev}){
   await ev(company,[8,120,6]);
@@ -96,8 +97,8 @@ const checks={
   for(const r of results){
    const fraction=r.elapsed===77||r.bank?.02:.01;
    close(r.charge,.5+fraction,.00001);
-   // With a bank, one second is at daytime rates and one at half price.
-   close(r.cost,r.bank?.015:fraction,.00001);
+   // With a bank, both seconds are at half price.
+   close(r.cost,r.bank?.01:fraction,.00001);
   }
  },
  async 'Smart Charging reserves the last plug for an empty battery'({ev}){

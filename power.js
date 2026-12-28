@@ -47,15 +47,16 @@ function freePlugs(cars){
 
 // Add up what cars charge, then pay in whole dollars.
 function meterPower(fx){
- let due=0,rate=powerRate(),peak=isPeak();
+ let due=0,rate=powerRate(),saved=1-.5/powerAt(hour());
  const sun=solarShare(),bank=fx?.bank.size?fx.bank:null;
  return {
-  tick(){rate=powerRate();peak=isPeak()},
+  tick(){rate=powerRate();saved=1-.5/powerAt(hour())},
   // Miles into a battery, in a district. The roofs and the banks pay their part.
   use(miles,z,d){
    let cost=miles*rate;
    if(!(cost>0))return;
-   if(bank?.has(z)&&peak){tally(d,bank.get(z),powerBank,cost*.75);cost/=4}
+   // Night prices from a battery bank, at any hour.
+   if(saved&&bank?.has(z)){tally(d,bank.get(z)[0],powerBank,cost*saved);cost*=1-saved}
    if(sun&&fx?.room){for(const [i,n] of fx.solar)tally(d,i,solarRoof,cost*sun*n/fx.room);cost*=1-sun}
    due+=cost;
   },
@@ -76,7 +77,7 @@ const planCost=()=>[1.15,1,.8][chargePlan()];
 const cityPower=()=>7*powerScale()*plantCut()*(level(10)?.8:1.1);
 function usualPower(){
  const days=state.reports.slice(0,3).filter(d=>d.power!=null),secs=days.reduce((n,d)=>n+d.seconds,0),fares=days.reduce((n,d)=>n+d.fares,0);
- return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:7*powerScale()*chargingDeal()*plantCut()*planCost()*(1-solarShare())*powerLeft(state);
+ return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:7*powerScale()*chargingDeal()*plantCut()*planCost()*addonPower()*powerLeft(state);
 }
 const runningShare=()=>overhead()+usualPower();
 

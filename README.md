@@ -157,14 +157,14 @@ A small depot has room for one add-on, and each larger size fits one more. The s
 
 | Add-on | What it does | Price, as a share of the depot's build price |
 | --- | --- | ---: |
-| Workshop | Two more service bays, and cars serviced in this district or next door leave with a full battery | 20% |
-| Fast chargers | Plugs in this district and next door charge twice as fast | 15% |
-| Car wash | Cars serviced in this district or next door earn 10% more on their next ten rides, for as many cars at once as the depot has spaces | 35% |
+| Workshop | Cars leave their service with a full battery | 20% |
+| Fast chargers | Plugs charge twice as fast | 15% |
+| Car wash | Cars earn 10% more from one service to the next, for as many cars at once as the depot has spaces | 35% |
 | Solar roof | Takes as many cars as the depot has spaces off the power bill | 60% |
 | Public parking | Every empty space earns $3 a minute until one of your cars needs it | 20% |
-| Battery bank | Charging in this district and next door costs the night price all evening | 25% |
+| Battery bank | Charging costs the night price at any hour | 25% |
 
-Each add-on shows what it did today. Removing one takes two taps and returns half its price. Upgrading a depot keeps its add-ons and includes the price difference for the larger size. Two of the same add-on in one area do not add up, except for bays, solar roofs and parking. Fast chargers do nothing for swap stations. Managed cities keep their parking income and solar savings.
+Each add-on shows what it did today. Removing one takes two taps and returns half its price. Upgrading a depot keeps its add-ons and includes the price difference for the larger size. Workshops, fast chargers, car washes and battery banks work in the districts around the depot: small and medium depots reach next door, a large one two districts away, and the two biggest the whole city. The nearest depot looks after a district. Two of the same add-on in one area do not add up, except for solar roofs and parking, and car washes, where the next one takes over when one is full. Fast chargers do nothing for swap stations. Managed cities keep their parking income and solar savings.
 
 Garage → Buy sells one car or many: use the plus and minus buttons (hold one to keep counting), type a number, or tap Max. Garage → My cars → Switch several changes cars of one model together. Every car in the city's garage adds 12% of the starting price to all models, up to 300 cars, so the models always stay as far apart as they start. Factory contracts save 10% on purchases of five or more. Ride milestones continue through one million rides.
 

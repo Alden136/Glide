@@ -12,7 +12,7 @@ const siteSpaces=(site,i,b=state)=>depotSpaces(site.tier,b)+(site.annex||0)+(i==
 const capacity=()=>Math.max(fleet.length,state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0));
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>kindRoom(kindAt(z))+sitePorts(z);
-const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21))+2*state.depots.filter(s=>hasAddon(s,workshop)).length;
+const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21));
 const growPrice=(site,tier,b=state)=>depotPrice(tier,site.tier,b)+addonGrowth(site,tier,b);
 const runningRate=(cars=fleet)=>cars.reduce((sum,c)=>sum+model(c)[7],0);
 const fmt=n=>n.toLocaleString('en-US');
@@ -107,6 +107,7 @@ function depotOrder(){
  '<div class="op-card build-preview plan">'+depotArt(tier,existing?.addons)+'<small>'+byName(zone)+'</small><strong>+'+fmt(q.spaces)+'</strong><b>spaces</b></div>'+
  summaryRow('Fleet spaces',fmt(capacity()+q.spaces))+
  summaryRow('Plugs here',(state.ports[zone]||0)+q.ports)+
+ summaryRow('Add-ons reach',reachName(tier))+
  '<div class="foot"><small id="depot-gap"></small>'+button('construct',(existing?'Upgrade':'Build')+' for '+money(q.cost))+'</div>';
 }
 function locateDepot(zone){
@@ -165,7 +166,7 @@ function fleetStats(){
 function fleetAdvice(f){
  const gap=f.target-fleet.length;
  if(f.queue>Math.max(1,.1*fleet.length))return 'Cars are queuing for plugs. Add plugs first.';
- if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Add a depot Workshop.';
+ if(f.workshop>Math.max(1,.05*fleet.length))return 'Service bays are full. Add depot spaces.';
  if(gap>0)return 'About '+fmt(gap)+' more '+(gap===1?'car':'cars')+' would keep up with riders.';
  if(gap<0)return 'You have '+fmt(-gap)+' more '+(gap===-1?'car':'cars')+' than you need now.';
  return 'Your fleet matches demand.';

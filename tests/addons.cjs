@@ -31,7 +31,7 @@ const checks={
   const r=await ev(()=>{const want=depotPrice(2,1)+addonPrice(3,2)-addonPrice(3,1),was=state.balance;act('site-1');act('improve-1');const shown=sheet.textContent.includes(money(want));act('construct');return [was-state.balance===want,shown,state.depots[1].tier,state.depots[1].addons,menu,zoneId]});
   assert.deepEqual(r,[true,true,2,[3],'site',1]);
  },
- async 'a workshop adds bays and sends cars from nearby out fully charged'({ev}){
+ async 'a workshop sends cars from nearby out fully charged, and adds no bays'({ev}){
   await ev(company,[1]);
   const r=await ev(()=>{
    const near=city().neighbors[3].find(z=>state.zones.includes(z)),far=state.zones.find(z=>z!==3&&!city().neighbors[3].includes(z));
@@ -39,7 +39,7 @@ const checks={
     const real=requestRide;let seen;requestRide=(car,...a)=>{seen??=car.battery;return real(car,...a)};try{advance(1.01,false)}finally{requestRide=real}return seen};
    const bays=maintenanceBays(),before=run(3);state.depots[1].addons=[0];
    return {bays:maintenanceBays()-bays,before,home:run(3),near:run(near),far:run(far),n:currentDay().addons[1][0]}});
-  assert.deepEqual(r,{bays:2,before:.5,home:1,near:1,far:.5,n:2});
+  assert.deepEqual(r,{bays:0,before:.5,home:1,near:1,far:.5,n:2});
  },
  async 'fast chargers fill a battery in half the time nearby'({ev}){
   await ev(company,[1,2,[CHARGERS]]);
@@ -61,6 +61,32 @@ const checks={
    state.depots[1].addons=[];try{for(let i=0;i<4000&&fares.length<12;i++)advance(1,false)}finally{recordJourney=real}
    return {fares,tally:state.reports.reduce((n,d)=>n+(d.addons?.[1]?.[2]||0),0),shine:c.shine||0}});
   assert.deepEqual(r.fares,[...Array(10).fill(1.1),1,1]);assert.ok(r.tally>0);assert.equal(r.shine,0);
+ },
+ async 'bigger depots reach further with their add-ons'({ev}){
+  await ev(company,[1]);
+  const r=await ev(()=>{const near=city().neighbors,one=new Set([3,...near[3]]),two=new Set([...one].flatMap(z=>[z,...near[z]])),out=[];
+   for(const kind of [0,1,2,5])for(const tier of [1,2,3,4,5]){state.depots[1]={zone:3,tier,addons:[kind]};const got=new Set(servedBy(kind).keys()),want=tier<3?one:tier<4?two:new Set(districts.keys());out.push(got.size===want.size&&[...want].every(z=>got.has(z)))}
+   state.depots[1]={zone:3,tier:3,addons:[1]};act('site-1');const three=sheet.textContent;state.depots[1].tier=4;act('site-1');return {out,sizes:[one.size,two.size],three,four:sheet.textContent}});
+  assert.ok(r.out.every(Boolean),r.out.join());assert.ok(r.sizes[1]>r.sizes[0]);assert.match(r.three,/2 districts/i);assert.match(r.four,/whole city/i);
+ },
+ async 'the nearest depot looks after a car, and a full car wash hands it to the next'({ev}){
+  await ev(company,[1]);
+  const r=await ev(()=>{
+   const near=city().neighbors[3].find(z=>state.zones.includes(z));state.depots=[{zone:0,tier:0},{zone:near,tier:5,addons:[2,0]},{zone:3,tier:1,addons:[2,0]}];
+   const wash=n=>{const c=fleet[0];invalidateFleet();fleet=fleet.slice(0,1);for(let i=0;i<n;i++){const x={...blankCar(),model:0,battery:1,shine:5,washer:2};park(x,chargers[0]);fleet.push(x)}state.cars=fleet.length;
+    Object.assign(c,{power:'service',phase:9,remaining:.5,battery:.5,station:3,drop:districts[3].stationIds[0],waiting:false,shine:undefined,washer:undefined});for(const k of ['airport','intercity','chargeNext'])delete c[k];invalidateFleet();advance(.51,false);return c.washer};
+   return [wash(0),wash(siteSpaces(state.depots[2],2)),currentDay().addons]});
+  assert.equal(r[0],2);assert.equal(r[1],1);assert.equal(r[2][2][0],2);
+ },
+ async 'a wash lasts until the next service, also with fewer visits'({ev}){
+  await ev(company,[1,2,[WASH]]);
+  assert.deepEqual(await ev(()=>{const real=hasSkill,run=()=>{const c=fleet[0];Object.assign(c,{power:'service',phase:9,remaining:.5,station:3,drop:districts[3].stationIds[0],waiting:false,shine:undefined,washer:undefined});for(const k of ['airport','intercity','chargeNext'])delete c[k];advance(.51,false);return c.shine};
+   const plain=run();hasSkill=(b,k)=>k==='sturdy'||real(b,k);try{return [plain,run()]}finally{hasSkill=real}}),[10,40]);
+ },
+ async 'the time to fill a battery counts fast chargers'({ev}){
+  await ev(company,[1,2,[]]);
+  const r=await ev(()=>{const time=()=>{act('station-3');return sheet.querySelector('.specs').textContent};const was=[usualFill(),time()];state.depots[1].addons=[1];const near=[usualFill(),time()];state.depots[1].tier=5;return {was,near,all:usualFill()}});
+  assert.ok(r.near[0]<r.was[0]);assert.equal(r.all,r.was[0]/2);assert.equal(parseFloat(r.near[1]),parseFloat(r.was[1])/2);
  },
  async 'a car wash keeps up with as many cars as the depot has spaces'({ev}){
   await ev(company,[90,1,[WASH]]);

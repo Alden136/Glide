@@ -16,10 +16,12 @@ const kindStart=kind=>stationKinds[kind].size[0]+(kind===fastHub?2*level(19):0);
 const fillTime=(kind,fast=level(9))=>stationKinds[kind].seconds*(kind===swapStation?1:1-.1*fast)/fillPace(state);
 // What a station really has, with what a manager adds.
 const plugsAt=z=>state.ports[z]?state.ports[z]+extraPlugs(state):0;
+// The same at one district, where a depot may have fast chargers.
+const fillAt=(z,kind=kindAt(z))=>fillTime(kind)/(kind!==swapStation&&servedBy(quickPlugs).has(z)?2:1);
 // How long a battery takes on average over the stations of this city.
 function usualFill(){
  const own=state.zones.filter(z=>state.ports[z]);
- return own.length?own.reduce((n,z)=>n+fillTime(kindAt(z)),0)/own.length:fillTime(fastHub);
+ return own.length?own.reduce((n,z)=>n+fillAt(z),0)/own.length:fillTime(fastHub);
 }
 // Stations that came for free do not make the next one dearer.
 const kindCount=(kind,b)=>Object.entries(b.stations||{}).filter(([z,k])=>k===kind&&b.ports?.[z]).length-(kind===swapStation?b.freeSwaps||0:0);
@@ -75,10 +77,10 @@ function stationPanel(z){
  const row=(k,kind)=>{
   if(kind<=now)return '';
   const price=stationPrice(kind,z);
-  return '<div class="entry kind">'+stationArt(kind,k.size[0])+'<div class="detail"><b>'+k.name+'</b><small>'+Number(fillTime(kind).toFixed(1))+' s · up to '+countUnits(kindRoom(kind)+sitePorts(z),kind)+'</small><small>'+(kindLocked(kind)?'Needs Battery Swapping':k.good)+'</small></div>'+
+  return '<div class="entry kind">'+stationArt(kind,k.size[0])+'<div class="detail"><b>'+k.name+'</b><small>'+Number(fillAt(z,kind).toFixed(1))+' s · up to '+countUnits(kindRoom(kind)+sitePorts(z),kind)+'</small><small>'+(kindLocked(kind)?'Needs Battery Swapping':k.good)+'</small></div>'+
    '<button class="cost" data-action="kind-'+kind+'"'+(kindLocked(kind)?' disabled':' data-price="'+price+'"')+'>'+money(price)+'</button></div>';
  };
- return (n?'<div class="op-card build-preview site-view">'+stationArt(now,n)+'<small>'+stationKinds[now].name+'</small><strong>'+countUnits(plugsAt(z),now)+'</strong><b id="station-use"></b></div><div class="specs">'+spec('',Number(fillTime(now).toFixed(1))+' s','to fill a battery')+(now===swapStation?spec('',Math.round(packTime())+' s','to refill a pack'):'')+spec('',hubLimit(z),stationKinds[now].unit+'s at most')+'</div>':'')+
+ return (n?'<div class="op-card build-preview site-view">'+stationArt(now,n)+'<small>'+stationKinds[now].name+'</small><strong>'+countUnits(plugsAt(z),now)+'</strong><b id="station-use"></b></div><div class="specs">'+spec('',Number(fillAt(z).toFixed(1))+' s','to fill a battery')+(now===swapStation?spec('',Math.round(packTime())+' s','to refill a pack'):'')+spec('',hubLimit(z),stationKinds[now].unit+'s at most')+'</div>':'')+
  (now<swapStation?'<h3>'+(now<0?'Build a station':'Upgrade')+'</h3>':'')+stationKinds.map(row).join('')+
  (n?'<div class="foot"><div class="pair">'+button('finddepot-'+z,icon('locate-fixed')+'Locate','plain')+
  (n<hubLimit(z)?button('port-'+z,'+2 '+stationKinds[now].unit+'s · '+money(portCost(z))):'<b class="max">Max size</b>')+'</div></div>':'');
