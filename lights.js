@@ -91,6 +91,7 @@ function glowSprite(){
  return lampGlow;
 }
 // Paints in the place of the last street picture, so both move together.
+let lampsPainted=null;
 function paintLights(){
  const el=$('lights'),time=lightTime();
  if(time==null){
@@ -102,13 +103,39 @@ function paintLights(){
  if(!painted)return;
  const key=painted.key+'|'+!!state.display.performance;
  if(key===lampsShown&&time===lampsAt)return;
- const since=key===lampsShown&&time>lampsAt&&time<=firstOff?lampsAt:null;
- lampsShown=key;lampsAt=time;
- const {k}=painted,c=el.getContext('2d'),scale=el.width/(width+2*marginX),calm=!!state.display.performance;
+ const c=el.getContext('2d'),scale=el.width/(width+2*marginX),was=lampsPainted;
  // Whole pixels, or every light would change its brightness as the map moves.
- const [tx,ty]=[painted.tx+marginX,painted.ty+marginY].map((v,i)=>Math.round(v*scale)/scale-(i?marginY:marginX));
+ const at=[painted.tx+marginX,painted.ty+marginY].map(v=>Math.round(v*scale)),[tx,ty]=at.map((v,i)=>v/scale-(i?marginY:marginX));
+ const words=painted.words||[],sets=[layers,...groundBeyond().map(n=>n.layers),region].map(s=>s&&lampSources.get(s)?.tiles);
+ const same=[painted.base,painted.past,painted.wide,!!state.display.performance,el.width,el.height].join('|');
+ let since=key===lampsShown&&time>lampsAt&&time<=firstOff?lampsAt:null,areas=null;
+ // After a drag the lights move along, and only the new ground gets its own.
+ if(since==null&&lampsShown&&was?.same===same&&(time===lampsAt||time>lampsAt&&time<=firstOff)&&sets.every((s,i)=>s&&s===was.sets[i]||!s&&!was.sets[i])){
+   const dx=at[0]-was.at[0],dy=at[1]-was.at[1];
+   if(Math.abs(dx)<el.width*.6&&Math.abs(dy)<el.height*.6){
+     c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(el,dx,dy);c.globalCompositeOperation='source-over';
+     areas=[[0,0,el.width,dy],[0,el.height+dy,el.width,el.height],[0,Math.max(0,dy),dx,Math.min(el.height,el.height+dy)],[el.width+dx,Math.max(0,dy),el.width,Math.min(el.height,el.height+dy)]].map(([l,t,r,b])=>[Math.max(0,l),Math.max(0,t),r,b]);
+     // Names move by themselves. Lights around both the old and new ones are set again.
+     const near=(x,y,w,h,cos,sin)=>{const u=(w*Math.abs(cos)+h*Math.abs(sin)+4)*scale,v=(w*Math.abs(sin)+h*Math.abs(cos)+4)*scale;return [Math.floor(x-u),Math.floor(y-v),Math.ceil(x+u),Math.ceil(y+v)]};
+     for(const [x,y,...rest] of words)areas.push(near((x+marginX)*scale,(y+marginY)*scale,...rest));
+     for(const [x,y,...rest] of was.words)areas.push(near((x+marginX)*scale+dx,(y+marginY)*scale+dy,...rest));
+     areas=areas.map(([l,t,r,b])=>[Math.max(0,l),Math.max(0,t),Math.min(el.width,r),Math.min(el.height,b)]).filter(([l,t,r,b])=>r>l&&b>t);
+   }
+ }
  el.hidden=false;
- c.setTransform(1,0,0,1,0,0);if(since==null)c.clearRect(0,0,el.width,el.height);
+ const draw=(time,since,areas)=>drawLamps(c,scale,tx,ty,words,time,since,areas);
+ if(areas){
+   if(areas.length)draw(lampsAt,null,areas);
+   if(time>lampsAt)draw(time,lampsAt);
+ }else draw(time,since);
+ lampsShown=key;lampsAt=time;lampsPainted={at,same,sets,words:words.map(w=>[...w])};
+}
+// All the lights at an hour, those since an earlier one, or those of some areas.
+function drawLamps(c,scale,tx,ty,words,time,since,areas){
+ const {k}=painted,el=c.canvas,calm=!!state.display.performance;
+ c.save();c.setTransform(1,0,0,1,0,0);
+ if(areas){c.beginPath();for(const [l,t,r,b] of areas)c.rect(l,t,r-l,b-t);c.clip()}
+ if(since==null)c.clearRect(0,0,el.width,el.height);
  c.setTransform(scale,0,0,scale,marginX*scale,marginY*scale);
  // Far out, a city shrinks faster than its lights thin out. Fewer and softer
  // ones keep it from melting into white. The roads between cities stay lit.
@@ -116,22 +143,28 @@ function paintLights(){
  const some=(calm?.5:1)*Math.max(.024,Math.min(1.8,1.05*(k/.17)**1.9)),dot=Math.max(1.15,Math.min(2.7,1.3*(k/.1)**.45)),halo=Math.max(3,Math.min(24,85*k)),close=k>.21;
  // The glow grows every half hour. Smaller steps would be too faint to add up.
  const stage=t=>Math.max(0,Math.min(1,Math.floor((t-6)*2)/6)),dusk=stage(time)-(since==null?0:stage(since));
+ // What a light or a glow just outside can still reach.
+ const room=halo+dot*2,shine=1500*k,spots=(areas||[[0,0,el.width,el.height]]).map(([l,t,r,b])=>[l/scale-marginX,t/scale-marginY,r/scale-marginX,b/scale-marginY]);
+ const reaches=(l,t,r,b,by)=>spots.some(s=>s[0]-by<r&&s[2]+by>l&&s[1]-by<b&&s[3]+by>t);
  const batches=lampColors.map(()=>[]),frames=[[0,0,city()]],portrait=height/width>1.25;
  const ground=groundBeyond(),past=ground.length||region&&painted.past;
  const reach=cityFrames[portrait?0:1][portrait?1:0],depth=Math.min(2600,160/k),c0=city();
- const words=painted.words||[],glows=[],hiddenHere=(first,x,y)=>!first&&framesHold(frames,x,y);
+ const glows=[],hiddenHere=(first,x,y)=>!first&&framesHold(frames,x,y);
  const hides=(x,y)=>words.some(([wx,wy,w,h,cos,sin])=>{const dx=x-wx,dy=y-wy;return Math.abs(dx*cos+dy*sin)<w&&Math.abs(dy*cos-dx*sin)<h});
  const add=(set,ox,oy,first)=>{
    const tiles=lampsOf(set),most=some*far**(set===region?.15:.6);
    if(!tiles)return;
-   const x0=tx+ox*k,y0=ty+oy*k,left=(-marginX-x0)/k,right=(width+marginX-x0)/k,top=(-marginY-y0)/k,bottom=(height+marginY-y0)/k;
+   const x0=tx+ox*k,y0=ty+oy*k,left=(-marginX-shine-x0)/k,right=(width+marginX+shine-x0)/k,top=(-marginY-shine-y0)/k,bottom=(height+marginY+shine-y0)/k;
    const i0=Math.floor(left/lampTile),j0=Math.floor(top/lampTile);
    for(const t of tiles){
      const {i,j,list}=t;
      if(i<i0||i>right/lampTile||j<j0||j>bottom/lampTile)continue;
      // Busy districts glow as a whole, more so as the evening goes on.
      const glow=(t.busy-.62)*dusk*(time>12?.6:1);
-     if(!calm&&glow>.002&&!hiddenHere(first,(i+.5)*lampTile+ox,(j+.5)*lampTile+oy))glows.push([x0+(i+.5)*lampTile*k,y0+(j+.5)*lampTile*k,glow]);
+     const gx=x0+(i+.5)*lampTile*k,gy=y0+(j+.5)*lampTile*k;
+     if(!calm&&glow>.002&&reaches(gx,gy,gx,gy,shine)&&!hiddenHere(first,(i+.5)*lampTile+ox,(j+.5)*lampTile+oy))glows.push([gx,gy,glow]);
+     const l=x0+i*lampTile*k,t0=y0+j*lampTile*k,size=lampTile*k;
+     if(!reaches(l,t0,l+size,t0+size,room))continue;
      for(let n=0;n<list.length;n+=lampSize){
        if(list[n+2]>most)break;
        if(time<list[n+4]||since!=null&&list[n+4]<=since||time>=list[n+5]&&(time<list[n+6]||time>=18.8))continue;
@@ -144,6 +177,7 @@ function paintLights(){
        }
        const sx=x0+x*k,sy=y0+y*k;
        // The next lights to show on a closer map start small.
+       if(!reaches(sx,sy,sx,sy,room))continue;
        if(!hides(sx,sy))batches[list[n+3]].push(sx,sy,Math.min(1,.15+(most-list[n+2])/(.3*most)));
      }
    }
@@ -169,7 +203,7 @@ function paintLights(){
      }else c.fillRect(x-d/2,y-d/2,d,d);
    }
  }
- c.globalAlpha=1;c.globalCompositeOperation='source-over';
+ c.restore();
 }
 // Headlights and taillights, for a car that faces right.
 function carBeam(c,from,to,y,half,spread,strength=1){

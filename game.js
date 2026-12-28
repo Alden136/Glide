@@ -852,7 +852,11 @@ function animate(t=0){
  if(ready&&!document.hidden && t-lastFrame>=1000/(state.display.performance?20:36)-.5){
    lastFrame=t;
    tick(Date.now());paintLights();moveScenes(t);
-   if(!state.paused||trafficDirty||held||focusZone()!==shownFocus){renderTraffic();lastDrawn=t}
+   if(!state.paused||trafficDirty||held||focusZone()!==shownFocus){
+     // A map on the move draws its cars itself.
+     if(!mapQueued&&trafficAt!==t)renderTraffic();
+     lastDrawn=t;
+   }
  }
  if(ready&&state.paused&&!document.hidden&&t-lastDrawn>napAfter)napping=setTimeout(()=>animate(performance.now()),napTime);
  else requestAnimationFrame(animate);

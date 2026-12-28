@@ -67,6 +67,17 @@ const checks={
    for(const dx of [3,4]){let diff=0,sum=0;for(let y=0;y<n;y++)for(let x=8;x<n-8;x++){diff+=Math.abs(a[4*(y*n+x)+3]-b[4*(y*n+x-dx)+3]);sum+=a[4*(y*n+x)+3]}if(!sum)return -1;best=Math.min(best,diff/sum)}return best});
   assert.ok(change>=0&&change<.01,'Flicker '+change);
  },
+ async 'after a drag the lights are the same as if all were painted again'({ev}){
+  await ev(at,21);
+  const r=await ev(async()=>{const el=$('lights'),c=el.getContext('2d'),read=()=>c.getImageData(0,0,el.width,el.height).data,out=[];
+   const add=CanvasRenderingContext2D.prototype.fillRect;let n=0;CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas===el)n++;return add.apply(this,a)};
+   for(const [k,dx,dy] of [[.05,60,-35],[.14,-85,40],[.14,30,0],[.3,-40,-70]]){
+    view.auto=false;Object.assign(view,{k,x:300,y:200});painted=null;drawMap();lampsShown='';n=0;paintLights();const all=n;
+    n=0;view.x-=dx/k;view.y-=dy/k;drawMap();await new Promise(d=>setTimeout(d,60));while(nextPicture)await new Promise(requestAnimationFrame);paintLights();const some=n,a=read();lampsShown='';lampsPainted=null;paintLights();const b=read();
+    let sum=0,off=0;for(let i=3;i<a.length;i+=4){sum+=b[i];off+=Math.abs(a[i]-b[i])}out.push([+(off/sum).toFixed(4),+(some/all).toFixed(2),k])}
+   CanvasRenderingContext2D.prototype.fillRect=add;return out});
+  for(const [off,share] of r)assert.ok(off<.01&&share<.6,JSON.stringify(r));
+ },
  async 'every city lights up and nothing is saved'({ev}){
   await ev(()=>{state.rank=5;state.milestone=99;state.rides=9e5;state.balance=1e11});
   for(const c of [1,2,3,4,5,6,7,8,9,10,11]){await ev(c=>switchCity(c),c);assert.equal(await ev(()=>city().id),c);assert.ok(await ev(at,21)>50,'City '+c)}

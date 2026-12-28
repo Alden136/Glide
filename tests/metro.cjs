@@ -124,7 +124,7 @@ const checks={
   await p.locator('#districts .marker[data-zone="0"]').click();
   assert.deepEqual(await ev(()=>[sheet.open,city().id]),[false,1]);assert.ok(Math.abs(await ev(()=>view.k)-near)<1e-9);
   // Up close it is a district like any other.
-  await ev(()=>{view.k=.12;view.x=districts[0].x;view.y=districts[0].y;drawMap()});
+  await ev(()=>{view.k=.12;view.x=districts[0].x;view.y=districts[0].y+800;drawMap()});
   await p.locator('#districts .marker[data-zone="0"]').click();assert.equal(await ev(()=>menu),'district');
   // One that is not open yet is never bought by a tap.
   await ev(()=>{act('close');state.balance=1e12;recenter()});const had=await ev(()=>state.balance);
