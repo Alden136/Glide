@@ -17,7 +17,7 @@ const helpers=()=>{
 };
 const checks={
  async 'the first two days are dry, and snow never falls two days in a row'({ev}){
-  const r=await ev(()=>cityList.filter(c=>c.climate!=='desert').map(c=>{const days=Array.from({length:2800},(_,d)=>weatherOn(d,c).kind),n=k=>days.filter(d=>d===k).length/2800;
+  const r=await ev(()=>cityList.filter(c=>typeof c.climate!=='string').map(c=>{const days=Array.from({length:2800},(_,d)=>weatherOn(d,c).kind),n=k=>days.filter(d=>d===k).length/2800;
    return [c.name,days[0]+days[1],days.some((d,i)=>d==='snow'&&days[i+1]==='snow'),n('rain'),n('snow'),n('hot')]}));
   for(const [name,first,twice,rain,snow,hot] of r){
    assert.ok(!/rain|snow/.test(first),name);assert.ok(!twice,name+' has snow twice');
@@ -43,6 +43,25 @@ const checks={
   assert.ok(Math.abs(r.ratio[0]-1.25)<.01&&r.ratio[1]>1.05,JSON.stringify(r));assert.ok(Math.abs(r.ratio[2]-.9)<.01);assert.equal(r.ratio[3],1);assert.equal(r.out,.5);
   await ev(()=>act('conditions'));
   assert.match(await p.locator('.next-sky').innerText(),/Extreme heat\s+Until 9 PM\s+\+25%\s+riders\s+\+10%\s+fares\s+−50%\s+visitors outdoors\s+−10%\s+range/);
+ },
+ async 'the coast has fog, some winter rain, and neither snow nor heat'({ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='coast'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,fog=days.filter(d=>d.kind==='fog');
+   return {other:days.filter(d=>!['clear','fog','rain'].includes(d.kind)).length,first:days[0].kind+days[1].kind,rain:n('rain')/2800,fog:fog.length/2800,wet:[n('rain','Winter'),n('rain','Summer')],misty:[n('fog','Summer'),n('fog','Winter')],hours:fog.every(d=>d.from<d.to&&d.to<=24&&d.to-d.from>=4),
+    morning:fog.some(d=>d.from<7),evening:fog.some(d=>d.to===24),apart:days.filter((d,i)=>d.kind!==weatherOn(i,cityList[0]).kind).length,year:usualSky(c)}});
+  assert.equal(r.other,0);assert.equal(r.first,'clearclear');assert.ok(r.rain>.12&&r.rain<.3,'Rain '+r.rain);assert.ok(r.fog>.2&&r.fog<.45,'Fog '+r.fog);
+  assert.ok(r.wet[0]>4*r.wet[1]&&r.misty[0]>4*r.misty[1],JSON.stringify(r));assert.ok(r.hours&&r.morning&&r.evening);assert.ok(r.apart>300);
+  assert.ok(r.year.riders>1&&r.year.riders<1.08&&r.year.outdoors<1,JSON.stringify(r.year));
+ },
+ async 'fog brings some riders, keeps visitors indoors and drifts over the map'({p,ev}){
+  await ev(company);
+  const r=await ev(()=>{const read=()=>[marketDemand(1),passengerFare(fleet[0],3,false,false,1),batteryRange({model:1}),roadSpeed(1)];at(9,14);force('clear');const mild=read();force('fog',12,24);const fog=read();state.speed=0;state.paused=false;hud();
+   const el=$('weather'),look=getComputedStyle(el),layer=getComputedStyle(el.firstElementChild);
+   return {ratio:fog.map((v,i)=>v/mild[i]),out:skyAt().outdoors,sky:el.dataset.sky,seen:look.visibility,moves:layer.animationName,name:skyName()}});
+  assert.ok(Math.abs(r.ratio[0]-1.15)<.01&&r.ratio[1]>1.05,JSON.stringify(r));assert.equal(r.ratio[2],1);assert.ok(r.ratio[3]>1&&r.ratio[3]<1.08,'Speed '+r.ratio[3]);assert.equal(r.out,.75);
+  assert.deepEqual([r.sky,r.seen,r.name],['fog','visible','Fog']);assert.notEqual(r.moves,'none');
+  await ev(()=>act('conditions'));
+  assert.match(await p.locator('.next-sky').innerText(),/Fog\s+Until midnight\s+\+15%\s+riders\s+\+10%\s+fares\s+−25%\s+visitors outdoors\s+−5%\s+speed/);
+  assert.ok(await p.locator('.forecast svg').first().evaluate(e=>e.childElementCount>1),'The icon is drawn');
  },
  async 'the same day brings the same weather after a reload'({p,ev}){
   const read=()=>JSON.stringify(cityList.map(c=>Array.from({length:60},(_,d)=>weatherOn(d,c))));

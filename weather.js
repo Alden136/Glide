@@ -6,6 +6,7 @@ const skies={
  clear:{riders:1,fares:1,slow:0,range:1},
  hot:{name:'Hot',icon:'thermometer-sun',riders:1,fares:1,slow:0,range:1,outdoors:1.5},
  heat:{name:'Extreme heat',icon:'thermometer-sun',riders:1.25,fares:1.1,slow:0,range:.9,outdoors:.5},
+ fog:{name:'Fog',icon:'cloud-fog',riders:1.15,fares:1.1,slow:.05,range:1,outdoors:.75},
  rain:{name:'Rain',icon:'cloud-rain',riders:1.25,fares:1.2,slow:.1,range:1},
  snow:{name:'Snow',icon:'snowflake',riders:1.5,fares:1.4,slow:.25,range:.8}
 };
@@ -13,20 +14,24 @@ const skies={
 const seasons=[['Spring',.4,13,8],['Summer',.25,31,5],['Fall',.28,13,8],['Winter',.4,0,5]];
 // The desert: dry, never cold, and too hot to walk in summer.
 const desertSeasons=[['Spring',.12,30,6],['Summer',.2,42,4],['Fall',.14,32,6],['Winter',.2,20,5]];
-const seasonsOf=c=>c.climate==='desert'?desertSeasons:seasons;
+// The coast: mild all year, with rain in winter. The last number is how often
+// fog comes in on a dry day, most of all in summer.
+const coastSeasons=[['Spring',.25,16,4,.35],['Summer',.04,19,4,.7],['Fall',.18,20,4,.35],['Winter',.44,14,4,.08]];
+const climates={desert:desertSeasons,coast:coastSeasons};
+const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
 const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
-const stateDice={CO:1,UT:2,AZ:3};
+const stateDice={CO:1,UT:2,AZ:3,CA:4};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.
 function weatherOn(day,c=city()){
  const key=c.id+':'+day;
  if(dayWeather.has(key))return dayWeather.get(key);
- const salt=stateDice[c.stateCode],year=seasonsOf(c),dry=year===desertSeasons,roll=n=>skyDice(day,salt*10+n),[,,usual,spread]=year[seasonOf(day)];
+ const salt=stateDice[c.stateCode],year=seasonsOf(c),dry=year===desertSeasons,roll=n=>skyDice(day,salt*10+n),[,,usual,spread,mist]=year[seasonOf(day)];
  const high=usual+(2*roll(1)-1)*spread+(+c.climate||0),long=roll(3);
  let kind='clear',from=0,to=0;
  if(wetDay(day,salt,year)){
@@ -35,7 +40,10 @@ function weatherOn(day,c=city()){
    if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+8+Math.floor(long*5))}
    else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
  }else if(dry){if(high>=40){kind='heat';from=11;to=21}}
- else if(high>=30){kind='hot';from=11;to=23}
+ else if(mist){
+   // In the evening until midnight, or from the night until late morning.
+   if(roll(4)<mist&&day>1){kind='fog';if(long<.55){from=15+Math.floor(roll(2)*4);to=24}else{from=4;to=9+Math.floor(roll(2)*4)}}
+ }else if(high>=30){kind='hot';from=11;to=23}
  const found={kind,from,to:Math.min(24,to)};
  if(dayWeather.size>4e3)dayWeather.clear();
  dayWeather.set(key,found);
@@ -119,7 +127,7 @@ const frosted={};
 // A map color with snow on it.
 const frost=(hex,much)=>!snowCover()?hex:frosted[hex+much]??='#'+[1,3,5].map((i,k)=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-much)+[178,198,208][k]*much).toString(16).padStart(2,'0')).join('');
 function paintWeather(){
- const el=$('weather'),sky=skyAt(),kind=state.display.weather&&lively()&&(sky===skies.rain?'rain':sky===skies.snow?'snow':'')||'';
+ const el=$('weather'),sky=skyAt(),kind=state.display.weather&&lively()&&(sky===skies.rain?'rain':sky===skies.snow?'snow':sky===skies.fog?'fog':'')||'';
  if(el.dataset.sky!==kind)el.dataset.sky=kind;
  const still=String(!!state.paused);
  if(el.dataset.still!==still)el.dataset.still=still;

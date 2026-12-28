@@ -18,7 +18,8 @@ const published={
  9:[[59,1254,'efba164cf97a']],
  10:[[79,2214,'485b0bf3563d']],
  11:[[81,1794,'265d29ca9c44']],
- 12:[[99,2887,'06bc7b629075']]
+ 12:[[99,2887,'06bc7b629075']],
+ 13:[[95,2629,'4f7ddb9ea3a3']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
