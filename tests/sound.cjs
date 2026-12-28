@@ -87,7 +87,7 @@ const checks={
   assert.equal(await ev(()=>state.display.sound),'Off');
  },
  async 'a save from before sound starts at the normal volume'({ev,p,ready}){
-  await ev(()=>{delete state.display.sound;delete state.display.fares;state.display.routes='Off';save();ready=false});
+  await ev(()=>{delete state.display.sound;delete state.display.fares;state.display.routes='Off';return saveNow().then(()=>{ready=false})});
   await p.reload();await ready();
   assert.deepEqual(await ev(()=>[state.display.sound,state.display.fares,state.display.routes]),['Normal',true,'Off']);
  },

@@ -54,13 +54,14 @@ const checks={
  async 'autosave rests longer and packs only what changed'({ev}){
   assert.deepEqual(await ev(()=>window.timers.filter(t=>t>=1000&&t<=60000)),[15000]);
   await ev(company);await ev(open,[1,2]);
-  const r=await ev(()=>{
+  const r=await ev(async()=>{
    const keep=JSON.stringify,packed=[];JSON.stringify=function(v,...a){for(const [id,b] of Object.entries(state.others))if(v===b.trips)packed.push(id);return keep.call(this,v,...a)};
-   const stored=()=>localStorage.getItem(saveKey),same=()=>{const a=JSON.parse(stored()),b=JSON.parse(keep(state));const sort=o=>Array.isArray(o)?o.map(sort):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sort(o[k])])):o;return keep(sort(a))===keep(sort(b))};
+   const sort=o=>Array.isArray(o)?o.map(sort):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sort(o[k])])):o;
+   const same=async()=>keep(sort(openSave(await readGame(state.gameId))))===keep(sort(JSON.parse(keep(state))));
    try{
-    const out=[];save();out.push([packed.splice(0).length,same()]);save();out.push([packed.splice(0).length,same()]);
+    const out=[];await saveNow();out.push([packed.splice(0).length,await same()]);await saveNow();out.push([packed.splice(0).length,await same()]);
     // A manager buys a car and a district.
-    const b=state.others[2];b.trips.push({idle:[3,0,1,0,0]});b.cars++;b.balance=5;state.others[1].dividend=7;save();out.push([packed.splice(0),same()]);
+    const b=state.others[2];b.trips.push({idle:[3,0,1,0,0]});b.cars++;b.balance=5;state.others[1].dividend=7;await saveNow();out.push([packed.splice(0),await same()]);
     return out;
    }finally{JSON.stringify=keep}
   });

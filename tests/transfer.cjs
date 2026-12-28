@@ -24,8 +24,8 @@ const checks={
   assert.match(panel,/Denver/);assert.match(panel,/41 cars/);assert.match(panel,/3 districts/);assert.match(panel,/\$54,321/);
   await other.confirm();
   assert.deepEqual(await other.ev(summary),before);
-  assert.match(await other.p.locator('#notice').innerText(),/loaded/i);
-  assert.deepEqual(await other.ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1']);
+  await other.p.waitForFunction(()=>/loaded/i.test($('notice').textContent));
+  assert.deepEqual(await other.ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1-home']);
   await other.reload();
   assert.deepEqual(await other.ev(summary),before);
  },
@@ -71,7 +71,7 @@ const checks={
   const edit=change=>{const file=JSON.parse(text);change(file.save,file);return JSON.stringify(file)};
   const refused={
    'a photo':['\u0000\u0001PNG',/not a Glide save/i],
-   'a huge file':[' '.repeat(21e6)+text,/not a Glide save/i],
+   'a huge file':[' '.repeat(81e6)+text,/not a Glide save/i],
    'an empty file':['',/not a Glide save/i],
    'other JSON':['{"balance":5}',/not a Glide save/i],
    'JSON null':['null',/not a Glide save/i],
@@ -113,7 +113,7 @@ const checks={
   await p.waitForFunction(()=>/previous game/i.test(document.getElementById('notice')?.textContent||''),null,{timeout:20000});
   expectErrors();
   assert.deepEqual(await ev(summary),before);
-  assert.deepEqual(await ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1']);
+  assert.deepEqual(await ev(()=>Object.keys(localStorage).filter(k=>k!==tabKey)),['glide-denver-v1-home']);
  },
  async 'a slow connection does not stop the old game coming back'({ev,p,download,choose,press,expectErrors}){
   await company(ev);
@@ -143,16 +143,15 @@ const checks={
   const {text}=await download();
   await company(ev);const before=await ev(summary);
   await choose(text);
-  await ev(()=>{const write=Storage.prototype.setItem;
-   Storage.prototype.setItem=function(k,v){if(k!=='glide-denver-v1')throw Error('Quota');write.call(this,k,v)}});
+  await ev(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,k){if(k==='previous')throw Error('Quota');return put.call(this,v,k)}});
   await press('loadsave');
-  assert.match(await p.locator('#notice').innerText(),/unchanged/i);
+  await p.waitForFunction(()=>/unchanged/i.test($('notice').textContent));
   assert.deepEqual(await ev(summary),before);
-  assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).cars),41);
+  assert.equal(await ev(async()=>openSave(await readGame(state.gameId)).cars),41);
  },
  async 'the download works when the browser cannot save'({ev,download}){
   await company(ev);
-  await ev(()=>{Storage.prototype.setItem=()=>{throw Error('Quota')};save()});
+  await ev(()=>{Storage.prototype.setItem=IDBObjectStore.prototype.put=()=>{throw Error('Quota')};return saveNow()});
   assert.equal(JSON.parse((await download()).text).save.cars,41);
  }
 };

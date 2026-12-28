@@ -99,7 +99,7 @@ const checks={
   assert.deepEqual(await ev(()=>[state.display.labels,state.display.colors,state.display.confirm]),['Fewer','Always night','Always']);
  },
  async 'an older save gets the new settings'({p,ev}){
-  await ev(company);await ev(()=>{save();const s=JSON.parse(localStorage.getItem(saveKey));for(const k of ['labels','colors','motion','confirm','vibrate'])delete s.display[k];s.display.limit='20';ready=false;localStorage.setItem(saveKey,JSON.stringify(s))});
+  await ev(company);await ev(()=>{const s=JSON.parse(saveText(snapshot()));for(const k of ['labels','colors','motion','confirm','vibrate'])delete s.display[k];s.display.limit='20';ready=false;return storeGame(s)});
   await p.reload();await p.waitForSelector('#loading',{state:'detached'});
   assert.deepEqual(await ev(()=>['limit','labels','colors','motion','confirm','vibrate'].map(k=>state.display[k])),['20','All','Follow the clock',false,'Off',true]);
  }

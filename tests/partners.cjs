@@ -56,7 +56,7 @@ const checks={
   assert.deepEqual(await ev(()=>state.partners),{0:2});
   await ev(async()=>{state.paused=true;state.others={2:{...initial(2),cars:1,zones:[0],dividend:0}};delete state.others[2].balance;await loadWorld(cityList[2]);await switchCity(2)});
   assert.deepEqual(await ev(()=>[state.partners,state.others[0].partners]),[{},{0:2}]);await ev(()=>{state.partners={0:1}});
-  const file=change=>ev(change=>{save();const s=JSON.parse(localStorage.getItem('glide-denver-v1'));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).partners)}catch(e){return 'refused'}},change);
+  const file=change=>ev(change=>{const s=JSON.parse(saveText(snapshot()));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).partners)}catch(e){return 'refused'}},change);
   assert.equal(await file(''),'{"0":1}');assert.equal(await file('delete s.partners'),undefined);
   for(const bad of ['s.partners={0:9}','s.partners={4:1}','s.partners={0:-1}','s.partners={x:1}','s.partners=[]','s.partners=5','s.others[0].partners={99:1}'])assert.equal(await file(bad),'refused',bad);
  },

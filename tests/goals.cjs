@@ -354,7 +354,7 @@ const checks={
  async 'cities keep their own, and saves hold only sound ones'({ev}){
   await ev(company,[0,[0,3]]);await ev(()=>{state.goals={count:{1:[1,2,3,4]},done:[2]}});await ev(move,2);
   assert.deepEqual(await ev(()=>[state.goals,state.others[0].goals]),[{count:{},done:[]},{count:{1:[1,2,3,4]},done:[2]}]);
-  const file=change=>ev(change=>{save();const s=JSON.parse(localStorage.getItem('glide-denver-v1'));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).others[0].goals)}catch(e){return 'refused'}},change);
+  const file=change=>ev(change=>{const s=JSON.parse(saveText(snapshot()));eval(change);try{return JSON.stringify(readSave(JSON.stringify({game:'glide',format:1,save:s})).others[0].goals)}catch(e){return 'refused'}},change);
   assert.equal(await file(''),'{"count":{"1":[1,2,3,4]},"done":[2]}');assert.equal(await file('delete s.others[0].goals;delete s.goals'),undefined);
   for(const bad of ['s.goals=5','s.goals=[]','s.goals={}','s.goals={count:{},done:[3]}','s.goals={count:{},done:[1,1]}','s.goals={count:{7:[1]},done:[]}','s.goals={count:{1:5},done:[]}','s.goals={count:{1:[-1]},done:[]}','s.goals={count:{1:[1,2]},done:[]}','s.others[0].goals={count:{1:[.5]},done:[]}'])assert.equal(await file(bad),'refused',bad);
  },

@@ -21,7 +21,7 @@ const checks={
   assert.equal(await p.locator('[data-action=purchase]').count(),1);
  },
  async 'an older game keeps the cars it had'({ev,reload}){
-  await ev(()=>{state.rides=1200;state.rank=1;delete state.unlocked;save();const s=localStorage[saveKey];save=()=>true;localStorage[saveKey]=s});await reload();
+  await ev(()=>{state.rides=1200;state.rank=1;delete state.unlocked;const s=JSON.parse(saveText(snapshot()));ready=false;return storeGame(s)});await reload();
   assert.deepEqual(await ev(()=>[state.unlocked,models.every((_,t)=>modelOpen(t))]),[5,true]);
   assert.equal(await ev(()=>{const s=structuredClone(snapshot());delete s.unlocked;s.rides=300;return readSave(JSON.stringify({game:'glide',format:1,save:s})).unlocked}),3);
   assert.equal(await ev(()=>{const s=structuredClone(snapshot());s.unlocked='x';s.rides=30;return readSave(JSON.stringify({game:'glide',format:1,save:s})).unlocked}),1);

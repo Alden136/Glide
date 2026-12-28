@@ -12,8 +12,8 @@ const checks={
   });
   for(const [power,station,drop] of stranded)assert.ok(power&&station>=0&&drop>=0,JSON.stringify(stranded));
   // Saves written before this was fixed hold cars with no station at all.
-  await ev(()=>{const s=JSON.parse(localStorage.getItem(saveKey));for(const i of [1,2,3])Object.assign(s.trips[i],{power:'queue',station:null,drop:null,toStation:null,pathIds:[districts[7].stationIds[i]]});
-   delete s.trips[1].station;delete s.trips[1].drop;ready=false;localStorage.setItem(saveKey,JSON.stringify(s))});
+  await ev(()=>{const s=JSON.parse(saveText(snapshot()));for(const i of [1,2,3])Object.assign(s.trips[i],{power:'queue',station:null,drop:null,toStation:null,pathIds:[districts[7].stationIds[i]]});
+   delete s.trips[1].station;delete s.trips[1].drop;ready=false;return storeGame(s)});
   await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
   assert.ok(await ev(()=>{state.paused=false;advance(300,false,true);return fleet.length===11&&fleet.every(c=>!c.power||stops[c.drop])}));
  },
@@ -58,9 +58,9 @@ const checks={
  },
  async 'autosave after waking keeps the unsettled gap'({ev}){
   // A timer can fire before the first animation frame after sleep.
-  const age=await ev(gap=>{
-   prev=Date.now()-gap;save();
-   return Date.now()-JSON.parse(localStorage.getItem(saveKey)).saved;
+  const age=await ev(async gap=>{
+   await saveNow();prev=Date.now()-gap;await saveNow();
+   return Date.now()-openSave(await readGame(state.gameId)).saved;
   },2*hours);
   assert.ok(Math.abs(age-2*hours)<1000,'saved time was '+age+' ms old');
  },
@@ -107,19 +107,18 @@ const checks={
  },
  async 'a damaged save is kept'({ev,p,reload}){
   const damaged='{"balance":987654,"cars":';
-  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},damaged);
+  await ev(onlyHere,damaged);await reload();
+  await p.waitForFunction(()=>/could not be read.*copy kept/i.test($('notice').textContent));
+  assert.deepEqual(await ev(copies),[damaged]);assert.equal(await ev(()=>localStorage.getItem(saveKey)),null);
+  assert.equal(await ev(kept,'cars'),1);
   await reload();
-  const kept=await ev(()=>Object.keys(localStorage).filter(k=>k!==saveKey&&k!==tabKey).map(k=>localStorage.getItem(k)));
-  assert.deepEqual(kept,[damaged]);
-  assert.match(await p.locator('#notice').innerText(),/could not be read/i);
-  assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).cars),1);
-  await reload();
-  assert.equal(await ev(()=>Object.keys(localStorage).filter(k=>k.startsWith(damagedKey)).length),1);
+  assert.deepEqual(await ev(copies),[damaged]);
  },
  async 'a damaged save survives when no copy can be made'({ev,p,reload}){
   const damaged='{"balance":987654,"cars":';
-  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},damaged);
+  await ev(onlyHere,damaged);
   await p.addInitScript(()=>{
+   IDBObjectStore.prototype.put=()=>{throw Error('Quota')};
    const write=Storage.prototype.setItem;
    Storage.prototype.setItem=function(key,value){
     if(key!=='glide-denver-v1')throw Error('Quota');
@@ -127,13 +126,20 @@ const checks={
    };
   });
   await reload();
-  assert.equal(await ev(()=>{save();return localStorage.getItem(saveKey)}),damaged);
+  assert.deepEqual(await ev(async()=>[await saveNow(),localStorage.getItem(saveKey)]),[false,damaged]);
+  assert.match(await p.locator('#notice').innerText(),/autosave off|not saved/i);
  },
  async 'valid JSON with missing game fields is backed up'({ev,reload}){
   const partial='{"cars":12,"balance":2000}';
-  await ev(text=>{ready=false;localStorage.setItem(saveKey,text)},partial);
-  await reload();
-  assert.deepEqual(await ev(()=>[fleet.length,localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith(damagedKey)))]),[1,partial]);
+  await ev(onlyHere,partial);await reload();await ev(()=>saveNow());
+  assert.deepEqual(await ev(()=>fleet.length),1);assert.deepEqual(await ev(copies),[partial]);
+ },
+ async 'a game the database cannot give back whole stays in the list'({ev,p,reload}){
+  await ev(async()=>{state.paused=true;state.others={1:{...initial(1),trips:[null]}};await saveNow();ready=false;await withGames('readwrite',(games,saves)=>saves.delete(cityKeys(state.gameId)))});
+  const id=await ev(()=>state.gameId);await reload();
+  await p.waitForFunction(()=>/could not be read.*copy kept/i.test($('notice').textContent));
+  assert.notEqual(await ev(()=>state.gameId),id);assert.deepEqual(await ev(async()=>(await listGames()).map(g=>g.id)),[id]);
+  await reload();assert.equal(await ev(()=>fleet.length),1);assert.doesNotMatch(await p.locator('#notice').innerText(),/could not/i);
  },
  async 'an unreadable replacement restores the previous game'({ev,p}){
   // Failing to queue the notification must not undo a successful restore.
@@ -144,69 +150,63 @@ const checks={
     return write.call(this,k,v);
    };
   });
-  await ev(()=>{
-   state.paused=true;state.balance=23890;save();ready=false;
-   localStorage.setItem(previousKey,localStorage.getItem(saveKey));
-   localStorage.setItem(saveKey,'null');
-  });
+  // Both copies as an older version of the game left them.
+  await ev(()=>{state.paused=true;state.balance=23890;localStorage.setItem(previousKey,saveText(snapshot()))});await ev(onlyHere,'null');
   await p.reload();
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
   assert.deepEqual(await ev(()=>[state.balance,localStorage.getItem(previousKey)]),[23890,null]);
  },
  async 'a blocked rollback keeps the previous game for a retry'({ev,p}){
-  const previous=await ev(()=>{
-   state.paused=true;state.balance=92831;save();ready=false;
-   const text=localStorage.getItem(saveKey);
-   localStorage.setItem(previousKey,text);localStorage.setItem(saveKey,'{}');return text;
+  await ev(async()=>{
+   state.paused=true;state.balance=92831;await saveNow();ready=false;
+   await withGames('readwrite',(games,saves)=>{saves.put(packGame(snapshot()),'previous');saves.put('{}',state.gameId)});
   });
   await p.addInitScript(()=>{
-   const write=Storage.prototype.setItem;
-   Storage.prototype.setItem=function(k,v){
-    if(k==='glide-denver-v1'&&!sessionStorage.retried){sessionStorage.retried='1';throw Error('Quota')}
-    return write.call(this,k,v);
+   const write=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(...a){
+    if(!sessionStorage.retried){sessionStorage.retried='1';throw Error('Quota')}
+    return write.apply(this,a);
    };
   });
   await p.reload();
   await p.waitForFunction(()=>/storage/.test(document.getElementById('loading')?.textContent));
-  assert.equal(await ev(()=>localStorage.getItem(previousKey)),previous);
+  assert.ok(await ev(()=>withGames('readonly',(games,saves)=>saves.getKey('previous'))));
   await p.reload();
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!$('loading'));
   assert.equal(await ev(()=>state.balance),92831);
  },
  async 'a rejected reset leaves the original save intact'({ev}){
-  assert.deepEqual(await ev(()=>{
-   state.paused=true;state.balance=76543;save();
-   const before=localStorage.getItem(saveKey),write=Storage.prototype.setItem;
-   Storage.prototype.setItem=()=>{throw Error('Quota')};
-   try{act('erase')}finally{Storage.prototype.setItem=write}
-   return [ready,localStorage.getItem(saveKey)===before];
-  }),[true,true]);
+  assert.deepEqual(await ev(async()=>{
+   state.paused=true;state.balance=76543;await saveNow();
+   const write=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=()=>{throw Error('Quota')};
+   act('erase');await pause(300);IDBObjectStore.prototype.put=write;
+   return [ready,openSave(await readGame(state.gameId)).balance,/unchanged/.test($('notice').textContent)];
+  }),[true,76543,true]);
  },
  async 'an old tab cannot reset a newer game'({ev}){
-  assert.deepEqual(await ev(()=>{
-   state.paused=true;state.balance=76543;save();
-   const before=localStorage.getItem(saveKey);
+  assert.deepEqual(await ev(async()=>{
+   state.paused=true;state.balance=76543;await saveNow();
    localStorage.setItem(tabKey,'newer-tab');
-   act('erase');
-   return [ready,!!$('elsewhere'),localStorage.getItem(saveKey)===before];
-  }),[false,true,true]);
+   act('erase');await pause(200);
+   return [ready,!!$('elsewhere'),openSave(await readGame(state.gameId)).balance];
+  }),[false,true,76543]);
  },
  async 'reset also clears damaged copies'({ev,p,reload,ready}){
-  await ev(()=>{ready=false;localStorage.setItem(saveKey,'{"cars":')});
-  await reload();
+  await ev(onlyHere,'{"cars":');await reload();await ev(()=>saveNow());assert.equal((await ev(copies)).length,1);
   await Promise.all([p.waitForNavigation(),ev(()=>act('erase'))]);await ready();
-  assert.deepEqual(await ev(()=>Object.keys(localStorage).sort()),['glide-denver-v1','glide-denver-v1-tab']);
+  assert.deepEqual(await ev(copies),[]);assert.deepEqual(await ev(()=>Object.keys(localStorage).sort()),['glide-denver-v1-home','glide-denver-v1-tab']);
  },
  async 'an older tab never saves over a newer one'({ev,p,ready}){
-  const saved=q=>q.evaluate(()=>{const s=JSON.parse(localStorage.getItem(saveKey));return [s.cars,s.zones.length]});
+  const saved=q=>q.evaluate(async()=>{while(writing)await writing;const s=openSave(await readGame(state.gameId));return [s.cars,s.zones.length]});
   const wake=(q,hidden)=>q.evaluate(hidden=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});document.dispatchEvent(new Event('visibilitychange'))},hidden);
   await wake(p,true);
   const second=await open(p);
-  await second.evaluate(()=>{state.paused=true;state.balance=90000;act('buy');act('purchase');act('zone-'+nextZones()[0]);act('unlock')});
+  await second.evaluate(()=>{state.paused=true;state.balance=90000;act('buy');act('purchase');act('zone-'+nextZones()[0]);act('unlock');return saveNow()});
   assert.deepEqual(await saved(second),[2,2]);
   await p.locator('#elsewhere').waitFor();
   await wake(p,false);await p.waitForTimeout(200);
-  assert.deepEqual(await ev(()=>[ready,!!save()]),[false,false]);
+  assert.deepEqual(await ev(async()=>[ready,await saveNow()]),[false,false]);
   assert.deepEqual(await saved(second),[2,2]);
   // The notice stays until the player picks this tab.
   await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(150);
@@ -219,16 +219,16 @@ const checks={
   const second=await open(p);
   await Promise.all([second.waitForNavigation(),second.evaluate(()=>act('erase'))]);await second.waitForSelector('#loading',{state:'detached'});
   // A tab that slept or was still settling rides can carry on for a moment.
-  await ev(()=>{state.cars=9;ready=true;save()});
-  assert.equal(await second.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)).cars),1);
+  await ev(()=>{state.cars=9;ready=true;return saveNow()});
+  assert.equal(await second.evaluate(kept,'cars'),1);
   assert.equal(await ev(()=>ready),false);assert.equal(await p.locator('#elsewhere').count(),1);
  },
  async 'autosave status recovers after a storage error'({ev}){
   const label=()=>ev(()=>{act('settings');return sheet.innerText.match(/Autosave enabled|Storage unavailable/)[0]});
-  await ev(()=>{const write=Storage.prototype.setItem;
-   Storage.prototype.setItem=()=>{throw Error('Quota')};save();Storage.prototype.setItem=write});
-  assert.equal(await ev('storeOK'),false);
-  await ev(()=>save());
+  await ev(async()=>{const write=Storage.prototype.setItem,put=IDBObjectStore.prototype.put;
+   Storage.prototype.setItem=IDBObjectStore.prototype.put=()=>{throw Error('Quota')};await saveNow();Storage.prototype.setItem=write;IDBObjectStore.prototype.put=put});
+  assert.equal(await ev('storeOK'),false);assert.equal(await label(),'Storage unavailable');
+  await ev(()=>saveNow());
   assert.equal(await label(),'Autosave enabled');
  },
  async 'an out-of-range car limit is corrected'({ev,p,press}){
@@ -241,6 +241,10 @@ const checks={
   }
  }
 };
+// The game as an older version kept it: one text in local storage and no database.
+const onlyHere=async text=>{while(writing)await writing;ready=false;await withGames('readwrite',(games,saves)=>{games.clear();saves.clear()});localStorage.removeItem(homeKey);localStorage.setItem(saveKey,text)};
+const copies=()=>withGames('readonly',(games,saves)=>saves.getAll(IDBKeyRange.bound('damaged','damaged.')));
+const kept=async key=>{while(writing)await writing;return openSave(await readGame(state.gameId))[key]};
 async function open(p){
  const q=await p.context().newPage();
  if(process.env.GLIDE_HTML)await q.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));

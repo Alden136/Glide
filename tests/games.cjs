@@ -26,7 +26,7 @@ const checks={
  },
  async 'a waiting game earns while you are away from it'({ev,games,go}){
   await company(ev);await ev(()=>{state.paused=false});await games();await go('newgame');
-  await ev(async()=>{const id=(await listGames())[0].id,s=JSON.parse(await readGame(id));s.saved=Date.now()-600e3;await storeGame(s)});
+  await ev(async()=>{const id=(await listGames())[0].id,s=openSave(await readGame(id));s.saved=Date.now()-600e3;await storeGame(s)});
   await games();await go('playgame');
   const [seconds,balance]=await ev(()=>[state.awayReport?.seconds,state.balance]);assert.ok(Math.abs(seconds-600)<30,'settled '+seconds);assert.ok(balance>54321);
  },
@@ -65,8 +65,8 @@ const checks={
  },
  async 'two very large games fit'({ev,games,go}){
   await company(ev);
-  await ev(()=>{state.filler='x'.repeat(3.9e6);if(!save())throw Error('Does not fit alone')});
-  await games();await go('newgame');await ev(()=>{state.filler='y'.repeat(3.9e6);if(!save())throw Error('Does not fit')});
+  await ev(async()=>{state.filler='x'.repeat(3.9e6);if(!await saveNow())throw Error('Does not fit alone')});
+  await games();await go('newgame');await ev(async()=>{state.filler='y'.repeat(3.9e6);if(!await saveNow())throw Error('Does not fit')});
   await games();await go('playgame');assert.equal(await ev(()=>state.filler[0]+state.filler.length),'x3900000');
   await games();await go('playgame');assert.equal(await ev(()=>state.filler[0]+state.filler.length),'y3900000');
  },
@@ -74,8 +74,8 @@ const checks={
   await company(ev);const before=await ev(summary);
   await ev(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=()=>{throw Error('Full')};window.fix=()=>IDBObjectStore.prototype.put=put});
   await games();await p.locator('[data-action=newgame]').click();await p.waitForTimeout(400);
-  assert.match(await p.locator('#notice').innerText(),/storage/i);assert.deepEqual(await ev(summary),before);assert.ok(await ev(()=>ready&&save()));
-  await ev(()=>{fix();const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===saveKey&&JSON.parse(v).cars===1)throw Error('Quota');set.call(this,k,v)}});
+  assert.match(await p.locator('#notice').innerText(),/storage/i);assert.deepEqual(await ev(summary),before);assert.ok(await ev(()=>ready&&saveNow()));
+  await ev(async()=>{fix();await saveNow();const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,k){if(Number.isFinite(k)&&k!==state.gameId)throw Error('Quota');return put.call(this,v,k)}});
   await p.locator('[data-action=newgame]').click();await p.waitForTimeout(400);
   assert.deepEqual(await ev(summary),before);await games();assert.equal(await p.locator('[data-action^=playgame]').count(),0);
  },

@@ -82,7 +82,7 @@ const checks={
   const before=await ev(()=>{save();return JSON.stringify(state.campaigns[0])});
   await p.reload();await ready();
   assert.equal(await ev(()=>JSON.stringify(state.campaigns[0])),before);
-  await ev(()=>{state.paused=false;ready=false;const s=JSON.parse(localStorage.getItem(saveKey));s.paused=false;s.saved=Date.now()-1100e3;localStorage.setItem(saveKey,JSON.stringify(s))});
+  await ev(()=>{state.paused=false;ready=false;const s=JSON.parse(saveText(snapshot()));s.paused=false;s.saved=Date.now()-1100e3;return storeGame(s)});
   await p.reload();await p.waitForSelector('#loading',{state:'detached',timeout:30000});
   assert.deepEqual(await ev(()=>[state.campaigns.length,state.adResults.length]),[0,1]);
  },

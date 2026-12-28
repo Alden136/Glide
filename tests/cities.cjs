@@ -85,9 +85,9 @@ const checks={
  async 'an older two-city save keeps both cities'({ev,p,reload}){
   await company(ev);
   await ev(()=>{
-   save();const old=JSON.parse(localStorage.getItem(saveKey));delete old.others;
+   const old=JSON.parse(saveText(snapshot()));delete old.others;
    old.version=3;old.remote={city:1,cars:4,zones:[0,1,2],ports:{0:2},depots:[{zone:0,tier:1}],trips:[null,null,null,null],levels:undefined,dividend:321};
-   ready=false;localStorage.setItem(saveKey,JSON.stringify(old));
+   ready=false;return storeGame(old);
   });
   await reload();
   assert.deepEqual(await ev(()=>[totalCars(),totalZones(),state.others[1].cars,state.others[1].dividend,'remote' in state]),[24,6,4,321,false]);
@@ -206,11 +206,11 @@ const checks={
    riding.slice(0,8).forEach(c=>{clearJourney(c);sendToStation(c)});riding.slice(8,16).forEach(c=>{clearJourney(c);park(c,c.drop)});
    riding.slice(16,24).forEach(c=>{clearJourney(c);if(moveInto(c,c.drop,(stops[c.drop].zone+1)%districts.length,1e9))powerPosition(c);else park(c,c.drop)});save()});
   const before=await ev(()=>{
-   const s=JSON.parse(localStorage.getItem(saveKey));
+   const s=JSON.parse(saveText(snapshot()));
    // Stand in for a new graph: every street number and stop link has changed.
    s.trips=s.trips.map(openCar);
    for(const t of s.trips){if(t.roadIds)t.roadIds=t.roadIds.map(()=>999999);if(t.pathIds)t.pathIds=[t.pathIds[0],999999]}
-   s.roadVersion=.5;s.paused=true;ready=false;localStorage.setItem(saveKey,JSON.stringify({...s,trips:s.trips.map(packCar)}));
+   s.roadVersion=.5;s.paused=true;ready=false;window.moved=storeGame({...s,trips:s.trips.map(packCar)});
    return s.trips.map(t=>t.idle?['idle',t.idle[0]]:t.power?[t.power]:['ride',t.rider,t.fare,t.pickup,t.drop,t.p]);
   });
   const kinds=new Set(before.map(t=>t[0]));

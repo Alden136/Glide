@@ -157,7 +157,7 @@ const checks={
  async 'a company in every city with a full storage gets room again'({ev,go,reload}){
   await ev(busy,400);
   // An older game: every city holds its cars the long way, as much as storage takes.
-  const was=await ev(()=>{
+  const was=await ev(async()=>{
    const s=JSON.parse(JSON.stringify(snapshot())),trips=JSON.stringify(fleet.map(oldCar));s.trips=JSON.parse(trips);
    for(const c of cityList.slice(2)){
     const b={...initial(c.id),cars:fleet.length,zones:[0,1],dividend:300,trips:JSON.parse(trips)};
@@ -166,21 +166,12 @@ const checks={
     s.others[c.id]=b;const text=JSON.stringify(s);
     if(text.length>5e6){delete s.others[c.id];break}
    }
-   ready=false;localStorage.setItem(saveKey,JSON.stringify(s));return [localStorage.getItem(saveKey).length,Object.keys(s.others).length];
+   await saveNow();ready=false;localStorage.setItem(saveKey,JSON.stringify(s));return [localStorage.getItem(saveKey).length,Object.keys(s.others).length];
   });
   assert.ok(was[0]>4e6,was.join());
   await reload();
-  assert.ok(await ev(()=>localStorage.getItem(saveKey).length)<was[0]*.45,await ev(()=>localStorage.getItem(saveKey).length)+' from '+was[0]);
+  const now=await ev(()=>saveText(snapshot()).length);assert.ok(now<was[0]*.45,now+' from '+was[0]);
   await go(1);assert.deepEqual(await ev(()=>[fleet.length,state.others[0].cars]),[12,401]);
- },
- async 'a full storage is said once, not kept quiet'({ev,p}){
-  await ev(company);
-  const said=()=>p.locator('#notice .toast').allInnerTexts();
-  await ev(()=>{window.write=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')};$('notice').replaceChildren();save()});
-  assert.match((await said()).join(),/storage full.*not saved/i);
-  await ev(()=>{$('notice').replaceChildren();save()});assert.deepEqual(await said(),[]);
-  await ev(()=>switchCity(1));assert.match((await said()).join(),/storage full.*stayed in Denver/i);
-  await ev(()=>{Storage.prototype.setItem=window.write;save()});assert.equal(await ev('storeOK'),true);
  }
 };
 (async()=>{

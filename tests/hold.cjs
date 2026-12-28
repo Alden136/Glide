@@ -109,7 +109,7 @@ const checks={
   await p.locator('#panel [data-action=center-8]').click();
   assert.equal(await ev(()=>state.centerZone),8);
   assert.match(await p.locator('#panel [data-action=center-8]').innerText(),/Here/);
-  assert.equal(await ev(()=>JSON.parse(localStorage.getItem(saveKey)).centerZone),8);
+  assert.equal(await ev(async()=>await saveNow()&&openSave(await readGame(state.gameId)).centerZone),8);
   await ev(()=>{show('district',3);act('center-40')});assert.equal(await ev(()=>state.centerZone),8,'Only districts you own');
  },
  async 'opening a district leaves the map where it was'({ev,wait}){

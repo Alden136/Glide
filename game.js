@@ -1,6 +1,5 @@
-const saveKey='glide-denver-v1';
 const initial=(id=0)=>({roadVersion:cityList[id].roadVersion,balance:1250,cars:1,startingCars:1,zones:[0],stations:{},levels:[0,0,0],unlocked:0,rides:0,earned:0,speed:1,paused:false,saved:Date.now(),trips:[],milestone:0});
-let state=initial(),fleet=[],menu='',zoneId=0,prev=0,storeOK=true,ready=false;
+let state=initial(),fleet=[],menu='',zoneId=0,prev=0,ready=false;
 const rewards=[[25,350],[100,1000],[250,2500],[500,5000],[1000,10000],[2500,25000],[5000,50000],[10000,75000],[25000,125000],[50000,250000],[100000,500000],[250000,1000000],[500000,2000000],[1000000,5000000],[5000000,5e7],[25000000,5e8],[100000000,5e9]];
 const bordering=()=>districts.map((_,i)=>i).filter(i=>!state.zones.includes(i)&&city().neighbors[i].some(j=>state.zones.includes(j)));
 // Only districts in a researched area are for sale.
@@ -229,62 +228,6 @@ function initDemand(){
  for(const id of state.zones)state.queue[id]=Math.floor(state.queue[id]??Math.ceil(demand(id)/3));
 }
 const sheet=$('panel');
-// An unreadable save is copied aside before anything can replace it.
-const damagedKey=saveKey+'-damaged-';
-// Loading a file keeps the replaced game here until the new one has started.
-const previousKey=saveKey+'-previous',restoredKey=saveKey+'-restored';
-let damagedSave=null;
-// The newest tab owns the save. An older one stops instead of writing over it.
-const tabKey=saveKey+'-tab',tabId=Date.now()+'-'+Math.random();
-const takenOver=()=>{const owner=localStorage.getItem(tabKey);return owner!=null&&owner!==tabId};
-function stepAside(){
- ready=false;
- if($('elsewhere'))return;
- const box=document.createElement('dialog');
- box.id='elsewhere';box.className='catchup';
- box.innerHTML='<h2>Glide is open in another tab</h2><button class="primary">Play here</button>';
- box.oncancel=e=>e.preventDefault();
- box.onclose=()=>box.showModal(); // a second Escape closes it regardless
- box.querySelector('button').onclick=()=>location.reload();
- document.body.append(box);box.showModal();
-}
-window.addEventListener('storage',e=>{if(e.key===tabKey&&e.newValue&&e.newValue!==tabId)stepAside()});
-function snapshot(){
- // Record settled time. A timer can run before the first frame after sleep.
- state.saved=prev;
- state.trips=fleet.map(saveVehicle);
- state.version=4;return state;
-}
-// Cars in other cities stand still while you are away from them, so their part
-// of the save is written out once.
-const tripTexts=new WeakMap();
-function tripText(trips){
- let kept=tripTexts.get(trips);
- if(kept?.cars!==trips.length)tripTexts.set(trips,kept={cars:trips.length,text:JSON.stringify(trips)});
- return kept.text;
-}
-function saveText({others,...own}){
- if(!others)return JSON.stringify(own);
- const cities=Object.entries(others).map(([id,{trips=[],...rest}])=>'"'+id+'":{"trips":'+tripText(trips)+JSON.stringify(rest).replace(/^{(?!})/,',')).join();
- return JSON.stringify(own).slice(0,-1)+',"others":{'+cities+'}}';
-}
-function save(){
- if(!ready)return;
- try{
-   if(takenOver()){stepAside();return}
-   if(damagedSave!=null){
-     localStorage.setItem(damagedKey+Date.now(),damagedSave);damagedSave=null;
-   }
-   localStorage.setItem(saveKey,saveText(snapshot()));storeOK=true;return true;
- }catch(e){
-   storeFull=e?.name==='QuotaExceededError';
-   if(!(e instanceof DOMException))console.warn(e);
-   if(storeOK)toast(storeTrouble()+' · progress is not saved');
-   storeOK=false;
- }
-}
-let storeFull=false;
-const storeTrouble=()=>storeFull?'Storage full':'Storage unavailable';
 function funds(value){state.balance+=value;state.earned+=value}
 function toast(text){
  const box=document.createElement('span');box.className='toast';box.textContent=text;
@@ -1036,7 +979,7 @@ function show(type,id=0){
    html+=button('games',icon('ticket')+'<span class="detail">Your games</span>'+icon('chevron-right'),'row quiet');
    html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>'+icon('chevron-right'),'row quiet');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>'+icon('chevron-right'),'row quiet danger');
-   html+='<p>'+(storeOK?'Autosave enabled in this browser.':'Storage unavailable. Progress ends when this page closes.')+'</p>';
+   html+=storeOK?'<p>Autosave enabled in this browser.</p>':'<p class="file-problem">'+storeTrouble()+'. Progress ends when this page closes.</p>'+button('download','Download my game');
    html+='<p class="legal">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike and Overture Maps. Service zones and fares are fictional.</p>';
  }else if(type==='transfer'){
    title='Move game';html=transferPanel();
@@ -1250,36 +1193,18 @@ function act(a){
  }else if(a==='loadsave'){
     loadChosenSave();return;
  }else if(a==='erase'){
-    try{
-      if(takenOver()){stepAside();return}
-      // Replacing a value is atomic. If storage rejects the reset, keep playing.
-      localStorage.setItem(saveKey,JSON.stringify({...initial(),gameId:state.gameId,gameName:state.gameName}));
-    }catch{toast('Browser storage unavailable · Game unchanged');return}
-    try{for(const key of Object.keys(localStorage))if(key.startsWith(damagedKey))localStorage.removeItem(key)}catch{}
-    ready=false;location.reload();return;
+    resetGame();return;
  }else show(a);
  hud();save();
 }
 let mapMissing=false;
 async function boot(){
  document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
- let stored=null;
  try{localStorage.setItem(tabKey,tabId)}catch{}
- try{stored=localStorage.getItem(saveKey)}catch{storeOK=false}
- try{
-   const s=stored===null?state:JSON.parse(stored);
-   // New games have no trips yet. Older games may lack newer features,
-   // but all playable local saves have these core fields.
-   if(!Array.isArray(s?.trips)||!Array.isArray(s.levels)||!Array.isArray(s.zones)||!s.zones.length||
-      !Number.isInteger(s.cars)||s.cars<1||!Number.isFinite(s.balance))throw Error('Incomplete save');
-   state=upgradeSave(s);
- }catch{
-   if(restorePrevious()||await returnToLast())return;
-   damagedSave=stored;
-   state=upgradeSave(initial());
- }
+ const {game,unread}=await findGame();
+ if(unread&&!game&&(await restorePrevious()||await returnToLast()))return;
+ state=game||upgradeSave(initial());
  nameGame(state);
- const damaged=damagedSave!=null;
  const oldSave=state.version<3||(!state.version&&state.trips.length>0);
  if(oldSave)state.version=2;
  initDepots(state,oldSave);
@@ -1298,7 +1223,7 @@ async function boot(){
  $('loading').remove();
  requestAnimationFrame(()=>setTimeout(()=>{opening=false;drawMap(false,true)}));
  metroButton();if(state.display.both)showMetro(true);
- if(damaged)toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off');
+ if(unread)saveNow().then(()=>toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off'));
  sheet.oninput=e=>{if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
  // Put the map and keys back before anything that follows a close moves the map.
  const close=sheet.close.bind(sheet);
@@ -1368,10 +1293,10 @@ async function boot(){
  };
  document.addEventListener('visibilitychange',async()=>{
    if(!ready)return;
-   if(document.hidden){tick(Date.now());save()}
+   if(document.hidden){tick(Date.now());saveLast()}
    else{await away(prev);prev=Date.now();save()}
  });
- window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());save()}});
+ window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());saveLast()}});
  // Purchases and leaving the page save at once. After a crash, the time since
  // the last save is settled like any other absence.
  setInterval(()=>{if(!document.hidden)save()},15000);
@@ -1381,7 +1306,11 @@ async function boot(){
 }
 boot().catch(async e=>{
  console.error(e);
+ if(e.outOfReach){
+   $('loading').innerHTML='<div>Your saved game could not be opened.<button class="primary">Try again</button></div>';
+   $('loading').querySelector('button').onclick=()=>location.reload();return;
+ }
  // A failed download says nothing about the loaded save, so keep it.
- if(!mapMissing&&(restorePrevious()||await returnToLast()))return;
+ if(!mapMissing&&(await restorePrevious()||await returnToLast()))return;
  $('loading').textContent='Map unavailable. Reload to retry.';
 });

@@ -91,7 +91,7 @@ const checks={
   assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2300);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
  },
  async 'research goes on while away and is reported'({ev,reload,p}){
-  await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;save();const s=JSON.parse(localStorage[saveKey]);s.saved=Date.now()-3600e3;ready=false;localStorage[saveKey]=JSON.stringify(s)});await reload();
+  await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;const s=JSON.parse(saveText(snapshot()));s.saved=Date.now()-3600e3;ready=false;return storeGame(s)});await reload();
   assert.deepEqual(await ev(()=>[state.research.now,nextZones().includes(9)]),[null,true]);
   await ev(()=>act('report'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);
  },

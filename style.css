@@ -28,6 +28,8 @@ b,strong{font-weight:700}
 /* Keyboard focus on a distant station must not scroll the pins off their roads. */
 #districts{z-index:1;pointer-events:none;overflow:visible;will-change:transform}
 #loading{background:var(--sun);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:9}
+#loading>div{display:grid;gap:18px;justify-items:center;text-align:center;padding:24px}
+#loading button{background:var(--ink);color:var(--text);width:auto;padding:0 32px}
 #world:before{content:'';position:absolute;inset:0 0 auto;height:96px;background:linear-gradient(#0d1112cc,#0d111200);pointer-events:none;z-index:1}
 
 /* Top bar */

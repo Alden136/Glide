@@ -1,7 +1,7 @@
-// More than one game. The one being played stays in local storage, where it
-// always was. The others wait in IndexedDB, which has room for large companies.
+// More than one game. All are in the database (see store.js), with a note of
+// which one is being played.
 const cameFromKey='glide-came-from';
-let gameStore=null,gameList=[],swapping=false;
+let gameList=[],swapping=false;
 const newGameId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 const cleanName=name=>String(name??'').replace(/[<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,24).trim();
 // Older saves have neither. A game keeps its number for as long as it lives.
@@ -12,79 +12,51 @@ function nameGame(s){
 function freeName(taken){
  for(let n=1;;n++)if(!taken.includes('Game '+n))return 'Game '+n;
 }
-function openStore(){
- return gameStore??=new Promise((done,failed)=>{
-   const request=indexedDB.open('glide-games',1);
-   request.onupgradeneeded=()=>{request.result.createObjectStore('games',{keyPath:'id'});request.result.createObjectStore('saves')};
-   request.onsuccess=()=>{request.result.onclose=()=>{gameStore=null};done(request.result)};
-   request.onerror=()=>failed(request.error);
- }).catch(e=>{gameStore=null;throw e});
-}
-// Settles only once the browser has written the change.
-async function withGames(mode,run){
- const store=await openStore(),change=store.transaction(['games','saves'],mode,{durability:'strict'});
- return new Promise((done,failed)=>{
-   let request;
-   change.oncomplete=()=>done(request?.result);
-   change.onabort=change.onerror=()=>failed(change.error||Error('Storage unavailable'));
-   try{request=run(change.objectStore('games'),change.objectStore('saves'))}catch(e){failed(e);change.abort()}
- });
-}
-function storeGame(s){
- const branches=[s,...Object.values(s.others||{})],sum=f=>branches.reduce((n,b)=>n+f(b),0);
- const about={id:s.gameId,name:s.gameName,city:s.city??0,cities:branches.length,cars:sum(b=>b.cars),zones:sum(b=>b.zones.length),balance:s.balance,saved:s.saved};
- const text=JSON.stringify(s);
- return withGames('readwrite',(games,saves)=>{games.put(about);saves.put(text,s.gameId)});
-}
-const readGame=id=>withGames('readonly',(games,saves)=>saves.get(id));
-const forgetGame=id=>withGames('readwrite',(games,saves)=>{games.delete(id);saves.delete(id)});
-// The game being played can have an older copy here if a switch was cut short.
 const listGames=async()=>(await withGames('readonly',games=>games.getAll())).filter(g=>g.id!==state.gameId).sort((a,b)=>b.saved-a.saved);
 
-// Put this game away and start another. Its copy is written before anything
-// is replaced, so a failure at any step leaves the game as it was.
+// Put this game away and play another: a new one, or the number of one that
+// waits. This game is stored before the note changes, so a failure at any step
+// leaves everything as it was.
 async function swapGame(next){
  if(swapping||!ready)return;
  swapping=true;
- let put=false;
  try{
-   const s=await next();
+   const to=await next();
    if(!ready)return;
-   if(!s)return await openGames();
-   if(!save()){if(ready)throw Error('Storage unavailable');return}
+   if(!to)return await openGames();
+   const kept=await saveNow();
+   if(!ready)return;
+   if(!kept||stored.id!==state.gameId||readNote(saveKey)!=null)throw Error('Storage unavailable');
    ready=false;
-   await storeGame(state);put=true;
-   if(takenOver()){stepAside();return}
-   localStorage.setItem(saveKey,typeof s==='string'?s:JSON.stringify(s));
+   if(to.gameId)await replaceGame(to);
+   else await playNext(to);
    try{sessionStorage.setItem(cameFromKey,state.gameId)}catch{}
    location.reload();
  }catch(e){
    console.warn(e);
-   if(put)await forgetGame(state.gameId).catch(()=>{});
-   ready=true;toast('Not enough browser storage · Game unchanged');
+   ready=true;
+   if(takenOver())stepAside();else toast('Not enough browser storage · Game unchanged');
  }finally{swapping=false}
+}
+async function playNext(id){
+ await withGames('readwrite',(games,saves)=>saves.put(id,'playing'));
+ dropNote(lastKey);
 }
 const takenNames=async()=>[state.gameName,...(await listGames()).map(g=>g.name)];
 const startGame=()=>swapGame(async()=>({...initial(),display:{...state.display,both:false},gameId:newGameId(),gameName:freeName(await takenNames())}));
-const addChosenSave=()=>chosenSave&&swapGame(async()=>{
- const taken=await takenNames(),name=cleanName(chosenSave.gameName);
- return {...chosenSave,gameId:newGameId(),gameName:name&&!taken.includes(name)?name:freeName(taken)};
+const addChosenSave=(s=chosenSave)=>s&&swapGame(async()=>{
+ const taken=await takenNames(),name=cleanName(s.gameName);
+ return {...s,gameId:newGameId(),gameName:name&&!taken.includes(name)?name:freeName(taken)};
 });
 function renameGame(input){
  state.gameName=cleanName(input.value)||freeName(gameList.map(g=>g.name));
  input.value=state.gameName;save();
 }
-// This game started, so its waiting copy is out of date.
-function settleGame(){
- try{sessionStorage.removeItem(cameFromKey)}catch{}
- if(storeOK)forgetGame(state.gameId).catch(()=>{});
-}
-// It did not start. Go back to the one played before it.
+// This game did not start. Go back to the one played before it.
 async function returnToLast(){
  try{
    const id=+sessionStorage.getItem(cameFromKey);
-   const text=id&&await readGame(id);
-   return !!text&&resumePrevious(text);
+   return !!id&&!!await readGame(id)&&resume(()=>playNext(id));
  }catch{return false}
 }
 
@@ -109,7 +81,7 @@ function openGameAction(a,id){
  if(a==='games')openGames();
  else if(a==='newgame')startGame();
  else if(a==='addsave')addChosenSave();
- else if(a.startsWith('playgame-'))swapGame(()=>readGame(id));
+ else if(a.startsWith('playgame-'))swapGame(async()=>(await listGames()).some(g=>g.id===id)&&id);
  else if(a.startsWith('dropgame-')){if(gameList.some(g=>g.id===id))show('dropgame',id)}
  else if(a.startsWith('deletegame-')&&menu==='dropgame')forgetGame(id).then(openGames,()=>toast('Browser storage unavailable'));
  else return false;

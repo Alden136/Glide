@@ -61,10 +61,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   // Exercise a v2 local and managed garage, including prior project bonuses.
   await ev(()=>{
    ready=false;
-   const old=JSON.parse(localStorage.getItem(saveKey));delete old.depots;delete old.others;
+   const old=JSON.parse(saveText(snapshot()));delete old.depots;delete old.others;
    old.version=2;old.zones=districts.slice(0,34).map((_,i)=>i);old.levels[18]=5;
    old.projects={2:true};old.remote={city:1,cars:4,zones:[0,1,2,3,4,5],ports:{0:2},dividend:0};
-   localStorage.setItem(saveKey,JSON.stringify(old));
+   return storeGame(old);
   });
   await p.reload();await ready();
   assert.deepEqual(await ev(()=>[capacity(),state.others[1].depots[0].annex+siteSpaces({tier:0},0),state.cars,level(18)]),[184,72,79,5]);
@@ -81,14 +81,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   });
   const qty=p.locator('[data-batch=qty]');
   await qty.fill(remaining);await qty.blur();await tap('applybatch');
-  const stats=await ev(()=>{
+  const stats=await ev(async()=>{
    if(fleet.length!==10000)throw Error('Large batch');
    const start=performance.now();
    advance(45,false);
    const elapsed=performance.now()-start;
    for(let i=0;i<25;i++){advance(.033,true);renderTraffic()}
-   if(!save())throw Error('Save failed');
-   const size=localStorage.getItem(saveKey).length;
+   if(!await saveNow()||stored.id!==state.gameId)throw Error('Save failed');
+   const size=(await readGame(state.gameId)).text.length;
    if(size>2500000)throw Error('Large branch save '+size);
    const f=fleetStats();
    if(f.used<=0||f.idle<=0||!Number.isFinite(state.balance))throw Error('Fleet did not run');

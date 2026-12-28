@@ -88,25 +88,27 @@ async function switchCity(to){
  finally{moving=false;cover?.remove()}
  // The game kept running during a download, so check again.
  if(!canMove(to))return;
- if(!save()){toast(storeTrouble()+' · stayed in '+cityName());return}
- const text=saveText(leaveFor(to));
- try{localStorage.setItem(saveKey,text)}
- catch{toast('Storage full · city unchanged');return}
+ if(takenOver()){stepAside();return}
+ const here=snapshot(),next=leaveFor(to),there=JSON.parse(packGame(next).text);
+ // The cars of all other cities stay as they are.
+ for(const [id,b] of Object.entries(there.others))b.trips=next.others[id].trips??[];
+ let arrived=false;
  try{
    clearBoard();
-   state=JSON.parse(text);
+   state=there;
    initDepots(state);for(const [,branch] of otherCities())initDepots(branch);
    initDemand();enterWorld(world);
    // Have the neighbors in place before the map is painted.
    const near=neighboringCities();
    if(state.display.both&&near.every(worldReady))placeMetro(near.map(c=>metroCity(c,built[c.id])));
    resetFleet();
-   prev=Date.now();save();
+   prev=Date.now();arrived=true;save();
    if(logText(state.manager?.log))toast('While you were gone: '+logText(state.manager.log));
    metroButton();if(state.display.both&&!metroCities.length)await showMetro(true);
  }catch(e){
-   // The move is already saved, so a fresh start can finish it.
-   console.error(e);ready=false;location.reload();
+   // Start again, in the city that worked.
+   console.error(e);ready=false;
+   await Promise.race([arrived?writing:replaceGame(here),pause(5000)]).catch(()=>{});location.reload();
  }
 }
 // The save as it will be in the next city.

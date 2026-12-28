@@ -120,8 +120,8 @@ const checks={
   await ev(company,{manager:staff(0,.5),pay:4000});
   await ev(()=>{state.zones=[...Array(12).keys()];for(const z of state.zones)state.ports[z]=6;state.depots.push({zone:0,tier:3});initDemand();planCharging();deployCars(150,1)});
   const twin=await ev(()=>{const was=JSON.stringify(state.others);const kept=runCities(28800),b=state.others[1],out={kept,cars:b.cars,zones:b.zones.length};state.others=JSON.parse(was);delete state.research;return out});
-  await ev(()=>{state.paused=false;save();
-   const s=JSON.parse(localStorage['glide-denver-v1']);s.saved-=12*36e5;save=()=>true;localStorage['glide-denver-v1']=JSON.stringify(s)});
+  await ev(()=>{state.paused=false;
+   const s=JSON.parse(saveText(snapshot()));s.saved-=12*36e5;ready=false;return storeGame(s)});
   await reload();
   const r=await ev(()=>{state.paused=true;const b=state.others[1];return {cars:b.cars,zones:b.zones.length,report:state.awayReport,row:awayCard()}});
   assert.ok(Math.abs(r.cars-twin.cars)<=1&&r.zones===twin.zones,JSON.stringify([r,twin]));

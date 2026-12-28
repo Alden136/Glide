@@ -1,9 +1,9 @@
 // Move a game between browsers as a file.
-const saveFormat=1,largestSave=20e6;
+const saveFormat=1,largestSave=80e6;
 let chosenSave=null,fileProblem='';
 function downloadGame(){
  const now=new Date(),two=n=>String(n).padStart(2,'0');
- const text=JSON.stringify({game:'glide',format:saveFormat,save:snapshot()});
+ const text='{"game":"glide","format":'+saveFormat+',"save":'+saveText(snapshot())+'}';
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
  link.download='glide-'+cityName().toLowerCase().replaceAll(' ','-')+'-'+[now.getFullYear(),two(now.getMonth()+1),two(now.getDate())].join('-')+'.json';
@@ -55,45 +55,60 @@ function transferPanel(){
   '<label class="primary plain file-pick">Load a saved game<input type="file" id="save-file" accept=".json,application/json"></label>'+
   (fileProblem?'<p class="file-problem" role="alert">'+fileProblem+'</p>':'');
 }
-function loadChosenSave(){
- if(!chosenSave)return;
+async function loadChosenSave(){
+ if(!chosenSave||swapping||!ready)return;
+ const s={...chosenSave,gameId:state.gameId,gameName:state.gameName};
+ swapping=true;
  try{
-   if(!save())throw Error('Storage unavailable');
-   // It takes this game's place in the list.
-   Object.assign(chosenSave,{gameId:state.gameId,gameName:state.gameName});
-   localStorage.setItem(previousKey,localStorage.getItem(saveKey));
-   localStorage.setItem(saveKey,JSON.stringify(chosenSave));
- }catch{
-   try{localStorage.removeItem(previousKey)}catch{}
-   toast('Not enough browser storage · Game unchanged');return;
- }
- ready=false;location.reload();
+   const kept=await saveNow();
+   if(!ready)return;
+   if(!kept)throw Error('Storage unavailable');
+   ready=false;
+   // It takes this game's place in the list. This one is kept until it has started.
+   const before=packGame(state);
+   if(localOnly)localStorage.setItem(previousKey,saveText(state));
+   await replaceGame(s,saves=>saves.put(before,'previous'));
+   location.reload();
+ }catch(e){
+   console.warn(e);
+   if(localOnly)dropNote(previousKey);
+   ready=true;
+   if(takenOver())stepAside();else toast('Not enough browser storage · Game unchanged');
+ }finally{swapping=false}
 }
-function settleLoad(){
- settleGame();
+// The game started, so the ones to go back to are no longer needed.
+async function settleLoad(){
+ let loaded=readNote(previousKey)!=null;
+ dropNote(previousKey);
  try{
-   if(localStorage.getItem(previousKey)!=null){localStorage.removeItem(previousKey);toast('Saved game loaded')}
+   sessionStorage.removeItem(cameFromKey);
    if(sessionStorage.getItem(restoredKey)){sessionStorage.removeItem(restoredKey);toast('That save could not start · Previous game restored')}
  }catch{}
+ if(!localOnly)try{
+   if(await withGames('readonly',(games,saves)=>saves.getKey('previous'))){loaded=true;await withGames('readwrite',(games,saves)=>saves.delete('previous'))}
+ }catch(e){console.warn(e)}
+ if(loaded)toast('Saved game loaded');
 }
-function restorePrevious(){
- let previous;
- try{previous=localStorage.getItem(previousKey)}catch{return false}
- return previous!=null&&resumePrevious(previous);
+async function restorePrevious(){
+ const text=readNote(previousKey);
+ let before=null;
+ if(!localOnly)try{before=await withGames('readonly',(games,saves)=>saves.get('previous'))}catch(e){console.warn(e)}
+ if(before)return resume(()=>replaceGame(openSave(before),saves=>saves.delete('previous')));
+ return text!=null&&resume(()=>{const s=JSON.parse(text);nameGame(s);return replaceGame(s)});
 }
 // A rollback owns startup once we find a previous game. Leave its copy
 // available for a retry if storage is full, even when the bad save is tiny.
-function resumePrevious(text){
+async function resume(change){
  ready=false;
  try{
    if(takenOver()){stepAside();return true}
-   localStorage.setItem(saveKey,text);
- }catch{
+   await change();
+ }catch(e){
+   console.warn(e);
    $('loading').textContent='Free up browser storage and reload to restore your previous game.';
    return true;
  }
- try{localStorage.removeItem(previousKey)}catch{}
- try{sessionStorage.removeItem(cameFromKey)}catch{}
- try{sessionStorage.setItem(restoredKey,'1')}catch{}
+ dropNote(previousKey);
+ try{sessionStorage.removeItem(cameFromKey);sessionStorage.setItem(restoredKey,'1')}catch{}
  location.reload();return true;
 }
