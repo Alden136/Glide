@@ -17,7 +17,8 @@ const published={
  8:[[34,926,'9860dca0ddfc']],
  9:[[59,1254,'efba164cf97a']],
  10:[[79,2214,'485b0bf3563d']],
- 11:[[81,1794,'265d29ca9c44']]
+ 11:[[81,1794,'265d29ca9c44']],
+ 12:[[99,2887,'06bc7b629075']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
@@ -38,7 +39,7 @@ function checkData(){
   for(const name of [c.name,...c.landmarks.map(l=>l[1]),...zones.map(z=>z.name),...stops.map(s=>s[1])])assert.ok(!/[<>&"]/.test(name),c.name+': a save cannot hold the name '+name);
   // Places keep their order too: a day's report refers to them by number.
   for(const p of c.places){const z=zones.findIndex((_,k)=>zones.slice(0,k+1).reduce((n,q)=>n+q.stops.length,0)>p.stop);
-   assert.ok(stops[p.stop]&&p.size>0&&['trip','shops','outdoors','stadium'].includes(p.kind),p.name);assert.ok(!/[<>&"]/.test(p.name),p.name);
+   assert.ok(stops[p.stop]&&p.size>0&&['trip','shops','outdoors','stadium','flights'].includes(p.kind),p.name);assert.ok(!/[<>&"]/.test(p.name),p.name);
    assert.ok(Math.hypot(stops[p.stop][0][0]-p.at[0],stops[p.stop][0][1]-p.at[1])<1300,p.name+' is far from its curb in '+zones[z].name);
    assert.equal(p.kind==='stadium',!!p.games?.every(([d,h])=>d>=0&&d<7&&h>=10&&h<=19),p.name+' games')}
   if(c.event)assert.ok(c.event.stops.every(s=>zones.findIndex((_,z)=>zones.slice(0,z+1).reduce((k,q)=>k+q.stops.length,0)>s)===c.event.zone),c.name+' event stops');
@@ -49,10 +50,10 @@ function checkData(){
   const area=s=>Math.abs(s.reduce((sum,[x,y],i)=>sum+s.at(i-1)[0]*y-x*s.at(i-1)[1],0))/2/1609.344**2;
   // Managers plan with this table instead of the map. tools/sites.py writes it.
   assert.deepEqual(c.sites,zones.map((z,i)=>[z.name,z.x,z.y,z.stops.length,c.sites[i]?.[4]]),c.name+' sites, run tools/sites.py');
-  // The map draws every city with Denver's scale. On the ground, a degree of
+  // The map draws the cities of Colorado and Utah with Denver's scale. On the ground, a degree of
   // longitude is shorter further north.
   const ground=s=>{const ys=s.map(p=>p[1]),f=(c.origin[0]-(Math.min(...ys)+Math.max(...ys))/2/111100)*Math.PI/180;
-   return (111412.84*Math.cos(f)-93.5*Math.cos(3*f)+.118*Math.cos(5*f))*(111132.954-559.822*Math.cos(2*f)+1.175*Math.cos(4*f))/(85650*111100)};
+   return (111412.84*Math.cos(f)-93.5*Math.cos(3*f)+.118*Math.cos(5*f))*(111132.954-559.822*Math.cos(2*f)+1.175*Math.cos(4*f))/((c.degree||85650)*111100)};
   assert.deepEqual(c.areas.length,zones.length);
   zones.forEach((z,i)=>assert.ok(Math.abs(c.areas[i]-area(z.shape)*ground(z.shape))<.0051,z.name+' is not '+c.areas[i]+' square miles, run tools/sites.py'));
   // Districts open one neighbor at a time, so every stop must be able to drive
@@ -71,6 +72,7 @@ function checkData(){
   if(c.south)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y>c.south-500),c.name+' ground beside its southern districts');
   if(c.north)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y<500-c.north),c.name+' ground in its north corners');
   if(c.east)assert.ok(Math.max(...zones.flatMap(z=>z.shape.map(p=>p[0])))<c.east,c.name+' districts run off the east side');
+  if(c.west)for(const [side,end] of [[-1,c.west],[1,c.east]])for(const down of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>end-500&&y*down>5000),c.name+' ground far to its sides');
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));

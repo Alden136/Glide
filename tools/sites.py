@@ -4,19 +4,21 @@ can grow without its map. `areas` has the square miles on the ground. Run it aft
 import json, math, pathlib, re
 
 root = pathlib.Path(__file__).resolve().parent.parent
-def square_miles(shape, lat0):
-    """The map gives every city Denver's scale. Undo that at the shape's own latitude."""
+def square_miles(shape, lat0, degree):
+    """The map gives a city one scale, mostly Denver's. Undo that at the shape's own latitude."""
     ys = [y for _, y in shape]
     f = math.radians(lat0 - (min(ys) + max(ys)) / 2 / 111100)
     east = 111412.84 * math.cos(f) - 93.5 * math.cos(3 * f) + .118 * math.cos(5 * f)
     north = 111132.954 - 559.822 * math.cos(2 * f) + 1.175 * math.cos(4 * f)
     flat = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip([shape[-1], *shape], shape))) / 2
-    return round(flat * east * north / (85650 * 111100) / 1609.344 ** 2, 2)
+    return round(flat * east * north / (degree * 111100) / 1609.344 ** 2, 2)
 for path in sorted((root / 'cities').glob('*.js')):
     text = path.read_text()
     zones = json.loads((root / 'assets' / (re.search(r"files:\['\w+','(\w+)'", text)[1] + '.json')).read_text())
     lat0 = float(re.search(r'origin:\[([-\d.]+)', text)[1])
-    text, n = re.subn(r' areas:\[[\d.,\s]*\]', lambda _: ' areas:[' + ','.join(str(square_miles(z['shape'], lat0)) for z in zones) + ']', text)
+    degree = re.search(r' degree:(\d+)', text)
+    degree = int(degree[1]) if degree else 85650
+    text, n = re.subn(r' areas:\[[\d.,\s]*\]', lambda _: ' areas:[' + ','.join(str(square_miles(z['shape'], lat0, degree)) for z in zones) + ']', text)
     assert n == 1, path.name + ' needs an areas list'
     first, rows = 0, []
     for i, z in enumerate(zones):

@@ -136,7 +136,7 @@ function paintLights(){
        if(hiddenHere(first,x+ox,y+oy))continue;
        if(first&&!past){
          // Thin out where the streets fade away.
-         const v=portrait?y:x,end=Math.max(reach,(portrait?v>0?c0.south:c0.north:v>0?c0.east:0)||0);
+         const v=portrait?y:x,end=Math.max(reach,(portrait?v>0?c0.south:c0.north:v>0?c0.east:c0.west)||0);
          if((end-Math.abs(v))/depth<.25+list[n+2])continue;
        }
        const sx=x0+x*k,sy=y0+y*k;

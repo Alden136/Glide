@@ -37,7 +37,11 @@ const regions={
  11:[['Central Broomfield',[0,1,2,3,4,5,6,12]],['Broadlands and Westlake',[7,8,9,10,11]],['Arista and the airport',[13,14,15,17,18,19,20]],['FlatIron and Superior',[16,34,35,36,37]],
    ['North Broomfield',[21,22,23,24,25,26]],['Along Interstate 25',[27,28,29,30,31,32,33]],['Louisville',[38,39,40,41,42,43,44,46,49,80]],
    ['Lafayette',[48,50,51,52,53,54,55,56,59,64]],['North Lafayette',[57,58,61,62,63,65,66]],['Toward Boulder',[45,47,60,77,78,79]],
-   ['South Erie',[67,68,69,70,72,76]],['North Erie',[71,73,74,75]]]
+   ['South Erie',[67,68,69,70,72,76]],['North Erie',[71,73,74,75]]],
+ 12:[['Downtown',[0,1,2,3,4,5,11,12,13]],['Airport',[6,7,8,9,10,73,74,76]],['Midtown and Uptown',[18,19,20,25,26,27]],['Thomas Road',[14,15,16,17,21,22,23,24]],
+   ['Central Avenue',[31,32,33,35,36,37]],['Biltmore',[28,29,30,34,38,39,40]],['Camelback',[41,42,43,44,46,47,48]],['Papago',[61,62,63,70,71,72,75]],
+   ['Central Scottsdale',[45,53,54,55,56,57,58]],['North Scottsdale',[49,50,51,52,59,60]],['South Scottsdale',[64,65,66,67,68,69]],
+   ['Town Lake',[77,78,79,80,81,82,83]],['Arizona State',[84,85,86,87,88]],['South Tempe',[89,90,91,92,93,94,95,96,97,98]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

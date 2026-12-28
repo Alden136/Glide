@@ -5,31 +5,37 @@
 const skies={
  clear:{riders:1,fares:1,slow:0,range:1},
  hot:{name:'Hot',icon:'thermometer-sun',riders:1,fares:1,slow:0,range:1,outdoors:1.5},
+ heat:{name:'Extreme heat',icon:'thermometer-sun',riders:1.25,fares:1.1,slow:0,range:.9,outdoors:.5},
  rain:{name:'Rain',icon:'cloud-rain',riders:1.25,fares:1.2,slow:.1,range:1},
  snow:{name:'Snow',icon:'snowflake',riders:1.5,fares:1.4,slow:.25,range:.8}
 };
 // How often it rains or snows, the usual high in °C and how far a day can be off.
 const seasons=[['Spring',.4,13,8],['Summer',.25,31,5],['Fall',.28,13,8],['Winter',.4,0,5]];
+// The desert: dry, never cold, and too hot to walk in summer.
+const desertSeasons=[['Spring',.12,30,6],['Summer',.2,42,4],['Fall',.14,32,6],['Winter',.2,20,5]];
+const seasonsOf=c=>c.climate==='desert'?desertSeasons:seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
-const wetDay=(day,salt)=>day>1&&skyDice(day,salt*10)<seasons[seasonOf(day)][1];
+const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
+const stateDice={CO:1,UT:2,AZ:3};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.
 function weatherOn(day,c=city()){
  const key=c.id+':'+day;
  if(dayWeather.has(key))return dayWeather.get(key);
- const salt=c.stateCode==='CO'?1:2,roll=n=>skyDice(day,salt*10+n),[,,usual,spread]=seasons[seasonOf(day)];
- const high=usual+(2*roll(1)-1)*spread+(c.climate||0),long=roll(3);
+ const salt=stateDice[c.stateCode],year=seasonsOf(c),dry=year===desertSeasons,roll=n=>skyDice(day,salt*10+n),[,,usual,spread]=year[seasonOf(day)];
+ const high=usual+(2*roll(1)-1)*spread+(+c.climate||0),long=roll(3);
  let kind='clear',from=0,to=0;
- if(wetDay(day,salt)){
+ if(wetDay(day,salt,year)){
    // Snow stays special: a second wet day in the cold stays dry.
    kind=high>=3?'rain':wetDay(day-1,salt)?'clear':'snow';
    if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+8+Math.floor(long*5))}
    else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
- }else if(high>=30){kind='hot';from=11;to=23}
+ }else if(dry){if(high>=40){kind='heat';from=11;to=21}}
+ else if(high>=30){kind='hot';from=11;to=23}
  const found={kind,from,to:Math.min(24,to)};
  if(dayWeather.size>4e3)dayWeather.clear();
  dayWeather.set(key,found);
@@ -83,7 +89,7 @@ function weatherEffects(sky){
  const list=[];
  if(sky.riders>1)list.push(['+'+Math.round(100*(sky.riders-1))+'%','riders']);
  if(sky.fares>1)list.push(['+'+Math.round(100*(sky.fares-1))+'%','fares']);
- if(sky.outdoors)list.push(['+'+Math.round(100*(sky.outdoors-1))+'%','visitors outdoors']);
+ if(sky.outdoors)list.push([(sky.outdoors>1?'+':'−')+Math.round(100*Math.abs(sky.outdoors-1))+'%','visitors outdoors']);
  if(sky.slow&&!level(6))list.push(['−'+Math.round(100*(1-1/(1+sky.slow)))+'%','speed']);
  if(sky.range<1)list.push(['−'+Math.round(100*(1-sky.range))+'%','range']);
  return '<div class="specs">'+list.map(([v,l])=>spec('',v,l)).join('')+'</div>';

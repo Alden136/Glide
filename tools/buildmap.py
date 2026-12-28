@@ -39,7 +39,12 @@ cities={
  'thornton':('thorntonzones','thorntonroads',39.915,-104.945,(-105.11,39.76,-104.78,40.07)),
  'centennial':('centennialzones','centennialroads',39.600,-104.945,(-105.10,39.45,-104.69,39.75)),
  'broomfield':('broomfieldzones','broomfieldroads',39.965,-105.080,(-105.25,39.81,-104.92,40.13)),
+ 'phoenix':('phoenixzones','phoenixroads',33.462,-112.000,(-112.17,33.30,-111.83,33.62)),
 }
+# Meters in a degree of longitude, as `degree` in the city file. Colorado's
+# figure is the usual one.
+degrees={'phoenix':92960}
+degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
@@ -94,6 +99,7 @@ def download(box,out,source='theme=transportation/type=segment/',columns=street_
 # --- Streets on the local grid
 def segments(path,lat,lon,box):
     """Yield kind, street name, node ids, points and the directions open in each piece."""
+    across=degree(path.stem)
     for r in pq.read_table(path).to_pylist():
         b=r['bbox']
         if r['subtype']!='road' or r['class'] not in kinds:continue
@@ -115,7 +121,7 @@ def segments(path,lat,lon,box):
         for c in r['connectors'] or []:
             i=min(range(len(raw)),key=lambda i:abs(along[i]-c['at']*along[-1]))
             ids[i]=c['connector_id']
-        points=[(round((x-lon)*85650),round((lat-y)*111100)) for x,y in raw]
+        points=[(round((x-lon)*across),round((lat-y)*111100)) for x,y in raw]
         # A ban can cover only part of a street.
         ways=[]
         for a,c in zip(along,along[1:]):
@@ -563,7 +569,7 @@ def next_door(name,streets,lat,lon,box,only=None):
         for z in json.loads((assets/f'{zone_file}.json').read_text()):shapes.append(Polygon([move(p) for p in z['shape']]).buffer(0))
     if only:return shapes
     # A city out of reach has no border here.
-    w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
+    w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*degree(name),(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
 
 def main(name):
     zone_file,road_file,lat,lon,box=cities[name]
@@ -676,6 +682,8 @@ def widen(name,other,right):
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
+arid={'phoenix'}   # where big parks and reserves are bare desert, drawn as a layer of their own.
+# Its streams are dry washes, and stay off the map.
 blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
@@ -686,32 +694,37 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
+south={'phoenix':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+north={'phoenix':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+# Far from other cities nothing else fills a wide screen, so main roads and
+# parks go on to both sides. Set east and west in the city's file to match.
+sides={'phoenix':(29000,(-112.33,33.30,-111.67,33.62))}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
     source=source or name
     if wide:source,box='far',far
     elif source=='region':box=region[4]
-    w,s,e,n=box
-    inside=part or (Polygon([((x-lon)*85650,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
+    beside=source=='sides'
+    if beside:source,box=f'{name}-sides',sides[name][1]
+    w,s,e,n=box;across=degree(name)
+    inside=part or (Polygon([((x-lon)*across,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
     x0,y0,x1,y1=inside.bounds   # a little wider, as degrees are rounded to float32
-    near=[max(box[0],lon+x0/85650-.001),max(box[1],lat-y1/111100-.001),min(box[2],lon+x1/85650+.001),min(box[3],lat-y0/111100+.001)]
+    near=[max(box[0],lon+x0/across-.001),max(box[1],lat-y1/111100-.001),min(box[2],lon+x1/across+.001),min(box[3],lat-y0/111100+.001)]
     def rows(kind):
         cache=here/(f'{source}.parquet' if kind=='segment' else f'{source}-{kind}.parquet')
         if not cache.exists():
-            keep=None if not wide else pc.field('class').isin({'segment':main_roads,'land_use':list(greens),'water':['river','lake','reservoir','water','pond','basin']}[kind])
+            keep=None if not wide and not (beside and kind=='segment') else pc.field('class').isin({'segment':(*main_roads,'tertiary') if beside else main_roads,'land_use':list(greens),'water':['river','lake','reservoir','water','pond','basin']}[kind])
             download(box,cache,*(['theme=transportation/type=segment/',street_columns] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]),keep)
         a,b,c,d=near;at=lambda k:pc.field('bbox',k)
         yield from pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
             filters=(at('xmin')<c)&(at('xmax')>a)&(at('ymin')<d)&(at('ymax')>b)).to_pylist()
     if wide:
-        a,b,c,d=middle;core=rectangle((a-lon)*85650,(lat-d)*111100,(c-lon)*85650,(lat-b)*111100)
+        a,b,c,d=middle;core=rectangle((a-lon)*across,(lat-d)*111100,(c-lon)*across,(lat-b)*111100)
     solid=defaultdict(list)
     def add(layer,r,detail,smallest=0):
-        shape=transform(from_wkb(r['geometry']),lambda p:p*[85650,-111100]+[-lon*85650,lat*111100])
+        shape=transform(from_wkb(r['geometry']),lambda p:p*[across,-111100]+[-lon*across,lat*111100])
         # The game fills even-odd, so overlapping parks must become one shape.
         if wide and shape.geom_type.endswith('Polygon') and shape.area<20000:return   # a speck from this far
         if shape.geom_type.endswith('Polygon'):solid[layer,detail,smallest].append(shape.buffer(0))
@@ -735,15 +748,22 @@ def basemap(name,part=None,source=None):
     for r in rows('water'):
         flat=from_wkb(r['geometry']).geom_type.endswith('Polygon')
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
-        elif not flat and r['class'] in (('river',) if wide else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
+        elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
     for r in rows('land_use'):
-        if r['class'] in greens:add('green',r,5,4000)
-        elif r['class'] in blocks_of and not wide:add('block',r,5,4000)
+        if name in arid and (r['class'] in ('nature_reserve','species_management_area') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>1e6):add('desert',r,5,4000)
+        elif r['class'] in greens:add('green',r,5,4000)
+        elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
     for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)
-    out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block']}
+    out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block',*(['desert'] if name in arid else [])]}
     if part:return out
     (assets/f'{name}.json').write_text(json.dumps(out,separators=(',',':')))
     print({k:len(v) for k,v in out.items()})
+def stretch(name):
+    """Draw both sides of a finished map as far as in sides. Run it once."""
+    (_,high),(wide,_)=frames;far=sides[name][0];at=assets/f'{name}.json';base=json.loads(at.read_text())
+    more=basemap(name,unary_union([box(-far,-high,-wide,high),box(wide,-high,far,high)]),'sides')
+    for layer,path in more.items():base[layer]=base.get(layer,'')+path
+    print({k:len(v) for k,v in more.items()});at.write_text(json.dumps(base,separators=(',',':')))
 ragged={'aurora':8750}   # the first extract behind this map ends here
 def deepen(name):
     """Fill both sides of the tall map down to the south edge, and up to a north edge. Run it once, on a finished map.
@@ -758,7 +778,7 @@ def deepen(name):
         for layer,path in base.items():base[layer]=clipped(path,(-2*wide,-2*end,ragged[name],2*end),'Z' in path)
     fills=[basemap(name,unary_union(parts))]
     # Phones can look at the north corners, past the download of the city.
-    if name in north:fills.append(basemap(name,unary_union([box(-wide,-north[name],-tall,-h),box(tall,-north[name],east.get(name,wide),-h)]),'region'))
+    if name in north:fills.append(basemap(name,unary_union([box(-wide,-north[name],-tall,-h),box(tall,-north[name],east.get(name,wide),-h)]),None if name in degrees else 'region'))
     for more in fills:
         for layer,path in more.items():base[layer]=base.get(layer,'')+path
     at.write_text(json.dumps(base,separators=(',',':')))
@@ -774,4 +794,4 @@ def grow(name,*before):
     for layer,path in basemap(name,part,'region').items():base[layer]=base.get(layer,'')+path
     at.write_text(json.dumps(base,separators=(',',':')))
 
-if __name__=='__main__':(grow if '--grow' in sys.argv else deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))
+if __name__=='__main__':(stretch if '--sides' in sys.argv else grow if '--grow' in sys.argv else deepen if '--south' in sys.argv else basemap if '--base' in sys.argv else crossings if len(sys.argv)>2 else main)(*(a for a in sys.argv[1:] if a[0]!='-'))

@@ -202,10 +202,10 @@ function drawStreetLayers(k,line,fill,ground,set=layers){
  const at=id=>nearPath(set[id],ground);
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
    const water=frost(darkMap()?'#1a3645':'#24495a',.1);
-   if(!farOut(k))fill(at('block'),frost(darkMap()?'#141a1d':duskMap()?'#211f20':'#1a2022',.25));fill(at('green'),frost(darkMap()?'#172622':'#1e3029',.33));fill(at('water'),water);
+   if(!farOut(k))fill(at('block'),frost(darkMap()?'#141a1d':duskMap()?'#211f20':sunBaked()?'#241f1b':'#1a2022',.25));if(set.desert)fill(at('desert'),frost(darkMap()?'#231e18':duskMap()?'#35281e':'#3a2d21',.33));fill(at('green'),frost(darkMap()?'#172622':'#1e3029',.33));fill(at('water'),water);
    line(at('rail'),'#232a2c',.86*a);
    if(!farOut(k))line(at('creek'),water,3.7*a);line(at('river'),water,9*a);
-   const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
+   const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:sunBaked()?['#36302b','#433b34','#544a41','#60554a','#6e6257','#8f806f','#a2927f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
      if(i<2&&farOut(k))return;
      const path=at(id);
@@ -215,12 +215,14 @@ function drawStreetLayers(k,line,fill,ground,set=layers){
    return a;
 }
 const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
-const groundColor=()=>frost(darkMap()?'#0e1315':duskMap()?'#191617':'#13181a',.25);
+// Pale dust instead of cool gray, by day.
+const sunBaked=()=>city().climate==='desert';
+const groundColor=()=>frost(darkMap()?'#0e1315':duskMap()?'#191617':sunBaked()?'#1b1714':'#13181a',.25);
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
-function fadeEdges(c,k,half,vertical,{north,east,south}){
+function fadeEdges(c,k,half,vertical,{north,east,south,west}){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
  for(const side of [-1,1]){
-   const reach=Math.max(half,(vertical?side>0?south:north:side>0?east:0)||0),from=side*reach,to=side*(reach-depth);
+   const reach=Math.max(half,(vertical?side>0?south:north:side>0?east:west)||0),from=side*reach,to=side*(reach-depth);
    const shade=vertical?c.createLinearGradient(0,from,0,to):c.createLinearGradient(from,0,to,0);
    shade.addColorStop(0,solid);shade.addColorStop(1,solid+'00');
    c.fillStyle=shade;
@@ -387,7 +389,7 @@ function drawMap(preview=false,gently=false){
  if(corridor)express.push({points:airportRoads[0][1],name:'DEN · Terminal East',align:'right'});
  const extentX=corridor?Math.max(49000,width*130):colfax?Math.max(15000,width*40):portrait?8500:11500,extentY=corridor?Math.max(50000,height*130):portrait?15500:9000;
  // Opposite edges can differ: districts and other cities add to one side.
- const edge=[Math.min(-extentX,reachBox[0]),Math.min(-extentY,reachBox[1],-(city().north||0)),Math.max(extentX,Math.min(reachBox[2],city().east||1/0),portrait?0:city().east||0),Math.max(extentY,reachBox[3],city().south||0)];
+ const edge=[Math.min(-extentX,reachBox[0],portrait?0:-(city().west||0)),Math.min(-extentY,reachBox[1],-(city().north||0)),Math.max(extentX,Math.min(reachBox[2],city().east||1/0),portrait?0:city().east||0),Math.max(extentY,reachBox[3],city().south||0)];
  const ground=groundBeyond();
  for(const n of ground){
    const [w,h]=cityFrames[portrait?0:1];

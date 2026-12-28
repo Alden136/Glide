@@ -33,7 +33,8 @@ const table=[
  ['Salt Lake City',['Open 20 districts','5% more riders'],['Capitol to campus','Both get 20% more visitors'],['Home crowd','Game rides pay 25% more']],
  ['Thornton',['Open 30 districts','5% more riders'],['Family day out','All three get 20% more visitors'],['Weekend town','Weekend rides pay 10% more']],
  ['Centennial',['Open 40 districts','5% more riders'],['Grand tour','All five get 15% more visitors'],['Office crowd','Those rides pay 15% more']],
- ['Broomfield',['Open 40 districts','5% more riders'],['Street fair','Main Street gets 25% more visitors'],['In the middle','Those rides pay 15% more']]
+ ['Broomfield',['Open 40 districts','5% more riders'],['Street fair','Main Street gets 25% more visitors'],['In the middle','Those rides pay 15% more']],
+ ['Phoenix',['Open 45 districts','5% more riders'],['Frequent flyers','The airport gets 25% more visitors'],['After sunset','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -44,7 +45,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40,40],out=[];
+  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -203,6 +204,18 @@ const checks={
   await ev(()=>act('goals-11'));const page=await p.locator('.goal-page').nth(2).innerText();for(const line of [/Boulder\s+30 \/ 30/,/Westminster\s+30 \/ 30/,/Thornton\s+29 \/ 30/])assert.match(page,line);
   await go(9,1);assert.equal(await ev(()=>goalDone(11,2)),true);
   assert.deepEqual(await ev(()=>[2,7,9].map(to=>{const i=crossings.findIndex(x=>x.to===to),fare=done=>{state.goals.done=done;return passengerFare({model:1,pickup:300,drop:301,intercity:1,crossing:i},4,false,true,3)};return +(fare([2])/fare([])).toFixed(2)})),[1.15,1.15,1.15]);
+ },
+ async 'Phoenix counts airport rides and rides after sunset'({ev}){
+  await ev(move,12);await ev(company,[12,'all']);
+  await ev(at,[2,12]);await ev(ride,[['1',300]]);assert.deepEqual(await ev(()=>state.goals.count),{});
+  await ev(ride,Array(399).fill(['0',300]));assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(12,1)]),[[399],false]);
+  const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();await ev(ride,[[300,'0']]);assert.equal(await ev(()=>goalDone(12,1)),true);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.25,...Array(9).fill(1)]);
+  const go=n=>ev(n=>countGoals({pickup:300,drop:301,miles:3},n),n);
+  for(const h of [4,12,18]){await ev(at,[2,h]);await go(50)}assert.equal(await ev(()=>state.goals.count[2]),undefined);
+  await ev(at,[2,19]);await go(1500);await ev(at,[2,3]);await go(1500);assert.equal(await ev(()=>goalDone(12,2)),true);
+  const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},4,false,true,3));
+  for(const [h,gain] of [[18,1],[19,1.15],[2,1.15],[4,1]]){await ev(at,[2,h]);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);

@@ -32,7 +32,7 @@ const checks={
  },
  async 'a changed map is downloaded once and replaces the old one'({p,site}){
   await stored(p);const next=t=>t.replace('"Downtown"','"Old Town"'),print=crypto.createHash('sha256').update(next(fs.readFileSync(path.join(root,'assets/zones.json'),'utf8'))).digest('hex').slice(0,16);
-  site.edits['assets/zones.json']=next;site.edits['offline.js']=t=>t.replace(/zones:'e[0-9a-f]+'/,"zones:'"+print+"'");assert.ok(site.edits['offline.js'](fs.readFileSync(path.join(root,'offline.js'),'utf8')).includes(print));
+  site.edits['assets/zones.json']=next;site.edits['offline.js']=t=>t.replace(/\bzones:'[0-9a-f]+'/,"zones:'"+print+"'");assert.ok(site.edits['offline.js'](fs.readFileSync(path.join(root,'offline.js'),'utf8')).includes(print));
   site.asked.length=0;await p.reload();await ready(p);assert.deepEqual(maps(site),['assets/zones.json']);assert.equal(await p.evaluate(()=>districts[0].name),'Old Town');
   await p.waitForFunction(async print=>{const k=(await (await caches.open('glide-maps')).keys()).filter(r=>r.url.includes('/zones.json'));return k.length===1&&k[0].url.endsWith(print)},print);
  },

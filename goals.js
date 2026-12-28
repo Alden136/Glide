@@ -14,6 +14,7 @@ function goalGame(c,late=4){
 }
 const eveningStart=17,longRide=5;
 const earlyRide=()=>hour()>=6&&hour()<9;
+const coolRide=()=>hour()>=19||hour()<4;
 // Weekdays when the offices close.
 const officeRide=()=>!weekendDay(weekday())&&hour()>=16&&hour()<19;
 // The city at the other end of a ride across the border of a city.
@@ -80,7 +81,11 @@ const cityGoals=[
   {name:'Street fair',text:'20 rides to or from Main Street on Friday evenings',icon:'ticket',need:[20],places:[2],ride:c=>goalPlace(c,2)&&weekday()===4&&hour()>=eveningStart,
    gain:'Main Street gets 25% more visitors',crowd:[1.25,[2]]},
   {name:'In the middle',text:'30 rides to or from each',icon:'handshake',need:[30,30,30],cities:[2,7,9],shared:true,ride:(c,i)=>acrossFrom(c,11)===[2,7,9][i],
-   gain:'Those rides pay 15% more',pay:[1.15,c=>[2,7,9].includes(acrossFrom(c,11))]}]
+   gain:'Those rides pay 15% more',pay:[1.15,c=>[2,7,9].includes(acrossFrom(c,11))]}],
+ [{name:'Open 45 districts',icon:'map',zones:45,gain:'5% more riders',riders:1.05},
+  {name:'Frequent flyers',text:'400 rides to or from the airport',icon:'plane',need:[400],places:[0],ride:c=>goalPlace(c,0),
+   gain:'The airport gets 25% more visitors',crowd:[1.25,[0]]},
+  {name:'After sunset',text:'3,000 rides from 7\u00a0PM to 4\u00a0AM',icon:'moon',need:[3000],ride:()=>coolRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>coolRide()]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -180,7 +185,8 @@ const cityPaints=[
  ['#d9703c','#f0b999','#994820','#24406e'],['#7a6aa8','#c4bade','#4f4279','#5aa39a'],['#cdb06e','#ecdcb0','#957a3c','#1d2125'],
  ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
- ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a']
+ ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a'],
+ ['#7f9460','#ccd6b4','#55663f','#c9724a']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};
@@ -201,11 +207,12 @@ function goalParts(id,k){
  if(g.missed)return [[count?Math.min(.99,g.missed/Math.max(1,count[0])):0,1]];
  return need.map((n,i)=>[count?.[i]||0,n]);
 }
+const goalCount=part=>part.map(n=>n.toLocaleString()).join(' / ');
 function goalText(id,k){
  const g=cityGoals[id][k],parts=goalParts(id,k);
  if(goalDone(id,k))return 'Done';
  if(g.missed){const best=branchOf(id)?.goals?.count[k];return best?'Best day '+best[0]/10+'%':'No full day yet'}
- return parts.reduce((n,[have])=>n+Math.min(have,1e6),0)+' / '+parts.reduce((n,[,need])=>n+need,0);
+ return goalCount([parts.reduce((n,[have])=>n+Math.min(have,1e6),0),parts.reduce((n,[,need])=>n+need,0)]);
 }
 const goalShare=([have,need])=>(100*Math.min(1,have/need)).toFixed(1)+'%';
 const goalBars=(id,k)=>'<span class="goal-bars">'+goalParts(id,k).map((part,i)=>'<span class="track"><span data-bar="'+[id,k,i].join('-')+'" style="width:'+goalShare(part)+'"></span></span>').join('')+'</span>';
@@ -218,7 +225,7 @@ function goalsPanel(id){
  return cityGoals[id].map((g,k)=>{
    const lack=goalLack(id,k),parts=goalParts(id,k),places=(g.places||g.cities||[]).map((p,i)=>{
      const name=g.places?cityList[id].places[p].name:cityList[p].name,part=g.need.length>1?parts[i]:null;
-     const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+part.join(' / ')+'</i>':'')+(here&&g.places?icon('chevron-right'):'');
+     const inner='<span class="detail"><b>'+name+'</b></span>'+(part?'<i data-part="'+[id,k,i].join('-')+'">'+goalCount(part)+'</i>':'')+(here&&g.places?icon('chevron-right'):'');
      return here&&g.places?button('place-'+p,inner,'goal-place'):'<div class="goal-place">'+inner+'</div>';
    }).join('');
    return '<section class="op-card goal-page'+(goalDone(id,k)?' done':'')+'"><div class="goal-top"><span class="symbol">'+icon(g.icon)+'</span><div class="detail">'+goalLine(id,k)+(g.text?'<small>'+g.text+'</small>':'')+'</div></div>'+
@@ -229,7 +236,7 @@ function updateGoals(){
  if(!sheet.open)return;
  sheet.querySelectorAll('[data-goal]').forEach(el=>setText(el,goalText(...el.dataset.goal.split('-').map(Number))));
  sheet.querySelectorAll('[data-bar]').forEach(el=>{const [id,k,i]=el.dataset.bar.split('-').map(Number);el.style.width=goalShare(goalParts(id,k)[i])});
- sheet.querySelectorAll('[data-part]').forEach(el=>{const [id,k,i]=el.dataset.part.split('-').map(Number);setText(el,goalParts(id,k)[i].join(' / '))});
+ sheet.querySelectorAll('[data-part]').forEach(el=>{const [id,k,i]=el.dataset.part.split('-').map(Number);setText(el,goalCount(goalParts(id,k)[i]))});
 }
 const soundGoals=(b,id)=>{
  const g=b.goals,list=cityGoals[id];
