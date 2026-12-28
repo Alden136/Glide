@@ -1,10 +1,8 @@
 // The places of San Francisco.
-addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,pitched,patch,grid,arch,flatly,grove,pines,gable,word,beasts,spotlight})=>{
+addSights(({paint,up,shadow,ring,oval,disc,lines,line,panes,frame,prism,pitched,patch,grid,arch,flatly,grove,pines,gable,word,spotlight})=>{
 const flat=frame(0,0),front=y=>(a,z)=>[a,y,z],right=x=>(a,z)=>[x,a,z];
 // A box on its lot, or on top of another one.
 const cube=(x,y,w,d,z,h,color,roof)=>prism([[x,y],[x+w,y],[x+w,y+d],[x,y+d]],z,h,color,roof);
-// The part of a round wall that can be seen.
-const drum=(x,y,r,z,h,color,{n=16,from=-.6,to=2.6}={})=>ring(x,y,[r,r],z,[r,r],z+h,color,{n,from,to});
 // A flat piece of ground, and the shadow a box throws to the right.
 const slab=(x,y,w,d,z=.02)=>[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
 const shade=(x,y,d,h,end=99)=>{const w=Math.min(h*.4,end-x);return [[x,y+d,.03],[x+w,y+d-w*.4,.03],[x+w,y-w*.4,.03],[x,y,.03]]};
@@ -74,8 +72,8 @@ return {
  }},
  // The Ferry Building: a long hall of arches and the clock tower, with the
  // palms and the old streetcars of the Embarcadero in front.
- ferrybuilding:{lot:[64,34],ground:'#8d877b',scale:1.5,draw({form,tone,glow,boat}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#46585f'),wall='#cfcabb',stone='#e0dccf',ledge='#a9a596',roof='#8f9691';
+ ferrybuilding:{lot:[64,34],ground:'#8d877b',scale:1.5,draw({form,tone,glow}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#46585f'),wall='#cfcabb',stone='#e0dccf',ledge='#a9a596';
   let art=paint(slab(0,0,64,9.4),tone('#35606e'))+crests([[4,2],[19,3.4,3],[42,1.8],[55,4,3],[49,6.6]],tone('#6b939d'))+form(cube(11,2.4,5,7,0,.7,'#8b7d68','#a4957d'))+form(cube(46,2.4,5,7,0,.7,'#8b7d68','#a4957d'));
   // A ferry at its dock.
   const hull=[[21.4,3],[34,3],[37,4.7],[34,6.4],[21.4,6.4]];
@@ -109,7 +107,7 @@ return {
  // Coit Tower: a tall fluted column with open arches at the top, on a hill
  // full of trees.
  coit:{lot:[34,30],ground:'#5f7350',scale:1.35,draw({form,tone,glow}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#4b5452'),white='#e4decf',lit=glow?1.25:1,cx=17,cy=12.6,pi=Math.PI;
+  const dark=glow?'#ffd98a':tone('#4b5452'),white='#e4decf',cx=17,cy=12.6,pi=Math.PI;
   let art=form([...ring(cx,cy+1,[15.6,12],0,[13.4,10],1.5,'#5a6b46',{n:28}),disc(cx,cy+1,13.4,10,1.5,'#6c8053',28),...ring(cx,cy+1,[11.4,8.4],1.5,[10,7.2],2.9,'#66774d',{n:28}),disc(cx,cy+1,10,7.2,2.9,'#a49c8a',28)]);
   // The round drive with its wall, and the path up to it.
   art+=form(ring(cx,cy+1,[8,5.6],2.93,[8,5.6],2.94,'#7d7f7b',{n:28}))+panes([oval(cx,cy+1.2,8.6,6.1,2.94,28)],tone('#6c6f6e'))+panes([oval(cx,cy+.2,5.8,4.2,2.96,24)],tone('#7f9460'));
@@ -135,7 +133,7 @@ return {
  }},
  // The Transamerica Pyramid with its two wings and the redwoods beside it.
  pyramid:{lot:[32,30],ground:'#8a867d',scale:1.35,draw({form,tone,glow}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#4d6470'),white='#ddd9cf',cx=12.6,cy=14.4,R=5.5,H=40,base=3.4,pi=Math.PI;
+  const dark=glow?'#ffd98a':tone('#4d6470'),white='#ddd9cf',cx=12.6,cy=14.4,R=5.5,H=40,base=3.4;
   const r=z=>R*(1-(z-base)/(H-base+3.4));
   let art=paint(slab(0,26.4,32,3.6),tone('#66696c'))+lines([[[1,28.2,.04],[31,28.2,.04]]],tone('#d9c58a'),.14)+paint(slab(21.4,2,9.4,22.6,.03),tone('#6c8053'))+panes([[[cx+R,cy+R,.03],[31,cy-1.4,.03],[31,cy-9,.03],[cx+R,cy-R,.03]]],shadow);
   // Low buildings behind it.
@@ -220,8 +218,8 @@ return {
  }},
  // Chase Center: white bands that wind around the arena, glass behind them,
  // and a big screen over the plaza.
- chasecenter:{lot:[54,46],ground:'#8c8a83',scale:1.5,beams:[[17,17,13],[35,17,13]],draw({form,tone,glow}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),glass=glow?'#ffdc98':tone('#4f6f7c'),white='#dcdcd6',cx=26,cy=19,pi=Math.PI,n=56;
+ chasecenter:{lot:[54,46],ground:'#8c8a83',scale:1.5,beams:[[18.4,18.6,12.6],[33.6,18.6,12.6]],draw({form,tone,glow,box}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),white='#dcdcd6',cx=26,cy=19,pi=Math.PI,n=42;
   let art=paint(slab(0,42,54,4),tone('#66696c'))+lines([[[1,44,.04],[53,44,.04]]],tone('#d9c58a'),.14)+panes(Array.from({length:7},(_,i)=>slab(38+i*.95,42.2,.5,3.5,.05)),tone('#d9d7cc'))+paint(slab(0,34.6,54,7.4,.03),tone('#a59f93'))+lines(Array.from({length:13},(_,i)=>[[2+i*4.2,34.7,.05],[2+i*4.2,41.9,.05]]),tone('#968f82'),.1);
   art+=panes([oval(cx+4.6,cy-1.8,22.6,15.2,.03,36)],shadow);
   // A band of the wall between two heights that change on the way around.
@@ -235,8 +233,9 @@ return {
   // The roof, with a ring, a dome of panels and machines.
   const lid=Array.from({length:n},(_,i)=>{const a=2*pi*i/n;return at(a,[20.2,13.2],high(a)+.9)});
   art+=form([[lid,'#c9cac4',up]])+paint(Array.from({length:n},(_,i)=>{const a=2*pi*i/n;return at(a,[19,12.2],high(a)+.75)}),tone('#a3a6a2'));
-  art+=form([...ring(cx,cy-.4,[16.6,10.4],10,[15.6,9.7],11.4,'#d3d4ce',{n:44}),disc(cx,cy-.4,15.6,9.7,11.4,'#e1e1db',44)])+form([...ring(cx,cy-.4,[10.8,6.7],11.4,[10.2,6.3],12,'#c5c7c2',{n:36}),disc(cx,cy-.4,10.2,6.3,12,'#d3d4ce',36)])+lines(Array.from({length:18},(_,i)=>{const a=i*pi/9;return [[cx+10.4*Math.cos(a),cy-.4+6.5*Math.sin(a),11.45],[cx+15.4*Math.cos(a),cy-.4+9.6*Math.sin(a),11.45]]}),tone('#c3c5bf'),.12);
+  art+=form([...ring(cx,cy-.4,[16.6,10.4],10,[15.6,9.7],11.4,'#d3d4ce',{n:36}),disc(cx,cy-.4,15.6,9.7,11.4,'#e1e1db',36)])+form([...ring(cx,cy-.4,[10.8,6.7],11.4,[10.2,6.3],12,'#c5c7c2',{n:36}),disc(cx,cy-.4,10.2,6.3,12,'#d3d4ce',36)])+lines(Array.from({length:18},(_,i)=>{const a=i*pi/9;return [[cx+10.4*Math.cos(a),cy-.4+6.5*Math.sin(a),11.45],[cx+15.4*Math.cos(a),cy-.4+9.6*Math.sin(a),11.45]]}),tone('#c3c5bf'),.12);
   art+=form([...cube(cx-4.4,cy-3,3,2,12,.8,'#a9adab'),...cube(cx+1.6,cy-3.2,3.4,2,12,.8,'#a9adab')]);
+  art+=spotlight(18.4,18.6,12,glow,box)+spotlight(33.6,18.6,12,glow,box);
   // Letters along the upper band, and the screen above the doors.
   const letter=(text,a0,step)=>word(text,(u,v)=>{const a=a0-u*step;return at(a,[20.25,13.25],high(a)-1.15+v*.78)},glow?'#fff0cf':tone('#33464f'),.3);
   art+=letter('CHASE CENTER',2.02,.052);
@@ -262,7 +261,7 @@ return {
    art+=seal(x+1.5,y+.95,i%2,'#6b5443')+(i%3?seal(x+3.1,y+1.8,!(i%2),'#8a6c50'):'')+seal(x+1.7,y+2.8,i%3===1,i%2?'#54423a':'#7a5f49')}
   art+=form([...cube(47.6,5,1,36,.1,.4,'#9d9078','#b5a88d'),...[8,14,20,26,32,38].flatMap(y=>cube(48.6,y,5.6,.6,.1,.4,'#9d9078','#b5a88d'))]);
   // Two-story houses with shingles, trim, awnings and gables.
-  const house=(x,y,w,d,h,c,{roof='#6b6f6c',awning='#a4574a',gabled=true,trim='#ddd4c0',facing=0}={})=>{
+  const house=(x,y,w,d,h,c,{roof='#6b6f6c',awning='#a4574a',gabled=true,trim='#ddd4c0'}={})=>{
    let s=panes([[[x+w,y+d,z+.02],[x+w+1.4,y+d-.6,z+.02],[x+w+1.4,y-.6,z+.02],[x+w,y,z+.02]]],shadow)+form(cube(x,y,w,d,z,h,c,roof));
    const n=Math.max(1,Math.round(w/1.9)),m=Math.max(1,Math.round(d/1.9));
    s+=panes([...grid(front(y+d+.03),x+.2,z+.25,w-.4,1.9,n,1,.72,.95),...grid(front(y+d+.03),x+.2,z+2.7,w-.4,h-2.9,n,1,.46,.72),...grid(right(x+w+.03),y+.2,z+.25,d-.4,1.9,m,1,.72,.95),...grid(right(x+w+.03),y+.2,z+2.7,d-.4,h-2.9,m,1,.46,.72)],dark)+lines([[[x,y+d+.05,z+2.5],[x+w+.05,y+d+.05,z+2.5],[x+w+.05,y,z+2.5]],[[x,y+d+.05,z+h],[x+w+.05,y+d+.05,z+h],[x+w+.05,y,z+h]],[[x+w,y+d+.04,z],[x+w,y+d+.04,z+h]]],tone(trim),.2);
@@ -333,7 +332,7 @@ return {
  // The Conservatory of Flowers: a white glass dome with two long wings, on a
  // rise behind beds of flowers.
  conservatory:{lot:[60,42],ground:'#6f8a55',scale:1.45,draw({form,tone,glow}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),lit=glow?1.12:1,pi=Math.PI,cx=30,cy=11,z=1.2,white='#e9ebe4',trim=tone('#f4f4ee',lit),wood='#dfe1d8';
+  const lit=glow?1.12:1,pi=Math.PI,cx=30,cy=11,z=1.2,white='#e9ebe4',trim=tone('#f4f4ee',lit),wood='#dfe1d8';
   const g1=glow?'!#ffe3a6':'#c3d3cf',g2=glow?'!#f7d68e':'#d2dedb';
   let art=cypress([[4,3,1.05],[10,2,1],[50,2,1.05],[56,3.4,1]],tone)+grove([[16,2.2,1.05],[44,2.2,1.05]],tone,'#4c7a55');
   // The terrace with its steps.
@@ -371,7 +370,7 @@ return {
  // The Painted Ladies: seven Victorian houses down a sloping street, seen
  // from the lawn of Alamo Square.
  paintedladies:{lot:[56,36],ground:'#7a7f79',scale:1.45,draw({form,tone,glow}){
-  const dark=glow?'#ffd98a':tone('#46585f'),pi=Math.PI,w=6.4,gap=.5;
+  const dark=glow?'#ffd98a':tone('#46585f'),w=6.4,gap=.5;
   let art=paint(slab(0,17.6,56,1.6,.03),tone('#b3ada0'))+paint(slab(0,19.2,56,5.6,.02),tone('#62666a'))+lines([[[1,22,.05],[55,22,.05]]],tone('#d9c58a'),.14)+paint(slab(0,24.8,56,1.3,.04),tone('#b3ada0'))+paint(slab(0,26.1,56,9.9,.03),tone('#6d9455'));
   art+=grove([[5,3,1.05],[14.4,2.2,.95],[25,2.4,1.05],[36,2.2,1],[47,2.8,1.05]],tone,'#4c7a55');
   const paints=[['#8fa3a8','#e9e3d2','#5f7480'],['#d8c48c','#f0ead8','#a4574a'],['#a9b79c','#ece6d4','#5f7d63'],['#c9927c','#f0e6d4','#7a4a3e'],['#e0d8c6','#f4efe2','#8b7a9a'],['#7f97ab','#ece8dc','#33566a'],['#d9b79a','#f2ead9','#5b7a72']];

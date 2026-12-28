@@ -150,7 +150,7 @@ addCity({
  // Big places that draw crowds, where they stand, and the nearest curb.
  // `look` is the model on the map, from sights/.
  places:[
-  {name:'Golden Gate Bridge',kind:'outdoors',icon:'landmark',look:['goldengate'],at:[-3740,-11060],stop:339,size:46},
+  {name:'Golden Gate Bridge',kind:'outdoors',icon:'landmark',look:['goldengate'],at:[-3440,-10800],stop:339,size:46},
   {name:'Ferry Building',kind:'shops',icon:'shopping-bag',look:['ferrybuilding'],at:[3680,-9560],stop:8,size:36},
   {name:'Oracle Park',kind:'stadium',icon:'ticket',look:['oraclepark'],at:[4060,-7660],stop:95,size:56,games:[[2,18],[6,13]]},
   {name:'Chase Center',kind:'stadium',icon:'ticket',look:['chasecenter'],at:[4180,-6446],stop:111,size:44,games:[[0,19],[3,19],[5,19]]},

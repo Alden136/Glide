@@ -42,9 +42,9 @@ const regions={
    ['Central Avenue',[31,32,33,35,36,37]],['Biltmore',[28,29,30,34,38,39,40]],['Camelback',[41,42,43,44,46,47,48]],['Papago',[61,62,63,70,71,72,75]],
    ['Central Scottsdale',[45,53,54,55,56,57,58]],['North Scottsdale',[49,50,51,52,59,60]],['South Scottsdale',[64,65,66,67,68,69]],
    ['Town Lake',[77,78,79,80,81,82,83]],['Arizona State',[84,85,86,87,88]],['South Tempe',[89,90,91,92,93,94,95,96,97,98]]],
- 13:[['Downtown',[0,1,2,3,4,5]],['North Beach',[6,7,8,9,10]],['Marina and Presidio',[11,12,13,14,15,16]],['Western Addition',[17,18,19,20,21,22]],['Richmond',[23,24,25,26,27,28]],
-   ['Sunset',[29,30,31,32,33,34,35]],['Twin Peaks',[36,37,38,39,40,41]],['Mission',[42,43,44,45,46,47,48]],['Bayview',[49,50,51,52,53,54]],['Excelsior',[55,56,57,58,59,60,61]],
-   ['Lake Merced',[62,63,64,65,66]],['Daly City',[67,68,69,70,71,72,73]],['Brisbane',[74,75,76,77]],['Colma',[78,79,80,81,82,83]],['South San Francisco',[84,85,86,87,88]],
+ 13:[['Downtown',[0,1,2,3,4,5]],['Telegraph Hill',[6,7,8,9,10]],['Marina and Presidio',[11,12,13,14,15,16]],['Western Addition',[17,18,19,20,21,22]],['Richmond',[23,24,25,26,27,28]],
+   ['Sunset',[29,30,31,32,33,34,35]],['Central Hills',[36,37,38,39,40,41]],['Mission',[42,43,44,45,46,47,48]],['Bayshore',[49,50,51,52,53,54]],['McLaren',[55,56,57,58,59,60,61]],
+   ['Merced Heights',[62,63,64,65,66]],['Daly City',[67,68,69,70,71,72,73,80]],['Guadalupe Valley',[74,75,76,77]],['Colma Creek',[78,79,81,82,83]],['South San Francisco',[84,85,86,87,88]],
    ['San Bruno',[89,90,91,92,93,94]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
