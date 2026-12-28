@@ -77,6 +77,19 @@ const checks={
   await p.waitForFunction(()=>metroCities.length===neighboringCities().length&&groundBeyond().every(n=>lampSources.get(n.layers).tiles)&&lampSources.get(region)?.tiles);
   await ev(()=>paintLights());assert.ok(await ev(at,21)>100);
  },
+ async 'lights stay soft on a small map instead of melting into white'({ev,p}){
+  // The share of lit pixels that are nearly white, and the light on the brightest patch.
+  const glare=()=>{const el=$('lights'),d=el.getContext('2d').getImageData(0,0,el.width,el.height).data,w=el.width;let lit=0,white=0,peak=0;const n=16;
+   for(let i=0;i<d.length;i+=4){if(d[i+3]>40)lit++;if(d[i+3]>215&&d[i+2]>190)white++}
+   for(let y=0;y+n<el.height;y+=n)for(let x=0;x+n<w;x+=n){let sum=0;for(let v=0;v<n;v++)for(let u=0;u<n;u++)sum+=d[4*((y+v)*w+x+u)+3];peak=Math.max(peak,sum/n/n/255)}
+   return {lit,white:+(white/lit).toFixed(3),peak:+peak.toFixed(3)}};
+  await ev(()=>{state.zones=districts.map((_,i)=>i);recenter()});await ev(at,21);const one=await ev(glare);
+  await ev(async()=>{state.display.both=true;placeMetro(await loadMetro());recenter()});
+  await p.waitForFunction(()=>metroCities.length===neighboringCities().length&&groundBeyond().every(n=>lampSources.get(n.layers).tiles)&&lampSources.get(region)?.tiles);
+  await ev(at,21);const all=await ev(glare);if(process.env.SHOW)console.log(JSON.stringify([one,all]));
+  assert.ok(one.lit>2000&&all.lit>1000,'Dark '+JSON.stringify([one,all]));
+  assert.ok(one.white<.03&&all.white<.03&&one.peak<.65&&all.peak<.65,'Glare '+JSON.stringify([one,all]));
+ },
  async 'cars have headlights and taillights after dark'({ev}){
   const r=await ev(()=>{const read=h=>{state.clock=360+((h-9+24)%24)*15;sprites=[];const s=carSprite(0,40),w=s.width,d=s.getContext('2d').getImageData(0,0,w,w).data,px=(x,y)=>[...d.slice(4*(Math.floor(y*w)*w+Math.floor(x*w)),4*(Math.floor(y*w)*w+Math.floor(x*w))+4)];return {front:px(.78,.44)[3],back:px(.2,.435)}};return {day:read(12),dusk:read(18.5),night:read(22)}});
   for(const t of ['dusk','night']){assert.ok(r[t].front>r.day.front*1.4,JSON.stringify(r));assert.ok(r[t].back[0]>150&&r[t].back[1]<120&&r[t].back[3]>r.day.back[3],JSON.stringify(r))}

@@ -110,7 +110,10 @@ function paintLights(){
  el.hidden=false;
  c.setTransform(1,0,0,1,0,0);if(since==null)c.clearRect(0,0,el.width,el.height);
  c.setTransform(scale,0,0,scale,marginX*scale,marginY*scale);
- const most=Math.max(.024,Math.min(1.8,1.05*(k/.17)**1.9))*(calm?.5:1),dot=Math.max(1.15,Math.min(2.7,1.3*(k/.1)**.45)),halo=Math.max(3,Math.min(24,85*k)),close=k>.21;
+ // Far out, a city shrinks faster than its lights thin out. Fewer and softer
+ // ones keep it from melting into white. The roads between cities stay lit.
+ const far=Math.min(1,k/.025),soft=.62+.38*Math.min(1,k/.045);
+ const some=(calm?.5:1)*Math.max(.024,Math.min(1.8,1.05*(k/.17)**1.9)),dot=Math.max(1.15,Math.min(2.7,1.3*(k/.1)**.45)),halo=Math.max(3,Math.min(24,85*k)),close=k>.21;
  // The glow grows every half hour. Smaller steps would be too faint to add up.
  const stage=t=>Math.max(0,Math.min(1,Math.floor((t-6)*2)/6)),dusk=stage(time)-(since==null?0:stage(since));
  const batches=lampColors.map(()=>[]),frames=[[0,0,city()]],portrait=height/width>1.25;
@@ -119,7 +122,7 @@ function paintLights(){
  const words=painted.words||[],glows=[],hiddenHere=(first,x,y)=>!first&&framesHold(frames,x,y);
  const hides=(x,y)=>words.some(([wx,wy,w,h,cos,sin])=>{const dx=x-wx,dy=y-wy;return Math.abs(dx*cos+dy*sin)<w&&Math.abs(dy*cos-dx*sin)<h});
  const add=(set,ox,oy,first)=>{
-   const tiles=lampsOf(set);
+   const tiles=lampsOf(set),most=some*far**(set===region?.15:.6);
    if(!tiles)return;
    const x0=tx+ox*k,y0=ty+oy*k,left=(-marginX-x0)/k,right=(width+marginX-x0)/k,top=(-marginY-y0)/k,bottom=(height+marginY-y0)/k;
    const i0=Math.floor(left/lampTile),j0=Math.floor(top/lampTile);
@@ -149,14 +152,14 @@ function paintLights(){
  for(const n of ground){add(n.layers,n.dx,n.dy);frames.push([n.dx,n.dy,n.city])}
  if(region&&past)add(region,...cityOffset(cityList[0]));
  c.globalCompositeOperation='lighter';
- for(const [x,y,by] of glows){const r=1500*k;c.globalAlpha=by*.5;c.drawImage(glowSprite(),x-r,y-r,2*r,2*r)}
- c.globalAlpha=1;
+ for(const [x,y,by] of glows){const r=1500*k;c.globalAlpha=by*.5*soft;c.drawImage(glowSprite(),x-r,y-r,2*r,2*r)}
+ c.globalAlpha=soft;
  if(!calm){const g=glowSprite(),s=batches[0];for(let i=0;i<s.length;i+=3){const h=halo*s[i+2];c.drawImage(g,s[i]-h,s[i+1]-h,2*h,2*h)}}
  for(const [kind,s] of batches.entries()){
    const full=kind?dot:dot*.95;
    c.fillStyle=lampColors[kind];
-   if(kind&&!calm){c.globalAlpha=.13;for(let i=0;i<s.length;i+=3){const d=full*s[i+2];c.fillRect(s[i]-d*1.5,s[i+1]-d*1.5,d*3,d*3)}}
-   c.globalAlpha=kind?.82:.8;
+   if(kind&&!calm){c.globalAlpha=.13*soft;for(let i=0;i<s.length;i+=3){const d=full*s[i+2];c.fillRect(s[i]-d*1.5,s[i+1]-d*1.5,d*3,d*3)}}
+   c.globalAlpha=(kind?.82:.8)*soft;
    for(let i=0;i<s.length;i+=3){
      const x=s[i],y=s[i+1],d=full*s[i+2];
      if(kind&&close){

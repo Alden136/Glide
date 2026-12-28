@@ -206,7 +206,7 @@ The streets are cut into squares of 1 km when a city loads. A repaint draws only
 
 ### City lights
 
-Streetlamps and windows come on block by block between 6 and 9 PM, brightest in busy districts, and most go out after midnight. Cars have headlights and taillights from dusk to dawn. `lights.js` places about 120,000 lights along Denver's streets the first afternoon, in short steps, and sorts them so that a small map shows only the most important ones. Until lights start going out, each step of the evening paints only the new ones. They have their own canvas between the streets and the cars. Always day turns them off, and Save battery shows about half without glow.
+Streetlamps and windows come on block by block between 6 and 9 PM, brightest in busy districts, and most go out after midnight. Cars have headlights and taillights from dusk to dawn. `lights.js` places about 120,000 lights along Denver's streets the first afternoon, in short steps, and sorts them so that a small map shows only the most important ones. Zoomed far out they are fewer and softer still, so cities glow without turning white. Until lights start going out, each step of the evening paints only the new ones. They have their own canvas between the streets and the cars. Always day turns them off, and Save battery shows about half without glow.
 
 ### Moving places
 

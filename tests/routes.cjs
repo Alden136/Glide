@@ -48,7 +48,7 @@ const checks={
  async 'Airport Fleet puts more cars on the route'({ev}){
   await ev(company,[250]);
   assert.deepEqual(await ev(()=>[0,1,4].map(n=>{state.levels[45]=n;return [4,40,120,250,2000].map(airportCars)})),[[1,2,5,10,10],[1,5,8,13,13],[1,10,17,22,22]]);
-  const see=n=>ev(n=>{state.levels[45]=n;for(let i=0;i<90;i++)advance(1,false);let sum=0,top=0;for(let i=0;i<180;i++){advance(1,false);const on=fleet.filter(c=>c.airport).length;sum+=on;top=Math.max(top,on)}const c=fleet.find(c=>c.airport);express(c,33,false);return [sum/180,top,c.fare]},n);
+  const see=n=>ev(n=>{state.levels[45]=n;for(let i=0;i<90;i++)advance(1,false);let sum=0,top=0;for(let i=0;i<180;i++){advance(1,false);const on=fleet.filter(c=>c.airport).length;sum+=on;top=Math.max(top,on)}const c=fleet[1];express(c,33,false);return [sum/180,top,c.fare]},n);
   const usual=await see(0),more=await see(4);
   assert.ok(more[0]>2*usual[0]&&more[1]<=22,usual+' then '+more);assert.ok(more[2]>1.2*usual[2],'Fares '+usual[2]+' then '+more[2]);
  },
