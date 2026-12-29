@@ -1303,7 +1303,7 @@ async function boot(){
  setInterval(()=>{if(!document.hidden)save()},15000);
  animate();settleLoad();
  setTimeout(warmOwned,1500);
- setTimeout(()=>keepGame().catch(()=>{}),4000);
+ setTimeout(()=>keepGame().catch(()=>{}),4000);watchUpdates();
 }
 boot().catch(async e=>{
  console.error(e);

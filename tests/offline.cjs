@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.join(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const serve=()=>new Promise(done=>{
- const site={asked:[],edits:{},mode:'up'};
+ const site={asked:[],edits:{},mode:'up',age:0,at:Date.now()-864e5};
  const server=http.createServer((q,r)=>{
   const name=decodeURIComponent(q.url.split('?')[0]).slice(1)||'index.html';
   if(site.mode==='down'){q.socket.destroy();return}
@@ -12,7 +12,7 @@ const serve=()=>new Promise(done=>{
   site.asked.push(name);
   let body;try{body=fs.readFileSync(path.join(root,name))}catch{r.writeHead(404);r.end();return}
   if(site.edits[name])body=Buffer.from(site.edits[name](body.toString()));
-  r.writeHead(200,{'content-type':types[path.extname(name)]||'text/plain',etag:'"'+crypto.createHash('md5').update(body).digest('hex')+'"','cache-control':'no-cache'});r.end(body);
+  r.writeHead(200,{'content-type':types[path.extname(name)]||'text/plain',etag:'"'+crypto.createHash('md5').update(body).digest('hex')+'"','last-modified':new Date(site.at).toUTCString(),'cache-control':site.age?'max-age='+site.age:'no-cache'});r.end(body);
  });
  server.listen(0,'127.0.0.1',()=>{site.url='http://127.0.0.1:'+server.address().port+'/';site.close=()=>{server.closeAllConnections();server.close()};done(site)});
 });
@@ -62,6 +62,25 @@ const checks={
   await copied(p);site.edits['cities.js']=t=>t+'\nwindow.edition=2;';await p.reload();await ready(p);assert.equal(await p.evaluate(()=>window.edition),2);
   await copied(p);const names=await p.evaluate(async()=>(await caches.keys()).filter(n=>n.startsWith('glide-shell')));assert.equal(names.length,1,'One copy');
   site.mode='down';await p.reload();await ready(p);assert.equal(await p.evaluate(()=>window.edition),2,'The copy is the new one');
+ },
+ async 'an update shows at once while the browser may still reuse old files'({p,site}){
+  // The site lets a browser keep files for ten minutes. The page in between
+  // makes it a new visit, with nothing left in the memory of the tab.
+  site.age=600;await copied(p);await p.goto('data:text/html,Away');await p.goto(site.url);await ready(p);
+  site.edits['cities.js']=t=>t+'\nwindow.edition=2;';site.edits['index.html']=t=>t.replace('<body','<body data-edition="2"');site.at+=36e5;
+  await p.goto('data:text/html,Away');await p.goto(site.url);await ready(p);
+  assert.deepEqual(await p.evaluate(()=>[document.body.dataset.edition,window.edition]),['2',2]);
+ },
+ async 'a game left open tells of an update and loads it with a tap'({p,site}){
+  await copied(p);const back=()=>p.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'))}),chip=p.locator('#update-chip');
+  await back();await p.waitForTimeout(700);assert.equal(await chip.isVisible(),false,'Nothing is new yet');
+  // Without a connection it says nothing.
+  site.mode='down';await back();await p.waitForTimeout(500);assert.equal(await chip.isVisible(),false);site.mode='up';
+  site.edits['cities.js']=t=>t+'\nwindow.edition=2;';site.at+=36e5;await back();await chip.waitFor();
+  await p.evaluate(()=>{state.paused=true;state.balance=7654});await p.waitForTimeout(500);
+  await Promise.all([p.waitForNavigation(),chip.click()]);await ready(p);
+  assert.deepEqual(await p.evaluate(()=>[window.edition,state.balance]),[2,7654]);
+  await back();await p.waitForTimeout(700);assert.equal(await chip.isVisible(),false,'It is up to date');
  },
  async 'a copy cut short is never used'({p,site}){
   await copied(p);await p.evaluate(async()=>{const c=await caches.open('glide-shell-9999999999999');await c.put('./',new Response('Half',{headers:{'content-type':'text/html'}}))});

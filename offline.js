@@ -92,6 +92,22 @@ const shellFiles=()=>['./',...[...document.scripts].map(s=>s.getAttribute('src')
  ...[...document.querySelectorAll('link[href]')].map(l=>l.getAttribute('href')),'assets/saira.woff2','assets/pixels.svg','assets/tear.svg'];
 // Copy the files this page just ran on. The stamp goes in last, so a copy that
 // was cut short is never used.
+// A game that stays open, or that a phone brings back from the background, still
+// runs the version it was opened with. Look for a newer one now and then.
+const lookEvery=600000;
+async function lookForUpdate(){
+ if(document.hidden||!$('update-chip').hidden)return;
+ const r=await fetch('./',{method:'HEAD',cache:'no-store'}).catch(()=>null),at=r?.ok?Date.parse(r.headers.get('last-modified')):NaN;
+ if(at>Date.parse(document.lastModified)+1000)$('update-chip').hidden=false;
+}
+async function loadUpdate(){
+ await saveNow().catch(()=>{});
+ location.reload();
+}
+function watchUpdates(){
+ document.addEventListener('visibilitychange',lookForUpdate);setInterval(lookForUpdate,lookEvery);
+ $('update-chip').addEventListener('click',loadUpdate);
+}
 async function keepGame(){
  if(!window.caches||!navigator.serviceWorker)return;
  await navigator.serviceWorker.register('sw.js');

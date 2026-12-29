@@ -116,6 +116,7 @@ b,strong{font-weight:700}
 #missed-pin:after{content:'';position:absolute;left:50%;bottom:0;width:3px;height:10px;margin-left:-1px;background:var(--alert)}
 .receipt-pop{position:absolute;white-space:nowrap;padding:3px 11px;border-radius:14px;background:var(--mint);font-weight:700;animation:rise 3.6s both}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,-80%) scale(.6)}9%,74%{opacity:1;transform:translate(-50%,-140%)}100%{opacity:0;transform:translate(-50%,-190%)}}
+#update-chip{position:absolute;z-index:3;left:50%;top:calc(70px + var(--top));transform:translateX(-50%);height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--sun);font-weight:700;white-space:nowrap;box-shadow:0 0 0 2px var(--sun)}
 #notice{position:fixed;z-index:8;left:50%;top:calc(70px + var(--top));pointer-events:none}
 .toast{position:absolute;transform:translateX(-50%);white-space:nowrap;padding:12px 20px;border-radius:22px;background:var(--mint);font-size:15px;font-weight:700;box-shadow:0 6px 24px #0008;animation:toast 3s both}
 @keyframes toast{0%,100%{opacity:0;top:-12px}10%,90%{opacity:1;top:0}}

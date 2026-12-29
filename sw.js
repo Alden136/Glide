@@ -1,5 +1,7 @@
 // Opens the last complete copy of the game when its site cannot be reached.
-// With a connection everything comes from the site, so updates show at once.
+// With a connection everything comes from the site. It lets browsers reuse files
+// for ten minutes, so ask whether they are still good, or an update would show
+// late or only in part.
 const patience=6000,fromCopy=new Set();
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
@@ -11,7 +13,7 @@ async function kept(request){
  }
 }
 async function openPage(e){
- const site=fetch(e.request),answer=site.then(r=>r.status<500&&r,()=>null);
+ const site=fetch(e.request,{cache:'no-cache'}),answer=site.then(r=>r.status<500&&r,()=>null);
  const soon=await Promise.race([answer,new Promise(done=>setTimeout(done,patience))]);
  if(soon)return soon;
  const page=await kept('./');
@@ -26,4 +28,5 @@ self.addEventListener('fetch',e=>{
  if(e.request.mode==='navigate'){
    if(url.pathname===home.pathname||url.pathname===home.pathname+'index.html')e.respondWith(openPage(e));
  }else if(fromCopy.has(e.clientId))e.respondWith(kept(e.request).then(r=>r||fetch(e.request)));
+ else if(/\.(js|css)$/.test(url.pathname)&&e.request.cache==='default')e.respondWith(fetch(e.request,{cache:'no-cache'}));
 });

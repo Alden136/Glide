@@ -420,7 +420,7 @@ Tap the map button above the zoom controls, or use Company, to see the Colorado 
 
 ## Run from source
 
-`offline.js` keeps each downloaded map in the browser under a fingerprint of its contents, so a later visit reads it from there and an update downloads only the maps that changed. Run `python3 tools/prints.py` after changing a map file. A few seconds after loading, it also stores a copy of the game's own files. `sw.js` opens that copy only when the site cannot be reached, fails or takes over six seconds to answer. Otherwise every visit gets the newest version. Cities that were never loaded still need a connection.
+`offline.js` keeps each downloaded map in the browser under a fingerprint of its contents, so a later visit reads it from there and an update downloads only the maps that changed. Run `python3 tools/prints.py` after changing a map file. A game that is left open looks for a newer version every ten minutes and whenever you return to it, and offers to load it. A few seconds after loading, it also stores a copy of the game's own files. `sw.js` opens that copy only when the site cannot be reached, fails or takes over six seconds to answer. Otherwise every visit gets the newest version. Cities that were never loaded still need a connection.
 
 Serve this directory over HTTP, for example with `python3 -m http.server 3000`, and visit http://localhost:3000 in your browser. No third-party network requests or API keys are required. A standalone HTML edition is also available. Browser storage for local files varies by browser.
 
