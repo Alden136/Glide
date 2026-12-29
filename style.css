@@ -315,6 +315,11 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .op-grid{display:flex;gap:10px}.op-grid>div{flex:1;min-width:0}
 .op-grid small,.op-grid b{display:block;line-height:1.2}.op-grid b{font-size:18px}
 .city-row{border-radius:19px;background:var(--row)}.city-row+.city-row{margin-top:-5px}
+.state{display:flex;flex-direction:column;gap:12px}
+.state-head{width:100%;min-height:48px;padding:4px 14px 4px 4px;display:flex;align-items:center;gap:12px;text-align:left}
+.state-head b{display:block;font-size:17px;font-weight:700}.state-head small{color:var(--soft)}
+.state-head svg{flex:none;width:20px;height:20px;color:var(--soft)}[aria-expanded=true]>svg{transform:scaleY(-1)}
+.state+.state{margin-top:-6px;box-shadow:0 -1px var(--row)}
 .city-row .entry{background:none;padding-bottom:6px}
 .game .detail{min-width:0;overflow-wrap:anywhere}.game .round{flex:none;margin-right:-6px}
 #game-name{width:100%;min-width:0;height:40px;margin:0 0 4px -10px;padding:0 10px;border:0;border-radius:12px;background:var(--deep);color:var(--text);font:600 17px Saira}

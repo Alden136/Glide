@@ -97,15 +97,23 @@ function chargeExpense(d,fare,percent){
  d.expenses=after+paid;
  return fee;
 }
+// States start open where the company has a city, until the player folds one.
+const stateOpen=code=>state.display.states?.[code]??ownedCities().some(([c])=>c.stateCode===code);
+const foldState=code=>{if(!stateNames[code])return;(state.display.states??={})[code]=!stateOpen(code);refresh()};
 function companyPanel(){
  const row=(c,b,end)=>'<section class="city-row"><div class="entry">'+button('goals-'+c.id,'<span>'+c.name+goalMarks(c.id)+'</span><small data-city="'+c.id+'">'+(b===state?branchSummary(b):cityLine(b,c))+'</small>','city-name')+end+'</div>'+(totalCities()>1?managerLine(c.id):'')+'</section>';
- let html=rankCard()+'<h3>Cities</h3>'+row(city(),state,strong('Here'));
- for(const [c,b] of otherCities())html+=row(c,b,button('switchcity-'+c.id,'Go there','cost'));
- for(const c of cityList){
-  if(c===city()||state.others?.[c.id])continue;
-  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts'+(sameState(c)?'':' · '+c.stateCode),button('switchcity-'+c.id,'Open · '+short(permitFor(c.id)),'cost'));
- }
- return html+(neighboringCities().length?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See Colorado cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):'')+
+ const mine=c=>c===city()||!!state.others?.[c.id];
+ const line=c=>c===city()?row(c,state,strong('Here')):mine(c)?row(c,state.others[c.id],button('switchcity-'+c.id,'Go there','cost')):
+  rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts',button('switchcity-'+c.id,'Open · '+short(permitFor(c.id)),'cost'));
+ const group=code=>{
+  const all=cityList.filter(c=>c.stateCode===code),here=code===city().stateCode,open=stateOpen(code);
+  const list=[...all.filter(c=>c===city()),...all.filter(c=>c!==city()&&mine(c)),...all.filter(c=>!mine(c))];
+  return '<section class="state"><button class="state-head" data-action="cities-'+code+'" aria-expanded="'+open+'"><span class="detail"><b>'+stateNames[code]+'</b><small>'+(all.length>1?all.filter(mine).length+' of '+all.length+' cities open':all[0].name)+'</small></span>'+icon('chevron-down')+'</button>'+
+   (open?list.map(line).join('')+(here&&all.length>1?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+stateNames[code]+' cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):''):'')+'</section>';
+ };
+ // The state being played comes first, then the rest by name.
+ const codes=[...new Set(cityList.map(c=>c.stateCode))].sort((a,b)=>(b===city().stateCode)-(a===city().stateCode)||stateNames[a].localeCompare(stateNames[b]));
+ return rankCard()+'<h3>Cities</h3>'+codes.map(group).join('')+
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far

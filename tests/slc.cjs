@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const ev=f=>p.evaluate(f),load=()=>p.waitForSelector('#loading',{state:'detached'});
   const shot=async name=>{if(process.env.SHOTS){await p.waitForTimeout(550);await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})}};
   await p.goto(url);await load();
-  await ev(()=>{state.paused=true;state.rank=5;state.rides=15000;state.milestone=9;state.balance=9e9;save();act('company')});
+  await ev(()=>{state.paused=true;state.rank=5;state.rides=15000;state.milestone=9;state.balance=9e9;save();cityList.forEach(c=>(state.display.states??={})[c.stateCode]=true);act('company')});
   await p.locator('[data-action=switchcity-8]').tap();
   await p.waitForFunction(()=>ready&&city().id===8);
   assert.deepEqual(await ev(()=>[cityName(),state.balance,fleet.length,districts.length,stops.length,$('metro').hidden]),['Salt Lake City',8e9,1,64,1645,true]);

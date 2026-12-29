@@ -2,6 +2,7 @@
 // Saves store city ids, so an id must never be reused or renumbered.
 const cityList=[];
 const addCity=city=>{city.stateCode??='CO';cityList[city.id]=city};
+const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',NV:'Nevada',UT:'Utah'};
 const sameState=c=>c.stateCode===city().stateCode;
 const neighboringCities=()=>cityList.filter(c=>c!==city()&&sameState(c));
 const city=()=>cityList[state.city||0];

@@ -119,7 +119,7 @@ Each city has three goals, and each one brings a lasting reward in that city. Ri
 | | Showtime | 75 rides each to or from the Sphere, Allegiant Stadium and T-Mobile Arena | Rides to and from shows and games there pay 25% more |
 | | Wide awake | 2,500 rides from midnight to 5 AM | Those rides pay 15% more |
 
-The card on the city’s page (tap your balance) shows how far you are, and a tap opens the full list. The Company page shows a star for each finished goal. Finish all three and the city gets a gold badge, and the cars there wear its colors, such as orange and blue in Denver. Around a game means from two hours before it until the last fans are home.
+The card on the city’s page (tap your balance) shows how far you are, and a tap opens the full list. The Company page lists the cities by state, and a tap on a state folds it. It shows a star for each finished goal. Finish all three and the city gets a gold badge, and the cars there wear its colors, such as orange and blue in Denver. Around a game means from two hours before it until the last fans are home.
 
 Goals, rewards and paints are in `goals.js`. Saves refer to a goal by its number, so add new ones at the end of a city’s list.
 

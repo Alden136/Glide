@@ -96,9 +96,25 @@ const checks={
   assert.deepEqual(await ev(()=>[totalCars(),totalZones(),state.others[1].cars,state.others[1].dividend,'remote' in state]),[24,6,4,321,false]);
   assert.equal(await ev(()=>backgroundRate()),321);
  },
+ async 'cities sit under their state and each state folds up'({ev,p,reload}){
+  await company(ev);
+  await ev(()=>{state.others={8:{...initial(8),dividend:10}};act('company')});
+  const look=()=>ev(()=>[...sheet.querySelectorAll('.state')].map(s=>{const head=s.querySelector('.state-head');
+   return [head.querySelector('b').textContent,head.querySelector('small').textContent,head.getAttribute('aria-expanded'),[...s.querySelectorAll('[data-action^=switchcity],[data-action^=goals]')].map(b=>+b.dataset.action.split('-')[1])]}));
+  // The state being played comes first, then the rest by name. States with a city of yours start open.
+  assert.deepEqual(await look(),[['Colorado','1 of 11 cities open','true',[0,1,2,3,4,5,6,7,9,10,11]],['Arizona','Phoenix','false',[]],['California','San Francisco','false',[]],['Nevada','Las Vegas','false',[]],['Utah','Salt Lake City','true',[8,8]]]);
+  const tap=code=>p.locator('#panel [data-action=cities-'+code+']').click();
+  await tap('CO');await tap('NV');
+  const after=await look();assert.deepEqual([after[0][2],after[0][3],after[3][2],after[3][3]],['false',[],'true',[14]]);
+  assert.equal(await p.locator('#panel [data-action=metro]').count(),0,'The state map belongs to the state');
+  assert.equal(await ev(()=>document.activeElement.dataset.action),'cities-NV');
+  await ev(()=>save());await reload();await ev(()=>act('company'));assert.deepEqual(await look(),after,'Folds are remembered');
+  await tap('CO');assert.match(await p.locator('#panel [data-action=metro]').innerText(),/Colorado/);
+  assert.equal(await ev(()=>cityList.every(c=>stateNames[c.stateCode])),true);
+ },
  async 'three cities keep separate fleets and share the money'({ev,p,travel}){
   await company(ev);
-  await ev(()=>act('company'));
+  await ev(()=>{cityList.forEach(c=>(state.display.states??={})[c.stateCode]=true);act('company')});
   const text=await p.locator('#panel').innerText();
   assert.match(text,/Aurora\s+69 districts\s+Open · \$12,000/);assert.match(text,/Boulder[^$]*Open · \$3\.00M/);assert.match(text,/Colorado Springs\s+44 districts\s+Open · \$20\.00M/);assert.match(text,/Fort Collins\s+47 districts\s+Open · \$75\.00M/);assert.match(text,/Lakewood\s+46 districts\s+Open · \$200\.00M/);assert.match(text,/Arvada\s+49 districts\s+Open · \$400\.00M/);assert.match(text,/Westminster\s+61 districts\s+Open · \$700\.00M/);assert.match(text,/Thornton\s+59 districts\s+Open · \$1\.50B/);assert.match(text,/Centennial\s+79 districts\s+Open · \$2\.00B/);assert.match(text,/Broomfield\s+81 districts\s+Open · \$2\.50B/);
   const cash=await ev('state.balance');

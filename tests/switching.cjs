@@ -187,7 +187,7 @@ const checks={
     const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached'});
     await p.goto(url);await ready();await ev('window.oldCar='+oldCar);
     await check({p,ev,reload:async()=>{await p.reload();await ready()},go:async id=>{
-     await ev(()=>{window.samePage=true;act('company')});await p.locator('#panel [data-action=switchcity-'+id+']').click();
+     await ev(()=>{window.samePage=true;cityList.forEach(c=>(state.display.states??={})[c.stateCode]=true);act('company')});await p.locator('#panel [data-action=switchcity-'+id+']').click();
      await p.waitForFunction(id=>typeof ready!=='undefined'&&ready&&city().id===id,id);
      assert.equal(await ev(()=>window.samePage),true,'The page loaded again');
     }});
