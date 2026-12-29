@@ -120,22 +120,40 @@ Goals, rewards and paints are in `goals.js`. Saves refer to a goal by its number
 
 ### Company ranks
 
-A rank asks for cars, districts and cities across the whole company, and unlocks a project. Once reached it stays, even if you sell cars. Tap your rank on the Company page to see them all.
+A rank asks for cars, districts and cities across the whole company, and for one task. Ranks come one at a time. Reaching one brings its reward for good, in every city, and puts a project up for sale. A rank stays, even if you sell cars. Tap your rank on the Company page to see them all.
 
-| Rank | Cars | Districts | Cities | Project | Price | Effect |
-| --- | ---: | ---: | ---: | --- | ---: | --- |
-| Startup | 1 | 1 | 1 | | | |
-| Local Operator | 10 | 3 | 1 | Group insurance, and permits for other cities | $12,000 | Company costs down 4 percentage points |
-| City Operator | 50 | 10 | 1 | Factory contracts | $85,000 | 10% off five or more cars at once |
-| Regional Operator | 150 | 20 | 2 | Regional Fleet Headquarters | $350,000 | 25 more spaces in each city, and depots 25% cheaper |
-| Metro Network | 200 | 36 | 2 | Night office | $1 million | Earns for up to 24 hours while you are away |
-| Front Range Operator | 350 | 60 | 3 | Regional managers | $10 million | Cities you are not in earn 25% more |
-| Statewide Operator | 600 | 100 | 4 | Statewide license | $40 million | Company costs down 8 percentage points |
-| Colorado Leader | 900 | 150 | 5 | Car factory | $250 million | Every car costs 20% less |
-| Colorado Giant | 1,400 | 220 | 6 | Statewide brand | $1 billion | 10% more riders in every city |
-| Colorado Legend | 2,000 | 300 | 6 | Colorado’s favorite | $4 billion | Fares up 10% in every city |
+| Rank | Cars | Districts | Cities | Task | Reward | Project | Price | Effect |
+| --- | ---: | ---: | ---: | --- | --- | --- | ---: | --- |
+| Startup | 1 | 1 | 1 | | | | | |
+| Local Operator | 10 | 3 | 1 | Finish 100 rides | 5 more spaces in each city, and opens other cities | Group insurance | $12,000 | Company costs down 4 points |
+| City Operator | 50 | 10 | 1 | Buy 5 district upgrades | 3% more riders | Factory contracts | $85,000 | 10% off five or more cars at once |
+| Regional Operator | 150 | 20 | 2 | Finish a city goal | Cars cost 3% less | Regional Fleet Headquarters | $350,000 | 25 more spaces in each city, and depots 25% cheaper |
+| Metro Network | 200 | 36 | 2 | Partner with 3 major places | Fares up 3% | Night office | $1 million | Earn for 24 hours while away, up from 8 |
+| Front Range Operator | 350 | 60 | 3 | Managers in 2 cities | Research takes 10% fewer rides | Regional managers | $10 million | Cities you are not in earn 25% more |
+| Statewide Operator | 600 | 100 | 4 | Do 10 special requests | Cities you are not in earn 5% more | Statewide license | $40 million | Company costs down 8 points |
+| Colorado Leader | 900 | 150 | 5 | 5 full days missing under 10% of riders | 3% more riders | Car factory | $250 million | Every car costs 20% less |
+| Colorado Giant | 1,400 | 220 | 6 | Finish 8 city goals | 50 more spaces in each city | Statewide brand | $1 billion | 10% more riders in every city |
+| Colorado Legend | 2,000 | 300 | 6 | Partner with 15 major places | Fares up 3% | Colorado’s favorite | $4 billion | Fares up 10% in every city |
+| Mountain West | 2,600 | 380 | 7 in 2 states | Buy 250 district upgrades | New cities cost 20% less | Research campus | $8 billion | Research takes 25% fewer rides |
+| Southwest | 3,300 | 460 | 8 in 3 states | Gold badges in 6 cities | 5% more riders | Solar farms | $15 billion | Power costs 30% less |
+| West Coast | 4,200 | 560 | 10 in 4 states | Do 50 special requests | Cars cost 5% less | Movie deal | $25 billion | 15% more riders in every city |
+| National | 5,500 | 680 | 12 in 4 states | 30 full days missing under 10% of riders | Cities you are not in earn 10% more | National headquarters | $40 billion | 500 more spaces in each city |
+| Glide Worldwide | 7,000 | 760 | 14 in 4 states | Gold badges in 12 cities | Fares up 10% | World’s favorite | $60 billion | Fares up 15% in every city |
 
-Ranks and projects are in `ranks.js`. Saves refer to them by number, so add new ones at the end. A project or upgrade raises the income of every city as soon as you buy it. Ranks also bring cars and big upgrades, listed on the Ranks page.
+District upgrades, city goals, partnerships, managers and special requests count in every city. A full day is one spent in a city from 9 AM to 9 AM.
+
+Every third rank up to West Coast also asks for a company style. You pick one of two and keep it for good.
+
+| Rank | Pick one | Or |
+| --- | --- | --- |
+| Regional Operator | First class: rides pay 8% more | For everyone: 12% more riders |
+| Statewide Operator | Fast growth: districts cost 15% less | Big garages: 100 more spaces in each city |
+| Colorado Legend | Fleet deals: cars cost 10% less | Study first: research takes 25% fewer rides |
+| West Coast | Hands on: rides pay 15% more in the city you are in | Hands off: cities you are not in earn 15% more |
+
+A game from before the tasks keeps its rank, gets the rewards of every rank it has, and picks its styles right away.
+
+Ranks, tasks, rewards, styles and projects are in `ranks.js`. Saves refer to them by number, so add new ones at the end. A project or upgrade raises the income of every city as soon as you buy it. Ranks also bring cars and big upgrades, listed on the Ranks page.
 
 ## Fleet size and depots
 

@@ -4,12 +4,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/';
 // A company in one city, with some or all of its districts.
 const company=([id,zones,cars=1])=>{
- state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.goals={count:{},done:[]};
+ state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.styleTold=true;state.goals={count:{},done:[]};
  state.zones=zones==='all'?districts.map((_,i)=>i):zones;for(const z of state.zones)state.ports[z]=6;
  state.depots=[{zone:0,tier:4}];initDemand();planCharging();if(cars>1)deployCars(cars-1,1);save();
 };
 const move=async id=>{
- state.paused=true;state.balance=1e7;state.rank=5;state.others={[id]:{...initial(id),cars:1,zones:[0],dividend:0}};
+ state.paused=true;state.balance=1e7;state.rank=5;state.styleTold=true;state.others={[id]:{...initial(id),cars:1,zones:[0],dividend:0}};
  for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k];
  await loadWorld(cityList[id]);await switchCity(id);if(city().id!==id)throw Error('Still in '+cityName());
 };
@@ -46,7 +46,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -109,7 +109,7 @@ const checks={
   await ev(()=>{save()});await p.reload();await p.waitForSelector('#loading',{state:'detached'});assert.deepEqual(await ev(()=>state.goals.count[1]),r[0]);
  },
  async 'rides between Aurora and Denver count from both sides'({ev}){
-  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=6;state.depots=[{zone:0,tier:4}];
+  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.styleTold=true;state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=6;state.depots=[{zone:0,tier:4}];
    state.others={1:{...initial(1),cars:1,zones:cityList[1].neighbors.map((_,i)=>i),dividend:0}};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[1][k];
    await loadWorld(cityList[1]);initDemand();planCharging();deployCars(150,2);advance(600,false)});
   const from=await ev(()=>({n:state.others[1].goals.count[2]?.[0]||0,own:state.goals.count[2],rides:currentDay().accepted}));
@@ -125,7 +125,7 @@ const checks={
   assert.deepEqual(far,[undefined,1]);
  },
  async 'Arvada counts rides with each neighbor from both sides'({ev,p}){
-  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.others={};for(const id of [5,6]){state.others[id]={...initial(id),cars:1,zones:cityList[id].neighbors.map((_,i)=>i),dividend:0};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k]}});
+  await ev(async()=>{state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.styleTold=true;state.others={};for(const id of [5,6]){state.others[id]={...initial(id),cars:1,zones:cityList[id].neighbors.map((_,i)=>i),dividend:0};for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[id][k]}});
   // Rides between Denver and Arvada. Those into Lakewood are none of Arvada's business.
   const go=(to,n)=>ev(([to,n])=>{const i=crossings.findIndex(x=>x.to===to&&!x.express);countGoals({pickup:5,drop:6,intercity:1,crossing:i,miles:3},n)},[to,n]),count=()=>ev(()=>branchOf(6).goals?.count[2]);
   await go(5,9);assert.equal(await count(),undefined);await go(6,30);assert.deepEqual(await count(),[30,0]);
@@ -373,7 +373,7 @@ const checks={
   for(const bad of ['s.goals=5','s.goals=[]','s.goals={}','s.goals={count:{},done:[3]}','s.goals={count:{},done:[1,1]}','s.goals={count:{7:[1]},done:[]}','s.goals={count:{1:5},done:[]}','s.goals={count:{1:[-1]},done:[]}','s.goals={count:{1:[1,2]},done:[]}','s.others[0].goals={count:{1:[.5]},done:[]}'])assert.equal(await file(bad),'refused',bad);
  },
  async 'a manager who opens the last district earns the goal while you are away'({ev}){
-  const r=await ev(()=>{state.rank=5;const b=(state.others={2:{...initial(2),cars:30,zones:[...Array(21).keys()],dividend:5000,manager:{goal:1,share:1,fund:0,log:freshLog()}}})[2];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const b=(state.others={2:{...initial(2),cars:30,zones:[...Array(21).keys()],dividend:5000,manager:{goal:1,share:1,fund:0,log:freshLog()}}})[2];
    for(const k of ['balance','earned','rides','levels','milestone'])delete b[k];b.depots=[{zone:0,tier:4}];const c=cityList[2];b.goals={count:{},done:[]};
    const was=b.dividend,plain=cityOutlook(...Object.values(citySize({...b,zones:[...b.zones,21]},c))).income-cityOutlook(...Object.values(citySize(b,c))).income;
    carryOut(b,c,{kind:'district',z:21,price:1000});return [goalDone(2,0),b.dividend-was,plain]});

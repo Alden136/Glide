@@ -21,7 +21,7 @@ function districtPrice(c,open,id,partnerships=level(28),deal=1){
  const n=open.length+1,[,x,y,stopCount]=c.sites[id],base=stepPrice(c,n);
  const distance=Math.min(...open.map(i=>Math.hypot(x-c.sites[i][1],y-c.sites[i][2])));
  const premium=n===2&&c.flatSecond?1:.60+c.demand[id]/60+c.areas[id]*.09+distance/25000+stopCount/900;
- return Math.round(base*premium*(1-.1*partnerships)*deal/25)*25;
+ return Math.round(base*premium*(1-.1*partnerships)*deal*rankLess('districts')/25)*25;
 }
 const duration=()=>20*driveTime();
 // Simulated local demand in requests per game minute. Different districts
@@ -175,7 +175,7 @@ function pickupMiles(c){
 }
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
-const cityAppeal=()=>(ownedProject(7)?1.1:1)*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
+const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore('riders')*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
 const appeal=id=>cityAppeal()*perkGain(id,1)*freshRiders(state,id)*goalRiders(state,city().id);
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
  const day=wholeDay?-1:weekday(clock);
@@ -185,11 +185,11 @@ const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+ad
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
-const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1);
+const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network()*(ownedProject(8)?1.1:1)*(ownedProject(13)?1.15:1)*rankMore('fares')*(1+.2*state.levels[2])*(1+.08*level(37))*(busy?1.2+.1*level(13):1);
 const price=(miles,busy)=>Math.round(rawPrice(miles,busy));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*weatherGain('fares')*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*weatherGain('fares')*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*rankMore('here')*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;
@@ -1066,6 +1066,7 @@ function act(a){
  if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
  if(a.startsWith('visit-'))return visitCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
+ else if(a.startsWith('style-')&&['company','ranks'].includes(menu))pickStyle(id);
  else if(a==='several'){
    const source=Math.max(0,models.findIndex((_,i)=>fleet.some(c=>(c.model||0)===i)));
    batch={source,target:nextModel(source),qty:1};show('bulk');

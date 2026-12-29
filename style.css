@@ -345,7 +345,9 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 .rank-card strong{margin:0 0 3px;font-size:22px}
 .rank-card .op-grid>div{white-space:nowrap}.rank-card .op-grid i{display:inline;font-style:normal;font-size:14px;font-weight:500;color:var(--soft)}
 .rank-card .track{margin:7px 0 0;background:var(--deep)}
-.rank-row{gap:14px}.rank-row>.rank-badge{width:38px;height:43px;color:inherit}.rank-row.now{box-shadow:inset 0 0 0 2px var(--sun)}
+.rank-task{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;margin-top:14px;font-size:15px}.rank-task b{white-space:nowrap}.rank-task b i{display:inline;margin:0;font-size:14px;font-style:normal;font-weight:500;color:var(--soft)}.rank-task .track{grid-column:1/-1}.rank-task svg{width:18px;height:18px;color:var(--mint)}
+.offer.style{grid-column:auto;align-content:start}.offer.style svg{grid-row:1;width:20px;height:20px}.offer.style span{grid-column:1/-1}.style-note{display:block;margin:-4px 4px 0;color:var(--soft)}
+.rank-row{gap:14px}.rank-row small{text-wrap:balance}.rank-row>.rank-badge{width:38px;height:43px;color:inherit}.rank-row.now{box-shadow:inset 0 0 0 2px var(--sun)}
 .rank-row .unlocks{display:flex;align-items:center;gap:6px}.rank-row .unlocks svg{flex:none;width:14px;height:14px}
 .build-preview{position:relative;min-height:112px}
 .build-preview .depot-art{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:140px;height:104px}

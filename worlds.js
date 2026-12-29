@@ -64,7 +64,7 @@ async function warm(list){
 }
 const warmOwned=()=>warm(otherCities().map(([c])=>c));
 
-const permitFor=to=>state.others?.[to]?0:cityList[to].permit||0;
+const permitFor=to=>state.others?.[to]?0:Math.round((cityList[to].permit||0)*rankLess('permits'));
 const canMove=to=>ready&&!!cityList[to]&&cityList[to]!==city()&&(!!state.others?.[to]||rankIndex()>=1&&state.balance>=permitFor(to));
 let moving=false;
 // From its name on the map. The shared map stays on but moves in on the city.
@@ -117,7 +117,7 @@ function leaveFor(to){
  const {others,...branch}=state,rest={...others,[city().id]:branch};
  delete rest[to];
  const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','unlocked','gameId','gameName','research','saved','fractionalPay']){
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
  const size=citySize(state,city(),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)),now=cityOutlook(...Object.values(size)).income,visit=state.visit;

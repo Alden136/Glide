@@ -17,7 +17,7 @@ function overhead(charging=chargingDeal(),repairs=repairShare(state)){
  return gridOverhead()*(1-((1-charging)*weights[3]+(1-repairs)*weights[1])/sumValues(weights));
 }
 // Regional managers add a quarter to what a city brings in while you are elsewhere.
-const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40);
+const awayBonus=()=>1+(ownedProject(4)?.25:0)+.05*level(40)+rankSum('away');
 const cityPay=b=>(b.dividend>0&&awayBonus()>1?Math.round(awayBonus()*b.dividend):b.dividend)||0;
 // What reaches your balance, after the managers' shares.
 const backgroundRate=()=>otherCities().reduce((n,[c,b])=>n+cityKeeps(b,c),0);
@@ -59,7 +59,7 @@ function delegateRate(since){
  const sample=state.reports.slice(0,3).filter(d=>!since||d.day>=since.day),first=since&&sample.some(d=>d.day===since.day)?since:{seconds:0,fares:0};
  const secs=sample.reduce((s,d)=>s+d.seconds,0)-first.seconds;
  // Campaigns stop when a manager takes over, so leave out what they earned.
- const gross=sample.reduce((s,d)=>s+paidFares(d),0)-first.fares;
+ const gross=(sample.reduce((s,d)=>s+paidFares(d),0)-first.fares)/rankMore('here');
  const miles=typicalMiles();
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
  const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
@@ -103,14 +103,14 @@ function companyPanel(){
  for(const [c,b] of otherCities())html+=row(c,b,button('switchcity-'+c.id,'Go there','cost'));
  for(const c of cityList){
   if(c===city()||state.others?.[c.id])continue;
-  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts'+(sameState(c)?'':' · '+c.stateCode),button('switchcity-'+c.id,'Open · '+short(c.permit),'cost'));
+  html+=rankIndex()<1?entry(c.name,'Opens at '+ranks[1][0],icon('lock-keyhole')):entry(c.name,c.neighbors.length+' districts'+(sameState(c)?'':' · '+c.stateCode),button('switchcity-'+c.id,'Open · '+short(permitFor(c.id)),'cost'));
  }
  return html+(neighboringCities().length?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See Colorado cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):'')+
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
 // apart as they start. Reductions stop short of what a used car sells for.
-const vehiclePrice=(t,n,b=state)=>Math.round(models[t][1]*Math.max(hasSkill(b,'tenthCar')?.62:.56,(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))*staffPrice(b,fleetCare)*luxuryDeal(b,t))/5)*5;
+const vehiclePrice=(t,n,b=state)=>Math.round(models[t][1]*Math.max(hasSkill(b,'tenthCar')?.62:.56,(1+.12*Math.max(0,n))*Math.max(1,n/50)*(ownedProject(6)?.8:1)*(1-.05*level(39))*rankLess('cars')*staffPrice(b,fleetCare)*luxuryDeal(b,t))/5)*5;
 let batch;
 function batchQuote(order=batch){
  const {source,target,qty}=order;

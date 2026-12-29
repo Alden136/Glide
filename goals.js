@@ -152,6 +152,7 @@ const missedShare=d=>{const missed=d.missed||0,all=missed+(d.accepted||0);return
 function dayOver(d){
  const id=city().id,share=missedShare(d);
  if(share==null||d.seconds<359)return;
+ if(share<100)state.calm=(state.calm||0)+1;
  cityGoals[id].forEach((g,k)=>{
    if(!g.missed||goalDone(id,k))return;
    const best=goalsOf(state).count[k]??=[1000];

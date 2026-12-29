@@ -32,11 +32,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.deepEqual(await ev('[fleet[0].p,fleet.length,state.others[1].zones.length,level(23)]'),[prev[1],10,69,1]);
  await ev("for(let i=3;i<districts.length;i++){show('zone',i);if(!$('district-preview')||!$('panel').querySelector('[data-action=unlock]'))throw Error('Preview '+i);act('unlock')}advance(361,false);hud()");
  assert.ok(await ev('state.zones.length===districts.length&&nearest.slice(0,terminal).every(v=>Number.isFinite(v.meters))'));
- assert.ok(await ev(`state.zones.slice(30).every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===30`));
+ assert.ok(await ev(`state.zones.slice(30).every(z=>demand(z)>0&&districts[z].stationIds.every(i=>Number.isFinite(nearest[i].meters)))&&capacity()===35`));
  await ev(`for(let i=30;i<districts.length;i++){act('port-'+i);act('close')}save()`);
  await p.reload();await wait();
  assert.ok(await ev('state.zones.slice(30).every(z=>state.ports[z]===2&&nearest[chargers[z]].meters===0)'));
- await ev(`state.levels=upgrades.map(u=>u[2]);state.rides=1e5;state.balance=1e10;
+ // The tasks of the first ranks.
+ await ev(`state.perks={0:[2,2,2]};state.partners={0:1,1:1,2:1};state.levels=upgrades.map(u=>u[2]);state.rides=1e5;state.balance=1e10;
  act('depots');act('improve-1');depotDraft.tier=3;act('construct');
  act('bulk');batch.qty=150;act('applybatch');
  act('company');act('project-0');act('project-1');act('project-2');
@@ -46,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.ok(await ev("fleet.length===184&&overhead()===11&&state.reports[1].expenses===sumValues(state.reports[1].ledger)"));
  await tap('company');await switchCity(1);
  await ev("act('bulk');batch.qty=10;act('applybatch');hud();save()");
- assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===70'));
+ assert.ok(await ev('totalCars()===200&&rankIndex()===4&&capacity()===75'));
  await tap('company');await shot('metro');
  assert.deepEqual(errors,[]);console.log('Two cities, expenses, purchases, conversions and every district passed');
  }finally{await b.close()}

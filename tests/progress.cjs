@@ -17,7 +17,7 @@ const checks={
   assert.match(await p.locator('#unlock-model').innerText(),/Front Range Operator/);assert.equal(await p.locator('[data-action=purchase]').count(),0);
   await ev(()=>{const n=fleet.length;act('purchase');if(fleet.length!==n)throw Error('bought a locked car')});
   // The page opens up by itself when the rank arrives.
-  await ev(()=>{for(let i=1;i<=5;i++)(state.others??={})[i]={...initial(i),cars:200,zones:Array.from({length:20},(_,z)=>z),trips:Array(200).fill(null),dividend:0};hud()});
+  await ev(()=>{for(let i=1;i<=5;i++)(state.others??={})[i]={...initial(i),cars:200,zones:Array.from({length:20},(_,z)=>z),trips:Array(200).fill(null),dividend:0,goals:{count:{},done:[0]},perks:{0:[3,3,3]},partners:{0:1},manager:{who:i,goal:0,share:1,fund:0}};hud()});
   assert.equal(await p.locator('[data-action=purchase]').count(),1);
  },
  async 'an older game keeps the cars it had'({ev,reload}){
@@ -27,9 +27,9 @@ const checks={
   assert.equal(await ev(()=>{const s=structuredClone(snapshot());s.unlocked='x';s.rides=30;return readSave(JSON.stringify({game:'glide',format:1,save:s})).unlocked}),1);
   await ev(async()=>{state.balance=1e9;await switchCity(1)});assert.equal(await ev(()=>state.unlocked),5);
  },
- async 'every rank from the third brings something to buy'({ev,p}){
+ async 'ranks bring something to buy'({ev,p}){
   const r=await ev(()=>ranks.map((_,i)=>rankUnlocks(i)));
-  r.forEach((list,i)=>assert.ok(i<1||list.length>=(i>=3?2:1),i+': '+list));assert.equal(new Set(r.flat()).size,r.flat().length);
+  r.forEach((list,i)=>assert.ok(i<1||list.length>=(i>=3&&i<10?2:1),i+': '+list));assert.equal(new Set(r.flat()).size,r.flat().length);
   for(const w of [320,390]){await p.setViewportSize({width:w,height:844});await ev(()=>act('ranks'));await p.waitForTimeout(500);assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1));
    await ev(()=>{act('close');announceRank(5)});await p.waitForTimeout(500);assert.ok(await ev(()=>{const r=$('promotion').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));await ev(()=>$('promotion').remove())}
  },

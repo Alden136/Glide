@@ -105,7 +105,7 @@ const perkDeal=b=>hasSkill(b,'builder')?.7:1;
 const luxuryDeal=(b,t)=>t>=3&&hasSkill(b,'luxury')?.75:1;
 const staffFares=b=>(1+staffPower(b,service))*(hasSkill(b,'showpiece')?1.08:1)*(hasSkill(b,'fiveStars')?1.25:1)*(hasSkill(b,'freePower')?1.2:1);
 const staffRiders=b=>(hasSkill(b,'goodName')?1.12:1)*(hasSkill(b,'welcome')?1.1:1)*(hasSkill(b,'boomtown')?1.35:1);
-const researchPace=b=>hasSkill(b,'scout')?.5:1;
+const researchPace=b=>(hasSkill(b,'scout')?.5:1)*(ownedProject(9)?.75:1)*rankLess('research');
 const staffSpeed=b=>(hasSkill(b,'tuneUp')?1.1:1)*(hasSkill(b,'racing')?1.35:1);
 const fullSpeed=c=>c.battery>=.5&&hasSkill(state,'fullSpeed')?1.15:1;
 const workshopEvery=()=>hasSkill(state,'sturdy')?40:10;
