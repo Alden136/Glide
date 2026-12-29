@@ -72,7 +72,7 @@ const checks={
  },
  async 'one long run equals many short ones, over several levels'({ev}){
   for(const kind of [0,1,2,3]){
-   const run=async steps=>{await ev(company,{manager:staff(kind,200,[0,1,1],kind===3?3:0,.75),pay:4000});return ev(steps=>{delete state.research;let kept=0;for(let i=0;i<steps;i++)kept+=runCities(14400/steps);const b=state.others[1];return [kept,b.cars,b.zones,b.dividend,b.manager.fund,b.depots.length,b.manager.rides,b.perks||{}]},steps)};
+   const run=async steps=>{await ev(company,{manager:staff(kind,200,[0,1,1],kind===3?3:0,.75),pay:4000});return ev(steps=>{delete state.research;state.rewarded=1;let kept=0;for(let i=0;i<steps;i++)kept+=runCities(14400/steps);const b=state.others[1];return [kept,b.cars,b.zones,b.dividend,b.manager.fund,b.depots.length,b.manager.rides,b.perks||{}]},steps)};
    const once=await run(1),often=await run(3600);
    once.forEach((v,i)=>typeof v==='number'?assert.ok(Math.abs(v-often[i])<=1e-5*Math.abs(v)+.02,kind+' '+i+': '+v+' '+often[i]):assert.deepEqual(v,often[i]));
    assert.ok(await ev(()=>staffLevel(state.others[1].manager)>=4));

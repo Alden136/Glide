@@ -124,7 +124,11 @@ const checks={
   await ev(company,[8,120,6]);
   assert.equal(await ev(()=>chargePlan()),0);
   await ev(()=>{state.charging=1;state.levels[1]=state.levels[9]=1;show('upgrades');act('level-10')});assert.equal(await ev(()=>chargePlan()),2);
-  const r=await ev(()=>{const out=[];for(const plan of [0,1,2]){state.charging=plan;for(let i=0;i<48;i++)advance(15,false);state.reports=[];for(let i=0;i<120;i++)advance(15,false);out.push(state.reports.reduce((n,d)=>n+d.power,0)/state.reports.reduce((n,d)=>n+d.fares,0))}return out});
+  // What a mile costs, not the share of fares: that depends on luck with rides.
+  const r=await ev(()=>{const out=[],real=meterPower;let miles=0,paid=0;
+   meterPower=fx=>{const m=real(fx),use=m.use;m.use=(n,z,d)=>{miles+=n;paid+=n*powerRate();use(n,z,d)};return m};
+   for(const plan of [0,1,2]){state.charging=plan;for(let i=0;i<48;i++)advance(15,false);miles=paid=0;for(let i=0;i<120;i++)advance(15,false);out.push(paid/miles)}
+   meterPower=real;return out});
   assert.ok(r[2]<r[1]&&r[1]<r[0],r.join());
  },
  async 'cities you left and the rate on the dash count power too'({ev}){
