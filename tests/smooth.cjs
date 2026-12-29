@@ -154,8 +154,9 @@ const checks={
    // Where a station stands and where the ground under it is.
    window.apart=()=>Math.max(...state.zones.map(z=>[z,districts[z].hub]).filter(([,el])=>!el.hidden&&el.offsetParent).slice(0,40).map(([z,el])=>{const b=el.getBoundingClientRect(),m=$('map').getBoundingClientRect(),[x,y]=screen(...stops[chargers[z]].point);return Math.hypot(b.left+b.width/2-m.left-x-(el.homeX??=b.left+b.width/2-m.left-x),b.top+b.height/2-m.top-y-(el.homeY??=b.top+b.height/2-m.top-y))}));apart()});
   assert.ok(await ev(()=>districts.filter(z=>!z.hub.hidden).length)<45,'Stations off the screen rest');
-  await p.mouse.move(300,300);await p.mouse.down();const gaps=[];
-  for(let i=1;i<=30;i++){await p.mouse.move(300-5*i,300+2*i);await ev(()=>new Promise(requestAnimationFrame));gaps.push(await ev(()=>apart()))}
+  // The press and the first move go out together: a pause between them is a hold, which opens the district.
+  await p.mouse.move(300,300);await Promise.all([p.mouse.down(),p.mouse.move(280,308)]);const gaps=[];
+  for(let i=5;i<=34;i++){await p.mouse.move(300-5*i,300+2*i);await ev(()=>new Promise(requestAnimationFrame));gaps.push(await ev(()=>apart()))}
   const r=await ev(()=>[moves,steps]);await p.mouse.up();
   assert.ok(Math.max(...gaps)<1,'Pins drift '+Math.max(...gaps));assert.ok(r[1]>=15&&r[0]/r[1]<14,'Pins moved in '+r[1]+' steps: '+r[0]);
  },
