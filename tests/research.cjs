@@ -46,7 +46,7 @@ const checks={
  async 'an area is paid for, needs rides and then opens'({ev,p}){
   await ev(company);await ev(()=>act('research'));await p.locator('[data-action=region-1]').first().click();
   const r=await ev(()=>{const was=state.balance,o=studyOffer({city:0,region:1});act('study');return [was-state.balance===o.price,o.price>0,state.research.now.region,state.research.now.left===o.rides,o.rides,o.seconds]});
-  assert.deepEqual(r.slice(0,4),[true,true,1,true]);assert.deepEqual(r.slice(4),[2000,300]);
+  assert.deepEqual(r.slice(0,4),[true,true,1,true]);assert.deepEqual(r.slice(4),[2060,300]);
   // One at a time.
   assert.equal(await ev(()=>{const was=state.balance;act('region-2');act('study');return state.research.now.region===1&&state.balance===was}),true);
   const steps=await ev(()=>{state.paused=false;const before=[];advance(20,false);{const now=state.research.now;creditResearch(now.total-now.done-.5)}before.push(!!state.research.now,nextZones().includes(9));creditResearch(1);return [...before,!!state.research.now,nextZones().includes(9)]});
@@ -70,14 +70,21 @@ const checks={
    for(let i=1;i<6;i++)state.others={...state.others,[i]:{...initial(i),zones:cityList[i].sites.map((_,z)=>z)}};o.push(at());delete state.others;
    // Without a single ride the clock alone finishes it, exactly then.
    beginStudy({city:0,region:1});const now=state.research.now;progressResearch(now.most-1);o.push(!!state.research.now);progressResearch(1.01);o.push(!!state.research.now,Math.max(...Object.values(topics).map(t=>t[2])));return o});
-  assert.deepEqual(r[0],[2000,300]);assert.ok(r[1][0]>2000&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
+  assert.deepEqual(r[0],[2060,300]);assert.ok(r[1][0]>2000&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
  },
- async 'later areas need only a few more rides'({ev,reload}){
-  const r=await ev(()=>[0,1,2,10,20,50,Object.values(regions).reduce((n,l)=>n+l.length-1,0)].map(areaRides));
-  assert.deepEqual(r.slice(0,6),[2000,2150,2300,3500,5000,9500]);assert.ok(r[6]<20000,r.join());
+ async 'every district you open adds one percent to the rides of the next area'({ev,p,reload}){
+  assert.deepEqual(await ev(()=>[0,1,2,10,50,100].map(areaRides)),[2000,2020,2040,2210,3290,5410]);
+  await ev(company);const need=()=>ev(()=>studyOffer({city:0,region:1}).rides);
+  await ev(()=>{state.zones=[0]});assert.equal(await need(),2000,'The first district came with the city');
+  await ev(()=>{act('zone-'+nextZones()[0]);act('unlock')});assert.deepEqual(await ev(()=>state.zones.length),2);assert.equal(await need(),2020);
+  // Those in your other cities count, and so do new ones there.
+  await ev(second);const both=await need();assert.equal(both,await ev(()=>areaRides(1+state.others[1].zones.length-1)));
+  await ev(()=>{state.others[1].zones.push(7)});assert.ok(await need()>both);
+  await ev(()=>{sheet.close();act('research');act('region-1')});assert.ok((await p.locator('#panel').innerText()).includes(await ev(()=>studyRides(studyOffer({city:0,region:1}).rides))));
+  await ev(()=>{delete state.others;state.zones=[0];act('close')});
   // One that began with a higher count keeps its share, and what it still needs shrinks with it.
   await ev(company);await ev(()=>{beginStudy({city:0,region:1});Object.assign(state.research.now,{total:40000,done:10000,left:30000,time:30});save()});await reload();
-  const now=await ev(()=>state.research.now);assert.deepEqual([now.total,now.done,now.left,now.time],[2000,500,1500,30]);
+  const now=await ev(()=>state.research.now);assert.deepEqual([now.total,now.done,now.left,now.time],[2060,515,1545,30]);
  },
  async 'rides in your other cities count too'({ev}){
   await ev(company);await ev(second);
@@ -88,7 +95,7 @@ const checks={
   await ev(company);await ev(second);
   await ev(()=>{state.research={done:{0:[2,3]},topics:[],now:{city:0,region:1,left:1800,total:7200,price:9}};state.others[1].manager.study={region:1,left:3600,total:7200,price:5};save()});await reload();
   const r=await ev(()=>[state.research.now,state.others[1].manager.study]);
-  assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2300);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
+  assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2230);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
  },
  async 'research goes on while away and is reported'({ev,reload,p}){
   await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;const s=JSON.parse(saveText(snapshot()));s.saved=Date.now()-3600e3;ready=false;return storeGame(s)});await reload();

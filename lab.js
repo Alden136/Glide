@@ -59,12 +59,14 @@ const districtOpen=(c,b,z)=>regionOpen(c,b,regionOf(c.id,z));
 const regionNear=(c,b,i)=>regions[c.id][i][1].some(z=>c.neighbors[z].some(n=>districtOpen(c,b,n)));
 const openRegions=(c,b)=>regions[c.id].filter((_,i)=>regionOpen(c,b,i));
 const studied=i=>!topics[i]||level(i)>0||!!state.research?.topics.includes(i);
-// Finished rides do the research, a few more for each area. A small fleet
-// never waits long either: ten minutes at most, and less for the first areas.
-const areaRides=opened=>2000+150*opened;
+// Finished rides do the research, one percent more for each district opened. The
+// first one of a city comes with it. A small fleet never waits long either: ten
+// minutes at most, and less for the first areas.
+const areaRides=opened=>10*Math.round(200*1.01**opened);
+const districtsOpened=list=>list.reduce((n,b)=>n+Math.max(0,(b?.zones?.length||0)-1),0);
 function regionWork(b=state){
  const opened=[[city(),state],...otherCities()].reduce((n,[c,b])=>n+openRegions(c,b).length-1,0);
- return {rides:researchPace(b)*areaRides(opened),seconds:60*researchPace(b)*Math.round(Math.min(10,5*1.15**opened))};
+ return {rides:researchPace(b)*areaRides(districtsOpened(ownedCities().map(([,b])=>b))),seconds:60*researchPace(b)*Math.round(Math.min(10,5*1.15**opened))};
 }
 // About how many rides another city finishes a second.
 let paces=new WeakMap();
@@ -77,7 +79,7 @@ function cityRides(b,c){
  return rides;
 }
 // A manager works alone, so only the areas and rides of its own city count.
-const managerTime=(c,b)=>researchPace(b)*Math.max(1,Math.min(600,areaRides(openRegions(c,b).length-1)/Math.max(.01,cityRides(b,c))));
+const managerTime=(c,b)=>researchPace(b)*Math.max(1,Math.min(600,areaRides(districtsOpened([b]))/Math.max(.01,cityRides(b,c))));
 // About what one and a half districts would cost next, more for a big area.
 function regionPrice(c,b,i){
  const opened=openRegions(c,b).reduce((n,[,ids])=>n+ids.length,0),raw=1.5*stepPrice(c,opened+1)*regions[c.id][i][1].length/9;
@@ -240,16 +242,14 @@ function updateResearch(){
 }
 // Research used to be timed, up to two hours. What was done of it still counts.
 function convertStudies(s){
- const now=s.research?.now,part=p=>Math.max(0,Math.min(1,p.left/p.total));
+ const now=s.research?.now,rides=areaRides(districtsOpened([s,...Object.values(s.others||{})])),part=p=>Math.max(0,Math.min(1,p.left/p.total));
  if(now&&now.most===undefined&&now.total>0){
-  const opened=Object.values(s.research.done||{}).reduce((n,list)=>n+(list?.length||0),0),topic=topics[now.topic];
-  const total=topic?topic[0]:areaRides(opened),most=60*(topic?topic[2]:10),left=part(now);
+  const topic=topics[now.topic],total=topic?topic[0]:rides,most=60*(topic?topic[2]:10),left=part(now);
   Object.assign(now,{total,left:total*left,done:total*(1-left),time:most*(1-left),most});
  }
  // Later areas once took far more rides. What was done keeps its share.
  if(now?.region!=null&&now.total>0){
-  const opened=[[s.city||0,s],...Object.entries(s.others||{})].reduce((n,[id,b])=>n+(regions[id]||[]).filter(([,ids],i)=>i&&(s.research.done?.[id]?.includes(i)||ids.some(z=>b?.zones?.includes(z)))).length,0);
-  const less=areaRides(opened)/now.total;
+  const less=rides/now.total;
   if(less<1)for(const key of ['total','left','done'])now[key]*=less;
  }
  for(const b of [s,...Object.values(s.others||{})]){const p=b?.manager?.study;if(p?.total>600)Object.assign(p,{left:600*part(p),total:600})}
