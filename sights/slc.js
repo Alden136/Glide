@@ -1,5 +1,5 @@
 // Salt Lake City landmarks. Coordinates on each lot are in the same frame as the other cities.
-addSights(({frame,ring,oval,disc,panes,grid,paint,lines,line,prism,grove,pines,gable,word,shadow,spotlight})=>{
+addSights(({frame,ring,oval,disc,panes,grid,patch,arch,onFront,paint,lines,line,prism,grove,pines,gable,word,shadow,spotlight})=>{
  const street=frame(0,0),front=y=>(x,z)=>[x,y,z];
  const windows=(x,y,z,w,h,n,m,glass)=>panes(grid(front(y),x,z,w,h,n,m,.69,.75),glass);
  const stone='#e6dcc7',blue='#436376',copper='#ae6042';
@@ -89,17 +89,23 @@ addSights(({frame,ring,oval,disc,panes,grid,paint,lines,line,prism,grove,pines,g
    // The garage with cars on its roof.
    a+=panes([[[45.6,48.6,.03],[47.4,47.6,.03],[47.4,43,.03],[45.6,43.4,.03]]],shadow)+box(20,43.4,25.6,5.2,3.6,'#b0aa9c','#8f918c')+panes([.6,1.7,2.8].flatMap(z=>[...grid(front(48.63),20.4,z,24.8,.55,8,1,.94,1),...grid(right(45.63),43.8,z,4.4,.55,2,1,.92,1)]),glow?'#c9a463':tone('#4d5250'));
    for(const [i,c] of [[0,'#d9d4c8'],[1,'#a5423f'],[3,'#3f6f92'],[4,'#d9d4c8'],[6,'#6d7277'],[8,'#c79a48'],[9,'#d9d4c8'],[11,'#5f7d63']])a+=box(21+i*2,44.6,1.1,2,.45,c,c,3.62)+box(21.1+i*2,45,.9,1,.32,'#2f3b40',c,4.07);
-   // The control tower opens toward its glass cab.
-   const tx=54,ty=41;
-   a+=panes([[[tx+.8,ty+.8,.03],[tx+6,ty-1.6,.03],[tx+5.2,ty-2.8,.03],[tx+.4,ty-.8,.03]]],shadow)+box(tx-3,ty-2,6,4.4,2.4,'#c7b192',roof);
-   a+=form([...ring(tx,ty,[1.35,1.35],2.4,[1.05,1.05],13,white,{n:16}),...ring(tx,ty,[1.05,1.05],13,[2.4,2.4],15.4,'#cfcac0',{n:16})])+form([...ring(tx,ty,[2.4,2.4],15.4,[2.75,2.75],17.2,glow?'!#ffdc98':'#4c6c7a',{n:16}),...ring(tx,ty,[2.9,2.9],17.2,[2.9,2.9],17.7,white,{n:16}),disc(tx,ty,2.9,2.9,17.7,'#dcdad2',16)]);
-   a+=lines([-.3,.3,.9,1.5,2.1].map(r=>[[tx+2.42*Math.cos(r),ty+2.42*Math.sin(r),15.5],[tx+2.77*Math.cos(r),ty+2.77*Math.sin(r),17.15]]),tone(white),.16)+line([[tx,ty,17.7],[tx,ty,20.4]],tone('#8b979b'),.2)+line([[tx,ty,20.4],[tx,ty,20.45]],on('#c4553f'),.42);
+   // The control tower: eight flat sides that sweep out to a walkway, the cab
+   // with its slanted glass, and antennas on top.
+   const tx=54,ty=41,eighth={n:8,from:pi/8,to:pi/8+2*pi},stone='#cfc7ba',sides=(r,z,R,Z,c)=>ring(tx,ty,[r,r],z,[R,R],Z,c,eighth),corner=(r,z,i)=>[tx+r*Math.cos(pi/8+i*pi/4),ty+r*Math.sin(pi/8+i*pi/4),z],level=(r,z)=>[7,0,1,2,3].map(i=>corner(r,z,i));
+   const sweep=[[1.5,2.4],[1.36,12.4],[1.46,13.4],[1.74,14.3],[2.2,15],[2.75,15.5]],top=(r,z,c)=>[level(r,z).concat([4,5,6].map(i=>corner(r,z,i))),c,[0,0,1]];
+   a+=panes([[[57,43.4,.03],[58.2,42.8,.03],[58.2,40.6,.03],[63,38.4,.03],[63,36.6,.03],[58.2,38.6,.03],[57,39.2,.03]]],shadow)+box(tx-3,ty-2,6,4.4,2.4,'#c7b192',roof);
+   for(let i=1;i<sweep.length;i++)a+=form(sides(...sweep[i-1],...sweep[i],stone));
+   a+=lines([4.4,6.4,8.4,10.4].map(z=>level(1.5-.014*(z-2.4),z)).concat([level(1.46,13.4),level(1.74,14.3)],[7,0,1,2,3].map(i=>sweep.map(([r,z])=>corner(r,z,i)))),tone('#a8a093'),.08);
+   a+=form([...sides(2.75,15.5,2.75,15.75,stone),top(2.75,15.75,'#b9b2a5')])+form(sides(2.3,15.75,2.3,16.5,glow?'!#c9a463':'#3f4a4e'))+lines([level(2.72,16.15)],tone('#8b979b'),.1)+form([...sides(2.95,16.5,2.8,16.8,'#ddd5c8'),...sides(2.8,16.8,2,17.3,'#ddd5c8')]);
+   a+=form(sides(1.95,17.3,2.35,18.6,glow?'!#ffdc98':'#3f6a72'))+lines([7,0,1,2,3].map(i=>[corner(1.97,17.3,i),corner(2.37,18.6,i)]),tone('#e4ddd0'),.13)+form([...sides(2.42,18.6,2.12,19.5,'#e0d9cc'),top(2.12,19.5,'#c9c2b6')])+form([...ring(tx,ty,[1.05,1.05],19.5,[.75,.75],19.95,'#e6e0d4',{n:12}),disc(tx,ty,.75,.75,19.95,'#efe9de',12)]);
+   a+=lines([[-1.5,.5,1.7],[-.9,1.2,1.2],[1.5,.2,1.9],[.8,1.3,1.4],[1.2,-1.1,1.6],[-.2,-1.5,2.2]].map(([x,y,h])=>[[tx+x,ty+y,19.4],[tx+x,ty+y,19.5+h]]),tone('#9aa4a6'),.1)+line([[tx,ty,20],[tx,ty,20.05]],on('#c4553f'),.36);
    return a+grove([[12,45,1.1],[8,46.6,.95],[50,47,1],[58.6,46.6,1.05]],tone,'#5f8f5b');
   }},
   // Hogle Zoo: the lighthouse over the seals’ pool, the savanna, the little
-  // train and the gate on Sunnyside Avenue.
+  // steam train, and the entrance with its curved wall and boulders of red
+  // sandstone on Sunnyside Avenue.
   hogle:{lot:[40,30],scale:1.24,ground:'#5b8a55',draw({form,box,tone,glow,glass,rock,figure,giraffe}){
-   const on=(hex,by)=>glow?hex:tone(hex,by),sand='#cbab7c',path='#b9ab95',flat=(points,c)=>[points.map(([x,y])=>[x,y,.03]),c,[0,0,1]];
+   const sand='#cbab7c',path='#b9ab95',flat=(points,c)=>[points.map(([x,y])=>[x,y,.03]),c,[0,0,1]];
    let a=form([flat([[17,2],[34,1.6],[38.4,5],[38,13],[30,15.4],[19,14],[16.4,8]],sand),flat([[16,30],[24.4,30],[23,22.6],[27,17.6],[38,17.4],[38,15.2],[26,15.6],[17.4,15],[14.4,17],[3,17.6],[3,19.4],[14.6,19.4],[17,22.6]],path)]);
    a+=grove([[15.4,1.8,1],[36.6,1.8,.9],[1.6,2.6,.9]],tone);
    // Rocks, the pool and the lighthouse.
@@ -118,31 +124,61 @@ addSights(({frame,ring,oval,disc,panes,grid,paint,lines,line,prism,grove,pines,g
    // The train on its track.
    const track=[[.6,21.4],[6,21],[12,21.6],[15,24.4],[13,27.6],[7,28.6],[1.4,27.4],[.6,21.4]];
    a+=lines([track.map(([x,y])=>[x,y,.05])],tone('#7a6a55'),1.1)+lines([track.map(([x,y])=>[x,y-.28,.08]),track.map(([x,y])=>[x,y+.28,.08])],tone('#b9bfc0'),.13)+pines([[4.2,24.2,1.1],[7.2,25.2,1.25],[10.4,24.4,1.05]],tone);
-   const car=(x,c)=>box(x,27.6,2.1,1.3,1,c,'#4d3a2c',.35)+box(x-.05,27.5,2.2,1.5,.18,'#efe3c4','#efe3c4',2.3)+lines([.15,1.95].map(u=>[[x+u,28.9,1.3],[x+u,28.9,2.3]]),tone('#efe3c4'),.14)+lines([.5,1.6].map(u=>[[x+u,28.92,.35],[x+u+.01,28.92,.35]]),tone('#25292b'),.6);
-   a+=car(1.6,'#b8413a')+car(4.2,'#2f7a6a')+car(6.8,'#c9973d')+box(9.4,27.6,2.7,1.3,1.05,'#2d4d3c','#3b634e',.35)+box(9.4,27.5,1,1.5,1.9,'#b8413a','#8e312c',.5)+line([[11.4,28.2,1.4],[11.4,28.2,2.4]],tone('#25292b'),.5)+lines([.6,1.5,2.3].map(u=>[[9.4+u,28.92,.4],[9.41+u,28.92,.4]]),tone('#25292b'),.72);
-   // The gate: stone piers, a wooden beam with the name, and two ticket booths.
+   const maroon='#7d2f2b',black='#2b2d2e',wheels=(x,list,size)=>lines(list.map(u=>[[x+u,28.92,size*.55],[x+u+.01,28.92,size*.55]]),tone(black),size)+lines(list.map(u=>[[x+u,28.96,size*.55],[x+u+.01,28.96,size*.55]]),tone('#a5483d'),size*.45);
+   const car=x=>box(x,27.6,2.1,1.3,.8,maroon,'#6b4a30',.4)+lines([.5,1.1,1.7].map(u=>[[x+u,28.7,1.2],[x+u,28.7,1.65]]),tone('#a07850'),.24)+lines([.12,1.98].map(u=>[[x+u,28.86,1.2],[x+u,28.86,2.35]]),tone('#b9bfc0'),.12)+box(x-.08,27.45,2.26,1.6,.2,'#8f3a33','#a5483d',2.35)+wheels(x,[.5,1.6],.5);
+   a+=car(1.2)+car(3.75)+car(6.3)+box(8.85,27.5,1.3,1.5,1.75,maroon,black,.45)+box(8.7,27.35,1.6,1.8,.18,'#8f3a33','#a5483d',2.2)+onFront(9.15,1.25,.7,.6,29.02,glow?'#ffdc98':tone('#33464f'))+line([[10.3,28.25,1.15],[12.1,28.25,1.15]],tone(black),1.02)+line([[10.3,28.45,1.42],[12,28.45,1.42]],tone('#4a4e50'),.2)+line([[10.9,28.25,1.6],[10.9,28.25,1.95]],tone('#c9a24d'),.32)+line([[11.7,28.25,1.6],[11.7,28.25,2.3]],tone(black),.3)+form(ring(11.7,28.25,[.22,.22],2.2,[.5,.5],2.65,maroon,{n:8}))+form([disc(11.7,28.25,.5,.5,2.65,'#a5483d',8)])+line([[12.55,28.25,1.3],[12.56,28.25,1.3]],glow?'#fff0c2':tone('#d9b45a'),.36)+wheels(8.85,[.55,1.5,2.25,3],.6)+paint([[12.5,28.95,.15],[13.2,28.3,.15],[12.6,28.3,.75]],tone(maroon));
+   // The gate: stone pillars under a wooden arch, and the ticket booths.
+   const red=['#a8543a','#954830','#b8644a'],wood='#8a6a42',bow=Array.from({length:11},(_,i)=>[16.9+i*.665,4.4+2.1*Math.sin(Math.PI*i/10)]);
+   for(const x of [16.4,23])a+=box(x,20.6,1.1,1.1,4,'#a08a6c','#c3b397')+box(x-.15,20.45,1.4,1.4,.3,'#6f7c82','#8b979b',4);
+   a+=lines([20.6,21.6].map(y=>bow.map(([x,z])=>[x,y,z])),tone(wood),.5)+lines(bow.map(([x,z])=>[[x,20.1,z+.3],[x,22.1,z+.3]]),tone('#a3825a'),.24)+(glow?lines(bow.map(([x,z])=>[[x,22.1,z],[x+.02,22.1,z]]),'#ffe6a8',.3):'');
+   a+=box(26.8,19.4,8,3,2.6,'#c9b18a','#a08d74')+form(gable(26.4,18.9,8.8,4,2.6,1.7,'#6f5a48','#c9b18a'))+panes([...grid(front(22.43),27.3,.7,7,1.4,4,1,.74,1)],glass)+box(27.1,22.4,7.4,.7,.16,'#8f3a33','#a5483d',2.2);
    a+=grove([[37.4,20.6,1]],tone);
-   for(const x of [15,24.4])a+=box(x,24.4,1.9,1.9,5,'#a08d74','#c3b397')+box(x-.25,24.15,2.4,2.4,.4,'#6d4c33','#8a6242',5);
-   a+=box(15.4,24.9,10.6,.9,1.7,'#7a5437','#94694a',4.9)+word('HOGLE ZOO',(u,v)=>[16.3+u*.68,25.83,5.25+v*.5],on('#ffe9b8',1),.24);
-   a+=box(27.4,22.6,8,4.6,2.8,'#c9b18a','#a08d74')+form(gable(26.9,22,9,5.8,2.8,2.4,'#4f7a63','#c9b18a'))+panes([...grid(front(27.23),28,.7,6.8,1.5,4,1,.74,1)],glass)+box(27.8,27.2,7.2,.9,.16,'#b8413a','#cf5a50',2.35);
+   // Boulders on the bank, and the low curved wall with the zoo's name.
+   a+=rock([[25.6,25.6],[29.6,25.2],[30.6,26.8],[26,27]],[[26.2,25.9,1.9],[29,25.6,2.3],[29.8,26.6,1.6],[26.6,26.7,1.5]],red)+rock([[30.4,25],[34.4,24.8],[35.4,27],[31,27.6]],[[30.9,25.4,4.6],[33.6,25.2,5],[34.4,26.8,3.4],[31.4,27,3.8]],red,{step:1.3,seam:'#7a3a28',width:.12})+rock([[34.6,24.8],[37.4,24.7],[38,26.3],[35,26.5]],[[35.1,25.1,2.4],[36.9,25,2.7],[37.4,26,1.9],[35.5,26.2,2]],red)+rock([[27.6,26.4],[29.2,26.2],[29.6,27.4],[27.8,27.5]],[[28,26.7,3.2],[28.8,26.6,3.6],[29,27.1,2.6],[28.2,27.2,2.8]],red);
+   const bend=u=>28.9-1.5*((u-31.6)/7.4)**2,cuts=Array.from({length:9},(_,i)=>24.4+i*14.4/8);
+   a+=form(prism([...cuts.map(x=>[x,bend(x)]),...[...cuts].reverse().map(x=>[x,bend(x)-.8])],0,1.9,'#a65a42','#8f4a36'));
+   a+=lines([.5,.95,1.4].map(z=>cuts.map(x=>[x,bend(x)+.03,z])).concat([0,1,2,3].flatMap(r=>Array.from({length:7},(_,i)=>{const x=25.2+i*2+(r%2);return [[x,bend(x)+.03,r*.46+.03],[x,bend(x)+.03,r*.46+.46]]}))),tone('#8a4634',.86),.08)+lines([cuts.map(x=>[x,bend(x)-.1,1.95])],tone('#bd7258'),.28);
+   a+=word('HOGLE ZOO',(u,v)=>{const x=25.7+u*.92;return [x,bend(x)+.06,.42+v*.52]},glow?'#ffe9b8':tone('#2e2f2e'),.24);
    return a+grove([[2.6,18.6,.7]],tone);
   }},
-  // This Is the Place Monument: a granite pylon with three bronze men on top,
-  // long low walls, and bronze riders at both ends.
-  thePlace:{lot:[40,17.4],scale:1.1,ground:'#7a9a5e',draw({form,box,tone,glow}){
-   const granite='#d9cfbf',bronze='#6f5a3c',person=(x,y,z,s=1)=>box(x-.38*s,y-.3*s,.76*s,.6*s,1.9*s,bronze,bronze,z)+box(x-.5*s,y-.36*s,1*s,.7*s,.8*s,'#7d6746',bronze,z+1.1*s)+form(ring(x,y,[.3*s,.3*s],z+1.95*s,[.24*s,.24*s],z+2.55*s,'#7d6746',{n:8}))+form([disc(x,y,.42*s,.36*s,z+2.5*s,bronze,8)]);
-   const horse=(x,y,z,f)=>line([[x-1*f,y,z+1.5],[x+.9*f,y,z+1.6]],tone(bronze),.95)+lines([-1,-.6,.6,1].map(u=>[[x+u*f,y,z],[x+u*f,y,z+1.3]]),tone('#5c4a31'),.26)+line([[x+.9*f,y,z+1.7],[x+1.5*f,y,z+2.6],[x+2*f,y,z+2.4]],tone(bronze),.5)+line([[x-.1*f,y,z+1.9],[x-.1*f,y,z+3]],tone('#7d6746'),.6)+line([[x-.1*f,y,z+3.4],[x-.1*f,y,z+3.42]],tone('#7d6746'),.55);
-   let a=form([[[[11,17.4,.02],[29,17.4,.02],[34,9,.02],[6,9,.02]],'#c8bda9',[0,0,1]]])+grove([[12.4,2.4,1.15],[15,3.6,.9],[24.4,3.6,1],[28.6,2.2,1.1]],tone)+box(3,6,34,6,.5,'#b9ae9b','#cfc5b3')+box(4,6.6,32,4.6,.5,'#c5baa7','#d8cebd',.5);
-   for(const x of [4.6,30.4])a+=box(x,7,5,3.4,3.4,granite,'#e6ddce',1)+horse(x+2.5,8.6,4.4,x<20?-1:1);
-   for(const x of [9.6,23])a+=box(x,7.6,7.4,2.2,2.4,granite,'#e6ddce',1)+panes(grid(front(9.83),x+.4,1.5,6.6,1.5,3,1,.86,1),tone('#87704c'))+lines([0,1,2].flatMap(i=>[.5,1.1,1.6].map(u=>[[x+.55+i*2.2+u,9.86,1.65],[x+.55+i*2.2+u,9.86,2.6]])),tone(bronze),.34);
-   a+=box(16.4,6.4,7.2,4.4,2.6,granite,'#e6ddce',1)+box(17.6,6.9,4.8,3.4,9.4,granite,'#e6ddce',3.6)+box(17.2,6.6,5.6,4,.6,'#cbbfac','#e6ddce',13)+lines([18.7,20,21.3].map(x=>[[x,10.33,4.2],[x,10.33,12.4]]),tone('#c2b6a2'),.18);
-   a+=box(18.2,10.8,3.6,.12,1.7,bronze,bronze,1.3);
-   for(const x of [18.4,20,21.6])a+=person(x,8.7,13.6,x===20?1.15:1.05);
-   // Lamps shine up the front at night.
-   if(glow)a+=paint([[17.6,10.34,3.7],[22.4,10.34,3.7],[22.4,10.34,12.9],[17.6,10.34,12.9]],'#ffe0a04d')+lines([18.4,20,21.6].map(x=>[[x,11.6,1.1],[x+.05,11.6,1.1]]),'#ffe6a8',.5);
-   // Flower beds on both sides of the plaza.
-   for(const x of [13.4,24])a+=box(x,13.6,2.8,1.4,.4,'#b9ae9b','#5f8f4d')+lines([.5,1.1,1.7,2.3].flatMap(u=>[.4,.95].map(v=>[[x+u,13.6+v,.5],[x+u+.03,13.6+v,.5]])),tone('#d9763f'),.42);
-   return a+pines([[3,14.6,.95],[37,14.6,.95]],tone);
+  // This Is the Place Monument: a tall granite tower that narrows toward the
+  // three men on top, riders on its shoulders, a chief in front, and walls
+  // with wagon trains that end in groups of explorers. All the bronze is green
+  // with age.
+  thePlace:{lot:[40,20],scale:1.1,ground:'#7a9a5e',draw({form,box,tone,glow}){
+   const granite='#c9c1b2',light='#d8d0c1',seam='#2e291f2e',bronze=tone('#3f584e',glow?1.75:1),shine=tone('#5c7a6c',glow?1.75:1),brick='#9c6350';
+   // Men in long coats: a leg, a coat, a head and maybe a hat, all from behind to front.
+   const man=(x,y,z,s=1,hat=false)=>lines([-.2,.2].map(k=>[[x+k*s,y,z],[x+k*s,y,z+1*s]]),bronze,.27*s)+paint([[x-.46*s,y,z+.8*s],[x+.46*s,y,z+.8*s],[x+.4*s,y,z+2.1*s],[x+.22*s,y,z+2.3*s],[x-.22*s,y,z+2.3*s],[x-.4*s,y,z+2.1*s]],bronze)+lines([[[x-.42*s,y,z+2*s],[x-.52*s,y,z+1.25*s]],[[x+.42*s,y,z+2*s],[x+.52*s,y,z+1.25*s]]],bronze,.24*s)+line([[x-.12*s,y,z+1.05*s],[x-.12*s,y,z+2.05*s]],shine,.2*s)+line([[x,y,z+2.62*s],[x,y,z+2.66*s]],bronze,.46*s)+(hat?line([[x-.3*s,y,z+2.78*s],[x+.3*s,y,z+2.78*s]],bronze,.2*s):'');
+   // A rider whose horse faces along `u`.
+   const rider=(x,y,z,[u,v],s=1,arm=false)=>{const at=(a,h)=>[x+a*u*s,y+a*v*s,z+h*s];return lines([-.85,-.55,.55,.9].map(a=>[at(a,0),at(a*.92,1.2)]),bronze,.22*s)+line([at(-.85,1.45),at(.8,1.5)],bronze,.8*s)+line([at(.8,1.6),at(1.25,2.4),at(1.65,2.2)],bronze,.42*s)+line([at(-1.15,1.6),at(-1.35,.8)],bronze,.18*s)+line([at(0,1.8),at(0,2.75)],bronze,.56*s)+line([at(-.05,2),at(-.05,2.7)],shine,.2*s)+line([at(0,3.3),at(0,3.32)],bronze,.44*s)+(arm?line([at(.1,2.7),at(.7,3.5)],bronze,.2*s):'')};
+   // A block whose walls lean in.
+   const lean=(x,y,w,d,z,h,i,c,roof=light)=>{const A=[[x,y+d],[x+w,y+d],[x+w,y]],B=[[x+i,y+d-i],[x+w-i,y+d-i],[x+w-i,y+i]];return form([[[[...A[0],z],[...A[1],z],[...B[1],z+h],[...B[0],z+h]],c,[0,1,.05]],[[[...A[1],z],[...A[2],z],[...B[2],z+h],[...B[1],z+h]],c,[1,0,.05]],[[[...B[0],z+h],[...B[1],z+h],[...B[2],z+h],[x+i,y+i,z+h]],roof,[0,0,1]]])};
+   let a=form([[[[17,17,.02],[23,17,.02],[23,20,.02],[17,20,.02]],'#c4bba9',[0,0,1]]])+form([[oval(20,12.6,16.6,6.4,.02,30),'#c4bba9',[0,0,1]]])+form([[oval(20,12.6,15.4,5.6,.03,30),brick,[0,0,1]]])+lines([oval(20,12.6,11.6,3.9,.05,30),oval(20,12.6,8,2.6,.05,30)].map(o=>[...o,o[0]]),tone('#b57d68'),.14);
+   a+=grove([[10.6,2.4,1.15],[14,3.4,.9],[26.4,3.2,1],[30.4,2.2,1.1]],tone)+panes([[[23.6,10.8,.04],[29.4,8.2,.04],[29.4,3.4,.04],[23.6,5.4,.04]]],shadow);
+   a+=box(4.4,6,31.2,5.6,.6,'#b4ab9b','#c9c0b0');
+   // Walls with the wagon trains.
+   const wagons=x=>panes([patch(front(9.63),x+.3,1.5,5.8,.3)],bronze)+[1.5,4.1].map(u=>panes([arch(front(9.66),x+u,2.1,1.7,1.35)],shine)+lines([.35,1.35].map(k=>[[x+u+k,9.68,1.95],[x+u+k+.01,9.68,1.95]]),bronze,.66)+lines([.55,1.1].map(k=>[[x+u+k,9.7,2.2],[x+u+k,9.7,3.3]]),bronze,.1)).join('')+lines([.7,3.6,6].map(u=>[[x+u,9.68,1.8],[x+u,9.68,2.6]]),bronze,.44)+lines([.7,3.6,6].map(u=>[[x+u,9.68,3],[x+u+.01,9.68,3]]),bronze,.36);
+   const reach=x=>box(x,7.2,7.4,2.4,3.4,granite,light,.6)+lines([[[x,9.62,1.4],[x+7.4,9.62,1.4]],[[x,9.62,3.6],[x+7.4,9.62,3.6]]],seam,.1)+wagons(x+.5);
+   // Everything from left to right, so that each part covers what it hides.
+   const group=x=>box(x,6.4,4.4,4,4,granite,light,.6)+lines([[[x,10.42,1.9],[x+4.4,10.42,1.9],[x+4.43,6.4,1.9]],[[x,10.42,3.2],[x+4.4,10.42,3.2],[x+4.43,6.4,3.2]]],seam,.1)+box(x-.15,6.25,4.7,4.3,.25,light,light,4.6)+man(x+1.1,7.4,4.85,.9,true)+man(x+3.4,7.3,4.85,.9)+rider(x+2.2,8.2,4.85,[1,0],.95)+man(x+.8,9.3,4.85,.95)+man(x+1.7,9.7,4.85,.9,true)+man(x+3.4,9.5,4.85,.95,true);
+   a+=group(4.4)+reach(8.6);
+   // The tower on its broad foot.
+   a+=box(16,5.8,8,5.2,4.6,granite,light,.6)+lines([1.9,3.2,4.4].map(z=>[[16,11.02,z],[24.03,11.02,z],[24.03,5.8,z]]),seam,.1);
+   a+=lean(17.4,6.2,5.2,4.6,5.2,13,.7,granite);
+   const wall=(z,x)=>{const i=.7*(z-5.2)/13;return x==='l'?[17.4+i,10.83-i,z]:x==='r'?[22.63-i,10.83-i,z]:[22.63-i,6.2+i,z]};
+   a+=lines([6.8,8.4,10,11.6,13.2,14.8,16.4].map(z=>[wall(z,'l'),wall(z,'r'),wall(z,'b')]),seam,.09)+lines([[7.6,19.4],[9.2,20.8],[10.8,19.2],[12.4,20.6]].map(([z,x])=>[[x,wall(z-.8,'l')[1],z-.8],[x,wall(z+.8,'l')[1],z+.8]]),seam,.09);
+   a+=[['THIS IS',17.1,.27],['THE',16.1,.27],['PLACE',15.1,.27]].map(([text,z,k])=>word(text,(u,v)=>[20-(text.length*1.5-.5)*k/2+u*k,10.86-.7*(z-5.2)/13,z-.35+v*.33],glow?'#fff2cf':tone('#8d8475'),.12)).join('');
+   if(glow)a+=paint([wall(5.4,'l'),wall(5.4,'r'),wall(17.9,'r'),wall(17.9,'l')],'#ffe0a03d');
+   a+=box(18.1,6.9,3.8,3.2,.3,light,light,18.2)+man(18.95,8.4,18.5,1.15)+man(20.05,8.5,18.5,1.3)+man(21.15,8.6,18.5,1.15)+line([[21.8,8.7,19.9],[22,8.7,18.5]],bronze,.12);
+   for(const [y,s] of [[6.9,.74],[8.5,.74],[10,.74]])a+=rider(23.3,y-.2,5.2,[0,1],s);
+   a+=reach(24)+group(31.2);
+   // The chief and his horse in front.
+   a+=box(18.2,11,3.6,2.6,3,granite,light,.3)+panes([patch(front(13.63),18.6,.7,2.8,2)],tone('#a79f90'))+rider(19.8,12,3.3,[-1,0],.85)+man(20.9,12.9,3.3,.95)+line([[21,12.95,5],[21.7,12.95,6.1]],bronze,.22);
+   // Two slanted plaques, and stone benches around the plaza.
+   for(const x of [13.4,25])a+=form([[[[x,14.6,.2],[x+2.4,14.6,.2],[x+2.4,13.6,1.5],[x,13.6,1.5]],'#4a5250',[0,.8,.7]],[[[x+2.4,14.6,0],[x+2.4,13.6,0],[x+2.4,13.6,1.5],[x+2.4,14.6,.2]],granite,[1,0,0]]])+lines([.5,.85,1.2].map(k=>[[x+.4,14.62-(k-.2)*.77,k],[x+2,14.62-(k-.2)*.77,k]]),tone('#8b9791'),.1);
+   for(const [x,y] of [[8.2,17.2],[12.4,18.2],[25.2,18.2],[29.4,17.2]])a+=box(x,y,2.6,.7,.6,'#b4ab9b',light);
+   if(glow)a+=lines([[17.2,12],[22.8,12],[7,12.4],[33,12.4]].map(([x,y])=>[[x,y,.3],[x+.05,y,.3]]),'#ffe6a8',.5);
+   return a+pines([[2.6,16.4,.95],[37.4,16.4,.95]],tone);
   }}
  };
 });
