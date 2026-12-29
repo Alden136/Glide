@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await ev(()=>{state.paused=true;state.rank=5;state.rides=15000;state.milestone=9;state.balance=9e9;save();act('company')});
   await p.locator('[data-action=switchcity-8]').tap();
   await p.waitForFunction(()=>ready&&city().id===8);
-  assert.deepEqual(await ev(()=>[cityName(),state.balance,fleet.length,districts.length,stops.length,$('metro').hidden]),['Salt Lake City',8e9,1,34,927,true]);
+  assert.deepEqual(await ev(()=>[cityName(),state.balance,fleet.length,districts.length,stops.length,$('metro').hidden]),['Salt Lake City',8e9,1,64,1644,true]);
   await shot('downtown');
   const info=await ev(()=>{
    const started=state.rides;advance(200,false);save();
@@ -39,13 +39,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    const places=spots().list;
    return [state.zones.length,places.length,places.filter(p=>!p.curbs.length||new Set([{}, {partner:true},{yours:false},{light:'night'},{light:'night',open:false}].map(opts=>sightModel(p.look,opts).svg)).size!==5).map(p=>p.name),nearest.slice(0,terminal).every(n=>Number.isFinite(n.meters))];
   });
-  assert.deepEqual(r,[34,6,[],true]);await shot('coverage');
+  assert.deepEqual(r,[64,9,[],true]);await shot('coverage');
   await ev(()=>{Object.assign(view,{x:300,y:-950,k:.104,auto:false});drawMap();renderTraffic()});await shot('center');
   await ev(()=>{act('place-0')});await shot('capitol');
+  await ev(()=>{act('close');act('place-6')});await shot('airport');
+  // The airport cars work here too, and the zoo is at its busiest on a weekend day.
+  assert.equal(await ev(()=>!!spots().list.find(p=>p.kind==='flights'&&p.zone===37)),true);
   await ev(async()=>{act('close');await switchCity(0);await showMetro(true)});
   assert.deepEqual(await ev(()=>[city().id,metroCities.length,metroCities.every(n=>n.city.id!==8),state.others[8].cars]),[0,10,true,56]);
   await ev(async()=>{await switchCity(8);save()});await p.reload();await load();
-  assert.deepEqual(await ev(()=>[city().id,fleet.length,state.zones.length,metroOn(),$('metro').hidden]),[8,56,34,false,true]);
+  assert.deepEqual(await ev(()=>[city().id,fleet.length,state.zones.length,metroOn(),$('metro').hidden]),[8,56,64,false,true]);
   assert.deepEqual(errors,[]);
   console.log('Salt Lake City purchase, rides, districts, sights, Colorado map and reload passed');
  }finally{await b.close()}

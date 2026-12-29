@@ -695,12 +695,12 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'phoenix':15500,'sf':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
+south={'phoenix':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'phoenix':15500,'sf':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+north={'phoenix':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855))}
+sides={'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -779,7 +779,7 @@ def deepen(name):
         for layer,path in base.items():base[layer]=clipped(path,(-2*wide,-2*end,ragged[name],2*end),'Z' in path)
     fills=[basemap(name,unary_union(parts))]
     # Phones can look at the north corners, past the download of the city.
-    if name in north:fills.append(basemap(name,unary_union([box(-wide,-north[name],-tall,-h),box(tall,-north[name],east.get(name,wide),-h)]),None if name in degrees else 'region'))
+    if name in north:fills.append(basemap(name,unary_union([box(-wide,-north[name],-tall,-h),box(tall,-north[name],east.get(name,wide),-h)]),None if name in sides else 'region'))
     for more in fills:
         for layer,path in more.items():base[layer]=base.get(layer,'')+path
     at.write_text(json.dumps(base,separators=(',',':')))
