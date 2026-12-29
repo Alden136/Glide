@@ -26,8 +26,11 @@ const crowdKinds={
  flights:{open:[4,24],go:{4:.8,5:1,6:1,7:.8,8:.6,9:.6,10:.6,11:.6,12:.6,13:.6,14:.7,15:.8,16:1,17:.9,18:.7,19:.5,20:.4,21:.3},leave:{7:.4,8:.6,9:.7,10:.8,11:.7,12:.7,13:.7,14:.7,15:.8,16:.9,17:1,18:1,19:1,20:.9,21:.8,22:.7,23:.5},days:[.8,.6,.6,.8,1,.7,1]},
  trip:{open:[9,18],go:{9:.7,10:1,11:1,12:.8,13:.6,14:.3},leave:{11:.2,12:.4,13:.5,14:.7,15:1,16:1,17:.7},days:[.45,.45,.5,.5,.6,1,1]},
  shops:{open:[10,21],go:{10:.5,11:.8,12:.9,13:1,14:1,15:.8,16:.7,17:.7,18:.5,19:.3},leave:{12:.5,13:.6,14:.8,15:.9,16:1,17:1,18:.9,19:.7,20:.6},days:[.5,.5,.5,.55,.75,1,.8]},
- outdoors:{open:[6,20],go:{6:.6,7:.9,8:1,9:1,10:.7,11:.4,15:.4,16:.4},leave:{9:.5,10:.9,11:1,12:1,13:.7,14:.5,18:.5,19:.4},days:[.3,.3,.3,.3,.45,1,1]}
+ outdoors:{open:[6,20],go:{6:.6,7:.9,8:1,9:1,10:.7,11:.4,15:.4,16:.4},leave:{9:.5,10:.9,11:1,12:1,13:.7,14:.5,18:.5,19:.4},days:[.3,.3,.3,.3,.45,1,1]},
+ campus:{open:[7,22],go:{7:.6,8:1,9:1,10:.6,11:.4,12:.4,13:.4,17:.7,18:.5},leave:{10:.3,11:.5,12:.9,13:.7,14:.7,15:.9,16:.6,17:.3,20:.5,21:.9},days:[1,1,1,1,.6,.2,.08]}
 };
+// A day with hardly anyone there, like Sunday at a college.
+const quietAt=(p,day)=>crowdKinds[p.kind].days[day]<.25;
 // Some stay open longer than most of their kind.
 const openHours=p=>[crowdKinds[p.kind].open[0],p.until||crowdKinds[p.kind].open[1]];
 // Hours counted from the start of a game.
@@ -169,11 +172,12 @@ function placeStatus(p){
  }
  const {go,leave}=crowdKinds[p.kind],open=openHours(p);
  if(h<open[0]||h>=open[1])return 'Opens '+hourText(open[0]);
+ if(quietAt(p,day))return 'Quiet today';
  return leave[h]>=.9?'Crowd heading home':go[h]>=.9?'Crowd arriving':'Open until '+hourText(open[1]);
 }
 // Hours until the next big crowd wants to go home, within a day.
 function nextCrowd(p){
- const big=i=>{const clock=state.clock+15*i,day=weekday(clock),h=(hour()+i)%24;return p.games?flow(p,'leave',day,h)===1:crowdKinds[p.kind].leave[h]>=.9};
+ const big=i=>{const clock=state.clock+15*i,day=weekday(clock),h=(hour()+i)%24;return p.games?flow(p,'leave',day,h)===1:!quietAt(p,day)&&crowdKinds[p.kind].leave[h]>=.9};
  if(big(0))return 0;
  for(let i=1;i<24;i++)if(big(i))return i;
  return -1;

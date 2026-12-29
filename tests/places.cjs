@@ -48,6 +48,16 @@ const checks={
    return {zone:districts[zoo.zone].name,wed:out(2,15),sat:out(5,15),night:out(5,23),plain:(()=>{at([5,15]);const real=spots().byZone;const n=marketDemand(1);return n===city().demand[1]*localDemand(1)*cycles[(Math.floor(state.clock/45)+3)%8]})()}},[String(at),String(spot)]);
   assert.equal(r.zone,'City Park');assert.ok(Math.abs(r.sat[0]/r.wed[0]-2)<.3,'Leaving '+[r.wed[0],r.sat[0]]);assert.equal(r.night[0],0);assert.ok(r.sat[1]>r.wed[1]+8);assert.ok(r.plain,'Other districts are left alone');
  },
+ async 'a college is busy on class days and nearly empty on Sunday'({ev,p}){
+  await ev(()=>{state.rank=9;state.rewarded=9;state.styleTold=true;state.milestone=99;state.balance=9e10;act('company')});
+  await p.locator('[data-action=switchcity-10]').click();await p.waitForFunction(()=>ready&&city().id===10);
+  await ev(()=>{state.zones=[...districts.keys()];initDemand();planCharging()});
+  const r=await ev(([at,spot])=>{at=eval('('+at+')');spot=eval('('+spot+')');weatherOn=()=>({kind:'clear',from:0,to:0});const acc=spot('Arapahoe Community College'),day=d=>{let n=0;for(let h=0;h<24;h++){at([d,h]);n+=leaving(acc)}return n},says=(d,h)=>{at([d,h]);return [placeStatus(acc),nextCrowd(acc)]};
+   return {zone:districts[acc.zone].name,mon:day(0),fri:day(4),sun:day(6),noon:says(1,12),sunday:says(6,12),sunNight:says(6,20),night:says(1,2)}},[String(at),String(spot)]);
+  assert.deepEqual(await ev(()=>spots().list.filter(p=>!p.curbs.includes(p.stop)).map(p=>p.name)),[],'Its own curb belongs to another place');
+  assert.equal(r.zone,'Downtown Littleton');assert.ok(r.mon>r.fri&&r.fri>3*r.sun&&r.sun>0,JSON.stringify(r));
+  assert.deepEqual(r.noon,['Crowd heading home',0]);assert.equal(r.sunday[0],'Quiet today');assert.equal(r.sunday[1],-1);assert.equal(r.sunNight[1],16);assert.equal(r.night[0],'Opens 7 AM');
+ },
  async 'riders go to a place in the morning and are picked up there later'({ev}){
   await ev(company,[[0,2,3,6,8,15,16,17],30]);
   const r=await ev(at=>{at=eval('('+at+')');const zoo=spots().list.filter(p=>p.zone===6),curb=new Set(zoo.flatMap(p=>p.curbs));

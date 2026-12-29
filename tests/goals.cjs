@@ -175,14 +175,14 @@ const checks={
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},400,false,true,3));
   for(const [d,gain] of [[4,1],[5,1.1],[6,1.1],[0,1]]){await ev(at,[d,12]);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
  },
- async 'Centennial counts its five places and rides home from the offices'({ev}){
+ async 'Centennial counts the five places of its tour and rides home from the offices'({ev}){
   await ev(move,10);await ev(company,[10,'all']);
-  assert.deepEqual(await ev(()=>spots().list.map(p=>p.name)),['Fiddler’s Green Amphitheatre','Park Meadows','Hudson Gardens','Main Street Littleton','Centennial Airport']);
+  assert.deepEqual(await ev(()=>spots().list.map(p=>p.name)),['Fiddler’s Green Amphitheatre','Park Meadows','Hudson Gardens','Main Street Littleton','Centennial Airport','Arapahoe Community College']);
   await ev(at,[2,12]);await ev(ride,[0,1,2,3,4].flatMap(i=>Array(i<4?75:74).fill([''+i,300])));
   assert.deepEqual(await ev(()=>[state.goals.count[1],state.goals.count[2],goalDone(10,1)]),[[75,75,75,75,74],undefined,false]);
   const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
   await ev(ride,[[300,'4']]);assert.equal(await ev(()=>goalDone(10,1)),true);
-  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.15,1.15,1.15,1.15,1.15]);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.15,1.15,1.15,1.15,1.15,1]);
   const go=n=>ev(ride,[[300,301,{},n]]);
   for(const t of [[2,15],[2,19],[5,17],[6,17]]){await ev(at,t);await go(50)}assert.equal(await ev(()=>state.goals.count[2]),undefined,'Only on weekdays from 4 to 7 PM');
   await ev(at,[0,16]);await go(250);await ev(at,[4,18]);await go(149);assert.deepEqual(await ev(()=>[state.goals.count[2],goalDone(10,2)]),[[399],false]);

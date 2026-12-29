@@ -312,7 +312,7 @@ Targets follow the size of the company and how many riders it has served lately.
 
 ### Major places
 
-Zoos, museums, stadiums, malls, parks and airports draw crowds. A place comes with its district. Riders head there when it opens, and more of them need a ride home later. Zoos and parks are busiest on weekends, shops on Saturday, and stadiums on their game or show days:
+Zoos, museums, stadiums, malls, parks and airports draw crowds. A place comes with its district. Riders head there when it opens, and more of them need a ride home later. Zoos and parks are busiest on weekends, shops on Saturday, a college from Monday to Thursday, and stadiums on their game or show days:
 
 | Stadium | Games and shows |
 | --- | --- |

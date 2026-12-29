@@ -211,6 +211,49 @@ return {
   // Wires over the tracks, and trees at the edge.
   const mast=x=>line([[x,33.6,0],[x,33.6,5.4]],tone('#5b666b'),.24)+line([[x,33.6,5],[x,27.4,5]],tone('#5b666b'),.16);
   return art+lines([[[7,28,4.95],[26,28,4.95],[45.6,28,4.95]],[[7,31.8,4.95],[26,31.8,4.95],[45.6,31.8,4.95]]],tone('#4a565c'),.07)+[7,26,45.6].map(mast).join('')}},
+ // Arapahoe Community College: the outline of its real building in Littleton,
+ // with the round hall at the north doors, the low west wing and the large
+ // block on the southeast, around a lawn that opens to the south.
+ acc:{lot:[48,47],ground:'#7d9f5c',scale:1.45,draw({form,tone,glow,glass,box,car}){
+  const dark=glow?'#ffd98a':glass,brick='#ab7f5f',stone='#dccfb6',roof='#aaa596',inner='#b9b4a5',steel='#6f7c82';
+  // Paths, the parking lot on the east side and the drive along the south.
+  let art=paint([[0,43,.02],[48,43,.02],[48,47,.02],[0,47,.02]],tone('#6d7275'))+paint([[43.6,0,.02],[48,0,.02],[48,43.1,.02],[43.6,43.1,.02]],tone('#6d7275'))+lines(Array.from({length:11},(_,i)=>[[2+i*4.2,45.1,.04],[3.9+i*4.2,45.1,.04]]),tone('#d9cfae'),.16)+
+   lines(Array.from({length:15},(_,i)=>[[46.2,2+i*2.6,.04],[47.9,2+i*2.6,.04]]),tone('#dfe0d8'),.13)+paint([[10,24,.03],[25,24,.03],[25,27.4,.03],[20.6,27.4,.03],[20.6,43,.03],[17.2,43,.03],[17.2,27.4,.03],[10,27.4,.03]],tone('#cdbfa4'))+
+   paint([[2.2,2,.03],[13,2,.03],[13,3.8,.03],[4.2,3.8,.03],[4.2,43,.03],[2.2,43,.03]],tone('#cdbfa4'))+paint([[17,.2,.03],[27,.2,.03],[27,3,.03],[17,3,.03]],tone('#cdbfa4'));
+  // A wing: brick with a pale base, a pale band over each row of windows and
+  // a low wall around its roof.
+  const wing=(x,y,w,d,h,floors,{front:f=[0,w],side:s=[0,d]}={})=>{
+   const each=(h-.7)/floors,rows=Array.from({length:floors},(_,i)=>.45+i*each),wall=(at,[u,v])=>panes(rows.map(z=>patch(at,u+.45,z+each*.2,v-u-.9,each*.52)),dark)+lines(rows.flatMap(z=>Array.from({length:Math.max(0,Math.round((v-u)/1.5)-1)},(_,i)=>{const k=u+.45+(v-u-.9)*(i+1)/Math.round((v-u)/1.5);return [at(k,z+each*.2),at(k,z+each*.72)]})),tone(brick,.8),.13)+panes(rows.map(z=>patch(at,u,z+each*.8,v-u,each*.14)),tone(stone,at===F?.86:.68));
+   const F=(k,z)=>[x+k,y+d+.03,z],R=(k,z)=>[x+w+.03,y+k,z];
+   return form(cube(x,y,w,d,0,h,brick,stone))+(f?wall(F,f):'')+(s?wall(R,s):'')+paint([[x+.35,y+.35,h+.01],[x+w-.35,y+.35,h+.01],[x+w-.35,y+d-.35,h+.01],[x+.35,y+d-.35,h+.01]],tone(roof));
+  };
+  const unit=(x,y,w,d,z,h=.9)=>form(cube(x,y,w,d,z,h,steel,'#8f9a9d'));
+  art+=panes([[[30,21,.03],[34.4,19.4,.03],[34.4,4.6,.03],[30,6.6,.03]],[[42.5,41.8,.03],[45.8,40.6,.03],[45.8,18.8,.03],[42.5,20.3,.03]]],shadow);
+  art+=grove([[1,5,.85],[1,14,.9],[7.4,4.6,.8],[34,1.6,.8],[39.4,3,.85],[38.4,9.4,.95],[40.4,15.6,.8]],tone);
+  // The round hall: its glass front faces north, and its drum stands over the roof.
+  art+=form(drum(21.6,7.4,4.9,0,6.3,'#8fa9ae',{n:20,from:0,to:2*Math.PI}));
+  art+=wing(6,8,6.7,8.4,3.4,2,{side:null})+unit(8,10,2.4,2,3.4,.7);
+  art+=wing(12.7,4,17.3,17.1,6.4,4,{front:[5.3,14.9],side:[0,16.4]});
+  art+=form(drum(21.6,8.4,4.3,6.4,1.9,glow?'!#ffd98a':'#7fa6ae',{n:22,from:-.8,to:2.8}))+lines(Array.from({length:12},(_,i)=>{const a=-.62+i*.3;return [[21.6+4.33*Math.cos(a),8.4+4.33*Math.sin(a),6.5],[21.6+4.33*Math.cos(a),8.4+4.33*Math.sin(a),8.3]]}),tone(stone,.9),.16)+form([...drum(21.6,8.4,4.6,8.3,.35,stone,{n:22,from:-.8,to:2.8}),disc(21.6,8.4,4.6,4.6,8.65,inner,22)])+form(cone(21.6,8.4,1.7,8.65,.7,glow?'#ffe6ae':'#9cc0c6',12));
+  art+=unit(14.4,13.4,2.6,3,6.4)+unit(18.8,15.6,4,2.2,6.4,.8)+unit(26,15,2,3.4,6.4,1.1);
+  // The south end of the main wing with a stair tower.
+  art+=wing(12.6,18.1,5.4,6,5,3)+form(cube(13.6,18.9,2,2,5,1.3,brick,stone));
+  // Doors to the lawn under a wide canopy.
+  art+=panes([patch(front(21.14),19.2,.1,6,2)],glow?'#ffe6ae':tone('#5d7f88'))+lines([20.4,21.6,22.8,24].map(x=>[[x,21.17,.1],[x,21.17,2.1]]),tone(stone,.9),.13)+form(cube(18.7,21.1,7,1.9,2.3,.35,stone))+lines([19.1,25.3].map(x=>[[x,22.8,0],[x,22.8,2.3]]),tone('#8b979b'),.24);
+  // The southeast block, with skylights in rows, and its wing to the south.
+  art+=wing(25,27.6,3,9.2,3.4,2,{side:null})+wing(27.6,20.3,14.9,16.5,5,3,{front:[6.4,9],side:[0,16.5]});
+  art+=[0,1,2].flatMap(j=>[0,1,2,3].map(i=>form([...cube(29.4+i*3,22.4+j*3.4,1.9,1.5,5,.35,stone,glow?'!#ffdf9a':'#8fc0c9')]))).join('')+unit(30,32.6,4.6,2,5,1.1)+unit(37,32.4,2.6,2.4,5,.9);
+  art+=wing(36.6,36.8,5.9,5,3.8,2)+unit(38.4,38.4,2.2,1.6,3.8,.7);
+  // Its name on the wall over the lawn.
+  art+=panes([patch(front(36.86),27.9,1.7,5.9,2.3)],glow?'#2b3a42':tone('#3b4d57'))+onSign('ACC',28.7,36.9,2.2,1.12,.66,glow?'#fff2cf':tone('#f4eede'),.34);
+  // Trees, beds, benches and students on the lawn.
+  art+=grove([[7,20.4,.9],[7.4,31.4,1],[12.6,30.4,.85],[8.4,39.6,.9],[14.4,38.6,.95],[23,40.2,.8],[29.6,40.4,.95],[33.8,40.8,.75]],tone);
+  art+=[[21.8,30.4],[21.8,34.6]].map(([x,y])=>form(cube(x,y,2.2,1.7,0,.45,'#b3a58c','#5f8f4d'))+lines([[.5,.5],[1.1,.95],[1.7,.5],[.6,1.3],[1.6,1.3]].map(([u,v])=>[[x+u,y+v,.6],[x+u+.02,y+v,.6]]),tone('#c98a4a'),.4)).join('');
+  const person=(x,y,c)=>line([[x,y,0],[x,y,.9]],tone('#3d4a52',glow?1.4:1),.34)+line([[x,y,.8],[x,y,1.45]],tone(c,glow?1.4:1),.56)+line([[x,y,1.95],[x,y,2]],tone('#d9b08c',glow?1.35:1),.46);
+  art+=[[18.4,26,'#b5654a'],[19.7,26.4,'#6f9ab5'],[23.4,25.4,'#d0a24a'],[12.4,26,'#7d6a94'],[18.3,33,'#5f8f7a'],[19.4,37.6,'#b5654a'],[18.2,40.4,'#6f9ab5']].map(p=>person(...p)).join('');
+  const lamp=(x,y)=>line([[x,y,0],[x,y,3]],tone('#3a4246'),.2)+line([[x,y,3.2],[x,y,3.25]],glow?'#fff0c2':tone('#e9ebe4'),.66);
+  return art+[[16.6,29],[16.6,36],[21.2,41.8]].map(l=>lamp(...l)).join('')+[[46,4.9,'#d9d4c8'],[46,10.1,'#a5483d'],[46,15.3,'#4f7286'],[46,20.5,'#d9d4c8'],[46,23.1,'#5f7d63'],[46,31,'#c79a48']].map(([x,y,c])=>box(x,y,1.8,1.1,.45,c,c,.15)+box(x+.4,y+.1,.9,.9,.36,'#2f3b40',c,.6)).join('')+[[7,43.4,'#4f7286',true],[30,43.4,'#efc04a',true]].map(c=>car(...c)).join('');
+ }},
  // Centennial Airport: the control tower, the terminal, the museum hangar with
  // its old planes, rows of small hangars, and the runway in front.
  airfield:{lot:[54,40],ground:'#a3a26a',scale:1.4,draw({form,tone,glow,glass}){

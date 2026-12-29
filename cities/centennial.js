@@ -130,7 +130,8 @@ addCity({
   {name:'Park Meadows',kind:'shops',icon:'shopping-bag',look:['meadows'],at:[5700,4215],stop:577,size:34},
   {name:'Hudson Gardens',kind:'outdoors',icon:'flower-2',look:['hudson'],at:[-6601,-523],stop:1458,size:22},
   {name:'Main Street Littleton',kind:'trip',icon:'landmark',look:['littleton'],at:[-6080,-1430],stop:1448,size:24,until:22},
-  {name:'Centennial Airport',kind:'trip',icon:'plane',look:['airfield'],at:[8700,3010],stop:1700,size:24}
+  {name:'Centennial Airport',kind:'trip',icon:'plane',look:['airfield'],at:[8700,3010],stop:1700,size:24},
+  {name:'Arapahoe Community College',kind:'campus',icon:'graduation-cap',look:['acc'],at:[-6300,-890],stop:1438,size:22}
  ],
  landmarks:[
   [642,'Swedish Medical Center','w'],[633,'Craig Hospital','w'],[623,'Barde Park','h'],[621,'Packy Romans Park','h'],
