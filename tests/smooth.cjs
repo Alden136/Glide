@@ -90,16 +90,20 @@ const checks={
  async 'long swipes keep the painted streets and add only the new ground'({p,ev}){
   await ev(company);
   await ev(()=>{state.paused=true;state.clock=360*8+46;hud();view.auto=false;Object.assign(view,{k:.14,x:-900,y:0});drawMap();
-   window.wholes=0;window.blanks=0;window.area=0;const paint=paintStreets;
-   paintStreets=(...a)=>{if(a[2]){const {width:w,height:h}=a[0].canvas;area+=w*h}else wholes++;return paint(...a)};
+   window.wholes=0;window.blanks=0;window.area=0;window.rests=0;const paint=paintStreets,piece=paintPiece,start=startPicture;let resting=false;
+   // A map that rests puts its colors right. How far that gets depends on the
+   // pause between swipes, so it is counted apart from the new ground.
+   paintPiece=(p,...a)=>{resting=nextPicture===p&&!p.shift;const out=piece(p,...a);resting=false;return out};
+   startPicture=p=>{if(!shiftOf(p))rests++;return start(p)};
+   paintStreets=(...a)=>{if(a[2]){const {width:w,height:h}=a[0].canvas;if(!resting)area+=w*h}else wholes++;return paint(...a)};
    window.seeNow=()=>road.getImageData(0,0,$('streets').width,$('streets').height).data;
    const draw=drawMap;drawMap=(...a)=>{draw(...a);if(!fillsScreen(painted.ground))blanks++}});
   let far=0;
   for(const [dx,dy] of [[-1,.3],[-1,0],[-1,-.4],[.2,1]]){
    await p.mouse.move(195-dx*130,320-dy*130);await p.mouse.down();for(let i=1;i<=13;i++){await p.mouse.move(195-dx*130+dx*20*i,320-dy*130+dy*20*i);await p.waitForTimeout(10)}await p.mouse.up();far+=260*Math.hypot(dx,dy);await p.waitForTimeout(60)}
   await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&painted.key.endsWith(mapTones()));
-  const r=await ev(()=>{const a=seeNow(),whole=$('streets').width*$('streets').height,out={wholes,blanks,painted:+(area/whole).toFixed(2),key:painted.key};painted=null;drawMap();const b=seeNow();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;out.same=n/a.length;out.key=out.key===painted.key;return out});
-  assert.equal(r.wholes,0,JSON.stringify(r));assert.equal(r.blanks,0);assert.ok(r.same<1e-4&&r.key,JSON.stringify(r));assert.ok(r.painted<3,'Painted '+r.painted+' maps for '+Math.round(far)+' pixels');
+  const r=await ev(()=>{const a=seeNow(),whole=$('streets').width*$('streets').height,out={wholes,blanks,rests,painted:+(area/whole).toFixed(2),key:painted.key};painted=null;drawMap();const b=seeNow();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;out.same=n/a.length;out.key=out.key===painted.key;return out});
+  assert.equal(r.wholes,0,JSON.stringify(r));assert.equal(r.blanks,0);assert.ok(r.same<1e-4&&r.key,JSON.stringify(r));assert.ok(r.rests<=4,JSON.stringify(r));assert.ok(r.painted>.5&&r.painted<2,'Painted '+r.painted+' maps for '+Math.round(far)+' pixels');
  },
  async 'colors that change during a drag wait for the map to rest'({p,ev}){
   await ev(company);
