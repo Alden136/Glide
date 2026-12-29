@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/';
 const company=([zones,cars=1,ports=4])=>{
  Math.random=(seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))(7);
- state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.goals={count:{},done:[0,1,2]};
+ state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.rank=5;state.rewarded=5;state.styleTold=true;state.goals={count:{},done:[0,1,2]};
  state.zones=[...Array(zones).keys()];for(const z of state.zones)state.ports[z]=ports;
  state.depots=[{zone:0,tier:4}];initDemand();planCharging();if(cars>1)deployCars(cars-1,1);save();
 };
