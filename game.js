@@ -517,6 +517,13 @@ function park(c,from){
  c.phase=4;c.p=c.progress=0;
  c.route={points:[stops[from].point]};
 }
+// What happens on the hour, whether or not the cars were driven.
+function turnHour(d,index,live){
+ ageOpenings(state,15);weighDistricts();askHour(live);
+ if(hour()===0)d.subs+=dailyPay();
+ if((index+1)%24===0)dayOver(d);
+ dailyEvents();
+}
 function advance(seconds,live,intermediate=false){
  if(seconds<=0)return;
  const idx=indexFleet(),cars=idx?.active||fleet;
@@ -547,7 +554,8 @@ function advance(seconds,live,intermediate=false){
  while(seconds>1e-8){
    syncPriority();
    const d=currentDay(),index=Math.floor(state.clock/15);
-   const h=d.hours[index]??=emptyWindow(),run=state.plan?.run;
+   if(!d.hours[index]){learnPace(index-1);d.hours[index]=openHour(d)}
+   const h=d.hours[index],run=state.plan?.run;
    const nextHour=(index+1)*15;
    const boundary=Math.min(nextHour,state.plan?.end??Infinity,nextAdEnd());
    let step=Math.min(seconds,boundary-state.clock);
@@ -585,10 +593,7 @@ function advance(seconds,live,intermediate=false){
    recalc=state.clock>=boundary;
    if(recalc&&endCampaigns(live))market=true;
    if(state.clock>=nextHour){
-     market=true;ageOpenings(state,15);weighDistricts();askHour(live);
-     if(hour()===0)d.subs+=dailyPay();
-     if((index+1)%24===0)dayOver(d);
-     dailyEvents();
+     market=true;turnHour(d,index,live);
      if(live){announceCrowds();announceWeather()}
    }
    const available=[];
@@ -776,8 +781,7 @@ const longestGap=30000;
 function tick(now){
  if(ready&&!state.paused&&now-prev>=longestGap){
    const since=prev;prev=now;
-   away(since).then(()=>{if(ready){prev=Date.now();save()}});
-   return;
+   away(since);save();return;
  }
  if(!state.paused)advance(Math.max(0,now-prev)/1000*state.speed,true);
  prev=now;
@@ -1056,7 +1060,6 @@ function updatePanel(){
 function act(a){
  if(!ready)return;
  tick(Date.now());
- if(!ready)return; // a large fleet is still settling a sleep gap
  const id=+a.split('-')[1];
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
@@ -1215,7 +1218,7 @@ async function boot(){
  const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state),Promise.race([letters,pause(1500)])]);
  initDemand();enterWorld(world);bindMap();resize();resetFleet();
  if(!document.fonts.check('600 12px Saira'))document.fonts.ready.then(repaintMap);
- await away(state.saved);
+ away(state.saved);
  if(oldSave&&totalCities()>1){
    for(const [,branch] of otherCities())branch.dividend=(branch.dividend||0)-2*branch.cars;
    refreshIncome();
@@ -1295,7 +1298,7 @@ async function boot(){
  document.addEventListener('visibilitychange',async()=>{
    if(!ready)return;
    if(document.hidden){tick(Date.now());saveLast()}
-   else{await away(prev);prev=Date.now();save()}
+   else{away(prev);prev=Date.now();save()}
  });
  window.addEventListener('pagehide',()=>{if(ready&&!document.hidden){tick(Date.now());saveLast()}});
  // Purchases and leaving the page save at once. After a crash, the time since

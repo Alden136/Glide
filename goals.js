@@ -135,6 +135,7 @@ function finishGoal(id,k){
 function addRides(id,k,i,n){
  const {need}=cityGoals[id][k],count=goalsOf(branchOf(id)).count[k]??=need.map(()=>0);
  count[i]=Math.min(need[i],count[i]+n);
+ increase(((currentDay().goals??={})[id]??={})[k]??={},i,n);
  if(count.every((have,i)=>have>=need[i]))finishGoal(id,k);
 }
 // A ride has ended.
@@ -158,13 +159,6 @@ function dayOver(d){
    const best=goalsOf(state).count[k]??=[1000];
    best[0]=Math.min(best[0],Math.round(share));
    if(share<g.missed)finishGoal(id,k);
- });
-}
-// Days that were averaged count like the ones they stand for.
-const goalCounts=()=>Object.fromEntries(ownedCities().map(([c,b])=>[c.id,structuredClone(b.goals?.count||{})]));
-function repeatGoals(since,share){
- for(const [c,b] of ownedCities())cityGoals[c.id].forEach((g,k)=>{
-   if(g.need&&!goalDone(c.id,k))b.goals?.count[k]?.forEach((n,i)=>addRides(c.id,k,i,Math.round(share*(n-(since[c.id]?.[k]?.[i]||0)))));
  });
 }
 const solarRoofs=b=>(b.depots||[]).filter(s=>hasAddon(s,solarRoof)).length;

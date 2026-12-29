@@ -304,11 +304,11 @@ const checks={
   await ev(ride,[[200,'3']]);assert.ok(await ev(()=>goalDone(5,2)));close(await ev(()=>arriving(spots().list[3],5,13))/a,1.25);
   await ev(at,[0,10]);const f=()=>ev(()=>passengerFare({model:1,pickup:spots().list[1].curbs[0],drop:200},4,false,true,3)),now=await f();await ev(finish,[]);close(now/await f(),1.25);
  },
- async 'days that were averaged while you were away count as well'({ev}){
+ async 'time away counts as well'({ev}){
   await ev(company,[0,'all']);
-  const r=await ev(()=>{state.goals.count={1:[2,0,0,5],2:[2]};const since=mark();state.goals.count={1:[4,1,0,20],2:[7]};state.clock+=720;payDays(4,since);return [state.goals.count,state.goals.done]});
-  assert.deepEqual(r,[{1:[8,3,0,20],2:[17]},[]]);
-  assert.deepEqual(await ev(()=>{state.goals.count[2]=[47];const since=mark();state.goals.count[2]=[48];state.clock+=720;payDays(4,since);return [state.goals.count[2],state.goals.done]}),[[50],[2]]);
+  const r=await ev(()=>{state.goals={count:{1:[2,0,0,5],2:[2]},done:[]};state.reports=[newDay(state.clock),{...newDay(state.clock-360),rides:100,goals:{0:{1:{0:20,3:10},2:{0:10}}}}];passGoals(usualDay(),50);return [state.goals.count,state.goals.done]});
+  assert.deepEqual(r,[{1:[12,0,0,10],2:[7]},[]]);
+  assert.deepEqual(await ev(()=>{state.goals.count[2]=[48];delete state.reports[0].goals;passGoals(usualDay(),50);return [state.goals.count[2],state.goals.done]}),[[50],[2]]);
  },
  async 'the card shows three bars on the city page, and its own page explains them'({ev,p}){
   await ev(company,[0,[0,1,2,3,4,5,6,7,8,9]]);await ev(()=>{state.goals.count={1:[20,8,0,2],2:[5]}});await ev(()=>{act('stats')});

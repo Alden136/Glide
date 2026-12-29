@@ -111,21 +111,15 @@ function hopsFrom(c,z,zones){
 // Keep one compact predecessor edge per reachable junction for recent origins.
 // Only new coverage or highway permission invalidates these trees. Traffic
 // changes journey time during a ride without rewriting its booked path.
-// Most rides are short, so a search ends once it reaches its goal. Settling a
-// long absence starts from the same curbs again and again, so there each search
-// covers the whole city and is kept.
+// Most rides are short, so a search ends once it reaches its goal.
 const keptPaths=400;
-let settling=false;
 function pathsFrom(start,goal=-1){
  const kept=trees.get(start);
  if(kept&&(!kept.part||goal>=0&&(kept[goal]||goal===start)))return kept;
- const prev=shortestPaths(links,streets,start,false,settling?-1:goal);
+ const prev=shortestPaths(links,streets,start,false,goal);
  trees.delete(start);trees.set(start,prev);
- if(!settling)forgetPaths();
+ if(trees.size>keptPaths)trees.delete(trees.keys().next().value);
  return prev;
-}
-function forgetPaths(){
- for(const old of trees.keys()){if(trees.size<=keptPaths)break;trees.delete(old)}
 }
 // The same streets as plain numbers, which are much quicker to walk.
 const flatStreets=new WeakMap(),buckets=4096;

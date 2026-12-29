@@ -174,15 +174,13 @@ const assert=require('node:assert/strict');
    if(sheet.open||!Number.isFinite(view.x))throw Error('Colfax map');
   });
   await ev(async()=>{
-   // A large offline session yields between batches, without advancing the
-   // live clock or saving a partially simulated day.
+   // A long time away is worked out at once, and the cars drive on after it.
    state.cars=12;state.trips=[];state.paused=false;resetFleet();
    const before=state.earned,start=state.clock,rides=state.rides;
    const pending=away(Date.now()-900000);
-   if(ready||!document.querySelector('.catchup[open]'))throw Error('Offline progress');
    await pending;
    state.paused=true;
-   if(!ready||document.querySelector('.catchup')||state.earned-before!==state.awayReport.gain||
+   if(!ready||state.earned-before!==state.awayReport.gain||
       state.rides-rides!==state.awayReport.rides||Math.abs(state.clock-start-900)>.5)throw Error('Offline accounting');
    if(fleet.some(c=>!c.route?.points?.length||c.needsRoute||c.battery<=0))throw Error('Offline route reconstruction');
    renderTraffic();save();

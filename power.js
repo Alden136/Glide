@@ -62,22 +62,28 @@ function meterPower(fx){
   },
   pay(d){
    if(!due)return 0;
-   const all=(state.accruedPower||0)+due,paid=Math.floor(all+1e-9);
-   due=0;state.accruedPower=all-paid;
-   if(!paid)return 0;
-   const ledger=d.ledger??=[0,0,0,0,0];
-   ledger[0]+=paid;d.power=(d.power||0)+paid;d.expenses=(d.expenses||0)+paid;
-   return paid;
+   const cost=due;
+   due=0;
+   return payPower(d,cost);
   }
  };
+}
+function payPower(d,cost){
+ const all=(state.accruedPower||0)+cost,paid=Math.floor(all+1e-9);
+ state.accruedPower=all-paid;
+ if(!paid)return 0;
+ const ledger=d.ledger??=[0,0,0,0,0];
+ ledger[0]+=paid;d.power=(d.power||0)+paid;d.expenses=(d.expenses||0)+paid;
+ return paid;
 }
 // What power usually costs, in percent of fares: as measured over the last days,
 // or from what played companies of every size paid.
 const planCost=()=>[1.15,1,.8][chargePlan()];
 const cityPower=()=>7*powerScale()*plantCut()*(level(10)?.8:1.1);
+const expectedPower=()=>7*powerScale()*chargingDeal()*plantCut()*planCost()*addonPower()*powerLeft(state);
 function usualPower(){
  const days=state.reports.slice(0,3).filter(d=>d.power!=null),secs=days.reduce((n,d)=>n+d.seconds,0),fares=days.reduce((n,d)=>n+d.fares,0);
- return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:7*powerScale()*chargingDeal()*plantCut()*planCost()*addonPower()*powerLeft(state);
+ return secs>=300&&fares?100*days.reduce((n,d)=>n+d.power,0)/fares:expectedPower();
 }
 const runningShare=()=>overhead()+usualPower();
 

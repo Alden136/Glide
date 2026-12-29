@@ -120,7 +120,7 @@ function leaveFor(to){
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay']){
    shared[k]=branch[k];delete branch[k];
  }
- const size=citySize(state,city(),models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)),now=cityOutlook(...Object.values(size)).income,visit=state.visit;
+ const size=sizeNow(),now=cityOutlook(...Object.values(size)).income,visit=state.visit;
  // A visit that began before upgrades counted was measured without them.
  if(visit&&!visit.full)visit.size+=now-cityOutlook(size.zones,goalGain(state,city().id,'riders')*state.zones.reduce((n,z)=>n+city().demand[z],0),size.counts).income;
  branch.dividend=leavingRate(now);

@@ -50,10 +50,7 @@ function weatherOn(day,c=city()){
  return found;
 }
 let skyMemo={};
-// Set while days stand for the ones that were skipped: their average weather.
-let steadySky=null;
 function skyAt(clock=state.clock,h){
- if(steadySky)return steadySky;
  const time=Math.floor(clock/15),of=state.city||0;
  if(skyMemo.time===time&&skyMemo.h===h&&skyMemo.of===of)return skyMemo.sky;
  const {kind,from,to}=weatherOn(dayAt(clock)),at=h??(time+9)%24,sky=skies[at>=from&&at<to?kind:'clear'];

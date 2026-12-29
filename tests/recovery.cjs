@@ -52,7 +52,7 @@ const checks={
    const start=state.clock;state.speed=4;
    prev=Date.now()-gap;tick(Date.now());return start;
   },600e3);
-  await p.waitForFunction(()=>ready&&!document.querySelector('.catchup'),null,{timeout:20000});
+  await p.waitForFunction(()=>ready,null,{timeout:20000});
   const seconds=await ev('state.clock')-start;
   assert.ok(seconds>=600&&seconds<640,'simulated '+seconds);
  },

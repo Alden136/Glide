@@ -14,12 +14,14 @@ const siteName=(c,z)=>c.sites[z][0];
 // upgrades and managers do to fares, charging costs, pace, repairs and power.
 // No rounding here, or a city would be worth more or less by where you are.
 const cityTrip=zones=>Math.min(4,1.2*zones**.24);
+// Rides a minute, when cars could make so many and riders ask for so many.
+const meet=(able,most)=>able/(1+(able/most)**3)**(1/3);
 function cityOutlook(zones,demand,counts,fares=1,charging=1,pace=1,repairs=1,power=1){
  const miles=cityTrip(zones),still=2-.25*level(20)-.5*(1-repairs),period=still+(typicalPeriod(miles)-still)/pace;
  let able=0,value=0,running=0;
  counts.forEach((n,t)=>{const m=models[t],trips=.87*n*m[5]*60/period;able+=trips;value+=trips*m[4];running+=n*m[7]});
- const most=1.1*demand*cityAppeal(),rides=able/(1+(able/most)**3)**(1/3),fare=2.2*rawPrice(miles,false)/network()*network(zones)*fares*value/able;
- return {able,most,income:.8*(rides*fare*(1-(overhead(charging,repairs)+charging*power*cityPower())/100)+passes()*zones/6)-running};
+ const most=1.1*demand*cityAppeal(),rides=meet(able,most),fare=2.2*rawPrice(miles,false)/network()*network(zones)*fares*value/able;
+ return {able,most,fare,income:.8*(rides*fare*(1-(overhead(charging,repairs)+charging*power*cityPower())/100)+passes()*zones/6)-running};
 }
 // What perks that work ride by ride come to in all, from played cities.
 function perkEffect(b){

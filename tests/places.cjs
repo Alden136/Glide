@@ -98,10 +98,10 @@ const checks={
   const r=await ev(at=>{at=eval('('+at+')');advance(60,false);return [2,5].map(d=>{at([d,12]);return [2,26,4].map(i=>payback(i))})},String(at));
   r[0].forEach((v,i)=>assert.ok(Math.abs(v/r[1][i]-1)<.12,JSON.stringify(r)));
  },
- async 'time away is averaged over whole weeks'({ev}){
+ async 'time away knows the days of the week'({ev}){
   await ev(company,[[0,1,2,3,4,5,6,8],90]);
-  const r=await ev(()=>{const out=[];for(const ads of [[],[{}]]){state.campaigns=ads;for(const n of [300,90,30]){const real=fleet;fleet=Array(n).fill(real[0]);out.push([fullDays(),averageDays()]);fleet=real}}state.campaigns=[];return out});
-  for(const [played,counted] of r){assert.equal(counted%7,0);assert.ok(counted>=7&&counted<=played&&played>=9,played+' '+counted)}
+  const r=await ev(at=>{at=eval('('+at+')');advance(720,false,true);return [5,1].map(d=>{at([d,9]);const was=state.rides;passTime(360);return state.rides-was})},String(at));
+  assert.ok(Math.abs(r[0]/r[1]-1)>.02,'Saturday and Tuesday '+r);
  },
  async 'places open from the map, the list and their district'({ev,p}){
   await ev(company,[[0,3,6],5]);await ev(at=>eval('('+at+')')([5,15]),String(at));
