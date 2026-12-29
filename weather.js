@@ -24,7 +24,7 @@ const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
 const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
-const stateDice={CO:1,UT:2,AZ:3,CA:4};
+const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.

@@ -34,6 +34,12 @@ const checks={
    return out});
   for(const [name,n] of r)assert.ok(n>.98&&n<1.05,name+' '+n.toFixed(3));
  },
+ async 'the Strip and downtown Las Vegas stay awake until 3 AM'({ev}){
+  // Everywhere else 1 AM is quieter than noon. The casinos of Las Vegas are busier then.
+  const r=await ev(at=>{at=eval('('+at+')');const out=[];
+   for(const c of cityList){const was=state.city;state.city=c.id;const middle=[0,...c.nightlife],read=h=>(at([2,h]),middle.reduce((n,z)=>n+c.demand[z]*localDemand(z),0));out.push([c.name,read(1)/read(12),read(4)/read(12)]);state.city=was}return out},at.toString());
+  for(const [name,one,four] of r){if(name==='Las Vegas')assert.ok(one>1.3&&four<.8,name+' '+one+' '+four);else assert.ok(one<1,name+' '+one)}
+ },
  async 'a company that owns every place earns only a little more'({ev}){
   // Its visitors were always part of a district's riders. The week moves them.
   await ev(company,[[...Array(12).keys()]]);

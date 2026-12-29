@@ -16,6 +16,7 @@ const eveningStart=17,longRide=5;
 const earlyRide=()=>hour()>=6&&hour()<9;
 const coolRide=()=>hour()>=19||hour()<4;
 const foggyRide=()=>skyAt()===skies.fog;
+const smallHours=()=>hour()<5;
 // Weekdays when the offices close.
 const officeRide=()=>!weekendDay(weekday())&&hour()>=16&&hour()<19;
 // The city at the other end of a ride across the border of a city.
@@ -90,7 +91,11 @@ const cityGoals=[
  [{name:'Open 45 districts',icon:'map',zones:45,gain:'5% more riders',riders:1.05},
   {name:'Postcards',text:'75 rides to or from each',icon:'camera',need:[75,75,75],places:[0,4,5],ride:(c,i)=>goalPlace(c,[0,4,5][i]),
    gain:'All three get 20% more visitors',crowd:[1.2,[0,4,5]]},
-  {name:'Into the fog',text:'2,000 rides in the fog',icon:'cloud-fog',need:[2000],ride:()=>foggyRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>foggyRide()]}]
+  {name:'Into the fog',text:'2,000 rides in the fog',icon:'cloud-fog',need:[2000],ride:()=>foggyRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>foggyRide()]}],
+ [{name:'Open 45 districts',icon:'map',zones:45,gain:'5% more riders',riders:1.05},
+  {name:'Showtime',text:'75 rides to or from each',icon:'ticket',need:[75,75,75],places:[1,7,8],ride:(c,i)=>goalPlace(c,[1,7,8][i]),
+   gain:'Show and game rides pay 25% more',pay:[1.25,c=>goalGame(c)]},
+  {name:'Wide awake',text:'2,500 rides from midnight to 5\u00a0AM',icon:'moon',need:[2500],ride:()=>smallHours(),gain:'Those rides pay 15% more',pay:[1.15,()=>smallHours()]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -186,7 +191,7 @@ const cityPaints=[
  ['#5578ab','#b3c6e0','#375380','#e0e5ea'],['#3f7d5c','#a3cbb4','#28543d','#d9b95a'],['#c98a9c','#ebcdd5','#955a6b','#5f2b3c'],
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
  ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a'],
- ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2']
+ ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

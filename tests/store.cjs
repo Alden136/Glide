@@ -37,7 +37,7 @@ const checks={
   await ev(company,1300);await ev(everywhere);
   const size=await ev(()=>saveText(snapshot()).length);assert.ok(size>5.3e6,'Only '+size);
   assert.equal(await settled(ev),true);const before=await ev(seen);
-  assert.equal(before.others.length,13);
+  assert.equal(before.others.length,require('./cityData.cjs')().length-1);
   await reload();assert.deepEqual(await ev(seen),before);
   assert.ok(await ev(()=>Object.keys(localStorage).reduce((n,k)=>n+localStorage[k].length,0))<1000,'Local storage is still in use');
   // Between cities and back, with a reload on the way.

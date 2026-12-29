@@ -35,7 +35,8 @@ const table=[
  ['Centennial',['Open 40 districts','5% more riders'],['Grand tour','All five get 15% more visitors'],['Office crowd','Those rides pay 15% more']],
  ['Broomfield',['Open 40 districts','5% more riders'],['Street fair','Main Street gets 25% more visitors'],['In the middle','Those rides pay 15% more']],
  ['Phoenix',['Open 45 districts','5% more riders'],['Frequent flyers','The airport gets 25% more visitors'],['After sunset','Those rides pay 15% more']],
- ['San Francisco',['Open 45 districts','5% more riders'],['Postcards','All three get 20% more visitors'],['Into the fog','Those rides pay 15% more']]
+ ['San Francisco',['Open 45 districts','5% more riders'],['Postcards','All three get 20% more visitors'],['Into the fog','Those rides pay 15% more']],
+ ['Las Vegas',['Open 45 districts','5% more riders'],['Showtime','Show and game rides pay 25% more'],['Wide awake','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -46,7 +47,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -230,6 +231,19 @@ const checks={
   await ev(()=>sky('fog'));await go(1999);assert.equal(await ev(()=>goalDone(13,2)),false);await go(1);assert.equal(await ev(()=>goalDone(13,2)),true);
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},4,false,true,3));
   for(const [kind,gain] of [['clear',1],['rain',1],['fog',1.15]]){await ev(k=>sky(k),kind);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
+ async 'Las Vegas counts its three arenas and rides after midnight'({ev}){
+  await ev(move,14);await ev(company,[14,'all']);await ev(at,[2,12]);
+  assert.deepEqual(await ev(()=>[1,7,8].map(i=>spots().list[i].name)),['Sphere','Allegiant Stadium','T-Mobile Arena']);
+  for(const [k,n] of [['1',75],['7',75],['8',74]])await ev(ride,Array(n).fill([k,300]));
+  assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(14,1)]),[[75,75,74],false]);await ev(ride,[[300,'8']]);assert.equal(await ev(()=>goalDone(14,1)),true);
+  const fare=pickup=>ev(k=>passengerFare({model:1,pickup:k==null?300:spots().list[k].curbs[0],drop:301},4,false,true,3),pickup);
+  // The Sphere has a show on Friday from 7 PM.
+  for(const [t,gain] of [[[4,12],1],[[4,18],1.25],[[4,22],1.25]]){await ev(at,t);await ev(finish,[]);const plain=await fare(1);await ev(finish,[1]);close(await fare(1)/plain,gain)}
+  await ev(finish,[1]);const go=n=>ev(n=>countGoals({pickup:300,drop:301,miles:3},n),n);
+  for(const h of [5,12,23]){await ev(at,[2,h]);await go(50)}assert.equal(await ev(()=>state.goals.count[2]),undefined);
+  await ev(at,[2,0]);await go(1200);await ev(at,[2,4]);await go(1299);assert.equal(await ev(()=>goalDone(14,2)),false);await go(1);assert.equal(await ev(()=>goalDone(14,2)),true);
+  for(const [h,gain] of [[23,1],[0,1.15],[4,1.15],[5,1]]){await ev(at,[2,h]);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
  },
  async 'shopping in Aurora brings its malls more visitors'({ev}){
   await ev(move,1);await ev(company,[1,'all']);

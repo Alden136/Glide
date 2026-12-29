@@ -19,14 +19,15 @@ const published={
  10:[[79,2214,'485b0bf3563d']],
  11:[[81,1794,'265d29ca9c44']],
  12:[[99,2887,'06bc7b629075']],
- 13:[[95,2629,'4f7ddb9ea3a3']]
+ 13:[[95,2629,'4f7ddb9ea3a3']],
+ 14:[[85,2251,'23385562b2ff']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
  // not cost many times the one before.
  const permits=cityList.map(c=>c.permit||0).sort((a,b)=>a-b);
  permits.forEach((v,i)=>assert.ok(permits[i-1]<5e7||!i||v<=3*permits[i-1],'A city for $'+v+' after one for $'+permits[i-1]));
- assert.ok(permits.at(-1)<=3e9,'The dearest city costs $'+permits.at(-1));
+ assert.ok(permits.at(-1)<=3.3e9,'The dearest city costs $'+permits.at(-1));
  for(const [id,c] of cityList.entries()){
   assert.equal(c.id,id,'City ids follow their order');
   const zones=JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[1]+'.json')));

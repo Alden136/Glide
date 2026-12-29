@@ -91,6 +91,10 @@ b,strong{font-weight:700}
 /* Up to the deck of the tower, a short stop, and down again. */
 .lively .runs{animation:lift 16s ease-in-out infinite}
 @keyframes lift{0%,10%,100%{transform:none}50%,62%{transform:translateY(-14.4px)}}
+/* The jets of a fountain take turns to rise. */
+.jet{transform-box:fill-box;transform-origin:50% 100%}
+.lively .jet.runs{animation:dance 5s ease-in-out infinite alternate}.lively .j1{animation-delay:-1.3s!important}.lively .j2{animation-delay:-2.6s!important}.lively .j3{animation-delay:-3.9s!important}
+@keyframes dance{from{transform:scaleY(.42)}to{transform:none}}
 .beam{transform:rotate(-14deg)}.beam.b1{transform:rotate(14deg)}
 .lively .beam{animation:sweep 7s ease-in-out infinite alternate}.lively .beam.b1{animation-duration:5.6s;animation-direction:alternate-reverse}
 @keyframes sweep{from{transform:rotate(-34deg)}to{transform:rotate(30deg)}}

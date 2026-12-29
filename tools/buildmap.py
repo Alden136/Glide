@@ -41,10 +41,11 @@ cities={
  'broomfield':('broomfieldzones','broomfieldroads',39.965,-105.080,(-105.25,39.81,-104.92,40.13)),
  'phoenix':('phoenixzones','phoenixroads',33.462,-112.000,(-112.17,33.30,-111.83,33.62)),
  'sf':('sfzones','sfroads',37.710,-122.435,(-122.60,37.555,-122.27,37.865)),
+ 'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'phoenix':92960,'sf':88177}
+degrees={'phoenix':92960,'sf':88177,'vegas':90020}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -80,6 +81,7 @@ def listing(prefix):
         token=re.search(r'<NextContinuationToken>(.*?)<',r.text)
         if not token:return
         token=token[1]
+refused=str.maketrans({'&':'and','<':None,'>':None,'"':None})   # signs a save cannot hold in a name
 street_columns=['id','geometry','bbox','subtype','class','subclass','names','connectors','access_restrictions']
 def download(box,out,source='theme=transportation/type=segment/',columns=street_columns,keep=None):
     def scan(entry):
@@ -131,7 +133,7 @@ def segments(path,lat,lon,box):
         kind=kinds[r['class']]
         if r['class']=='trunk' and path.stem in main_streets:kind=0
         if kind==2 and r['subclass']=='link':kind=1
-        yield kind,(r['names'] or {}).get('primary') or '',ids,points,ways
+        yield kind,((r['names'] or {}).get('primary') or '').translate(refused),ids,points,ways
 
 def coverage_rule(line,polys,tree):
     """An AND of OR clauses. A road along a border serves either side."""
@@ -384,6 +386,9 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
                     if any(rest.distance(s)>2 for s in stops[z]):continue
                     to,length=border(piece,z);cut=piece.exterior.intersection(rest.buffer(1)).length
                     outside=piece.length-cut-sum(piece.exterior.intersection(fat(i)).length for i in around(piece) if i!=z)
+                    # Where two streets meet at a slant, the corner is clean and stays too.
+                    tall=max(rest.distance(Point(p)) for p in piece.exterior.coords)
+                    if tall<2.6*cut and piece.area<.75*cut*tall and piece.area>.6*piece.convex_hull.area:continue
                     # Ground along the next city stays, so the two keep touching.
                     if taken and piece.exterior.intersection(beside).length>30:continue
                     if to is None or length<=outside:
@@ -406,9 +411,9 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
     net=unary_union([LineString(p.exterior.coords) for p in shapes],grid_size=1);groups=defaultdict(list)
     filled=clean(unary_union(shapes))
     for b in polygonize(list(net.geoms)).geoms:
-        best=max(range(len(shapes)),key=lambda z:shapes[z].intersection(b).area)
-        if shapes[best].intersection(b).area>b.area*.5 or b.area<b.length*3:groups[best].append(b)
-        # Trimming can leave a patch in the middle of town that nobody holds.
+        best=max(range(len(shapes)),key=lambda z:shapes[z].intersection(b).area);held=shapes[best].intersection(b).area
+        if held>b.area*.5 or 0<held and b.area<b.length*3:groups[best].append(b)
+        # Trimming can leave a patch or a sliver in the middle of town that nobody holds.
         elif filled.contains(b.representative_point()) and not next_door.contains(b.representative_point()):groups[border(b)[0]].append(b)
     for z,zone in enumerate(zones):
         shape=ring(groups[z]);assert Polygon(shape).is_valid,zone['name'];zone['shape']=[list(p) for p in shape]
@@ -683,8 +688,9 @@ def widen(name,other,right):
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
-arid={'phoenix'}   # where big parks and reserves are bare desert, drawn as a layer of their own.
-# Its streams are dry washes, and stay off the map.
+# Where reserves, and parks of more square meters than this, are bare desert,
+# drawn as a layer of their own. Streams there are dry washes and stay off the map.
+arid={'phoenix':1e6,'vegas':2e6}
 blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
@@ -695,12 +701,12 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'phoenix':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
+south={'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'phoenix':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+north={'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -751,7 +757,7 @@ def basemap(name,part=None,source=None):
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
         elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
     for r in rows('land_use'):
-        if name in arid and (r['class'] in ('nature_reserve','species_management_area') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>1e6):add('desert',r,5,4000)
+        if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
         elif r['class'] in greens:add('green',r,5,4000)
         elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
     for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)
