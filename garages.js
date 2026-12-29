@@ -214,6 +214,27 @@ function placeStation(z,zone,k,corner){
  const left=x-w*ax+w/2,top=y-w*ay+h/2;
  el.style.left=left+'px';el.style.top=top+'px';z.stationBox=[left,top,w/2,h/2];
 }
+// Where many stand close together, only a couple of them show. A building shows
+// from the zoom at which at most one that matters more is still this close to
+// it, and none is so close that they touch. So zooming in only adds some, and
+// moving the map changes nothing.
+const elbowRoom=110,shoulderRoom=70;
+let showFrom=new Map(),showKey='';
+const uncrowded=(zone,k)=>k>=(showFrom.get(zone)??0);
+function spaceBuildings(){
+ const key=[city().id,state.zones.map(z=>state.ports[z]||0),state.depots.map(s=>s.zone+':'+s.tier),state.zones,chargers.length].join('|');
+ if(showKey===key)return;
+ // The biggest depots come first, then the stations with the most plugs.
+ const rank={};
+ for(const z of state.zones)rank[z]=state.ports[z]||0;
+ for(const s of state.depots)rank[s.zone]=Math.max(rank[s.zone]||0,1000+100*s.tier+(state.ports[s.zone]||0));
+ const list=state.zones.filter(z=>stops[chargers[z]]&&rank[z]).sort((a,b)=>rank[b]-rank[a]||a-b).map(z=>[z,...stops[chargers[z]].point]);
+ showKey=key;
+ showFrom=new Map(list.map(([z,x,y],i)=>{
+   const [first=Infinity,second=Infinity]=list.slice(0,i).map(o=>Math.hypot(o[1]-x,o[2]-y)).sort((a,b)=>a-b);
+   return [z,Math.max(shoulderRoom/first,elbowRoom/second)];
+ }));
+}
 // Where a pin of this half width and height can stand: here, or as little up
 // or down as it takes to clear names, other pins, stations and garages.
 function freeSpot(x,y,w,h,boxes,zones=districts){
@@ -226,7 +247,7 @@ function freeSpot(x,y,w,h,boxes,zones=districts){
 }
 function placeGarage(z,zone,k){
  const sites=state.depots.filter(s=>s.zone===zone),el=z.depot;
- el.hidden=!sites.length||!stops.length||fewLabels()||metroOn()&&k<.025;
+ el.hidden=!sites.length||!stops.length||fewLabels()||metroOn()&&k<.025||!uncrowded(zone,k);
  if(el.hidden)return;
  const {tier,addons=[]}=sites.reduce((a,b)=>b.tier>a.tier?b:a),light=garageLight(),key=garageKey(tier,addons,light);
  const m=garageLook(tier,addons,light),w=garageWidth(tier,k),[x,y]=screen(...stops[chargers[zone]].point);

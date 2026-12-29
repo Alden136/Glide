@@ -174,6 +174,35 @@ const checks={
    return [bad,freeSpot(cx+400,cy,20,14,[name])===cy]}),[[],true]);
   assert.equal(await ev(()=>{state.depots.push({zone:3,tier:4});drawMap();return districts[3].depot.dataset.count+districts[3].depot.dataset.model[0]}),'24');
  },
+ async 'only a couple of stations and depots show in one area'({ev}){
+  await ev(company,[20,2]);
+  const r=await ev(()=>{
+   state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=4+z%9;
+   state.depots=state.zones.filter(z=>z%2).map(z=>({zone:z,tier:z%5}));state.depots.push({zone:districts.length-1,tier:1});initDemand();view.auto=false;drawMap();
+   const at=z=>stops[chargers[z]].point,shown=(k,x=0,y=0)=>{Object.assign(view,{k,x,y});drawMap();return state.zones.filter(z=>!districts[z].depot.hidden||!districts[z].hub.hidden)};
+   const out={crowded:[],gone:[],moved:[]};let was=[];
+   for(let k=.03;k<.7;k*=1.15){
+    const now=state.zones.filter(z=>uncrowded(z,k));
+    // None touch, and no area has a crowd of them.
+    for(const z of now){const [x,y]=at(z);if(now.filter(o=>Math.hypot(at(o)[0]-x,at(o)[1]-y)*k<69).length>1)out.crowded.push([z,k]);if(now.filter(o=>o!==z&&Math.hypot(at(o)[0]-x,at(o)[1]-y)*k<109).length>5)out.crowded.push(['many',z,k])}
+    // Zooming in only ever adds some.
+    out.gone.push(...was.filter(z=>!now.includes(z)));was=now;
+   }
+   out.all=was.length===districts.length;
+   out.far=state.zones.filter(z=>uncrowded(z,.03)).length;
+   // The same ones wherever the map is, and nothing else is shown.
+   const [x,y]=at(0),a=shown(.06,x,y),b=shown(.06,x+300,y+200);out.moved=a.filter(z=>!b.includes(z)&&Math.abs(at(z)[0]-x)<2000&&Math.abs(at(z)[1]-y)<2000);
+   out.stray=a.concat(b).filter(z=>!uncrowded(z,.06));out.shown=a.length;
+   // The biggest depots come first, and a new one counts at once.
+   const big=state.zones.filter(z=>state.depots.some(s=>s.zone===z&&s.tier===4)),small=state.zones.filter(z=>!state.depots.some(s=>s.zone===z)),share=l=>l.filter(z=>uncrowded(z,.05)).length/l.length;
+   out.shares=[share(big),share(small)];
+   const hidden=small.find(z=>!uncrowded(z,.05));state.depots.push({zone:hidden,tier:5});drawMap();out.grown=uncrowded(hidden,.05);
+   // With only a few there is nothing to hide.
+   state.zones=[0,20];state.depots=[{zone:0,tier:0}];drawMap();out.two=[0,20].map(z=>uncrowded(z,.03));
+   return out});
+  assert.deepEqual([r.crowded,r.gone,r.moved,r.stray],[[],[],[],[]]);assert.ok(r.all,'Close up, all of them show');
+  assert.ok(r.far<26&&r.shown>2,JSON.stringify(r));assert.ok(r.shares[0]>r.shares[1]+.2,String(r.shares));assert.ok(r.grown);assert.deepEqual(r.two,[true,true]);
+ },
  async 'removing takes a second tap, and leaving forgets the first'({ev,p}){
   await ev(company,[5,2,[3]]);await ev(()=>act('site-1'));
   const drop=p.locator('[data-action=dropaddon-3]');await drop.click();assert.match(await drop.innerText(),/\$/);

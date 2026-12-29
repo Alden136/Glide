@@ -254,7 +254,7 @@ function drawDistrictPreview(canvas,z){
  line(z.outline,'#ffc814',2.6);
 }
 // Stations disappear once the map is too small to hold them.
-const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4);
+const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4)&&uncrowded(z,view.k);
 // Express routes stay in the background, behind riders and borders.
 const expressColor='#8fb3a9';
 // A whole city can be wider than its own map. The region goes on from there. A
@@ -525,6 +525,7 @@ function drawMap(preview=false,gently=false){
  $('districts').style.transform=riding?'translate('+(tx-pinsAt.tx)+'px,'+(ty-pinsAt.ty)+'px)':'';
  if(riding){if(ready)drawTraffic();return}
  pinsAt=view.auto?null:{tx,ty,k,place};
+ spaceBuildings();
  const boxes=placeMetroLabels(),beyond=[];
  for(const [i,z] of districts.entries()){
    // Keep the four nearest labels within their districts on narrow phones.
