@@ -153,12 +153,12 @@ function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
  return c.chargeNext||c.battery<=lowEnough()||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
 }
-function tripPeriod(c){
- if(!c.power&&c.parts)return journeyPeriod(c);
- if(c.power==='moving'&&c.parts)return movePeriod(c);
+function tripPeriod(c,speeds){
+ if(!c.power&&c.parts)return journeyPeriod(c,undefined,speeds);
+ if(c.power==='moving'&&c.parts)return movePeriod(c,speeds);
  const id=c.power?stops[c.drop].zone:stops[c.pickup].zone;
  const scale=c.power?Math.max(.1,c.toStation/1.5):c.airport?(level(33)?5:6):1-.0125*(c.boardLevel||0)+(c.pool ? .07:0);
- return speedFactor(id)*duration()*scale/model(c)[5]/fullSpeed(c);
+ return speedFactor(id,speeds)*duration()*scale/model(c)[5]/fullSpeed(c);
 }
 function motion(c,p){
  if(c.power)return c.toStation*p;
@@ -563,6 +563,8 @@ function advance(seconds,live,intermediate=false){
    // For large offline fleets, group events on one-second boundaries.
    // Every active car retains its real path, fare, battery and passengers.
    if(coarse)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
+   // Share district speeds only until this step moves the clock or changes the fleet.
+   const speeds=recalc&&fleet.length>1?[]:undefined;
    for(const c of cars){
      if(c.waiting){idle=true;continue}
      if(c.power==='queue'){if(!coarse&&usesPacks(c.station))step=Math.min(step,Math.max(.01,nextPack(c.station)));continue}
@@ -570,7 +572,7 @@ function advance(seconds,live,intermediate=false){
      if(c.power==='service'){if(!coarse)step=Math.min(step,c.remaining)}
      else if(c.power==='charging'||c.power==='terminal'){if(!coarse)step=Math.min(step,(1-c.battery)*pace(c))}
      else{
-       if(recalc||!c.period)c.period=tripPeriod(c);
+       if(recalc||!c.period)c.period=tripPeriod(c,speeds);
        if(!coarse)step=Math.min(step,(1-c.p)*c.period);
      }
    }

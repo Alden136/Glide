@@ -87,7 +87,7 @@ function roadSpeed(id){
  return delay*(level(6)?1:1+(night()?.12:0)+weatherGain('slow'))/
    (level(22)&&id===state.centerZone?1.25:1)/perkGain(id,2)/staffSpeed(state);
 }
-const speedFactor=id=>daySpeeds?daySpeeds[id]??=roadSpeed(id):roadSpeed(id);
+const speedFactor=(id,speeds=daySpeeds)=>speeds?speeds[id]??=roadSpeed(id):roadSpeed(id);
 // A tab below zero shows the quickest upgrades from every branch.
 let tab=-1,picked=null,selectedModel=0;
 const missingFor=i=>[...requirements(i),...i===34&&!linkedCities()?['Montclair and Northwest Aurora']:[],...rankShort(i)?[ranks[upgrades[i][8]][0]]:[],...studied(i)?[]:['research']];

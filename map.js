@@ -669,14 +669,22 @@ function drawStop(c,point,pickup,size,detail,seed,boarding){
 }
 // Small commuter vehicles share the same street geometry and traffic clock.
 let commuters=[];
+const commutersPerZone=22;
 function seedCommuters(districts,stops){
  const commuters=[];
  for(const [id,d] of districts.entries()){
-   for(let j=0;j<22;j++){
+   // A street may bend outside the district. Bound all the actual paths.
+   const box=[Infinity,Infinity,-Infinity,-Infinity];
+   for(let j=0;j<commutersPerZone;j++){
      const start=d.stationIds[(j*17+id)%d.stationIds.length];
      const paths=stops[start].links.filter(l=>stops[l[0]].zone===id);
      const dest=paths[(7*j+id)%paths.length][0];
-     commuters.push({id,j,path:linkRoute(stops,start,dest)});
+     const path=linkRoute(stops,start,dest);
+     for(const [x,y] of path.points){
+       box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);
+       box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);
+     }
+     commuters.push({id,j,path,box});
    }
  }
  return commuters;
@@ -686,31 +694,37 @@ function drawCommuters(c,k){
  if(density==='Off'||k<.058)return;
  const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
  const dark=darkMap()||duskMap(),scale=Math.min(1.5,k/.15+.14);
- for(const {id,j,path} of commuters){
-   const level=trafficLevel(id);
-   if(j>=counts[level])continue;
-   const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
-   const [mx,my,angle]=position(path,p);
-   const [x,y]=screen(mx,my);
-   if(x<0||y<0||x>width||y>height)continue;
-   c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
-   c.globalAlpha=Math.min(.85,10*p,10*(1-p));
-   c.fillStyle='#091422';c.fillRect(-5,-1.5,10,5);
-   c.fillStyle=['#9aa5a8','#5c686c','#a89488','#7d898d'][j%4];
-   c.fillRect(-4,-1,8,4);c.fillStyle='#243345';c.fillRect(-2,-.6,4,3.2);
-   c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
-   if(dark){
-     c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
-     carBeam(c,4.4,20,1,1.6,5,.7);
-     c.fillStyle='#ff4b3a40';c.beginPath();c.arc(-4.4,1,2.4,0,7);c.fill();c.fillStyle='#ff6a55';c.fillRect(-4.6,-.8,1.4,3.6);
+ const seen=[view.x-width/(2*k)-1,view.y-midY/k-1,view.x+width/(2*k)+1,view.y+(height-midY)/k+1];
+ for(let i=0;i<commuters.length;i+=commutersPerZone){
+   const {id,box}=commuters[i];
+   if(!touching(seen,box))continue;
+   const count=counts[trafficLevel(id)];
+   for(let j=0;j<count;j++){
+     const {path}=commuters[i+j];
+     const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
+     const [mx,my,angle]=position(path,p);
+     const [x,y]=screen(mx,my);
+     if(x<0||y<0||x>width||y>height)continue;
+     c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+     c.globalAlpha=Math.min(.85,10*p,10*(1-p));
+     c.fillStyle='#091422';c.fillRect(-5,-1.5,10,5);
+     c.fillStyle=['#9aa5a8','#5c686c','#a89488','#7d898d'][j%4];
+     c.fillRect(-4,-1,8,4);c.fillStyle='#243345';c.fillRect(-2,-.6,4,3.2);
+     c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
+     if(dark){
+       c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
+       carBeam(c,4.4,20,1,1.6,5,.7);
+       c.fillStyle='#ff4b3a40';c.beginPath();c.arc(-4.4,1,2.4,0,7);c.fill();c.fillStyle='#ff6a55';c.fillRect(-4.6,-.8,1.4,3.6);
+     }
+     c.restore();
    }
-   c.restore();
  }
 }
 // Cache a single set at the current zoom.
 function carSprite(type,size,id=city().id){
- const key=cityDone(id)?id+'-'+type:type,art=carArt(type,id);
+ const key=cityDone(id)?id+'-'+type:type;
  if(sprites[key])return sprites[key];
+ const art=carArt(type,id);
  const img=document.createElement('canvas');
  img.width=img.height=Math.ceil(2*size*pixel);
  const c=img.getContext('2d'),scale=img.width/(2*size);

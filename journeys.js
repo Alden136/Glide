@@ -153,7 +153,10 @@ function shortestPaths(links,streets,start,back,goal=-1){
  for(let waiting=1,bucket=0;waiting;bucket=(bucket+1)%buckets){
   if(goal>=0&&distance[goal]<Infinity&&slot[goal]<0){
     // A better way to the junctions still waiting may yet turn up.
-    for(let a of head)for(;a>=0;a=next[a])prev[a]=0;
+    // Only scan as far as the last pending junction, wrapping as needed.
+    for(let i=bucket;waiting;i=(i+1)%buckets){
+      for(let a=head[i];a>=0;a=next[a]){prev[a]=0;waiting--}
+    }
     prev.part=true;break;
   }
   for(let a;(a=head[bucket])>=0;){
@@ -258,14 +261,14 @@ function safeJourney(c){
  const drive=energyMiles(c,0,c.emptyMiles+c.miles);
  return c.battery*batteryRange(c,60)>=drive+remaining+.15;
 }
-function trafficMiles(c){
+function trafficMiles(c,speeds){
  let distance=0;
- for(let i=0;i<c.parts.length;i+=2)distance+=c.parts[i+1]*speedFactor(c.parts[i]);
+ for(let i=0;i<c.parts.length;i+=2)distance+=c.parts[i+1]*speedFactor(c.parts[i],speeds);
  return distance;
 }
-function journeyPeriod(c,boarding=c.boardLevel||0){
+function journeyPeriod(c,boarding=c.boardLevel||0,speeds){
  const seconds=(1+(c.pool?1:0))*(1-.25*boarding)+1;
- const distance=c.emptyMiles*pickupFactor()*speedFactor(stops[c.pickup].zone)+trafficMiles(c);
+ const distance=c.emptyMiles*pickupFactor()*speedFactor(stops[c.pickup].zone,speeds)+trafficMiles(c,speeds);
  return (seconds+cruiseSeconds*distance*routeFactor())/model(c)[5]/fullSpeed(c);
 }
 const driveTime=()=>.9**level(0)*.96**level(35);
@@ -278,8 +281,8 @@ function typicalMiles(){
  return trips?Math.min(4,history.reduce((n,d)=>n+(d.tripMiles||0),0)/trips):.9;
 }
 const typicalPeriod=miles=>2-.25*level(20)+cruiseSeconds*(.45*pickupFactor()+miles)*routeFactor();
-function movePeriod(c){
- return Math.max(1,cruiseSeconds*trafficMiles(c)*routeFactor()/model(c)[5]/fullSpeed(c));
+function movePeriod(c,speeds){
+ return Math.max(1,cruiseSeconds*trafficMiles(c,speeds)*routeFactor()/model(c)[5]/fullSpeed(c));
 }
 // Both automatic repositioning and scheduled staging can cross district
 // boundaries. Compare road times to the nearest candidate curbs.

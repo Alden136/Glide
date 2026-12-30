@@ -10,6 +10,50 @@ const open=ids=>{state.others??={};for(const id of ids){
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
  state.others[id]=b}save()};
 const checks={
+ async 'background traffic skips distant streets without losing visible cars'({ev}){
+  const results=await ev(()=>{
+   state.paused=true;state.display.traffic='High';
+   const ctx=document.createElement('canvas').getContext('2d'),original=position;
+   const rows=[];
+   for(const [k,x,y] of [[.06,0,0],[.17,-800,1200],[.35,0,0]]){
+    Object.assign(view,{k,x,y,auto:false});
+    let calls=0,seen=[];
+    position=(path,p)=>{calls++;return original(path,p)};
+    ctx.translate=(x,y)=>seen.push([x,y]);
+    drawCommuters(ctx,k);
+    position=original;
+    const expected=[];
+    for(const {id,j,path} of commuters){
+     if(j>=[4,10,22][trafficLevel(id)])continue;
+     const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
+     const [x,y]=screen(...position(path,p));
+     if(x>=0&&x<=width&&y>=0&&y<=height)expected.push([x,y]);
+    }
+    rows.push([JSON.stringify(seen)===JSON.stringify(expected),calls,expected.length]);
+   }
+   return rows;
+  });
+  assert.ok(results.every(([same])=>same)&&results[0][2]>0&&results[2][1]<results[0][1]/2,JSON.stringify(results));
+ },
+ async 'cars share speeds only within a simulation step'({ev}){
+  await ev(company);
+  const counts=await ev(()=>{
+   const original=roadSpeed,rows=[];
+   for(const h of [12,17,23]){
+    state.clock=(h-9)*15;
+    let calls=0;
+    roadSpeed=id=>{calls++;return original(id)};
+    const cars=fleet.filter(c=>!c.power&&!c.waiting),speeds=[];
+    const periods=cars.map(c=>tripPeriod(c,speeds)),cached=calls;
+    calls=0;
+    const same=cars.every((c,i)=>periods[i]===tripPeriod(c));
+    rows.push([same,cached,calls]);
+    roadSpeed=original;
+   }
+   return rows;
+  });
+  assert.ok(counts.every(([same,cached,full])=>same&&cached>0&&cached<full),JSON.stringify(counts));
+ },
  async 'cars keep the form that browsers read fast'({ev}){
   await ev(company);
   const slow=await ev(()=>{for(let i=0;i<1500;i++)advance(1/5,true);const fast=new Function('c','return %HasFastProperties(c)');return [fleet.filter(c=>!fast(c)).length,[...new Set(fleet.flatMap(c=>Object.keys(c).filter(k=>!(k in blankCar()))))]]});
