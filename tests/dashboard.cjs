@@ -9,7 +9,7 @@ const company=()=>{
  state.levels[24]=2;state.levels[3]=1;initDemand();planCharging();deployCars(60,1);advance(200,false,true);recenter();hud();save();
 };
 const panels=()=>{
- const open=[...['buy','garage','depots','bulk','sale','expand','demand','upgrades','report','stats','company','dispatch','power','conditions','strategy','marketing','settings','transfer','reset'].map(a=>[a,()=>act(a)]),
+ const open=[...['buy','garage','cars','composition','cells','ports','branches','history','explore','depots','bulk','sale','expand','demand','upgrades','report','stats','company','dispatch','power','conditions','strategy','marketing','settings','transfer','reset'].map(a=>[a,()=>act(a)]),
   ['construction',()=>act('newdepot')],['trade',()=>act('trade-0')],['zone',()=>act('zone-4')],['district',()=>act('district-1')],...[0,1,2,3,4,5].map(i=>['tab '+i,()=>act('tab-'+i)])];
  return open;
 };
@@ -231,11 +231,13 @@ const checks={
   const before=await ev(i=>[level(i),state.balance,cost(i)],list[1]);
   await p.locator('#panel [data-action=level-'+list[1]+']').click();
   assert.deepEqual(await ev(i=>[level(i),state.balance,sheet.open],list[1]),[before[0]+1,before[1]-before[2],true]);
-  // The box that is picked buys as well. Another box is only picked by the first tap.
+  // Selecting a row twice is safe. Only the purchase button spends money.
   const box=i=>p.locator('#panel .upgrade[data-action=pick-'+i+']'),had=()=>ev(()=>[state.balance,picked,state.levels.join()]);
   await ev(()=>{state.balance=1e7;act('tab-1');act('pick-5')});const start=await had();
   await box(0).click();assert.deepEqual(await had(),[start[0],0,start[2]]);
   const was=await ev(()=>[level(0),state.balance,cost(0)]);await box(0).click();
+  assert.deepEqual(await ev(()=>[level(0),state.balance]),was.slice(0,2));
+  await p.locator("#panel [data-action=level-0]").click();
   assert.deepEqual(await ev(()=>[level(0),state.balance,picked,sheet.open]),[was[0]+1,was[1]-was[2],0,true]);
   // Not without the money, not when locked, and not from a link elsewhere.
   await ev(()=>{state.balance=cost(0)-1;show('upgrades')});const short=await had();await box(0).click();assert.deepEqual(await had(),short);

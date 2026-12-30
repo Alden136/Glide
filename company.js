@@ -113,7 +113,7 @@ function companyPanel(){
  };
  // The state being played comes first, then the rest by name.
  const codes=[...new Set(cityList.map(c=>c.stateCode))].sort((a,b)=>(b===city().stateCode)-(a===city().stateCode)||stateNames[a].localeCompare(stateNames[b]));
- return rankCard()+'<h3>Cities</h3>'+codes.map(group).join('')+
+ return rankCard()+button('branches','Compare cities','plain')+'<h3>Cities</h3>'+codes.map(group).join('')+
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
@@ -143,7 +143,7 @@ function batchPanel(){
  const q=batchQuote(),buy=batch.source===-1;
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
  '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
- (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small></div>'+
+ (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small><small>'+short(batch.qty*models[batch.target][7])+'/min to run these cars</small></div>'+
  '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+modelNeeds(batch.target)+'</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+(q.cost?money(q.cost):'free'):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
 }
 function applyBatch(){

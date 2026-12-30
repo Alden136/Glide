@@ -418,9 +418,11 @@ function recordJourney(c,d){
 
 // Dispatch keeps the inspected vehicle selected as its bookings change.
 function dispatchTicket(){
+ if(filteredIds&&!filteredIds.length)return '';
  const active=fleet.findIndex(c=>!c.power&&!c.waiting&&c.kind>0);
  const preferred=fleet.includes(selectedCar)?fleet.indexOf(selectedCar):Math.max(0,active);
- const index=Math.floor(preferred/pageSize)===rosterPage?preferred:rosterPage*pageSize;
+ const page=pageCars((c,i)=>i);
+ const index=page.includes(inspectedId)?inspectedId:page.includes(preferred)?preferred:page[0];
  const options=pageCars((c,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>#'+(i+1)+' · '+model(c)[0]+'</option>').join('');
  return '<section class="ticket"><div class="ticket-top"><select id="inspect" aria-label="Car">'+options+'</select>'+
  '<b id="ticket-kind"></b></div><div id="ticket-trip">'+
@@ -431,6 +433,7 @@ function dispatchTicket(){
  '<p id="ticket-idle" hidden></p>'+button('track',icon('locate-fixed')+'Follow this car','primary follow-ride')+'</section>';
 }
 function refreshTicket(){
+ if(!$('inspect'))return;
  const i=Number($('inspect').value),c=fleet[i],active=!c.waiting&&!c.power;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  $('ticket-trip').hidden=!active;$('ticket-idle').hidden=active;

@@ -93,13 +93,17 @@ let tab=-1,picked=null,selectedModel=0;
 const missingFor=i=>[...requirements(i),...i===34&&!linkedCities()?['Montclair and Northwest Aurora']:[],...rankShort(i)?[ranks[upgrades[i][8]][0]]:[],...studied(i)?[]:['research']];
 function pickUpgrade(id){
  const branch=branches.findIndex(([,,ids])=>ids.includes(id));
+ if(finished(id))state.display.hideOwned=false;
  if(tab>=0||menu!=='upgrades'||!sheet.querySelector('[data-action=pick-'+id+']'))tab=branch;
  picked=id;show('upgrades');
 }
 function tree(){
- const best=tab<0?quickest():[];
- if(tab<0&&!best.length)tab=0;
- const ids=tab<0?best.map(([i])=>i):branches[tab][2];
+ const best=tab===-1?quickest():[];
+ if(tab===-1&&!best.length)tab=0;
+ const list=tab===-3?savedUpgrades().filter(i=>Number.isInteger(i)&&upgrades[i]):tab===-2?upgrades.flatMap((u,i)=>cost(i)<=state.balance?[i]:[]):tab===-1?best.map(([i])=>i):branches[tab][2];
+ const ids=state.display.hideOwned?list.filter(i=>!finished(i)):list;
+ const head=upgradeTabs(tab+1)+upgradeFilters();
+ if(!ids.length)return head+'<p>'+(tab===-2?'No affordable upgrades right now.':tab===-3?'No saved upgrades to show.':'All upgrades here are owned.')+'</p>';
  if(!ids.includes(picked))picked=ids.find(i=>cost(i)<=state.balance)??ids.find(i=>cost(i)<Infinity)??ids[0];
  const row=i=>{
    const n=level(i),max=upgrades[i][2],done=finished(i),locked=!done&&missingFor(i).length;
@@ -108,7 +112,7 @@ function tree(){
      (done?icon('check'):locked?icon('lock-keyhole'):'<span class="price" data-price="'+techPrice(i)+'">'+money(techPrice(i))+'</span>')+
      '<span class="segments">'+Array.from({length:max},(_,j)=>'<i class="'+(j<n||done?'filled':'')+'"></i>').join('')+'</span></button>';
  };
- return upgradeTabs(tab+1)+ids.map(row).join('')+upgradeCard(picked);
+ return head+ids.map(row).join('')+upgradeCard(picked);
 }
 function upgradeCard(i){
  const [label,,max,,effect,detail,metric]=upgrades[i],n=level(i),done=finished(i),missing=missingFor(i);
@@ -119,6 +123,7 @@ function upgradeCard(i){
  if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
  if(n&&i===34&&intercityOpen())html+=button('colfax',icon('route')+'See the route','plain');
  if(n&&i===23&&city().airport)html+=button('airport',icon('route')+'See the route','plain');
+ if(!done||savedUpgrades().includes(i))html+=techFooter(i);
  if(done)return html+'</section>';
  return html+(missing.length?'<div class="needs">'+missing.map(j=>typeof j==='number'?button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need'):j==='research'?button('lesson-'+i,(lab().now?.topic===i?'Being researched':'Needs research')+icon('arrow-right'),'plain need'):'<small>Needs '+j+'</small>').join('')+'</div>':button('level-'+i,'Buy for '+money(techPrice(i))))+'</section>';
 }
@@ -239,8 +244,8 @@ const swapCost=(from,to)=>{const half=Math.ceil((models[to][1]-models[from][1])/
 const tradeCost=(c,t)=>swapCost(c.model||0,t);
 const swapText=(n,cost)=>cost<0?'Switch'+n+' and get '+money(-cost):(n?'Switch'+n:'Switch')+' for '+money(cost);
 function garage(){
- let html=garagePages('cars')+'<div class="pair">'+button('several',icon('chevrons-up')+'Switch several','plain')+(fleet.length>1?button('sale',icon('coins')+'Sell idle cars','plain'):'')+'</div>';
-  return html+rosterPager()+pageCars((c,i)=>{
+ let html=garagePages('cars')+fleetTools()+'<div class="pair">'+button('several',icon('chevrons-up')+'Switch several','plain')+(fleet.length>1?button('sale',icon('coins')+'Sell idle cars','plain'):'')+'</div>';
+  return html+button('composition','Fleet by model','plain')+rosterPager()+pageCars((c,i)=>{
    const t=c.model||0;
    return button('trade-'+i,miniCar(t)+'<span class="detail"><b>'+models[t][0]+' #'+(i+1)+'</b><small id="garage-car-'+i+'"></small></span>'+
      icon('chevron-right'),'row garage-car');

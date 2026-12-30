@@ -650,3 +650,64 @@ details h3{margin-top:18px}
 [data-menu=station] .foot{padding:9px var(--edge) 10px}[data-menu=station] .foot .primary{min-height:50px;font-size:17px;padding:6px 10px;white-space:nowrap}
 .prices .p1,.prices .p0{background:#2f8f74}.prices .p4{background:#b5653f}.prices .p1.now,.prices .p0.now{background:var(--mint)}.prices .p4.now{background:var(--alert)}
 .plans button{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}.plans svg{width:15px;height:15px}
+
+/* Fleet and map tools */
+#map-tools[aria-pressed=true]{color:var(--ink);background:var(--sun)}
+#layer-key{position:absolute;z-index:2;left:var(--edge);bottom:calc(var(--rise) + 12px);border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:calc(100% - 94px);background:var(--deep);color:var(--text);font-size:13px;font-weight:600}
+#layer-key b{flex-basis:100%;text-align:left}
+#layer-key span:before,[data-load]:before{content:"";display:inline-block;border-radius:50%;width:9px;height:9px;vertical-align:1px;background:var(--soft);margin-right:5px}
+#layer-key .tone-0:before,[data-load=idle]:before{background:#36c5a5}
+#layer-key .tone-1:before,[data-load=full]:before{background:var(--sun)}
+#layer-key .tone-2:before,[data-load=queue]:before{background:var(--alert)}
+[data-load=active]:before{background:var(--seg1)}
+[data-load=queue]{color:var(--alert)}
+.district-search input,#filter-cars input{appearance:none;border:none;border-radius:15px;padding:0 14px;height:46px;color:var(--text);background:var(--deep);width:100%;font:600 16px Saira}
+.district-search input::placeholder,#filter-cars input::placeholder{color:var(--soft)}
+#district-found:not(:empty){margin-top:10px;display:grid;gap:12px}
+.body:has(#district-found:not(:empty)) .district-search~*{display:none}
+.fleet-search{background:var(--deep);border-radius:16px;padding:0 14px}
+.fleet-search summary,.fleet-search summary span,.filter-note,.tech-tools,.buy-tools,.upgrade-tools{display:flex;align-items:center;gap:8px}
+.fleet-search summary{cursor:pointer;min-height:46px;font-weight:600;justify-content:space-between}
+.fleet-search summary span{color:var(--sun);font-size:14px}
+.fleet-search summary svg{height:18px;width:18px}
+.fleet-search[open] summary svg{transform:rotate(180deg)}
+#filter-cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:14px;gap:10px}
+#filter-cars label{font-size:14px;color:var(--soft)}
+#filter-cars select,#filter-cars input{width:100%;margin-top:4px;background:var(--row)}
+#filter-cars label:last-of-type,#filter-cars .pair{grid-column:1/-1}
+#filter-cars .primary{min-height:44px}
+.filter-note span,.tech-tools span{flex:1;font-size:14px;color:var(--soft)}
+.tech-tools button{background:var(--row)}
+.buy-tools button,.upgrade-tools button{flex:1;min-height:42px;border-radius:14px;font-size:14px;color:var(--text);font-weight:600;background:var(--row)}
+.upgrade-tools button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+.port-option{background:var(--row);padding:10px 14px;border-radius:17px}
+.port-option input[type=checkbox]{appearance:auto;accent-color:var(--sun);width:28px;height:28px;flex:none}
+.port-option input:before,.port-option input:after{display:none}
+.port-option span{flex:1}.port-option small{display:block;color:var(--soft)}
+.port-option b{color:var(--sun)}
+.toast{white-space:normal;width:max-content;max-width:calc(100vw - 28px);text-align:center}
+@media(max-width:360px){
+ .upgrade-tools,.filter-note{gap:4px}
+ .upgrade-tools button{font-size:13px}
+ .filter-note button,.tech-tools button{padding:0 8px}
+ .map-option select{max-width:55%}
+}
+@media(min-width:900px),(max-height:500px){
+ #layer-key{left:auto;right:var(--edge);bottom:14px}
+}
+@media(max-height:500px){
+ #layer-key{bottom:64px;max-width:215px}
+ .nav{gap:4px}
+ .nav button{height:42px;width:42px}
+}
+#run-cost{flex:.9;line-height:1.15;font-size:14px;text-align:center;color:var(--soft)}
+[data-menu=buy] .stage{height:clamp(124px,calc(100dvh - 690px),186px)}
+@media(max-width:899px) and (max-height:760px){
+ [data-menu=buy] .stage{height:clamp(94px,calc(100dvh - 565px),138px)}
+ [data-menu=buy] .body{gap:5px;padding-top:6px}
+ [data-menu=buy] .foot{gap:5px;padding-top:4px;padding-bottom:6px}
+ [data-menu=buy] .buy-tools{gap:4px}
+}
+@media(max-height:500px){
+ .buy-tools{flex-basis:100%}
+}

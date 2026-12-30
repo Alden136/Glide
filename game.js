@@ -301,15 +301,17 @@ const coverage=()=>otherCities().reduce((sum,[c,b])=>sum+coverageIn(c,b.zones),c
 const areaText=area=>shownArea(area).toFixed(2)+(inKilometers()?' km²':' mi²');
 function refreshIncome(){
  const estimate=rate();
- setText($('income'),(estimate<0?'':'+')+short(estimate)+' a minute');
+ setText($('income'),dashMetric(estimate));
  if(sheet.open&&menu==='stats')$('projection').textContent=money(estimate)+'/min';
+ return estimate;
 }
 function hud(){
  checkRank();checkGoals();nextNews();
+ $('quick-city').hidden=totalCities()<2;
  trafficDirty=true;
  refreshClock(true);
  setText($('balance'),short(state.balance));
- refreshIncome();
+ const net=refreshIncome();
  $('balance').classList.toggle('long',short(state.balance).length>7);
  const target=rewards[state.milestone];
  $('goal').textContent=target?state.rides.toLocaleString()+' / '+target[0].toLocaleString():state.rides.toLocaleString();
@@ -328,7 +330,8 @@ function hud(){
    $('pause').setAttribute('aria-label',state.paused?'Resume':'Pause');
  }
  $('paused').hidden=!state.paused;
- if(sheet.open)updatePanel();
+ if(sheet.open&&menu==='upgrades'&&tab===-2&&!pressing&&sheet.querySelectorAll('.upgrade').length!==n)show('upgrades');
+ else if(sheet.open)updatePanel(net);
 }
 // Stop IDs are stable across saves. Each link is a directed street path.
 let stops=[];
@@ -815,11 +818,11 @@ function advance(seconds,live,intermediate=false){
  }
  state.rides+=count;creditResearch(count);funds(profit);
  if(unlocked&&sheet.open&&['garage','trade','buy','bulk'].includes(menu)){
-   if(menu==='garage')garageScroll=sheet.scrollTop;
    show(menu);
  }
 
  if(bonus){
+   recordEvent('Ride milestone · +'+money(bonus));
    funds(bonus);
    if(live){toast('Ride milestone!  +'+money(bonus));playSound('milestone')}
  }
@@ -912,7 +915,8 @@ function updatePowerPanel(){
    });
  }
  
- if(menu!=='power')return;
+ if(menu!=='power'&&menu!=='cells')return;
+ if(menu==='power'){
  updatePower();
  const charging={},waiting={};
  for(const c of fleet){
@@ -923,7 +927,12 @@ function updatePowerPanel(){
    const n=state.ports[id]||0;
    const btn=$('port-'+id);
    btn.disabled=n>=hubLimit(id)||state.balance<portCost(id);
-   $('station-'+id).textContent=(n?stationKinds[kindAt(id)].name+' · ':'')+stationUse(id,charging[id]||0,waiting[id]).replace(' packs ready',' ready');
+   const used=usesPacks(id)?plugsAt(id)-packsReady(id):charging[id]||0;
+   const meter=$('station-'+id);
+   meter.dataset.load=loadClass(id,used,waiting[id]);
+   meter.textContent=(n?stationKinds[kindAt(id)].name+' · ':'')+stationUse(id,charging[id]||0,waiting[id]).replace(' packs ready',' ready');
+ }
+ return;
  }
  pageCars((c,i)=>{
    const el=$('cell-'+i);
@@ -934,15 +943,18 @@ function updatePowerPanel(){
  });
 }
 function powerPanel(){
- let html=powerPrices()+
+ let html=chargeTabs('power')+powerPrices()+
  entry('Charge below','',button('reserve',Math.round(state.reserve*100)+'%','cost'));
- html+='<h3>Stations</h3>';
+ html+=button('ports','Upgrade several stations','plain')+'<h3>Stations</h3>';
  for(const id of [...state.zones].sort((a,b)=>(state.ports[a]||0)-(state.ports[b]||0))){
    const n=state.ports[id]||0;
    html+='<div class="entry">'+button('station-'+id,'<span>'+districts[id].name+icon('chevron-right')+'</span><small id="station-'+id+'"></small>','city-name')+
     '<button class="cost" id="port-'+id+'" data-action="port-'+id+'">'+(n>=hubLimit(id)?'Max':(n?'+2':'Build')+' · '+money(portCost(id)))+'</button></div>';
  }
- html+='<h3>Cars</h3>'+rosterPager();
+ return html;
+}
+function chargingCars(){
+ let html=chargeTabs('cells')+fleetTools()+rosterPager();
  pageCars((c,i)=>{
    html+=entry(model(c)[0]+' #'+(i+1),'<span id="cell-'+i+'"></span>','<button class="cost quiet" id="plug-'+i+'" data-action="plug-'+i+'"></button>');
  });
@@ -956,12 +968,14 @@ function conditionsPanel(){
 function show(type,id=0){
  wakeMap();
  const was=sheet.open?menu:'',wasZone=zoneId,left=panelView();
- if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
- if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
+ rememberPanel(was,type);
+ prepareRoster(type,was);
  const same=was===type&&(!lowPanel(type)||id===wasZone);
  menu=type;zoneId=id;setBack(type,was,wasZone);
  let title='',html='';
- if(type==='sale'){
+ if(Object.hasOwn(extraPanels,type)){
+   [title,html]=extraPanels[type]();
+ }else if(type==='sale'){
    title='Sell idle cars';html=salePanel();
  }else if(type==='depots'){
    title='Garage';html=depotPanel();
@@ -1003,7 +1017,7 @@ function show(type,id=0){
    title=districts[id].name;html=districtPanel(id);
  }else if(type==='dispatch'){
    title='Live rides';
-   html=rosterPager()+dispatchTicket();
+   html=fleetTools()+rosterPager()+dispatchTicket();
    if(intercityOpen())html+=button('colfax',icon('route')+'<span class="detail">Colfax express</span>'+icon('chevron-right'),'row quiet');
    if(airportOpen())html+=button('airport',icon('route')+'<span class="detail">Airport express<small id="airport-traffic">'+airportTraffic()+'</small></span>'+icon('chevron-right'),'row quiet');
    html+=pageCars((c,i)=>button('locate-'+i,miniCar(c.model||0)+'<span id="ride-'+i+'" class="detail"><b></b><small class="quote"></small><small></small></span>'+icon('locate-fixed'),'row')).join('');
@@ -1031,11 +1045,11 @@ function show(type,id=0){
    title=cityName();html=overviewPanel();
  }else if(type==='settings'){
    title='Settings';
-   html=mapSettings();
+   html=mapSettings()+activityLink();
    html+=button('games',icon('ticket')+'<span class="detail">Your games</span>'+icon('chevron-right'),'row quiet');
    html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>'+icon('chevron-right'),'row quiet');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>'+icon('chevron-right'),'row quiet danger');
-   html+=storeOK?'<p>Autosave enabled in this browser.</p>':'<p class="file-problem">'+storeTrouble()+'. Progress ends when this page closes.</p>'+button('download','Download my game');
+   html+=storeOK?'<p id="last-save">'+saveLabel()+'</p>':'<p class="file-problem">'+storeTrouble()+'. Progress ends when this page closes.</p>'+button('download','Download my game');
    html+='<p class="legal">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike and Overture Maps. Service zones and fares are fictional.</p>';
  }else if(type==='transfer'){
    title='Move game';html=transferPanel();
@@ -1049,7 +1063,7 @@ function show(type,id=0){
  }
  const scroll=sheet.scrollTop;
  sheet.dataset.menu=type;
- if(newsPages.includes(type))$('promotion')?.remove();
+ $('promotion')?.remove();
  sheet.innerHTML=panelHead(title)+'<div class="body">'+html+'</div>';
  if(type==='zone')drawDistrictPreview($('district-preview'),districts[id]);
  updatePanel();
@@ -1060,7 +1074,7 @@ function show(type,id=0){
  if(lowPanel(type)&&!same)lookAt(type==='place'?spots().list[id].zone:id);else if(lowPanel(was)&&!lowPanel(type))leaveDistrict();
  if(menu==='dispatch')dispatchHud();
  refreshOperations();
- sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'||same?scroll:0;
+ restorePanel(type,same,scroll);
  slidePanel(left);
 }
 const clampQuantity=(value,max,blank=1)=>value===''?blank:Math.max(1,Math.min(max,Math.floor(Number(value))||1));
@@ -1081,17 +1095,18 @@ function typeQuantity(input){
  updatePanel();
  return qty;
 }
-function updatePanel(){
+function updatePanel(net){
  updateGarage();updateMarketing();updateManagers();
  updateShowroom();updateDistrict();updateSite();updateStation();updatePlaces();updateGoals();
  updatePowerPanel();
- if($('projection'))$('projection').textContent=money(rate())+'/min';
+ if($('projection'))$('projection').textContent=money(net??rate())+'/min';
  if($('request-rate'))$('request-rate').textContent=fmt(totalDemand());
  sheet.querySelectorAll('[data-market]').forEach(el=>{
    const id=Number(el.dataset.market);
    const label=demand(id)+' requests a min'+(eventActive(id)?' · Concert night':'')+(state.contracts[id]?' · '+state.contracts[id]+' corporate':'');
    if(el.textContent!==label)el.innerHTML=meter(id)+label;
  });
+ refreshControls(net);
  if($('cash'))$('cash').textContent=short(state.balance);
  if(menu==='construction'){
    const gap=depotQuote().cost-state.balance;
@@ -1106,19 +1121,21 @@ function updatePanel(){
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
    const price=a.startsWith('port-')||a.startsWith('plug-')||a==='purchase'?0:priceOf(a);
-   if(!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
+   if(a!=='growports'&&!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
  });
 }
 function act(a){
  if(!ready)return;
  tick(Date.now());
  const id=+a.split('-')[1];
+ if(lens)layerStamp='';
+ if(controlAction(a,id)){hud();save();return}
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  plans=new WeakMap(); // prices and research may change
  if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openStaffAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
- if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
- if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
+ if(a==='track'&&menu==='dispatch'&&$('inspect'))return act('locate-'+$('inspect').value);
+ if(a.startsWith('switchcity-')&&(menu==='company'||menu==='branches'&&state.others?.[id]))return switchCity(id);
  if(a.startsWith('cities-')&&menu==='company'){foldState(a.slice(7));save();return}
  if(a.startsWith('visit-'))return visitCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
@@ -1181,12 +1198,11 @@ function act(a){
  else if(a==='upgrades'){tab=-1;picked=null;show('upgrades')}
  else if(a==='garage'||a==='buy'){if(menu!=='buy')buyQty=1;show('buy')}
  else if(a==='cars'){
-    if(!sheet.open||menu!=='trade')garageScroll=0;
     show('garage');
  }else if(a.startsWith('trade-')){
     const c=fleet[id];
     if(!c)return;
-    garageScroll=sheet.scrollTop;garageCar=id;tradeTarget=nextModel(c.model||0);show('trade');
+    garageCar=id;tradeTarget=nextModel(c.model||0);show('trade');
  }else if(a.startsWith('target-')){
     if(menu!=='trade'||!models[id]||id===(fleet[garageCar].model||0))return;
     tradeTarget=id;show('trade');
@@ -1200,8 +1216,8 @@ function act(a){
     convertCar(c,t);markChange('models');
     show('garage');
     const row=$('garage-car-'+id)?.closest('button');
-    row.classList.add('converted');
-    row.scrollIntoView({block:'nearest'});
+    row?.classList.add('converted');
+    row?.scrollIntoView({block:'nearest'});
  }else if(a.startsWith('model-')&&models[id]){selectedModel=id;buyQty=1;show('buy')}
  else if(a==='colfax'&&intercityOpen()){
    following=false;sheet.close();
@@ -1281,12 +1297,13 @@ async function boot(){
  requestAnimationFrame(()=>setTimeout(()=>{opening=false;drawMap(false,true)}));
  metroButton();if(state.display.both)showMetro(true);
  if(unread)saveNow().then(()=>toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off'));
- sheet.oninput=e=>{if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
+ sheet.oninput=e=>{if(e.target.id==='district-query')findDistricts(e.target.value);else if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
  // Put the map and keys back before anything that follows a close moves the map.
  const close=sheet.close.bind(sheet);
- sheet.close=()=>{if(!sheet.open)return;const beside=besidePanel();close();lightKey();leaveDistrict();if(beside&&view.auto)recenter()};
+ sheet.close=()=>{if(!sheet.open)return;rememberPanel(menu,'');const beside=besidePanel();close();lightKey();leaveDistrict();nextNews();if(beside&&view.auto)recenter()};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){sheet.close();playSound('close')}});
  sheet.onchange=e=>{
+   if(changeControl(e.target))return;
    if(e.target.id==='buy-qty'){setQuantity(Number(e.target.value));return}
    if(e.target.id==='game-name'){renameGame(e.target);return}
    if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
@@ -1298,8 +1315,8 @@ async function boot(){
      if(!saleLimit())openSale();else show('sale');
      return;
    }
-   if(e.target.id==='roster-page'){rosterPage=Number(e.target.value);garageScroll=0;show(menu);return}
-   if(e.target.id==='inspect'){refreshTicket();return}
+   if(e.target.id==='roster-page'){rosterPage=Number(e.target.value);resetScroll=true;show(menu);return}
+   if(e.target.id==='inspect'){inspectedId=+e.target.value;refreshTicket();return}
    if(e.target.dataset.depot&&menu==='construction'){
      depotDraft[e.target.dataset.depot]=Number(e.target.value);show('construction');return;
    }
@@ -1344,8 +1361,7 @@ async function boot(){
     // The lit key puts its own panel away. From an inner page it leads back.
     const root=target.dataset.action==='garage'?['buy','garage','depots']:target.dataset.action==='expand'?['expand','demand','places']:[target.dataset.action];
     const away=target.closest('.keys')&&sheet.open&&root.includes(menu);
-    // The box that is picked does what the button below the list does.
-    const own=target.dataset.action,action=!target.matches('.upgrade.chosen')||target.matches('.done,.locked')?own:own.startsWith('pick-')?'level-'+picked:studyPrice()?'study':own;
+    const action=target.dataset.action;
     if(away)withSound(action,()=>sheet.close());else spendCheck(action,()=>withSound(action,()=>act(action)));
  };
  document.addEventListener('visibilitychange',async()=>{

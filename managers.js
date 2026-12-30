@@ -179,6 +179,7 @@ function carryOut(b,c,p){
  for(const k of goalsDue(c,b))finishGoal(c.id,k);
  const after=cityOutlook(...Object.values(citySize(b,c))).income;
  b.dividend=Math.max(b.dividend,changedRate(b.dividend,before,after));
+ recordEvent('Manager · '+planTitle(p,c),c.id);
  plans.delete(b);paces.delete(b);noteGrowth(c,p);
 }
 const cityKeeps=(b,c)=>cityPay(b)*(1-(cityPlan(b,c)?b.manager.share:0));

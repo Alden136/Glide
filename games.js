@@ -43,7 +43,7 @@ async function playNext(id){
  dropNote(lastKey);
 }
 const takenNames=async()=>[state.gameName,...(await listGames()).map(g=>g.name)];
-const startGame=()=>swapGame(async()=>({...initial(),display:{...state.display,both:false},gameId:newGameId(),gameName:freeName(await takenNames())}));
+const startGame=()=>swapGame(async()=>({...initial(),display:{...state.display,both:false,bookmarks:[]},gameId:newGameId(),gameName:freeName(await takenNames())}));
 const addChosenSave=(s=chosenSave)=>s&&swapGame(async()=>{
  const taken=await takenNames(),name=cleanName(s.gameName);
  return {...s,gameId:newGameId(),gameName:name&&!taken.includes(name)?name:freeName(taken)};

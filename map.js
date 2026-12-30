@@ -823,6 +823,8 @@ function drawTraffic(){
  const key=Math.ceil(size/4)+':'+pixel+':'+(darkMap()||duskMap());
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
+ mapHits=icons;
+ if(lens)paintLayer(c);
  drawFocus(c,k);
  c.lineCap=c.lineJoin='round';
  drawCommuters(c,k);
@@ -935,6 +937,7 @@ function bindMap(){
  window.addEventListener('blur',()=>{dropHold();pts.clear()});
  el.onclick=e=>{
    if(moved&&e.detail!==0){e.stopPropagation();return}
+   if(tapVehicle(e))return;
    const marker=e.target.closest('[data-zone]');
    // From far out this is the name of the city, not of its first district.
    if(marker?.dataset.zone==='0'&&metroOn()&&view.k<.8*frameOf(false).k){lookHome();return}

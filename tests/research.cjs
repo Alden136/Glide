@@ -24,13 +24,15 @@ const checks={
   await ev(()=>act('zone-9'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);assert.equal(await p.locator('[data-action=unlock]').count(),0);
   assert.equal(await ev(()=>{const n=state.zones.length;zoneId=9;act('unlock');return state.zones.length-n}),0);
  },
- async 'tapping the picked box starts that research and buys nothing else'({ev,p}){
+ async 'selecting research is free until the action button is pressed'({ev,p}){
   await ev(company);
   for(const kind of ['region','topic']){
    await ev(kind=>{lab().now=null;state.balance=1e9;hud();act('pick-0');act('research');if(kind==='topic'){for(let need;(need=requirements(15)).length;)for(const i of need)state.levels[i]++;act('topic-15')}},kind);
    const box=p.locator('#panel .row.upgrade.chosen');assert.match(await box.getAttribute('data-action'),RegExp('^'+kind));
    const want=await ev(()=>({name:studyName(chosenStudy),price:studyPrice(),levels:state.levels.join(),had:state.balance}));assert.ok(want.price>0);
    await box.click();
+   assert.equal(await ev(()=>state.balance),want.had);
+   await p.locator('[data-action=study]').click();
    const got=await ev(()=>({name:lab().now&&studyName(lab().now),paid:state.balance,levels:state.levels.join(),menu}));
    assert.deepEqual(got,{name:want.name,paid:want.had-want.price,levels:want.levels,menu:'research'});
    // Tapping it again while it runs, or another box, spends nothing.
@@ -152,7 +154,7 @@ const checks={
   const had=await ev(()=>state.balance);
   await ev(i=>act('region-'+i),far);await p.locator('[data-action=study]').click();
   await ev(i=>act('region-'+i),other);assert.match(await p.locator('[data-action=study]').innerText(),/^Line up for \$/);
-  await p.locator('#panel .row.upgrade.chosen').click(); // tapping the picked box works too
+  await p.locator('[data-action=study]').click();
   const r=await ev(()=>({list:linedUp().map(s=>s.region),paid:linedUp().reduce((n,s)=>n+s.price,0),left:state.balance,room:queueRoom()}));
   assert.deepEqual(r,{list:[far,other],paid:had-r.left,left:r.left,room:0});assert.ok(r.paid>0);
   assert.match(await p.locator('#panel').innerText(),/Up next[^]*2nd in line|2nd in line[^]*Up next/);

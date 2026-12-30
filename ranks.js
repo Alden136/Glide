@@ -134,10 +134,14 @@ function pickStyle(n){
  fillWorkshops(fleet);markChange('company style');save();show(menu);
 }
 // Good news, one at a time. A tap leads to its page, which nothing covers.
-const waitingNews=[],newsPages=['company','ranks','goals'];
-function announce(news){waitingNews.push(news);nextNews()}
+const waitingNews=[];
+function announce(news){
+ const id=/^(goals|manager)-/.test(news.action)?+news.action.split('-')[1]:city().id;
+ recordEvent(news.title+' · '+news.text,id);
+ waitingNews.push(news);nextNews();
+}
 function nextNews(){
- if($('promotion')||!waitingNews.length||sheet.open&&newsPages.includes(menu))return;
+ if($('promotion')||!waitingNews.length||sheet.open)return;
  const {badge,title,text,action}=waitingNews.shift(),box=document.createElement('button');
  box.id='promotion';box.dataset.action=action;
  box.innerHTML=badge+'<span><b>'+title+'</b><small>'+text+'</small></span>';

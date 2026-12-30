@@ -315,13 +315,13 @@ const pageSize=24;
 let rosterPage=0;
 function pageCars(fn){
  const start=rosterPage*pageSize;
- return fleet.slice(start,start+pageSize).map((c,i)=>fn(c,start+i));
+ return filteredIds?filteredIds.slice(start,start+pageSize).map(i=>fn(fleet[i],i)):fleet.slice(start,start+pageSize).map((c,i)=>fn(c,start+i));
 }
 function rosterPager(){
- const count=Math.ceil(fleet.length/pageSize);
+ const size=filteredIds?.length??fleet.length,count=Math.ceil(size/pageSize);
  if(count<2)return '';
- return '<label class="pager">Car numbers<select aria-label="Car numbers" id="roster-page">'+
- Array.from({length:count},(_,i)=>'<option value="'+i+'" '+(i===rosterPage?'selected':'')+'>#'+(i*pageSize+1)+' – #'+Math.min(fleet.length,(i+1)*pageSize)+'</option>').join('')+'</select></label>';
+ return '<label class="pager">'+(filteredIds?'Matches':'Car numbers')+'<select aria-label="Car numbers" id="roster-page">'+
+ Array.from({length:count},(_,i)=>'<option value="'+i+'" '+(i===rosterPage?'selected':'')+'>#'+(i*pageSize+1)+' – #'+Math.min(size,(i+1)*pageSize)+'</option>').join('')+'</select></label>';
 }
 
 // Sell only parked, unassigned cars. Validate again on confirmation since
