@@ -25,10 +25,10 @@ function initDepots(branch,oldSave=false){
  if(extra>0)garage.annex=extra;
  branch.depots=[garage];
 }
-function upkeep(d,step){
+function upkeep(d,step,rate=runningRate()){
  // No retroactive ownership charges for a period before the depot update.
  if(state.version<3)return 0;
- const accrued=(state.accruedCost||0)+runningRate()*step/60;
+ const accrued=(state.accruedCost||0)+rate*step/60;
  const cost=Math.floor(accrued+1e-9);
  state.accruedCost=accrued-cost;
  if(!cost)return 0;

@@ -10,6 +10,67 @@ const open=ids=>{state.others??={};for(const id of ids){
  for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','saved'])delete b[k];
  state.others[id]=b}save()};
 const checks={
+ async 'charging routes keep distance, station and next turn even on ties'({ev}){
+  const wrong=await ev(()=>{
+   state.paused=true;
+   const back=stops.map(()=>[]),bad=[];
+   for(const s of stops)for(const [id,m] of s.links)back[id].push([s.id,m]);
+   for(const [count,spacing] of [[8,2],[districts.length,5],[districts.length,1]]){
+    state.zones=districts.slice(0,count).map((_,z)=>z);
+    state.ports=state.zones.map(z=>+(z%spacing===0));
+    planCharging();
+    // Reference search scans the frontier in discovery order.
+    const ref=stops.map(()=>({meters:Infinity})),pending=new Set();
+    for(const z of state.zones)if(state.ports[z]){
+     ref[chargers[z]]={meters:0,station:z};pending.add(chargers[z]);
+    }
+    while(pending.size){
+     let best;
+     for(const id of pending)if(best==null||ref[id].meters<ref[best].meters)best=id;
+     pending.delete(best);
+     for(const [id,m] of back[best]){
+      const meters=ref[best].meters+m;
+      if(stops[id].zone>=count||ref[id].meters<=meters)continue;
+      ref[id]={meters,station:ref[best].station,next:best};pending.add(id);
+     }
+    }
+    const first=ref.findIndex((r,i)=>['meters','station','next'].some(k=>r[k]!==nearest[i][k]));
+    if(first>=0)bad.push({count,spacing,first});
+   }
+   return bad;
+  });
+  assert.deepEqual(wrong,[]);
+ },
+ async 'pickup paths share repeated points without changing the data'({ev}){
+  const r=await ev(async()=>{
+   const via=[[0,0],[-1,1],[1,-1],[-32768,32767],[65536,0],[0,.5],[0,65536]];
+   const part={name:'Small',stops:[[[0,1],'Street',[[1,42,via]]]]};
+   const text=JSON.stringify([part,part]),rows=await readPieces(text,async()=>{});
+   const [a,b]=rows.map(row=>row.stops[0][2][0][2]);
+   let count=0;const points=new Set();
+   for(const s of stops)for(const link of s.links)for(const pt of link[2]){points.add(pt);count++}
+   return {same:JSON.stringify(rows)===text,shared:a.slice(0,4).every((p,i)=>p===b[i]),unique:points.size,count};
+  });
+  assert.ok(r.same&&r.shared&&r.unique>0&&r.unique<r.count/4,JSON.stringify(r));
+ },
+ async 'batch demand and charger locations match individual lookups'({ev}){
+  const errors=await ev(()=>{
+   state.paused=true;state.zones=districts.map((_,z)=>z);state.fresh={2:30};
+   state.levels[26]=1;(state.projects??={})[7]=true;
+   const bad=[];
+   for(let i=0;i<168;i++){
+    state.clock=i*15;
+    const out=[],total=demandByZone(out);
+    if(total!==totalDemand()||state.zones.some(z=>out[z]!==demand(z)))bad.push(i);
+   }
+   for(const z of state.zones.slice(1)){
+    const d=districts[z],meters=id=>Math.hypot(stops[id].point[0]-d.x-430,stops[id].point[1]-d.y-380);
+    if(chargers[z]!==[...d.stationIds].sort((a,b)=>meters(a)-meters(b))[0])bad.push('charger '+z);
+   }
+   return bad;
+  });
+  assert.deepEqual(errors,[]);
+ },
  async 'background traffic skips distant streets without losing visible cars'({ev}){
   const results=await ev(()=>{
    state.paused=true;state.display.traffic='High';

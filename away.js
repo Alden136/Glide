@@ -67,8 +67,7 @@ function usualDay(){
 }
 const roundly=n=>Math.floor(n+Math.random());
 // Hand out whole riders by weight, and never more or less than there are.
-function dealOut(n,zones,weight,give){
- const total=zones.reduce((sum,z)=>sum+weight(z),0);
+function dealOut(n,zones,weight,total,give){
  let sum=Math.random(),dealt=0;
  for(const z of zones){
    sum+=total?n*weight(z)/total:n/zones.length;
@@ -83,6 +82,7 @@ function dealOut(n,zones,weight,give){
 function passTime(seconds){
  if(!state.pace)firstPace();
  const fx=addonEffects(),usual=usualDay(),pace=paceSoFar(usual),size=sizeNow(),contracts={...state.contracts};
+ const fleetRate=runningRate(),asked=[],weight=z=>asked[z];
  let left=seconds,due=0,missing=0;
  for(const c of fleet)for(const k of ['waitingSince','joined'])if(c[k]!=null)c[k]+=seconds;
  while(left>1e-6){
@@ -91,22 +91,20 @@ function passTime(seconds){
    const boundary=Math.min(nextHour,plan?(state.clock<plan.start?plan.start:plan.end):Infinity,nextAdEnd()),step=Math.min(left,Math.max(1e-6,boundary-state.clock));
    delete h.at;
    recordBackground(d,step);
-   const zones=state.zones,asked=[];let riders=0;
-   for(const z of zones)riders+=asked[z]=demand(z);
-   const now=expectNow(size,riders),weight=z=>asked[z];
+   const zones=state.zones,riders=demandByZone(asked),now=expectNow(size,riders);
    due+=pace.rides[hour()]*now.rides*step/60;
    const rides=Math.floor(due);due-=rides;
    missing+=now.riders*step/60*Math.max(0,1-pace.kept[hour()]*now.rides/(now.riders||1));
    const missed=Math.floor(missing);missing-=missed;
-   dealOut(rides,zones,weight,(z,n)=>{for(const o of [d,h,run])if(o)increase(o.pickups,z,n);served(z,n)});
-   dealOut(missed,zones,weight,(z,n)=>{d.missed=(d.missed||0)+n;increase(d.missedIn??={},z,n);noteRiders(z,n,0)});
+   dealOut(rides,zones,weight,riders,(z,n)=>{for(const o of [d,h,run])if(o)increase(o.pickups,z,n);served(z,n)});
+   dealOut(missed,zones,weight,riders,(z,n)=>{d.missed=(d.missed||0)+n;increase(d.missedIn??={},z,n);noteRiders(z,n,0)});
    const fare=pace.fares*now.fare,fares=Math.round(rides*fare-passAds(rides,fare,weight,now.riders,size));
    const fee=chargeExpense(d,fares,overhead()),power=payPower(d,fares*now.power*pace.power);
    d.rides+=rides;state.rides+=rides;d.fares+=fares;h.fares+=fares;
    let bonus=0;
    while(rewards[state.milestone]?.[0]<=state.rides)bonus+=rewards[state.milestone++][1];
    d.bonus+=bonus;
-   funds(fares-fee-power+bonus+rentSpaces(fx,d,step)-upkeep(d,step));
+   funds(fares-fee-power+bonus+rentSpaces(fx,d,step)-upkeep(d,step,fleetRate));
    learn(state,rides);creditResearch(rides);passGoals(usual,rides);passAsk(step);
    // Older days than these drop out of the reports anyway.
    if(left<=8*dayLength){

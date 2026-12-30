@@ -54,37 +54,77 @@ const percent=c=>Math.round(100*c.battery)+'%';
 const portCost=i=>state.ports[i]?growCost(kindAt(i),state.ports[i],chargingDeal()):stationPrice(curbPlugs,i);
 let chargers=[],reverseLinks=[],nearest=[];
 function prepareStations(c,districts,stops){
+ // Flat pairs of origin and distance avoid an array per incoming street.
  const reverseLinks=stops.map(()=>[]);
  for(const s of stops){
-   for(const [id,m] of s.links)reverseLinks[id].push([s.id,m]);
+   for(const [id,m] of s.links)reverseLinks[id].push(s.id,m);
  }
  const chargers=districts.map((d,i)=>{
    if(!i)return c.firstCharger;
    const distance=id=>Math.hypot(stops[id].point[0]-d.x-430,stops[id].point[1]-d.y-380);
-   return [...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0];
+   let best,meters=Infinity;
+   for(const id of d.stationIds){
+     const n=distance(id);
+     if(n<meters){meters=n;best=id}
+   }
+   return best;
  });
  return {reverseLinks,chargers};
+}
+// Stops waiting for a route to a charger, nearest first. Keep the order in
+// which stops were discovered for ties, even when a shorter path turns up.
+function chargingQueue(size){
+ const heap=[],at=new Int32Array(size),order=new Int32Array(size);
+ let sequence=0;
+ const earlier=(a,b)=>nearest[a].meters<nearest[b].meters||
+   nearest[a].meters===nearest[b].meters&&order[a]<order[b];
+ const put=(i,id)=>{heap[i]=id;at[id]=i+1};
+ function offer(id){
+   let i=at[id]-1;
+   if(i<0){i=heap.length;order[id]=sequence++}
+   while(i){
+     const parent=(i-1)>>1;
+     if(!earlier(id,heap[parent]))break;
+     put(i,heap[parent]);i=parent;
+   }
+   put(i,id);
+ }
+ function take(){
+   const best=heap[0],last=heap.pop();
+   at[best]=0;
+   if(heap.length){
+     let i=0;
+     while(2*i+1<heap.length){
+       let child=2*i+1;
+       if(child+1<heap.length&&earlier(heap[child+1],heap[child]))child++;
+       if(!earlier(heap[child],last))break;
+       put(i,heap[child]);i=child;
+     }
+     put(i,last);
+   }
+   return best;
+ }
+ return {offer,take,get size(){return heap.length}};
 }
 // Reverse multi-source shortest paths. Only unlocked roads can be used.
 function planCharging(){
  planStreets();
  nearest=stops.map(()=>({meters:Infinity}));
- const pending=new Set();
+ const pending=chargingQueue(stops.length),open=new Set(state.zones);
  for(const id of state.zones){
    if(!state.ports[id])continue;
    const stop=chargers[id];
    nearest[stop]={meters:0,station:id};
-   pending.add(stop);
+   pending.offer(stop);
  }
  while(pending.size){
-   let best;
-   for(const id of pending)if(best==null||nearest[id].meters<nearest[best].meters)best=id;
-   pending.delete(best);
-   const route=nearest[best];
-   for(const [from,m] of reverseLinks[best]){
-     if(!state.zones.includes(stops[from].zone)||nearest[from].meters<=route.meters+m)continue;
+   const best=pending.take(),route=nearest[best];
+   const incoming=reverseLinks[best];
+   for(let i=0;i<incoming.length;i+=2){
+     const from=incoming[i],m=incoming[i+1];
+     if(!open.has(stops[from].zone)||nearest[from].meters<=route.meters+m)continue;
      nearest[from]={meters:route.meters+m,station:route.station,next:best};
-     pending.add(from);
+     pending.offer(from);
    }
  }
 }
@@ -176,12 +216,19 @@ function pickupMiles(c){
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
 const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore('riders')*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
-const appeal=id=>cityAppeal()*perkGain(id,1)*freshRiders(state,id)*goalRiders(state,city().id);
-function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
+const appeal=(id,base=cityAppeal(),goals=goalRiders(state,city().id))=>base*perkGain(id,1)*freshRiders(state,id)*goals;
+function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24,gain=appeal(id)){
  const day=wholeDay?-1:weekday(clock);
- return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
+ return gain*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
-const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
+const demand=(id,clock=state.clock,h,gain)=>Math.round(marketDemand(id,clock,h,gain)*(1+adLift(id,clock)));
+// Only the perks and opening bonuses differ across districts at this instant.
+function demandByZone(out){
+ const base=cityAppeal(),goals=goalRiders(state,city().id),h=hour();
+ let total=0;
+ for(const z of state.zones)total+=out[z]=demand(z,state.clock,h,appeal(z,base,goals));
+ return total;
+}
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
@@ -534,7 +581,7 @@ function advance(seconds,live,intermediate=false){
  // During catch-up only a new trip or an hourly change invalidates travel time.
  let recalc=true;
  const occupied=new Set();
- const requestsByZone=[];
+ const requestsByZone=[],fleetRate=runningRate();
  const fills=stationKinds.map((_,kind)=>fillTime(kind)),wireless=level(11);
  const fx=addonEffects(),operatingPercent=overhead(),meter=meterPower(fx),startSecond=Math.floor(state.clock);
  // What goes into a battery is on the bill, by the place where the car stands.
@@ -579,15 +626,12 @@ function advance(seconds,live,intermediate=false){
    if(idle)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
    if(recalc)meter.tick();
    const pads=wireless&&!(chargePlan()&&isPeak());
-   for(const id of state.zones){
-     if(recalc)requestsByZone[id]=demand(id);
-     const requests=requestsByZone[id];
-     arrivals(d,id,requests,step);
-   }
+   if(recalc)demandByZone(requestsByZone);
+   for(const id of state.zones)arrivals(d,id,requestsByZone[id],step);
    if(live){
      for(let i=0;i<commuterTime.length;i++)commuterTime[i]+=step/delays[trafficLevel(i)];
    }
-   recordBackground(d,step);profit+=rentSpaces(fx,d,step)-upkeep(d,step);
+   recordBackground(d,step);profit+=rentSpaces(fx,d,step)-upkeep(d,step,fleetRate);
    d.seconds+=step;h.seconds+=step;
    if(run)run.seconds+=step;
    state.clock+=step;

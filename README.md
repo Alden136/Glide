@@ -245,6 +245,8 @@ The game opens on its own city, and the ground around it is drawn in after. It s
 
 `store.js` keeps the games. Local storage takes only about five million characters for a whole site, and half of that on some phones, so it holds just a few notes and, in a browser without a database, the game. In the database a game is one text plus one for the cars of each other city, and a save writes only the parts that changed. As a write can be cut short when the page closes, leaving it also puts a note in local storage, which the next start uses if it is newer. A save from an older version moves over by itself, and is removed from the old place only after the new one is written. When the browser is full, the stored maps go first, since they can be downloaded again. `tests/store.cjs` checks all of this, including browsers that fail.
 
+Pickup paths in the same city share coordinate pairs. Treat the points as read-only and copy them before editing. When coverage or charging changes, the game finds the nearest charger for each stop using a priority queue. Equal distances keep the original discovery order so cars take the same turns after a reload.
+
 In the code, every car has all of its fields from the start (`blankCar` in `depots.js`), because browsers read objects of one form fastest. Add new fields there, and empty a field instead of deleting it.
 
 ### Drawing the map
