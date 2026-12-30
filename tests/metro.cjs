@@ -281,8 +281,8 @@ const checks={
   await ev(()=>act('company'));
   assert.equal(await p.locator('#panel .state').first().locator('b').first().innerText(),'California');
   assert.equal(await p.locator('#panel [data-action=metro]').count(),0);
-  // Colorado's cities all fit, from any of them.
-  assert.deepEqual(await ev(()=>cityList.filter(c=>c.stateCode==='CO').map(c=>{const was=state.city;state.city=c.id;const n=neighboringCities().length;state.city=was;return n})),Array(11).fill(10));
+  // Colorado's cities along the mountains all fit, from any of them. Grand Junction lies 180 miles west of them.
+  assert.deepEqual(await ev(()=>cityList.filter(c=>c.stateCode==='CO').map(c=>{const was=state.city;state.city=c.id;const n=neighboringCities().length;state.city=was;return n})),[...Array(11).fill(10),0]);
  },
  async 'the button fits on small and wide screens'({p,ev,both}){
   await ev(company);await both();

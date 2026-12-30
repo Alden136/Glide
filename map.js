@@ -218,7 +218,7 @@ function drawStreetLayers(k,line,fill,ground,set=layers){
 }
 const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
 // Pale dust instead of cool gray, by day.
-const sunBaked=()=>city().climate==='desert';
+const sunBaked=()=>['desert','valley'].includes(city().climate);
 const groundColor=()=>frost(darkMap()?'#0e1315':duskMap()?'#191617':sunBaked()?'#1b1714':'#13181a',.25);
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south,west}){

@@ -43,16 +43,17 @@ cities={
  'sf':('sfzones','sfroads',37.710,-122.435,(-122.60,37.555,-122.27,37.865)),
  'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
  'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
+ 'junction':('junctionzones','junctionroads',39.090,-108.550,(-108.80,38.97,-108.29,39.21)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350}
+degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'boulder','springs','collins','sf','seattle'}
+main_streets={'junction','boulder','springs','collins','sf','seattle'}
 speedways={'seattle':{'','Aurora Avenue North'}}   # but these are not
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
@@ -250,6 +251,8 @@ def ring(faces):
             if not after[at]:del after[at]
             at=nxt
     return max(loops,key=lambda l:Polygon(l).area)
+def open_country(town):
+    return [q for body in getattr(town,'geoms',[town]) for q in map(Polygon,body.interiors) if q.area>3e6]
 def add_shapes(zones,outlines,streets,taken=(),edges=()):
     """Cut every district, old and new, from one set of blocks.
 
@@ -281,6 +284,8 @@ def add_shapes(zones,outlines,streets,taken=(),edges=()):
     whole=unary_union([blocks[i] for i in owner]);whole=max(getattr(whole,'geoms',[whole]),key=lambda p:p.area)
     outer=Polygon(whole.exterior);prepare(outer)
     gaps={int(i) for i in tree.query(outer,'intersects') if int(i) not in owner and outer.contains(blocks[i].representative_point())}
+    # Open country that a ring of districts happens to surround stays open.
+    country=unary_union(open_country(whole));gaps={i for i in gaps if not country.contains(blocks[i].representative_point())}
     # So does ground between a straight border and the first street inside it.
     hem=unary_union([LineString(e) for e in edges]).buffer(1);inside=unary_union([Polygon(o) for _,o in outlines])
     gaps|={int(i) for i in tree.query(hem,'intersects') if int(i) not in owner and blocks[i].boundary.intersection(hem).length>30
@@ -412,7 +417,7 @@ def tidy_shapes(zones,protect=(),taken=(),first=0):
     else:print('borders still changing after 8 rounds')
     # Share every border point again, on whole meters.
     net=unary_union([LineString(p.exterior.coords) for p in shapes],grid_size=1);groups=defaultdict(list)
-    filled=clean(unary_union(shapes))
+    town=unary_union(shapes);filled=clean(town).difference(unary_union(open_country(town.buffer(.5,join_style='mitre'))))
     for b in polygonize(list(net.geoms)).geoms:
         best=max(range(len(shapes)),key=lambda z:shapes[z].intersection(b).area);held=shapes[best].intersection(b).area
         if held>b.area*.5 or 0<held and b.area<b.length*3:groups[best].append(b)
@@ -690,12 +695,12 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'la':(15000,13000)}
+whole={'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
 # drawn as a layer of their own. Streams there are dry washes and stay off the map.
-arid={'phoenix':1e6,'vegas':2e6}
+arid={'phoenix':1e6,'vegas':2e6,'junction':1.5e6}
 blocks_of={'retail','commercial','industrial','university','school'}
 # Everything around the cities, on Denver's grid. It shows from far away, so
 # it holds only main roads, large water and large parks.
@@ -711,13 +716,13 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'la':24500,'seattle':24500}
+beyond={'junction':30000,'la':24500,'seattle':24500}
 # There are streams everywhere around these, too many to draw far from town.
 wet={'seattle'}
 # Its streams are gullies that only fill in a storm.
-dry={'la'}
+dry={'la','junction'}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -769,7 +774,7 @@ def basemap(name,part=None,source=None):
         elif beside and name in wet and r['class']!='river':continue
         elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid or name in dry else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
     for r in rows('land_use'):
-        if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
+        if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class'] in ('park','national_park','recreation_ground') and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
         elif r['class'] in greens:add('green',r,5,4000)
         elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
     for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)

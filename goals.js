@@ -21,6 +21,9 @@ const wetRide=()=>[skies.rain,skies.drizzle].includes(skyAt());
 // Seattle north of the ship canal and Lake Union, and rides that cross it.
 const canalNorth=zone=>zone>=34&&zone<=60;
 const overCanal=c=>canalNorth(stops[c.pickup]?.zone)!==canalNorth(stops[c.drop]?.zone);
+// Orchard Mesa, the Redlands and the canyons lie south of the Colorado River.
+const southBank=zone=>zone>=31&&zone<=38||zone>=60&&zone<=69||zone>=83;
+const overRiver=c=>southBank(stops[c.pickup]?.zone)!==southBank(stops[c.drop]?.zone);
 // Weekdays when the offices close.
 const officeRide=()=>!weekendDay(weekday())&&hour()>=16&&hour()<19;
 const rushRide=()=>officeRide()||earlyRide()&&!weekendDay(weekday());
@@ -107,7 +110,11 @@ const cityGoals=[
  [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
   {name:'Beach weekend',text:'75 weekend rides to or from each',icon:'waves',need:[75,75],places:[2,3],ride:(c,i)=>goalPlace(c,[2,3][i])&&weekendDay(weekday()),
    gain:'Both get 25% more visitors',crowd:[1.25,[2,3]]},
-  {name:'Rush hour',text:'3,000 weekday rides from 6 to 9\u00a0AM or 4 to 7\u00a0PM',icon:'users-round',need:[3000],ride:()=>rushRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>rushRide()]}]
+  {name:'Rush hour',text:'3,000 weekday rides from 6 to 9\u00a0AM or 4 to 7\u00a0PM',icon:'users-round',need:[3000],ride:()=>rushRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>rushRide()]}],
+ [{name:'Open 45 districts',icon:'map',zones:45,gain:'5% more riders',riders:1.05},
+  {name:'Canyons and vineyards',text:'75 rides to or from each',icon:'mountain',need:[75,75],places:[1,10],ride:(c,i)=>goalPlace(c,[1,10][i]),
+   gain:'Both get 25% more visitors',crowd:[1.25,[1,10]]},
+  {name:'Over the river',text:'2,000 rides across the Colorado River',icon:'waves',need:[2000],ride:c=>overRiver(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overRiver(c)]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -204,7 +211,7 @@ const cityPaints=[
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
  ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a'],
  ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62'],
- ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86']
+ ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86'],['#d39a6a','#f1d6b8','#96623a','#7a3f34']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

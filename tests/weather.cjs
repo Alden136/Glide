@@ -60,6 +60,12 @@ const checks={
   assert.ok(r.hot>.05&&r.hot<.2,'Hot '+r.hot);assert.ok(r.clear>.5,'Clear '+r.clear);assert.ok(r.wet[0]>5*r.wet[1]&&r.misty[0]>r.misty[1]&&r.warm[0]>0&&!r.warm[1]&&r.mornings,JSON.stringify(r));
   assert.equal(r.coast,0);assert.ok(r.year.riders>1&&r.year.riders<1.08&&r.year.outdoors>1,JSON.stringify(r.year));
  },
+ async 'Grand Junction shares Colorado fronts, but is drier and hotter than Denver'({ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='valley'),read=c=>Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),days=read(c),denver=read(cityList[0]),wet=d=>d.kind==='rain'||d.kind==='snow',n=(k,s,all=days)=>all.filter(d=>d.kind===k&&(!s||d.season===s)).length;
+   return {name:c.name,other:days.filter(d=>!['clear','rain','snow','hot'].includes(d.kind)).length,first:days[0].kind+days[1].kind,wet:days.filter(wet).length/2800,front:days.filter((d,i)=>wet(d)&&!wetDay(i,1)).length,snow:n('snow'),row:days.some((d,i)=>i&&d.kind==='snow'&&days[i-1].kind==='snow'),summer:n('hot','Summer')/n('hot'),hot:[n('hot'),n('hot','',denver)],year:usualSky(c)}});
+  assert.equal(r.name,'Grand Junction');assert.equal(r.other,0);assert.equal(r.first,'clearclear');assert.ok(r.wet>.1&&r.wet<.2,'Wet '+r.wet);assert.equal(r.front,0,'It never rains there without a front');
+  assert.ok(r.snow>20&&!r.row,'Snow '+r.snow);assert.ok(r.summer>.8,'Hot in summer '+r.summer);assert.ok(r.hot[0]>1.2*r.hot[1],JSON.stringify(r.hot));assert.ok(r.year.riders>1&&r.year.riders<1.12,JSON.stringify(r.year));
+ },
  async 'Seattle has long days of drizzle, a dry summer and never snow'({ev}){
   const r=await ev(()=>{const c=cityList.find(c=>c.climate==='rainy'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,grey=days.filter(d=>d.kind==='drizzle');
    return {other:days.filter(d=>!['clear','rain','drizzle'].includes(d.kind)).length,first:days[0].kind+days[1].kind,rain:n('rain')/2800,grey:grey.length/2800,wet:['Winter','Summer'].map(s=>n('rain',s)+n('drizzle',s)),long:grey.every(d=>d.from<d.to&&d.to<=24&&d.to-d.from>=9),year:usualSky(c)}});

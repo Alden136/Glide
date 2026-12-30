@@ -4,9 +4,9 @@ const cityList=[];
 const addCity=city=>{city.stateCode??='CO';cityList[city.id]=city};
 const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',NV:'Nevada',UT:'Utah',WA:'Washington'};
 const sameState=c=>c.stateCode===city().stateCode;
-// Cities of a state share one map, unless they are hundreds of miles apart.
+// Cities of a state share one map, unless they are far apart.
 const cityGap=(a,b)=>Math.hypot((a.origin[1]-b.origin[1])*Math.cos(a.origin[0]*Math.PI/180),a.origin[0]-b.origin[0])*69;
-const neighboringCities=()=>cityList.filter(c=>c!==city()&&sameState(c)&&cityGap(c,city())<190);
+const neighboringCities=()=>cityList.filter(c=>c!==city()&&sameState(c)&&cityGap(c,city())<150);
 const city=()=>cityList[state.city||0];
 const cityName=()=>city().name;
 const otherCities=()=>Object.entries(state.others||{}).map(([id,branch])=>[cityList[id],branch]);

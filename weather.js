@@ -24,7 +24,10 @@ const rainySeasons=[['Spring',.52,15,4],['Summer',.13,25,4],['Fall',.6,15,4],['W
 // Southern California: sunny and dry. Low clouds come in from the ocean on
 // early summer mornings, and only a few winter days are wet.
 const sunnySeasons=[['Spring',.12,21,5,.3],['Summer',.02,28,5,.3],['Fall',.1,27,6,.12],['Winter',.28,20,4,.05]];
-const climates={sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
+// The high desert: half as much rain or snow as along the mountains, and hot
+// summers.
+const valleySeasons=[['Spring',.2,18,7],['Summer',.13,33,5],['Fall',.17,19,8],['Winter',.2,3,5]];
+const climates={valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
 const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
