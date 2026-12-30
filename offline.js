@@ -129,7 +129,7 @@ async function lookForUpdate(){
  if(at>Date.parse(document.lastModified)+1000)$('update-chip').hidden=false;
 }
 async function loadUpdate(){
- await saveNow().catch(()=>{});
+ if(!await saveNow().catch(()=>false)){toast('Could not save · Update postponed');return}
  location.reload();
 }
 function watchUpdates(){

@@ -22,11 +22,23 @@ async function openPage(e){
  fromCopy.add(e.resultingClientId);
  return page;
 }
+function forTab(r){
+ if(!r.ok)return r;
+ // Keep the HTTP cache for revalidation, but prevent reuse in tab memory.
+ const headers=new Headers(r.headers);
+ headers.set('cache-control','no-store');
+ return new Response(r.body,{status:r.status,statusText:r.statusText,headers});
+}
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url),home=new URL('./',self.location);
  if(e.request.method!=='GET'||url.origin!==home.origin)return;
  if(e.request.mode==='navigate'){
    if(url.pathname===home.pathname||url.pathname===home.pathname+'index.html')e.respondWith(openPage(e));
- }else if(fromCopy.has(e.clientId))e.respondWith(kept(e.request).then(r=>r||fetch(e.request)));
- else if(/\.(js|css)$/.test(url.pathname)&&e.request.cache==='default')e.respondWith(fetch(e.request,{cache:'no-cache'}));
+   return;
+ }
+ const code=/\.(js|css)$/.test(url.pathname)&&e.request.cache==='default';
+ if(fromCopy.has(e.clientId)){
+   const file=kept(e.request).then(r=>r||fetch(e.request));
+   e.respondWith(code?file.then(forTab):file);
+ }else if(code)e.respondWith(fetch(e.request,{cache:'no-cache'}).then(forTab));
 });

@@ -64,12 +64,17 @@ const checks={
   site.mode='down';await p.reload();await ready(p);assert.equal(await p.evaluate(()=>window.edition),2,'The copy is the new one');
  },
  async 'an update shows at once while the browser may still reuse old files'({p,site}){
-  // The site lets a browser keep files for ten minutes. The page in between
-  // makes it a new visit, with nothing left in the memory of the tab.
-  site.age=600;await copied(p);await p.goto('data:text/html,Away');await p.goto(site.url);await ready(p);
+  // Return in the same tab while its memory cache still holds the previous scripts.
+  site.age=600;await copied(p);await p.goto('about:blank');await p.goto(site.url);await ready(p);
   site.edits['cities.js']=t=>t+'\nwindow.edition=2;';site.edits['index.html']=t=>t.replace('<body','<body data-edition="2"');site.at+=36e5;
-  await p.goto('data:text/html,Away');await p.goto(site.url);await ready(p);
-  assert.deepEqual(await p.evaluate(()=>[document.body.dataset.edition,window.edition]),['2',2]);
+  await p.goto('about:blank');await p.goto(site.url);await ready(p);
+  site.edits['style.css']=t=>t+'\n:root{--edition:3}';
+  const edition=()=>p.evaluate(()=>[document.body.dataset.edition,window.edition,getComputedStyle(document.documentElement).getPropertyValue('--edition')]);
+  assert.deepEqual(await edition(),['2',2,'']);
+  await copied(p);site.mode='down';await p.reload();await ready(p);
+  assert.deepEqual(await edition(),['2',2,'']);
+  site.mode='up';await p.goto('about:blank');await p.goto(site.url);await ready(p);
+  assert.deepEqual(await edition(),['2',2,'3']);
  },
  async 'a game left open tells of an update and loads it with a tap'({p,site}){
   await copied(p);const back=()=>p.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'))}),chip=p.locator('#update-chip');
@@ -81,6 +86,16 @@ const checks={
   await Promise.all([p.waitForNavigation(),chip.click()]);await ready(p);
   assert.deepEqual(await p.evaluate(()=>[window.edition,state.balance]),[2,7654]);
   await back();await p.waitForTimeout(700);assert.equal(await chip.isVisible(),false,'It is up to date');
+ },
+ async 'an update stays available when the latest save fails'({p}){
+  await p.evaluate(()=>{
+   state.paused=true;state.balance=7654;
+   saveNow=async()=>false;
+   $('update-chip').hidden=false;
+  });
+  await p.locator('#update-chip').click();
+  await p.locator('#notice .toast',{hasText:/could not save/i}).waitFor({timeout:3000});
+  assert.deepEqual(await p.evaluate(()=>[state.balance,$('update-chip').hidden]),[7654,false]);
  },
  async 'a copy cut short is never used'({p,site}){
   await copied(p);await p.evaluate(async()=>{const c=await caches.open('glide-shell-9999999999999');await c.put('./',new Response('Half',{headers:{'content-type':'text/html'}}))});

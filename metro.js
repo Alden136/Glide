@@ -207,9 +207,8 @@ function placeMetroLabels(){
  }
  return boxes;
 }
-function drawMetroCars(c,k,size,detail){
- if(!metroOn())return;
- const limit=fleetLimit(k);
+function metroTraffic(k){
+ const limit=fleetLimit(k),nearby=[];
  for(const n of metroCities){
    moveMetro(n);
    const seen=[];
@@ -218,6 +217,25 @@ function drawMetroCars(c,k,size,detail){
      const [mx,my,angle]=metroPosition(car),[x,y]=screen(mx+n.dx,my+n.dy);
      if(x>0&&y>0&&x<width&&y<height)seen.push([car,x,y,angle]);
    }
+   if(seen.length)nearby.push({n,seen});
+ }
+ return nearby;
+}
+// Take one car per visible city each round, starting with the active city.
+// Its selected car is first. Only trim the lists drawn in this frame.
+function shareCarLimit(chosen,nearby,limit){
+ const groups=[chosen,...nearby.map(g=>g.seen)];
+ let room=limit;
+ for(let i=0;;i++){
+   const before=room;
+   for(const cars of groups)if(i<cars.length){
+     if(room>0)room--;else cars.length=i;
+   }
+   if(room===before)return;
+ }
+}
+function drawMetroCars(c,size,detail,nearby){
+ for(const {n,seen} of nearby){
    if(state.display.routes==='All visible')for(const [car,x,y] of seen){
      c.beginPath();c.moveTo(x,y);
      car.route.steps.forEach((s,i)=>{if(s.end>car.at)c.lineTo(...screen(car.route.points[i+1][0]+n.dx,car.route.points[i+1][1]+n.dy))});
@@ -242,7 +260,8 @@ function metroButton(busy=false){
 async function showMetro(on){
  if(!neighboringCities().length)return;
  state.display.both=on;metroButton(on);
- // Moving to another city starts this over, so drop a late answer.
+ // Ignore late results after a city change or cancellation. Keep finished maps.
+ if(!on&&!metroCities.length)metroFiles=null;
  const files=on?loadMetro():null;
  if(on)try{
    const cities=await files;
