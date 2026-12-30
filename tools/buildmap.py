@@ -42,15 +42,17 @@ cities={
  'phoenix':('phoenixzones','phoenixroads',33.462,-112.000,(-112.17,33.30,-111.83,33.62)),
  'sf':('sfzones','sfroads',37.710,-122.435,(-122.60,37.555,-122.27,37.865)),
  'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
+ 'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'phoenix':92960,'sf':88177,'vegas':90020}
+degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'boulder','springs','collins','sf'}
+main_streets={'boulder','springs','collins','sf','seattle'}
+speedways={'seattle':{'','Aurora Avenue North'}}   # but these are not
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -131,7 +133,7 @@ def segments(path,lat,lon,box):
             here=(a+c)/2/(along[-1] or 1);banned={way for way,start,end in bans if start<=here<=end}
             ways.append((not banned&{None,'forward'},not banned&{None,'backward'}))
         kind=kinds[r['class']]
-        if r['class']=='trunk' and path.stem in main_streets:kind=0
+        if r['class']=='trunk' and path.stem in main_streets and ((r['names'] or {}).get('primary') or '') not in speedways.get(path.stem,()):kind=0
         if kind==2 and r['subclass']=='link':kind=1
         yield kind,((r['names'] or {}).get('primary') or '').translate(refused),ids,points,ways
 
@@ -701,12 +703,16 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,38.55,-104.20,40.72)
 # Cities whose wide map runs further south, as in their city file.
-south={'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
+south={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+# A long city also needs more ground above and below, drawn the same way.
+beyond={'seattle':24500}
+# There are streams everywhere around these, too many to draw far from town.
+wet={'seattle'}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -755,6 +761,7 @@ def basemap(name,part=None,source=None):
     for r in rows('water'):
         flat=from_wkb(r['geometry']).geom_type.endswith('Polygon')
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
+        elif beside and name in wet and r['class']!='river':continue
         elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
     for r in rows('land_use'):
         if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
@@ -768,7 +775,8 @@ def basemap(name,part=None,source=None):
 def stretch(name):
     """Draw both sides of a finished map as far as in sides. Run it once."""
     (_,high),(wide,_)=frames;far=sides[name][0];at=assets/f'{name}.json';base=json.loads(at.read_text())
-    more=basemap(name,unary_union([box(-far,-high,-wide,high),box(wide,-high,far,high)]),'sides')
+    end=beyond.get(name,high)
+    more=basemap(name,box(-far,-end,far,end).difference(box(-wide,-high,wide,high)),'sides')
     for layer,path in more.items():base[layer]=base.get(layer,'')+path
     print({k:len(v) for k,v in more.items()});at.write_text(json.dumps(base,separators=(',',':')))
 ragged={'aurora':8750}   # the first extract behind this map ends here

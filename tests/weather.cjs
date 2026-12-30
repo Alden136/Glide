@@ -52,6 +52,23 @@ const checks={
   assert.ok(r.wet[0]>4*r.wet[1]&&r.misty[0]>4*r.misty[1],JSON.stringify(r));assert.ok(r.hours&&r.morning&&r.evening);assert.ok(r.apart>300);
   assert.ok(r.year.riders>1&&r.year.riders<1.08&&r.year.outdoors<1,JSON.stringify(r.year));
  },
+ async 'Seattle has long days of drizzle, a dry summer and never snow'({ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='rainy'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,grey=days.filter(d=>d.kind==='drizzle');
+   return {other:days.filter(d=>!['clear','rain','drizzle'].includes(d.kind)).length,first:days[0].kind+days[1].kind,rain:n('rain')/2800,grey:grey.length/2800,wet:['Winter','Summer'].map(s=>n('rain',s)+n('drizzle',s)),long:grey.every(d=>d.from<d.to&&d.to<=24&&d.to-d.from>=9),year:usualSky(c)}});
+  assert.equal(r.other,0);assert.equal(r.first,'clearclear');assert.ok(r.rain>.08&&r.rain<.25,'Rain '+r.rain);assert.ok(r.grey>.25&&r.grey<.45,'Drizzle '+r.grey);
+  assert.ok(r.wet[0]>3*r.wet[1]&&r.long,JSON.stringify(r));assert.ok(r.year.riders>1&&r.year.riders<1.08,JSON.stringify(r.year));
+ },
+ async 'drizzle brings a few riders, slows cars a little and falls softly over the map'({p,ev}){
+  await ev(company);
+  const r=await ev(()=>{const read=()=>[marketDemand(1),passengerFare(fleet[0],3,false,false,1),batteryRange({model:1}),roadSpeed(1)];at(9,14);force('clear');const mild=read();force('drizzle',8,22);const grey=read();state.speed=0;state.paused=false;hud();
+   const el=$('weather'),look=getComputedStyle(el),layer=getComputedStyle(el.firstElementChild);
+   return {ratio:grey.map((v,i)=>v/mild[i]),out:skyAt().outdoors,sky:el.dataset.sky,seen:look.visibility,moves:layer.animationName,drops:layer.backgroundImage.length>200,name:skyName()}});
+  assert.ok(Math.abs(r.ratio[0]-1.1)<.01&&r.ratio[1]>1.02,JSON.stringify(r));assert.equal(r.ratio[2],1);assert.ok(r.ratio[3]>1&&r.ratio[3]<1.08,'Speed '+r.ratio[3]);assert.equal(r.out,.75);
+  assert.deepEqual([r.sky,r.seen,r.name,r.moves,r.drops],['drizzle','visible','Drizzle','fall',true]);
+  await ev(()=>act('conditions'));
+  assert.match(await p.locator('.next-sky').innerText(),/Drizzle\s+Until 10 PM\s+\+10%\s+riders\s+\+5%\s+fares\s+−25%\s+visitors outdoors\s+−5%\s+speed/);
+  assert.ok(await p.locator('.forecast svg').first().evaluate(e=>e.childElementCount>1),'The icon is drawn');
+ },
  async 'fog brings some riders, keeps visitors indoors and drifts over the map'({p,ev}){
   await ev(company);
   const r=await ev(()=>{const read=()=>[marketDemand(1),passengerFare(fleet[0],3,false,false,1),batteryRange({model:1}),roadSpeed(1)];at(9,14);force('clear');const mild=read();force('fog',12,24);const fog=read();state.speed=0;state.paused=false;hud();

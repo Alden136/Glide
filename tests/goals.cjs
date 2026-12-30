@@ -36,7 +36,8 @@ const table=[
  ['Broomfield',['Open 40 districts','5% more riders'],['Street fair','Main Street gets 25% more visitors'],['In the middle','Those rides pay 15% more']],
  ['Phoenix',['Open 45 districts','5% more riders'],['Frequent flyers','The airport gets 25% more visitors'],['After sunset','Those rides pay 15% more']],
  ['San Francisco',['Open 45 districts','5% more riders'],['Postcards','All three get 20% more visitors'],['Into the fog','Those rides pay 15% more']],
- ['Las Vegas',['Open 45 districts','5% more riders'],['Showtime','Show and game rides pay 25% more'],['Wide awake','Those rides pay 15% more']]
+ ['Las Vegas',['Open 45 districts','5% more riders'],['Showtime','Show and game rides pay 25% more'],['Wide awake','Those rides pay 15% more']],
+ ['Seattle',['Open 50 districts','5% more riders'],['Over the canal','Those rides pay 15% more'],['Rain or shine','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -47,7 +48,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -231,6 +232,25 @@ const checks={
   await ev(()=>sky('fog'));await go(1999);assert.equal(await ev(()=>goalDone(13,2)),false);await go(1);assert.equal(await ev(()=>goalDone(13,2)),true);
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},4,false,true,3));
   for(const [kind,gain] of [['clear',1],['rain',1],['fog',1.15]]){await ev(k=>sky(k),kind);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
+ async 'Seattle counts rides over the ship canal and rides in the rain'({ev}){
+  await ev(move,15);await ev(company,[15,'all']);await ev(at,[2,12]);
+  // The canal and Lake Union part the city: Ballard to the university lie north.
+  const sides=await ev(()=>{const y=i=>cityList[15].sites[i][2],n=canalNorth,all=districts.map((_,i)=>i);return {north:all.filter(n).map(byName),low:Math.max(...all.filter(n).map(y)),south:all.filter(i=>!n(i)&&y(i)<-9000).map(byName)}});
+  assert.equal(sides.north.length,27);for(const name of ['Fremont','Ballard','UW Campus','Magnuson Park'])assert.ok(sides.north.includes(name),name);
+  assert.ok(sides.low<-9000,'Reaches '+sides.low);assert.deepEqual(sides.south.sort(),['Discovery Park','Lawton Park','North Queen Anne']);
+  const curb=name=>ev(name=>stops.findIndex(s=>s?.zone===districts.findIndex((_,i)=>byName(i)===name)),name),north=await curb('Fremont'),far=await curb('Ballard'),south=await curb('Belltown');
+  await ev(ride,[[north,far],[south,south]]);assert.equal(await ev(()=>state.goals.count[1]?.[0]||0),0);
+  await ev(ride,[[north,south,{},1000],[south,far,{},999]]);assert.equal(await ev(()=>goalDone(15,1)),false);await ev(ride,[[far,south]]);assert.equal(await ev(()=>goalDone(15,1)),true);
+  const fare=(a,b)=>ev(([a,b])=>passengerFare({model:1,pickup:a,drop:b},4,false,true,3),[a,b]);
+  for(const [b,gain] of [[far,1],[south,1.15]]){await ev(finish,[]);const plain=await fare(north,b);await ev(finish,[1]);close(await fare(north,b)/plain,gain)}
+  // Rain and drizzle both count.
+  const sky=kind=>ev(kind=>{let day=dayAt();while(weatherOn(day).kind!==kind)day++;const d=weatherOn(day);state.clock=(day*24+d.from-9+(kind==='clear'?12:1))*15},kind);
+  await ev(()=>{state.goals={count:{},done:[]}});
+  await sky('clear');await ev(ride,[[south,south,{},50]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),0);
+  await sky('drizzle');await ev(ride,[[south,south,{},2000]]);await sky('rain');await ev(ride,[[south,south,{},999]]);assert.equal(await ev(()=>goalDone(15,2)),false);
+  await ev(ride,[[south,south]]);assert.equal(await ev(()=>goalDone(15,2)),true);
+  for(const [kind,gain] of [['clear',1],['drizzle',1.15],['rain',1.15]]){await sky(kind);await ev(finish,[]);const plain=await fare(south,south);await ev(finish,[2]);close(await fare(south,south)/plain,gain)}
  },
  async 'Las Vegas counts its three arenas and rides after midnight'({ev}){
   await ev(move,14);await ev(company,[14,'all']);await ev(at,[2,12]);

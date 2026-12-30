@@ -51,7 +51,12 @@ const regions={
  14:[['The Strip',[0,1,2,3,4,5,7]],['Conventions and Country Club',[6,17,20,21]],['Downtown',[8,9,10,11,12,14]],['East Fremont',[13,16,18,19]],['University and Maryland Parkway',[22,23,24,25,26]],
    ['Airport',[27,32,84]],['South of the Airport',[28,29,30,31]],['Stadium and Dean Martin',[33,34,39,40,41]],['Spring Mountain',[35,36,37,38,42]],['Spring Valley',[43,44,45,46]],
    ['Charleston and Rancho',[47,48,49,50]],['West Charleston',[51,52,56,57]],['Westside',[15,53,54,55]],['Bonanza Road',[58,59,60,61,62]],['Stewart Avenue',[63,64,65]],
-   ['Boulder Highway',[66,67,68,69,72,73]],['Desert Inn Road',[70,71,74,75,76,77]],['Paradise Valley',[78,79,80,81,82,83]]]
+   ['Boulder Highway',[66,67,68,69,72,73]],['Desert Inn Road',[70,71,74,75,76,77]],['Paradise Valley',[78,79,80,81,82,83]]],
+ 15:[['Downtown',[0,1,2,3,4,5,6]],['Lake Union',[7,8,9,10,11]],['Capitol Hill',[12,13,14,15,16,17]],['Madison and Leschi',[18,19,20,21,22,23]],
+   ['Queen Anne',[24,25,26,27]],['Magnolia',[28,29,30,31,32,33]],['Fremont and Wallingford',[34,35,36,37,38]],['Ballard',[39,40,41,42,43,44]],
+   ['Green Lake',[45,46,47,48,49]],['University District',[50,51,52,53,54]],['Northeast Seattle',[55,56,57,58,59,60]],['SoDo and Georgetown',[61,62,63,64,65,66]],
+   ['Beacon Hill',[67,68,69,70,71]],['Columbia City',[72,73,74,75,76,77]],['Rainier Beach',[78,79,80]],['West Seattle',[81,82,83,84,85,86]],
+   ['Delridge',[87,88,89,90,91]],['Fauntleroy',[92,93,94,95,96]],['Tukwila',[97,98,99,100]],['Sea-Tac',[101,102,103,104]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};
