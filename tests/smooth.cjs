@@ -6,6 +6,33 @@ const company=()=>{state.balance=1e8;state.rides=5e5;state.milestone=99;state.ra
 // Count the frames the page asks for in a while.
 const frames=ms=>new Promise(done=>{const keep=window.requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>{n++;return keep.call(window,f)};setTimeout(()=>{window.requestAnimationFrame=keep;done(n)},ms)});
 const checks={
+ async 'repeated frames at the edge load one regional map and can retry'({ev}){
+  const result=await ev(async()=>{
+   state.paused=true;
+   const read=readMap;let calls=0;
+   readMap=async()=>{calls++;if(calls===1)throw Error('temporary failure');return Object.fromEntries(Object.keys(layers).map(k=>[k,'']))};
+   try{
+    await Promise.all(Array.from({length:20},()=>loadRegion()));
+    const afterFailure=calls;
+    await Promise.all(Array.from({length:20},()=>loadRegion()));
+    return [afterFailure,calls,!!region];
+   }finally{readMap=read}
+  });
+  assert.deepEqual(result,[1,2,true]);
+ },
+ async 'street names ride with the map and a fast zoom restores detail'({p,ev}){
+  const r=await ev(()=>{
+   state.paused=true;view.auto=false;Object.assign(view,{k:.22,x:0,y:0});drawMap();
+   const el=$('street-names'),ctx=el.getContext('2d'),ink=ctx.getImageData(0,0,el.width,el.height).data.some(v=>v);
+   view.x+=25/view.k;drawMap(true);
+   const aligned=!!el.style.transform&&el.style.transform===$('streets').style.transform;
+   view.k=.075;drawMap(true,true);
+   return [ink,aligned,painted.key.endsWith('mixed'),fillsScreen(painted.ground)];
+  });
+  assert.deepEqual(r,[true,true,true,true]);
+  await p.waitForFunction(()=>!nextPicture&&painted.key.endsWith(mapTones()));
+  assert.ok(await ev(()=>$('street-names').style.transform===$('streets').style.transform&&fillsScreen(painted.ground)));
+ },
  async 'cutting the map into squares loses no street'({ev}){
   const r=await ev(async()=>{const bad=[];for(const f of cityList.map(c=>c.files[0]).concat('region')){const data=await(await fetch('assets/'+f+'.json')).json(),cut=mapLayers(data);
    for(const id in data){const lines=s=>s.split('M').filter(Boolean).sort().join('M'),squares=cut[id];

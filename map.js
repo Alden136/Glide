@@ -135,7 +135,12 @@ const screen=(x,y)=>[width/2+(x-view.x)*view.k,midY+(y-view.y)*view.k];
 let painted=null,settleMap,marginX=0,marginY=0;
 // Paint streets past each edge so a gesture reveals finished map. Limit the
 // total size because mobile browsers reject or discard very large canvases.
+// Labels move with the street picture, but never get baked into it. This
+// keeps a slide from copying and restoring the pixels under every name.
+const streetNames=document.createElement('canvas');
+streetNames.id='street-names';
 function sizeStreets(canvas,lights){
+ if(!streetNames.isConnected)lights.before(streetNames);
  const budget=Math.max(12e6,1.4*width*height*pixel*pixel);
  const grow=Math.min(.5,(Math.sqrt(budget/(width*height*pixel*pixel))-1)/2);
  marginX=Math.floor(width*grow);marginY=Math.floor(height*grow);
@@ -144,7 +149,9 @@ function sizeStreets(canvas,lights){
  // Lights are small and soft, so fewer pixels will do.
  const fine=Math.min(pixel,state.display.performance?1:1.5);
  lights.width=w*fine;lights.height=h*fine;lampsShown='';
- for(const el of [canvas,lights])Object.assign(el.style,{left:-marginX+'px',top:-marginY+'px',width:w+'px',height:h+'px',transformOrigin:marginX+'px '+marginY+'px'});
+ const labelScale=Math.min(pixel,2,Math.sqrt(4e6/(w*h)));
+ streetNames.width=Math.round(w*labelScale);streetNames.height=Math.round(h*labelScale);
+ for(const el of [canvas,lights,streetNames])Object.assign(el.style,{left:-marginX+'px',top:-marginY+'px',width:w+'px',height:h+'px',transformOrigin:marginX+'px '+marginY+'px'});
 }
 function repaintMap(){
  if(!painted)return;
@@ -280,7 +287,7 @@ function paintStreets(c,picture,area,left=0,top=0){
    c.restore();
    c.save();
    // Clip traffic highlights to the service districts using those speeds.
-   for(const level of [1,2]){
+   if(!rough)for(const level of [1,2]){
      const areas=new Path2D(),bounds=[];
      for(const id of state.zones)if(trafficLevel(id)===level){
        areas.addPath(districts[id].outline);bounds.push(districts[id].bounds);
@@ -292,7 +299,7 @@ function paintStreets(c,picture,area,left=0,top=0){
      c.restore();
    }
    // Thin layers of light look like a blur, which phones are slow to draw.
-   for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
+   if(!rough)for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
    line(poly,'#ffc814',2.6*detail);
    c.restore();
  }
@@ -310,9 +317,9 @@ function paintStreets(c,picture,area,left=0,top=0){
 // change or the map has moved, the old picture stays, in place of the new one,
 // while that is painted a piece at a time out of sight.
 let nextPicture=null;
-const mapTones=()=>[darkMap(),duskMap(),snowCover(),state.zones.map(trafficLevel).join('')].join('|');
+const mapTones=()=>[darkMap(),duskMap(),snowCover(),state.zones.map(id=>trafficLevel(id)).join('')].join('|');
 const pieceSize=130;
-const slideMap=transform=>{$('streets').style.transform=$('lights').style.transform=transform};
+const slideMap=transform=>{$('streets').style.transform=streetNames.style.transform=$('lights').style.transform=transform};
 // The ground a picture covers, and whether that is all the screen shows now.
 const groundOf=({tx,ty,k})=>[(-marginX-tx)/k,(-marginY-ty)/k,(width+marginX-tx)/k,(height+marginY-ty)/k];
 function fillsScreen([l,t,r,b]){
@@ -339,8 +346,10 @@ function shiftOf({base,wide,portrait,k,tx,ty,moving}){
  const [l,t,r,b]=kept;
  return r>l&&b>t&&(r-l)*(b-t)>w*h*.12?{dx,dy,kept}:null;
 }
-function newStrips({kept:[l,t,r,b]}){
- const {width:w,height:h}=road.canvas,size=Math.ceil(pieceSize*pixel),strips=[];
+// Start long edge strips ahead of a swipe. If the finger outruns them,
+// paint each newly exposed edge once instead of many tiny clipped tiles.
+function newStrips({kept:[l,t,r,b]},immediate=false){
+ const {width:w,height:h}=road.canvas,size=immediate?Math.max(w,h):Math.ceil(300*pixel),strips=[];
  for(const [x,y,x2,y2] of [[0,0,w,t],[0,b,w,h],[0,t,l,b],[r,t,w,b]])
    for(let v=y;v<y2;v+=size)for(let u=x;u<x2;u+=size)strips.push([u,v,Math.min(size,x2-u),Math.min(size,y2-v)]);
  return strips;
@@ -348,19 +357,9 @@ function newStrips({kept:[l,t,r,b]}){
 // Slide the painted streets along, without their names, and add the strips.
 function slideStreets(c,{dx,dy},strips){
  c.save();c.setTransform(1,0,0,1,0,0);
- for(const [canvas,x,y] of painted.under.splice(0).reverse()){c.clearRect(x,y,canvas.width,canvas.height);c.drawImage(canvas,x,y)}
  if(dx||dy){c.globalCompositeOperation='copy';c.drawImage(c.canvas,dx,dy);c.globalCompositeOperation='source-over'}
  for(const [canvas,x,y] of strips){c.drawImage(canvas,x,y);canvas.width=0}
  c.restore();
-}
-// What a name covers, to take it away again.
-function keepUnder(c,[x,y,w,h]){
- const l=Math.max(0,Math.floor((x-w+marginX)*pixel)),t=Math.max(0,Math.floor((y-h+marginY)*pixel));
- const r=Math.min(c.canvas.width,Math.ceil((x+w+marginX)*pixel)),b=Math.min(c.canvas.height,Math.ceil((y+h+marginY)*pixel));
- if(r<=l||b<=t)return;
- const under=document.createElement('canvas');under.width=r-l;under.height=b-t;
- under.getContext('2d').drawImage(c.canvas,-l,-t);
- painted.under.push([under,l,t]);
 }
 function startPicture(picture){
  const shift=shiftOf(picture),{width:w,height:h}=road.canvas,size=Math.ceil(pieceSize*pixel),pieces=shift?newStrips(shift):[],mixed=painted.key.endsWith('mixed'),moved=picture.spot!==painted.spot||mixed;
@@ -402,7 +401,7 @@ function paintPiece(picture,[x,y,w,h]){
 function showPicture(picture,some){
  const {key,spot,place,base,wide,tx,ty,k,shift,moving,done,express,boxes,past}=picture,old=painted,c=road;
  if(shift)slideStreets(c,shift,done);
- painted={key,spot,place,base,partial:!!some,wide,tx,ty,k,past,under:[],ground:groundOf({tx,ty,k})};
+ painted={key,spot,place,base,partial:!!some,wide,tx,ty,k,past,ground:groundOf({tx,ty,k})};
  c.save();
  if(some){
    const r=k/old.k,move=(now,then,margin)=>(now-then*r+margin*(1-r))*pixel;
@@ -416,9 +415,8 @@ function showPicture(picture,some){
  }
  c.setTransform(1,0,0,1,0,0);
  if(!shift)for(const [canvas,x,y] of done){c.drawImage(canvas,x,y);if(!some)canvas.width=0}
- c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
- nameStreets(c,k,express,[...boxes]);
  c.restore();
+ nameStreets(k,express,[...boxes]);
  slideMap('');paintLights();
  // The map may have moved on in the meantime.
  const [x,y]=screen(0,0);
@@ -442,14 +440,14 @@ function queueMap(gently){
 // more there, with just the main roads. The rest comes when the map rests.
 function reachOn(view,spotAt){
  if(!painted||painted.k!==view.k||fillsScreen(painted.ground))return false;
- const next=(now,then,margin)=>{const d=now-then;return then+Math.round((d-Math.sign(d)*Math.min(Math.abs(d),Math.max(0,margin-60)))*pixel)/pixel};
+ const next=(now,then,margin)=>{const d=now-then;return then+Math.round((d-Math.sign(d)*Math.min(Math.abs(d),Math.max(0,margin-Math.max(60,margin*.75))))*pixel)/pixel};
  const {base,wide,k,past,place}=view,tx=next(view.tx,painted.tx,marginX),ty=next(view.ty,painted.ty,marginY),spot=spotAt(tx,ty);
  const picture={...view,tx,ty,moving:true},shift=shiftOf(picture);
  if(!shift||!fillsScreen(groundOf(picture)))return false;
  rough=true;
- slideStreets(road,shift,newStrips(shift).map(s=>paintPiece(picture,s)));
- rough=false;
- painted={key:spot+'|mixed',spot,place,base,wide,tx,ty,k,past,under:[],ground:groundOf(picture)};nextPicture=null;
+ try{slideStreets(road,shift,newStrips(shift,true).map(s=>paintPiece(picture,s)))}
+ finally{rough=false}
+ painted={key:spot+'|mixed',spot,place,base,wide,tx,ty,k,past,ground:groundOf(picture)};nextPicture=null;
  return true;
 }
 function drawMap(preview=false,gently=false){
@@ -515,10 +513,17 @@ function drawMap(preview=false,gently=false){
  const picture={key,spot,place,base,wide,tx,ty,k,ground,express,portrait,detail,past,moving:near};
  if(redraw){
    const shift=(preview||gently)&&shiftOf(picture);
-   if(shift)slideStreets(c,shift,newStrips(shift).map(s=>paintPiece(picture,s)));
-   painted={key,spot,place,base,wide,tx,ty,k,past,under:[],ground:groundOf(picture)};nextPicture=null;
+   if(shift)slideStreets(c,shift,newStrips(shift,true).map(s=>paintPiece(picture,s)));
+   painted={key,spot,place,base,wide,tx,ty,k,past,ground:groundOf(picture)};nextPicture=null;
    $('receipts').replaceChildren();
-   if(!shift)paintStreets(c,picture);
+   if(!shift){
+     // A fast zoom can expose ground beyond the cached map. Keep moving
+     // with the main roads, then fill in detail after the gesture.
+     const quick=preview&&!view.auto;
+     rough=quick;
+     try{paintStreets(c,picture)}finally{rough=false}
+     if(quick){painted.key=spot+'|mixed';settleMap=setTimeout(()=>drawMap(false,true),90)}
+   }
  }else if(preview||!still)$('receipts').replaceChildren();
  // Names and pins ride along in one piece until the map has moved some way.
  const riding=preview&&!redraw&&!reached&&!near&&!later&&!view.auto&&pinsAt?.k===k&&pinsAt.place===place&&Math.hypot(tx-pinsAt.tx,ty-pinsAt.ty)<pinRoom-50;
@@ -577,19 +582,20 @@ function drawMap(preview=false,gently=false){
  boxes.push(...beyond);
  if(later&&nextPicture?.key!==key&&!keepsUp(nextPicture,k))startPicture({...picture,boxes});
  if(!redraw&&!reached)return;
- c.setTransform(pixel,0,0,pixel,marginX*pixel,marginY*pixel);
- nameStreets(c,k,express,boxes.map(([x,y,...rest])=>[x+painted.tx-tx,y+painted.ty-ty,...rest]));
+ nameStreets(k,express,boxes.map(([x,y,...rest])=>[x+painted.tx-tx,y+painted.ty-ty,...rest]));
  // In the same frame as the streets, or the lights would flash in the old place.
  paintLights();
 }
 // Names of streets and express routes, and highway shields.
-function nameStreets(c,k,express,boxes){
+function nameStreets(k,express,boxes){
+ const c=streetNames.getContext('2d'),sx=streetNames.width/(width+2*marginX),sy=streetNames.height/(height+2*marginY);
+ c.resetTransform();c.clearRect(0,0,streetNames.width,streetNames.height);
+ c.setTransform(sx,0,0,sy,marginX*sx,marginY*sy);
  // Lights keep clear of these names.
  const words=painted.words=[],screen=(x,y)=>[painted.tx+x*k,painted.ty+y*k];
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  if(noLabels())return;
- // Copies come before the first name. Each one after a change would copy the whole map.
- const names=[],add=(area,draw)=>names.push([area,draw]);
+
  c.textAlign='center';c.textBaseline='middle';
  c.font='600 11.5px Saira';
  for(const {points,name,align} of express){
@@ -597,23 +603,18 @@ function nameStreets(c,k,express,boxes){
    // Above the line, or below it where a district name is in the way.
    const y=[py-13,py+15].find(y=>!boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<26));
    if(!name||y==null)continue;
-   add([x,y,w+5,12],()=>{
-     c.font='600 11.5px Saira';
-     c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,x,y);
-     c.fillStyle=expressColor;c.fillText(name,x,y);
-   });
+   c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,x,y);
+   c.fillStyle=expressColor;c.fillText(name,x,y);
    boxes.push([x,y,w]);words.push([x,y,w+3,9,1,0]);
  }
  for(const [sx,sy,n] of city().highways){
     const [x,y]=screen(sx,sy);
     if(blocked(x,y,12)||k<.065)continue;
-    add([x,y,17,14],()=>{
     c.save();c.translate(x,y);c.scale(width<=700?.82:1,width<=700?.82:1);
     c.beginPath();c.moveTo(-11,-8);c.lineTo(0,-7);c.lineTo(11,-8);c.quadraticCurveTo(14,7,0,11);c.quadraticCurveTo(-14,7,-11,-8);
     c.fillStyle=n>=25&&n!==40?'#3a4a52':'#30393c';c.fill();
     c.strokeStyle='#8b979b';c.lineWidth=1;c.stroke();c.clip();c.fillStyle=n===25||n===70?'#b0523a':'#5d6b70';c.fillRect(-11,-8,22,4);
     c.font='bold 10px Saira';c.fillStyle='#f3f1e6';c.fillText(n,0,2);c.restore();
-    });
     boxes.push([x,y,10]);words.push([x,y,14,12,1,0]);
  }
  if(k>.105&&!fewLabels())for(let [sx,sy,name,angle=0] of city().streetLabels){
@@ -621,16 +622,12 @@ function nameStreets(c,k,express,boxes){
     if(blocked(x,y,angle?12:37)||x<-marginX-50||x>width+marginX+50||y<-marginY-50||y>height+marginY+50)continue;
     boxes.push([x,y,angle?12:38]);
     c.font='600 '+(k>.19?12:10.5)+'px Saira';
-    const {font}=c,half=c.measureText(name).width/2,turn=angle*Math.PI/180,cos=Math.cos(turn),sin=Math.sin(turn);
-    add([x,y,(half+5)*Math.abs(cos)+11*Math.abs(sin),(half+5)*Math.abs(sin)+11*Math.abs(cos)],()=>{
-      c.save();c.font=font;c.translate(x,y);c.rotate(turn);
-      c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,0,0);
-      c.fillStyle='#9ba7aa';c.fillText(name,0,0);c.restore();
-    });
+    const half=c.measureText(name).width/2,turn=angle*Math.PI/180,cos=Math.cos(turn),sin=Math.sin(turn);
+    c.save();c.translate(x,y);c.rotate(turn);
+    c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,0,0);
+    c.fillStyle='#9ba7aa';c.fillText(name,0,0);c.restore();
     words.push([x,y,half+4,8,cos,sin]);
  }
- if(!painted.partial)for(const [area] of names)keepUnder(c,area);
- for(const [,draw] of names)draw();
 }
 function position(route,p){
  if(route.points.length===1)return [...route.points[0],0];
@@ -724,6 +721,8 @@ function drawCommuters(c,k){
 function carSprite(type,size,id=city().id){
  const key=cityDone(id)?id+'-'+type:type;
  if(sprites[key])return sprites[key];
+ // Reuse the sprite through small zoom changes. Draw it at the exact size.
+ size=Math.ceil(size/4)*4;
  const art=carArt(type,id);
  const img=document.createElement('canvas');
  img.width=img.height=Math.ceil(2*size*pixel);
@@ -802,6 +801,7 @@ function renderTraffic(){
    const [x,y]=screen(mx,my);
    if(x<35||x>width-35||Math.abs(y-midY)>available*.43){
      view.x=mx;view.y=my;view.auto=false;drawMap(false,true);
+     if(ready)return;
    }
  }
  drawTraffic();
@@ -819,7 +819,7 @@ function drawTraffic(){
  const icons=visibleCars(k),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
- const key=size+':'+pixel+':'+(darkMap()||duskMap());
+ const key=Math.ceil(size/4)+':'+pixel+':'+(darkMap()||duskMap());
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
  drawFocus(c,k);

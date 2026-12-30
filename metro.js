@@ -14,8 +14,14 @@ function cityOffset(c){
  const [lat,lon]=city().origin;
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
+// Many frames can reach the city edge before the regional map is ready.
+let regionLoading;
 function loadRegion(){
- if(!region)readMap('region').then(data=>{region=mapLayers(data);lampSources.set(region,{data});if(painted)drawMap(false,true)}).catch(()=>{});
+ if(region)return;
+ return regionLoading??=readMap('region').then(data=>{
+   region=mapLayers(data);lampSources.set(region,{data});
+   if(painted)drawMap(false,true);
+ }).catch(()=>{}).finally(()=>{regionLoading=null});
 }
 function loadMetro(){
  loadRegion();
@@ -189,8 +195,10 @@ function placeMetroLabels(){
    nameRest={key,k:view.k,at:new Map(),brief:far};brief(far);
    if(shared&&!settleNames(list,half,middleOf)&&!far){nameRest.brief=true;brief(true);settleNames(list,half,middleOf)}
  }else brief(far||shared&&nameRest.brief&&view.k<nameRest.k*1.5);
- for(const n of list){
-   const z=n.districts[0],[w,h]=half(n),[hx,hy]=screen(z.x+n.dx,z.y+n.dy),[cx,cy]=screen(...middleOf(n)),off=nameRest.at.get(n.city.id),e=nameEase(view.k),far=Math.max(1,view.k/nameRest.k);
+ // Measure together before moving any label, so one layout is enough.
+ const sizes=list.map(half);
+ for(const [i,n] of list.entries()){
+   const z=n.districts[0],[w,h]=sizes[i],[hx,hy]=screen(z.x+n.dx,z.y+n.dy),[cx,cy]=screen(...middleOf(n)),off=nameRest.at.get(n.city.id),e=nameEase(view.k),far=Math.max(1,view.k/nameRest.k);
    // It keeps its distance to the city, however the map moves.
    const [rx,ry]=off?[cx+off[0]*far,cy+off[1]*far]:[hx,hy],x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
    n.el.hidden=noLabels()&&!shared||x<-w||x>width+w||y<-h||y>height+h||shared&&!n.branch&&(x<w||x>width-w||y-h<50);

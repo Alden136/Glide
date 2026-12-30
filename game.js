@@ -250,11 +250,11 @@ function quote(car){
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
 function rate(n=state.cars){
- const active=fleet.filter(c=>!c.waiting&&!c.power);
- const extra=n-state.cars;
+ const speeds=[],extra=n-state.cars;
  let gross=0,supply=0;
- for(const c of active){
-   const trips=60/tripPeriod(c);
+ for(const c of fleet){
+   if(c.waiting||c.power)continue;
+   const trips=60/tripPeriod(c,speeds);
    gross+=trips*c.fare;supply+=trips*(1+(c.pool?.extra||0));
  }
  if(extra){
@@ -301,14 +301,14 @@ const coverage=()=>otherCities().reduce((sum,[c,b])=>sum+coverageIn(c,b.zones),c
 const areaText=area=>shownArea(area).toFixed(2)+(inKilometers()?' km²':' mi²');
 function refreshIncome(){
  const estimate=rate();
- $('income').textContent=(estimate<0?'':'+')+short(estimate)+' a minute';
+ setText($('income'),(estimate<0?'':'+')+short(estimate)+' a minute');
  if(sheet.open&&menu==='stats')$('projection').textContent=money(estimate)+'/min';
 }
 function hud(){
  checkRank();checkGoals();nextNews();
  trafficDirty=true;
  refreshClock(true);
- $('balance').textContent=short(state.balance);
+ setText($('balance'),short(state.balance));
  refreshIncome();
  $('balance').classList.toggle('long',short(state.balance).length>7);
  const target=rewards[state.milestone];
@@ -322,8 +322,11 @@ function hud(){
  $('speed').textContent=state.speed+'×';
  $('speed').classList.toggle('active',state.speed!==1);
  $('pause').classList.toggle('active',state.paused);
- $('pause').innerHTML=icon(state.paused?'play':'pause');
- $('pause').setAttribute('aria-label',state.paused?'Resume':'Pause');
+ const action=state.paused?'play':'pause';
+ if($('pause').dataset.icon!==action){
+   $('pause').dataset.icon=action;$('pause').innerHTML=icon(action);
+   $('pause').setAttribute('aria-label',state.paused?'Resume':'Pause');
+ }
  $('paused').hidden=!state.paused;
  if(sheet.open)updatePanel();
 }
@@ -878,10 +881,13 @@ function refreshClock(force=false){
  const minute=Math.floor(state.clock*4);
  if(!force&&minute===lastClock)return;
  lastClock=minute;
- const level=trafficLevel(0);
- $('time').innerHTML=icon(skyIcon())+'<span>'+timeText().replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
- $('time').dataset.sky=skyName().toLowerCase();
- $('time').setAttribute('aria-label',timeText()+', '+skyName().toLowerCase()+', '+trafficNames[level].toLowerCase()+' traffic');
+ const level=trafficLevel(0),now=timeText(),sky=skyName().toLowerCase(),symbol=skyIcon();
+ const label=now+', '+sky+', '+trafficNames[level].toLowerCase()+' traffic',clock=$('time');
+ // A fare can update the HUD several times in the same game minute.
+ if(clock.getAttribute('aria-label')!==label||clock.dataset.icon!==symbol){
+   clock.innerHTML=icon(symbol)+'<span>'+now.replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
+   clock.dataset.sky=sky;clock.dataset.icon=symbol;clock.setAttribute('aria-label',label);
+ }
  paintWeather();
  const average=Math.round(fleet.reduce((v,c)=>v+c.battery,0)*100/fleet.length);
  $('energy').textContent=average+'%';

@@ -144,7 +144,8 @@ function drawCrowds(c,k){
    if(!near(p)){p.people=null;continue}
    if(jump)p.people=null;
    moveCrowd(p,Math.max(0,dt),look);
-   const [px,py]=screen(...p.at),w=p.el.offsetWidth;
+   // The pin was just positioned. Reading offsetWidth here forces layout.
+   const [px,py]=screen(...p.at),w=Math.round(parseFloat(p.el.style.width));
    for(const o of p.people){
      let [x,y]=gateSpot(p,o,px,py,w),step=0;
      if(o.stage===0){x=px+(x-px)*o.done;y=py+(y-py)*o.done;step=stride(o,o.done*2.5)}
