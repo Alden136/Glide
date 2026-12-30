@@ -274,6 +274,16 @@ const checks={
   await p.unroute('**/aurora*.json');
   await tap('metro');await p.waitForFunction(()=>metroCities.length);
  },
+ async 'cities far apart in a state keep their own maps'({p,ev}){
+  // San Francisco and Los Angeles are 350 miles apart. One picture of both would be bare ground.
+  await ev(async()=>{state.paused=true;state.balance=1e10;state.rank=6;state.styleTold=true;await loadWorld(cityList[16]);await switchCity(16)});
+  assert.deepEqual(await ev(()=>[cityName(),neighboringCities().length,$('metro').hidden]),['Los Angeles',0,true]);
+  await ev(()=>act('company'));
+  assert.equal(await p.locator('#panel .state').first().locator('b').first().innerText(),'California');
+  assert.equal(await p.locator('#panel [data-action=metro]').count(),0);
+  // Colorado's cities all fit, from any of them.
+  assert.deepEqual(await ev(()=>cityList.filter(c=>c.stateCode==='CO').map(c=>{const was=state.city;state.city=c.id;const n=neighboringCities().length;state.city=was;return n})),Array(11).fill(10));
+ },
  async 'the button fits on small and wide screens'({p,ev,both}){
   await ev(company);await both();
   for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){

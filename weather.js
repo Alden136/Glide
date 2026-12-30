@@ -21,7 +21,10 @@ const coastSeasons=[['Spring',.25,16,4,.35],['Summer',.04,19,4,.7],['Fall',.18,2
 // The northwest: cool and gray, and wet from fall to spring. Most of it is a
 // drizzle that lasts all day, and summers are dry.
 const rainySeasons=[['Spring',.52,15,4],['Summer',.13,25,4],['Fall',.6,15,4],['Winter',.7,8,4]];
-const climates={desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
+// Southern California: sunny and dry. Low clouds come in from the ocean on
+// early summer mornings, and only a few winter days are wet.
+const sunnySeasons=[['Spring',.12,21,5,.3],['Summer',.02,28,5,.3],['Fall',.1,27,6,.12],['Winter',.28,20,4,.05]];
+const climates={sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
 const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
@@ -46,9 +49,10 @@ function weatherOn(day,c=city()){
    else if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+8+Math.floor(long*5))}
    else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
  }else if(dry){if(high>=40){kind='heat';from=11;to=21}}
- else if(mist){
+ else if(mist&&day>1&&roll(4)<mist){
    // In the evening until midnight, or from the night until late morning.
-   if(roll(4)<mist&&day>1){kind='fog';if(long<.55){from=15+Math.floor(roll(2)*4);to=24}else{from=4;to=9+Math.floor(roll(2)*4)}}
+   kind='fog';
+   if(long<.55&&year!==sunnySeasons){from=15+Math.floor(roll(2)*4);to=24}else{from=4;to=9+Math.floor(roll(2)*4)}
  }else if(high>=30){kind='hot';from=11;to=23}
  const found={kind,from,to:Math.min(24,to)};
  if(dayWeather.size>4e3)dayWeather.clear();

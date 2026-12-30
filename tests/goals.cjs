@@ -37,7 +37,8 @@ const table=[
  ['Phoenix',['Open 45 districts','5% more riders'],['Frequent flyers','The airport gets 25% more visitors'],['After sunset','Those rides pay 15% more']],
  ['San Francisco',['Open 45 districts','5% more riders'],['Postcards','All three get 20% more visitors'],['Into the fog','Those rides pay 15% more']],
  ['Las Vegas',['Open 45 districts','5% more riders'],['Showtime','Show and game rides pay 25% more'],['Wide awake','Those rides pay 15% more']],
- ['Seattle',['Open 50 districts','5% more riders'],['Over the canal','Those rides pay 15% more'],['Rain or shine','Those rides pay 15% more']]
+ ['Seattle',['Open 50 districts','5% more riders'],['Over the canal','Those rides pay 15% more'],['Rain or shine','Those rides pay 15% more']],
+ ['Los Angeles',['Open 50 districts','5% more riders'],['Beach weekend','Both get 25% more visitors'],['Rush hour','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -48,7 +49,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -232,6 +233,25 @@ const checks={
   await ev(()=>sky('fog'));await go(1999);assert.equal(await ev(()=>goalDone(13,2)),false);await go(1);assert.equal(await ev(()=>goalDone(13,2)),true);
   const fare=()=>ev(()=>passengerFare({model:1,pickup:300,drop:301},4,false,true,3));
   for(const [kind,gain] of [['clear',1],['rain',1],['fog',1.15]]){await ev(k=>sky(k),kind);await ev(finish,[]);const plain=await fare();await ev(finish,[2]);close(await fare()/plain,gain)}
+ },
+ async 'Los Angeles counts weekend trips to the beach and rides at rush hour'({ev}){
+  await ev(move,16);await ev(company,[16,'all']);
+  assert.deepEqual(await ev(()=>cityGoals[16][1].places.map(i=>city().places[i].name)),['Santa Monica Pier','Venice Beach']);
+  await ev(at,[4,14]);await ev(ride,[['2','3',{},50]]);assert.equal(await ev(()=>state.goals.count[1]?.[0]||0),0,'Friday is no weekend');
+  await ev(at,[5,14]);await ev(ride,[['2','7',{},75],['3','7',{},74]]);assert.equal(await ev(()=>goalDone(16,1)),false);
+  await ev(at,[6,14]);await ev(ride,[['7','3']]);assert.equal(await ev(()=>goalDone(16,1)),true);
+  const visitors=()=>ev(()=>[2,3,1].map(i=>visitorGain(i)));
+  await ev(finish,[]);const plain=await visitors();await ev(finish,[1]);const more=await visitors();
+  [1.25,1.25,1].forEach((gain,i)=>close(more[i]/plain[i],gain));
+  // Weekdays from 6 to 9 AM and from 4 to 7 PM.
+  const fare=()=>ev(()=>passengerFare({model:1,pickup:0,drop:9},4,false,true,3));
+  for(const [day,h,gain] of [[1,5,1],[1,6,1.15],[1,8,1.15],[1,9,1],[2,15,1],[2,16,1.15],[4,18,1.15],[4,19,1],[5,8,1],[6,17,1]]){
+   await ev(at,[day,h]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[0,9]]);
+   assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),gain>1?1:0,day+' at '+h);
+   const was=await fare();await ev(finish,[2]);close(await fare()/was,gain);
+  }
+  await ev(at,[0,17]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[0,9,{},2999]]);assert.equal(await ev(()=>goalDone(16,2)),false);
+  await ev(ride,[[0,9]]);assert.equal(await ev(()=>goalDone(16,2)),true);
  },
  async 'Seattle counts rides over the ship canal and rides in the rain'({ev}){
   await ev(move,15);await ev(company,[15,'all']);await ev(at,[2,12]);

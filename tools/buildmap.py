@@ -43,10 +43,11 @@ cities={
  'sf':('sfzones','sfroads',37.710,-122.435,(-122.60,37.555,-122.27,37.865)),
  'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
  'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
+ 'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250}
+degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -688,6 +689,8 @@ def widen(name,other,right):
 
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
+# A city wider than these gets one map this large instead. It covers both.
+whole={'la':(15000,13000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -708,11 +711,13 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'seattle':24500}
+beyond={'la':24500,'seattle':24500}
 # There are streams everywhere around these, too many to draw far from town.
 wet={'seattle'}
+# Its streams are gullies that only fill in a storm.
+dry={'la'}
 def basemap(name,part=None,source=None):
     wide=name=='region';_,_,lat,lon,box=region if wide else cities[name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -722,7 +727,7 @@ def basemap(name,part=None,source=None):
     beside=source=='sides'
     if beside:source,box=f'{name}-sides',sides[name][1]
     w,s,e,n=box;across=degree(name)
-    inside=part or (Polygon([((x-lon)*across,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([Polygon([(-w,-h),(w,-h),(w,h),(-w,h)]) for w,h in frames]))
+    inside=part or (Polygon([((x-lon)*across,(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]) if wide else unary_union([rectangle(-w,-h,w,h) for w,h in ([whole[name]] if name in whole else frames)]))
     x0,y0,x1,y1=inside.bounds   # a little wider, as degrees are rounded to float32
     near=[max(box[0],lon+x0/across-.001),max(box[1],lat-y1/111100-.001),min(box[2],lon+x1/across+.001),min(box[3],lat-y0/111100+.001)]
     def rows(kind):
@@ -762,7 +767,7 @@ def basemap(name,part=None,source=None):
         flat=from_wkb(r['geometry']).geom_type.endswith('Polygon')
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
         elif beside and name in wet and r['class']!='river':continue
-        elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
+        elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid or name in dry else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
     for r in rows('land_use'):
         if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class']=='park' and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
         elif r['class'] in greens:add('green',r,5,4000)
@@ -774,7 +779,8 @@ def basemap(name,part=None,source=None):
     print({k:len(v) for k,v in out.items()})
 def stretch(name):
     """Draw both sides of a finished map as far as in sides. Run it once."""
-    (_,high),(wide,_)=frames;far=sides[name][0];at=assets/f'{name}.json';base=json.loads(at.read_text())
+    (_,high),(wide,_)=frames;far=sides[name][0]
+    if name in whole:wide,high=whole[name];at=assets/f'{name}.json';base=json.loads(at.read_text())
     end=beyond.get(name,high)
     more=basemap(name,box(-far,-end,far,end).difference(box(-wide,-high,wide,high)),'sides')
     for layer,path in more.items():base[layer]=base.get(layer,'')+path

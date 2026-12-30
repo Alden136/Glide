@@ -109,7 +109,7 @@ function companyPanel(){
   const all=cityList.filter(c=>c.stateCode===code),here=code===city().stateCode,open=stateOpen(code);
   const list=[...all.filter(c=>c===city()),...all.filter(c=>c!==city()&&mine(c)),...all.filter(c=>!mine(c))];
   return '<section class="state"><button class="state-head" data-action="cities-'+code+'" aria-expanded="'+open+'"><span class="detail"><b>'+stateNames[code]+'</b><small>'+(all.length>1?all.filter(mine).length+' of '+all.length+' cities open':all[0].name)+'</small></span>'+icon('chevron-down')+'</button>'+
-   (open?list.map(line).join('')+(here&&all.length>1?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+stateNames[code]+' cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):''):'')+'</section>';
+   (open?list.map(line).join('')+(here&&neighboringCities().length?button('metro',icon('map')+'<span class="detail">'+(state.display.both?'Show only '+cityName():'See '+stateNames[code]+' cities on one map')+'</span>'+icon('chevron-right'),'row quiet'):''):'')+'</section>';
  };
  // The state being played comes first, then the rest by name.
  const codes=[...new Set(cityList.map(c=>c.stateCode))].sort((a,b)=>(b===city().stateCode)-(a===city().stateCode)||stateNames[a].localeCompare(stateNames[b]));

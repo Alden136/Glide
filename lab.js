@@ -56,7 +56,12 @@ const regions={
    ['Queen Anne',[24,25,26,27]],['Magnolia and Interbay',[28,29,30,31,32,33]],['Fremont and Wallingford',[34,35,36,37,38]],['Greater Ballard',[39,40,41,42,43,44]],
    ['Green Lake and Greenwood',[45,46,47,48,49]],['University District',[50,51,52,53,54]],['Northeast Seattle',[55,56,57,58,59,60]],['SoDo and Georgetown',[61,62,63,64,65,66]],
    ['Beacon Hill',[67,68,69,70,71]],['Rainier Valley',[72,73,74,75,76,77]],['Southeast Seattle',[78,79,80]],['West Seattle',[81,82,83,84,85,86]],
-   ['Delridge',[87,88,89,90,91]],['Southwest Seattle',[92,93,94,95,96]],['Tukwila',[97,98,99,100]],['Sea-Tac',[101,102,103,104]]]
+   ['Delridge',[87,88,89,90,91]],['Southwest Seattle',[92,93,94,95,96]],['Tukwila',[97,98,99,100]],['Sea-Tac',[101,102,103,104]]],
+ 16:[['Downtown',[0,1,2,3,4,5,6,7,8,9]],['Westlake and Echo Park',[10,11,12,13,14,15]],['Silver Lake and Los Feliz',[16,17,18,19,20,21,22]],['Central Hollywood',[23,24,25,26,27,28,29]],
+   ['Mid-Wilshire',[30,31,32,33,34,35,36]],['Fairfax District',[37,38,39,40,41,42,43]],['Beverly Hills',[44,45,46,47,48,49,50]],['USC and South Central',[51,52,53,54,55,56]],
+   ['West Adams and Mid-City',[57,58,59,60,61,62,63]],['Crenshaw and View Park',[64,65,66,67,68,69]],['Inglewood',[70,71,72,73,74]],['Airport District',[75,76,77,78,79]],
+   ['Culver City',[80,81,82,83,84,85]],['Westwood and Brentwood',[86,87,88,89,90]],['Central Westside',[91,92,93,94,95]],['Mar Vista and Playa Vista',[96,97,98,99,100]],
+   ['Venice',[101,102,103,104]],['Santa Monica',[105,106,107,108,109,110,111,112]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

@@ -23,6 +23,7 @@ const canalNorth=zone=>zone>=34&&zone<=60;
 const overCanal=c=>canalNorth(stops[c.pickup]?.zone)!==canalNorth(stops[c.drop]?.zone);
 // Weekdays when the offices close.
 const officeRide=()=>!weekendDay(weekday())&&hour()>=16&&hour()<19;
+const rushRide=()=>officeRide()||earlyRide()&&!weekendDay(weekday());
 // The city at the other end of a ride across the border of a city.
 const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city().id;
 // Finished by districts open (zones), solar roofs, a day with few riders
@@ -102,7 +103,11 @@ const cityGoals=[
   {name:'Wide awake',text:'2,500 rides from midnight to 5\u00a0AM',icon:'moon',need:[2500],ride:()=>smallHours(),gain:'Those rides pay 15% more',pay:[1.15,()=>smallHours()]}],
  [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
   {name:'Over the canal',text:'2,000 rides across the ship canal',icon:'ship',need:[2000],ride:c=>overCanal(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overCanal(c)]},
-  {name:'Rain or shine',text:'3,000 rides in rain or drizzle',icon:'cloud-rain',need:[3000],ride:()=>wetRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>wetRide()]}]
+  {name:'Rain or shine',text:'3,000 rides in rain or drizzle',icon:'cloud-rain',need:[3000],ride:()=>wetRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>wetRide()]}],
+ [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
+  {name:'Beach weekend',text:'75 weekend rides to or from each',icon:'waves',need:[75,75],places:[2,3],ride:(c,i)=>goalPlace(c,[2,3][i])&&weekendDay(weekday()),
+   gain:'Both get 25% more visitors',crowd:[1.25,[2,3]]},
+  {name:'Rush hour',text:'3,000 weekday rides from 6 to 9\u00a0AM or 4 to 7\u00a0PM',icon:'users-round',need:[3000],ride:()=>rushRide(),gain:'Those rides pay 15% more',pay:[1.15,()=>rushRide()]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -199,7 +204,7 @@ const cityPaints=[
  ['#a3423d','#dba39d','#702a27','#e6dcc3'],['#4f979c','#b4d6d6','#2f6569','#e0a05c'],
  ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a'],
  ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62'],
- ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8']
+ ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};
