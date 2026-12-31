@@ -83,7 +83,7 @@ const rankRewards=[null,
 const styles=[
  [3,['fares',.08,'gem','First class','Rides pay 8% more'],['riders',.12,'users-round','For everyone','12% more riders']],
  [6,['districts',.15,'map','Fast growth','Districts cost 15% less'],['spaces',100,'circle-parking','Big garages','100 more spaces in each city']],
- [9,['cars',.1,'car-front','Fleet deals','Cars cost 10% less'],['research',.25,'radar','Study first','Research takes 25% fewer rides']],
+ [9,['cars',.1,'car-front','Fleet deals','Cars cost 10% less'],['research',.25,'flask-conical','Study first','Research takes 25% fewer rides']],
  [12,['here',.15,'map-pin','Hands on','Rides pay 15% more in the city you are in'],['away',.15,'route','Hands off','Cities you are not in earn 15% more']]
 ];
 const styleOf=k=>[0,1].includes(state.styles?.[k])?state.styles[k]:null;

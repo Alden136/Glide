@@ -9,7 +9,7 @@ const company=()=>{
  state.levels[24]=2;state.levels[3]=1;initDemand();planCharging();deployCars(60,1);advance(200,false,true);recenter();hud();save();
 };
 const panels=()=>{
- const open=[...['buy','garage','cars','composition','cells','ports','branches','history','explore','depots','bulk','sale','expand','demand','upgrades','report','stats','company','dispatch','power','conditions','strategy','marketing','settings','transfer','reset'].map(a=>[a,()=>act(a)]),
+ const open=[...['buy','garage','cars','composition','cells','ports','branches','history','explore','depots','bulk','sale','expand','demand','research','upgrades','report','stats','company','dispatch','power','conditions','strategy','marketing','settings','transfer','reset'].map(a=>[a,()=>act(a)]),
   ['construction',()=>act('newdepot')],['trade',()=>act('trade-0')],['zone',()=>act('zone-4')],['district',()=>act('district-1')],...[0,1,2,3,4,5].map(i=>['tab '+i,()=>act('tab-'+i)])];
  return open;
 };
@@ -27,16 +27,17 @@ const checks={
      for(const b of box)if(a.n<b.n&&a.l<b.r-1&&b.l<a.r-1&&a.t<b.b-1&&b.t<a.b-1)bad.push(a.n+' covers '+b.n);
     }
     const world=$('world').getBoundingClientRect();
+    for(const b of document.querySelectorAll('.keys button')){const r=document.createRange(),t=[...b.childNodes].find(n=>n.nodeType===3);r.selectNodeContents(t);const a=r.getBoundingClientRect(),c=b.getBoundingClientRect();if(a.left<c.left+1.5||a.right>c.right-1.5||a.height>24)bad.push(b.dataset.action+' label does not fit')}
     return {bad,keys:document.querySelectorAll('.keys button').length,map:world.height/innerHeight,across:document.documentElement.scrollWidth<=innerWidth};
    });
-   assert.deepEqual(r.bad,[],w+'x'+h);assert.equal(r.keys,4);assert.ok(r.across);assert.ok(r.map>.45,w+'x'+h+' map is only '+r.map);
+   assert.deepEqual(r.bad,[],w+'x'+h);assert.equal(r.keys,5);assert.ok(r.across);assert.ok(r.map>.45,w+'x'+h+' map is only '+r.map);
   }
  },
- async 'the four keys stay in reach and switch panels in one tap'({ev,p}){
+ async 'the five keys stay in reach and switch panels in one tap'({ev,p}){
   await ev(company);
   for(const [w,h] of [[390,844],[844,390],[1440,900]]){
    await p.setViewportSize({width:w,height:h});
-   for(const [action,title] of [['garage','Garage'],['expand','Districts'],['upgrades','Upgrades'],['report','Report']]){
+   for(const [action,title] of [['garage','Garage'],['expand','Districts'],['research','Research'],['upgrades','Upgrades'],['report','Report']]){
     await p.locator('.keys [data-action='+action+']').click();
     assert.equal(await p.locator('#title').innerText(),title);
     assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),action);

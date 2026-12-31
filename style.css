@@ -426,6 +426,7 @@ h3.ledger small{font-size:15px;color:var(--soft)}
 /* Upgrades */
 .tabs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:4px;border-radius:20px;background:var(--deep)}
 .tabs button{grid-column:span 3;height:40px;border-radius:15px;font-size:15px;font-weight:600;color:var(--soft)}
+.tabs button:nth-of-type(n+5){grid-column:span 4}
 .tabs .chosen{background:var(--row);color:var(--sun);font-weight:700}
 .upgrade{position:relative;padding-bottom:17px}
 .upgrade.chosen{box-shadow:inset 0 0 0 2px var(--sun)}
@@ -582,6 +583,7 @@ details h3{margin-top:18px}
  .stage{height:112px}[data-menu=buy] .body,[data-menu=trade] .body{padding-top:9px}[data-menu=buy] .switch+.stage{margin-top:0}[data-menu=trade] .stage{margin-top:-9px}
 }
 @media(max-width:480px){
+ .keys{gap:6px}.keys button{font-size:13px}
  /* The day sits above the time, to leave room for the city. */
  #time{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;line-height:1.15;text-align:left}
  #time span+span{margin:0;grid-area:2/1}#time span:first-of-type{grid-area:1/1;justify-self:start;font-size:12px;color:var(--soft)}#time i{grid-area:1/2/3/3}#time svg{grid-area:1/1;justify-self:end;margin:0;width:14px;height:14px}
@@ -592,10 +594,11 @@ details h3{margin-top:18px}
  .job .own{display:none}
  .city>svg,#time i{display:none}.city{padding:0 6px 0 14px}#time{padding-right:12px}
  .cluster button{min-width:44px}
- .keys button{font-size:13px}.keys{gap:7px}
+ .keys button{font-size:12px}.keys{gap:5px}
  .specs b{font-size:19px}
 }
 @media(max-width:350px){
+ .keys button{font-size:11.5px;letter-spacing:-.01em}.keys{gap:4px}
  .city{display:none!important}#time{padding-left:14px}
  #mission i{display:none}#mission,#status{font-size:13px}
  .plain{font-size:14px;padding:0 9px}
@@ -629,11 +632,11 @@ details h3{margin-top:18px}
 @media(max-height:500px){
  :root{--info:80px;--rise:0px;--band:6px;--edge:12px;--panel:min(400px,52vw)}
  .topbar{top:calc(6px + var(--top))}
- .readout{top:14px;width:calc(100vw - 2*var(--edge) - 300px);grid-template:60px/minmax(0,1fr) minmax(200px,1.4fr);gap:0 10px}
+ .readout{top:14px;width:calc(100vw - 2*var(--edge) - 330px);grid-template:60px/minmax(0,1fr) minmax(200px,1.4fr);gap:0 10px}
  .glass{grid-area:1/2;height:60px;border-radius:20px}#balance{font-size:22px}#balance.long{font-size:19px}#income{font-size:13px}.glass button{gap:3px}#stats{padding-left:14px}.battery{width:72px}.cell{height:20px;width:38px;padding:3px}.cell:after{top:3px;height:8px}
  #dispatch{min-height:60px}#mission{display:none}
  #status{white-space:normal}
- .keys{width:290px;height:62px;bottom:calc(6px + var(--safe));gap:6px}.keys button{border-radius:16px;font-size:13px}.keys i,.keys svg{width:21px;height:21px}
+ .keys{width:320px;height:62px;bottom:calc(6px + var(--safe));gap:5px}.keys button{border-radius:16px;font-size:12px}.keys i,.keys svg{width:21px;height:21px}
  .nav{display:flex;bottom:8px}.credit{left:auto;right:8px;bottom:2px}#priority-chip,#research-chip,#request-chip{left:auto;right:12px;bottom:18px;max-width:40%}.regions{height:120px}
  .foot,.foot.card{padding-bottom:12px}.stage{height:140px}
  .head{padding-top:8px;padding-bottom:18px}

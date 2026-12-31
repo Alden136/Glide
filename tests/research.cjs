@@ -54,6 +54,17 @@ const checks={
   const steps=await ev(()=>{state.paused=false;const before=[];advance(20,false);{const now=state.research.now;creditResearch(now.total-now.done-.5)}before.push(!!state.research.now,nextZones().includes(9));creditResearch(1);return [...before,!!state.research.now,nextZones().includes(9)]});
   assert.deepEqual(steps,[true,false,false,true]);assert.match(await p.locator('#notice').innerText(),/Northwest Denver/);
  },
+ async 'research has a key of its own, apart from the upgrades'({ev,p}){
+  await ev(company);await p.locator('.keys [data-action=upgrades]').click();
+  assert.equal(await p.locator('#panel .tabs [data-action=research]').count(),0);
+  const rows=await ev(()=>{const list=[...sheet.querySelectorAll('.tabs button')].map(b=>b.getBoundingClientRect()),by={};for(const b of list)(by[Math.round(b.top)]??=[]).push(b);return Object.values(by).map(r=>[Math.round(r[0].left),Math.round(r.at(-1).right)])});
+  assert.ok(rows.every(r=>Math.abs(r[0]-rows[0][0])<2&&Math.abs(r[1]-rows[0][1])<2),'Full rows '+JSON.stringify(rows));
+  // An upgrade that needs research leads there, and research back to the upgrades it needs.
+  await ev(()=>{for(let need;(need=requirements(15)).length;)for(const i of need)state.levels[i]++;act('pick-15')});await p.locator('#panel [data-action=lesson-15]').click();
+  assert.deepEqual(await ev(()=>[$('title').textContent,chosenStudy.topic,document.querySelector('.keys [aria-current]').dataset.action]),['Research',15,'research']);
+  assert.equal(await p.locator('#panel .tabs').count(),0);
+  await p.locator('.keys [data-action=research]').click();assert.equal(await ev(()=>sheet.open),false,'The lit key closes it');
+ },
  async 'tapping an area on the small map picks it'({ev,p}){
   await ev(company);await ev(()=>act('research'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
   const at=await ev(()=>{const path=sheet.querySelector('.regions [data-action=region-4]'),r=path.getBoundingClientRect();for(let x=r.left;x<r.right;x+=3)for(let y=r.top;y<r.bottom;y+=3)if(document.elementFromPoint(x,y)===path)return [x,y]});

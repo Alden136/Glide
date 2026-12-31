@@ -43,7 +43,7 @@ const checks={
  },
  async 'the bottom keys slide between sections'({ev}){
   await ev(company);await ev(()=>act('garage'));
-  for(const [a,side] of [['upgrades',1],['report',1],['expand',-1],['garage',-1]])assert.equal((await ev(slides,a)).side,side,a);
+  for(const [a,side] of [['research',1],['upgrades',1],['report',1],['research',-1],['expand',-1],['garage',-1]])assert.equal((await ev(slides,a)).side,side,a);
   // Going into a page moves forward and its back arrow moves back.
   await ev(()=>act('demand'));assert.equal((await ev(slides,'district-8')).side,1);assert.equal((await ev(slides,'demand')).side,-1);
  },

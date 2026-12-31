@@ -21,8 +21,8 @@ function lightStrip(){
  for(let i=0;i<lights.length;i++)lights[i].classList.toggle('on',i<on);
 }
 
-// Each panel belongs to one of the four keys. Inner pages lead back.
-const keyFor={composition:'garage',buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'upgrades',report:'report'};
+// Each panel belongs to one of the five keys. Inner pages lead back.
+const keyFor={composition:'garage',buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'research',report:'report'};
 const parents={ports:'power',branches:'company',history:'stats',composition:'cars',trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',ranks:'company',manager:'company',transfer:'settings',reset:'settings',games:'settings',dropgame:'games'};
 let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){

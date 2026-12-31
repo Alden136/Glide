@@ -1040,7 +1040,7 @@ function show(type,id=0){
  }else if(type==='upgrades'){
    title='Upgrades';html=tree();
  }else if(type==='research'){
-   title='Upgrades';html=researchPanel();
+   title='Research';html=researchPanel();
  }else if(type==='stats'){
    title=cityName();html=overviewPanel();
  }else if(type==='settings'){

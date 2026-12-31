@@ -206,7 +206,7 @@ function regionMap(){
  shapes.sort((a,b)=>(a.i===chosenStudy?.region)-(b.i===chosenStudy?.region));
  return '<svg class="regions" viewBox="'+[box[0]-pad,box[1]-pad,w+2*pad,h+2*pad].map(Math.round).join(' ')+'" aria-hidden="true">'+shapes.map(s=>s.html).join('')+'</svg>';
 }
-const upgradeTabs=at=>'<div class="tabs">'+[['Quickest','best'],...branches.map(([label],i)=>[label,'tab-'+i]),['Research','research']].map(([label,action],i)=>button(action,label,i===at?'chosen':'')).join('')+'</div>';
+const upgradeTabs=at=>'<div class="tabs">'+[['Quickest','best'],...branches.map(([label],i)=>[label,'tab-'+i])].map(([label,action],i)=>button(action,label,i===at?'chosen':'')).join('')+'</div>';
 function researchPanel(){
  const c=city(),now=lab().now,theirs=state.manager?.study;
  const near=s=>regionNear(c,state,s.region)||isLinedUp(s)||!!nextOffer(s);
@@ -221,7 +221,7 @@ function researchPanel(){
    (running?'':spot>=0?icon('clock-3'):o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
    (running?'<span class="segments"><i><span data-study="'+(running===theirs?'theirs':'now')+'" style="width:'+studyBar(running)+'"></span></i></span>':'')+'</button>';
  };
- return upgradeTabs(branches.length+1)+queueList()+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
+ return queueList()+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
 }
 function studyCard(now){
  const s=chosenStudy,o=s&&nextOffer(s),waiting=linedUp().find(q=>sameStudy(q,s));
@@ -241,7 +241,7 @@ function researchNeeded(z){
 }
 function researchRow(){
  const now=lab().now,left=regions[city().id].some((_,i)=>!regionOpen(city(),state,i));
- return left?button('research',icon('radar')+'<span class="detail">'+(now?'Researching '+studyName(now):'Research more areas')+'</span>'+icon('chevron-right'),'row quiet'):'';
+ return left?button('research',icon('flask-conical')+'<span class="detail">'+(now?'Researching '+studyName(now):'Research more areas')+'</span>'+icon('chevron-right'),'row quiet'):'';
 }
 function openResearchAction(a,id){
  if(a==='research'){chosenStudy=null;show('research')}

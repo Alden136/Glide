@@ -23,7 +23,8 @@ The game saves in this browser, in a database (IndexedDB) with room for companie
 - **Garage** — Meet demand and Fill garage set the quantity for review. The running cost shows the extra expense per game minute, before electricity. In My cars, Fleet by model opens a group trade with the quantity filled in.
 - **Find cars** — My cars, Live rides and Charging each have their own filters and page. Refresh updates the matches so cars stay in place while you look through the results.
 - **Charging** — Stations shows loads and queues. Upgrade several stations adds two plugs or packs at each selected site for the combined price shown. Cars lets you send a single vehicle to charge.
-- **Upgrades** — Filter by affordability, save favorites or hide completed upgrades. Tap a row to inspect it and the purchase button to spend. Time estimates use current net income and game speed. In Research, Earlier and Later move prepaid projects when prerequisites allow.
+- **Upgrades** — Filter by affordability, save favorites or hide completed upgrades. Tap a row to inspect it and the purchase button to spend. Time estimates use current net income and game speed.
+- **Research** — Areas of districts and the upgrades that need research, on a key of its own. Earlier and Later move prepaid projects when prerequisites allow.
 - **Settings** — Choose what appears below your balance and check when the game last saved. Activity history keeps the latest 60 events across your cities. Banners wait until you close the panel. Choosing a permanent company style always asks for confirmation.
 
 ## Company and cities
@@ -424,7 +425,7 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 ### Research
 
-Upgrades → Research opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
+The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
 
 One project runs at a time. It is paid for up front, and gives the money back if you stop it. Finished rides do the research, in every city you own, so a bigger fleet is done sooner. An area takes 2,000 rides at first, and 1% more for every district you have opened since, counted over all your cities. The district a city starts with does not count. No project takes more than ten minutes at 1×, however small the fleet, and it goes on while you are away. City managers research areas for their own city, with its money and its rides. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
 
