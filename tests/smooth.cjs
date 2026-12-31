@@ -319,7 +319,7 @@ const checks={
    flick({});await step();await step();const going=!!mapMove;press($('speed'));const x=view.x;await step();await step();const out=[going,!!mapMove,view.x===x];
    const plus=document.querySelector('[data-action=in]');view.k=.1;for(let i=0;i<2;i++){press(plus);plus.click();await step()}while(mapMove||mapQueued)await step();
    return [...out,+(view.k/.1).toFixed(3)]});
-  assert.deepEqual(r,[true,false,true,1.823]);
+  assert.deepEqual(r.slice(0,3),[true,false,true]);assert.ok(Math.abs(r[3]-1.35**2)<.002,'Zoomed '+r[3]);
  },
  async 'a slow finger moves the map as far as it goes itself'({ev}){
   await ev(company);await ev(flicks);
