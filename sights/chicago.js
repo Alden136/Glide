@@ -350,7 +350,7 @@ const places={
  // United Center: plain walls of pale stone, a broad front with tall banners
  // between white fins, a round roof, and the glass atrium at the side.
  unitedcenter:{lot:[64,54],ground:'#a5a196',scale:1.55,beams:[[11,12,14.4],[44,12,14.4]],draw({form,tone,glow,lit,box}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#5f7680'),stone='#cdc3ae',pale='#dcd3bf',trim='#b3a892',blue=glow?'#8fb4dc':tone('#33507e'),red='#a43a34',cx=28,cy=21,n=60,A=24.6,B=17,H=12.4;
+  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#5f7680'),stone='#cdc3ae',pale='#dcd3bf',trim='#b3a892',blue=glow?'#8fb4dc':tone('#33507e'),cx=28,cy=21,n=60,A=24.6,B=17,H=12.4;
   const loop=(a,b,z,p=.42)=>Array.from({length:n+1},(_,i)=>{const c=Math.cos(2*pi*i/n),s=Math.sin(2*pi*i/n);return [cx+a*Math.sign(c)*Math.abs(c)**p,cy+b*Math.sign(s)*Math.abs(s)**p,z]});
   const band=(P,Q,color,z=.01,by=3)=>belt(P,Q,color,(x,y)=>[x,y,z],by);
   let art=paint(slab(2,3,60,43),tone('#c2baa8'))+street(64,48.6,5.4,tone)+grove([[1.4,10,.85],[1.4,22,.9],[1.4,34,.85]],tone,'#6f9a58')+panes([loop(A,B,.05).map(([x,y,z])=>[x+5,y-2,z])],shadow);
