@@ -112,10 +112,11 @@ function choosePurchase(b,c){
  let list=options.filter(worth);
  if(targets){
    // The cheapest district, unless something else pays off by the time the
-   // next few are open, and so brings them closer.
+   // next few are open, and so brings them closer. With none left to open,
+   // the research starts at once, as it takes a while.
    const cost=o=>o.price+(o.kind==='study'?1e12:0),aim=options.slice(0,targets).reduce((x,y)=>cost(y)<cost(x)?y:x);
    const sooner=options.slice(targets).filter(o=>o.gain>.01&&o.price<nextDistricts*aim.price*o.gain/(Math.max(1,now.income)+o.gain));
-   list=sooner.length?sooner:[aim];
+   list=sooner.length&&aim.kind!=='study'?sooner:[aim];
  }
  const best=list.sort((x,y)=>rank(x)-rank(y))[0];
  return best?.kind==='car'&&roomFor(b,c)||best||null;

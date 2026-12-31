@@ -165,7 +165,7 @@ function away(since){
  }
  if(seconds>=30){
    state.awayReport={seconds,rides:state.rides-rides,gain:state.balance-before};
-   const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,depots:now.depots-bought.depots,upgrades:now.upgrades-bought.upgrades});
+   const now=managerTotals(),grew=logText({zones:{length:now.zones.length-bought.zones.length},cars:now.cars-bought.cars,swaps:now.swaps-bought.swaps,depots:now.depots-bought.depots,upgrades:now.upgrades-bought.upgrades});
    if(grew)state.awayReport.grew=grew;
    if(researched.length)state.awayReport.studied=researched.slice(0,4).join(', ')+(researched.length>4?' and '+(researched.length-4)+' more':'');
    if(sheet.open&&menu==='report')show('report');

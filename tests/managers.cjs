@@ -159,7 +159,7 @@ const checks={
   await reload();
   const r=await ev(()=>{state.paused=true;const b=state.others[1];return {cars:b.cars,zones:b.zones.length,report:state.awayReport,row:awayCard()}});
   assert.ok(Math.abs(r.cars-twin.cars)<=1&&r.zones===twin.zones,JSON.stringify([r,twin]));
-  assert.match(r.report.grew,/new district.*new car/);assert.match(r.row,/City managers added/);assert.equal(await ev(sound),'ok');
+  assert.match(r.report.grew,/new district.*new car.*better car/);assert.match(r.row,/City managers added/);assert.equal(await ev(sound),'ok');
  },
  async 'you hire, direct, fund and let go of a manager'({ev,p,tap}){
   await ev(company,{pay:3000});
