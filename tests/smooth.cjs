@@ -181,6 +181,22 @@ const checks={
    for(let i=0;i<25;i++){view.x+=90/view.k;view.y+=70/view.k;queueMap();await new Promise(requestAnimationFrame)}paintPart=paint;paintStep=step;return most});
   assert.ok(most>1&&most<3.1,most+' tiles in one frame');
  },
+ async 'the small map keeps its picture while a larger one is painted'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.paused=true;Object.assign(view,{k:.12,x:0,y:0,auto:false});drawMap();finishMap();
+   // The same part of the city, wherever it is on the small map.
+   const see=()=>{const {k,tx,ty}=backdrop,c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});c.canvas.width=c.canvas.height=200;c.drawImage($('backdrop'),(tx-4000*k)*pixel,(ty-4000*k)*pixel,8000*k*pixel,8000*k*pixel,0,0,200,200);return c.getImageData(0,0,200,200).data};
+   const was=see(),blank=was.map((v,i)=>was[i%4]),key=backdrop.key;backdrop.key='';backdropJob();const again=differ(was,see(),40);while(backdrop.parts.length)backdropJob()[1]();
+   mapEdge=mapEdge.map(v=>v*1.3);backdropJob();
+   return [key!==backdrop.key,backdrop.parts.length>1,differ(was,see(),40),differ(was,blank,40),bareMap(),again]});
+  assert.deepEqual(r.slice(0,2),[true,true],'The small map starts over');
+  assert.ok(r[2]<r[3]/3,'Only '+r[2]+' may differ, an empty map differs by '+r[3]);assert.equal(r[4],false);assert.equal(r[5],0,'A repaint of the same size');
+ },
+ async 'the small map of another city does not show for this one'({ev}){
+  await ev(company);
+  const n=await ev(()=>{state.paused=true;drawMap();finishMap();const el=$('backdrop'),c=el.getContext('2d');c.fillStyle='#f0f';c.fillRect(0,0,el.width,el.height);backdrop.city=99;backdrop.key='';backdropJob();const d=c.getImageData(0,0,el.width,el.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&!d[i+1])n++;return n});
+  assert.equal(n,0);
+ },
  async 'a map that jumps far away has all of the screen at once'({ev}){
   await ev(company);
   const r=await ev(()=>{state.paused=true;Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();view.x+=1500/view.k;drawMap();const a=seeMap();return [covered(),differ(a,freshMap())]});

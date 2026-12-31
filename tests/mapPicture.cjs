@@ -1,7 +1,7 @@
 // Helpers that run in the page, for tests that look at the map itself.
 module.exports=()=>{
  // Paint everything that is left, now.
- window.finishMap=()=>{for(let n=0;n<4000;n++){movedAt=-1e9;tonesNow=mapTones();const job=nextJob();if(!job?.[1])return;job[1]()}throw Error('The map is never done')};
+ window.finishMap=()=>{for(let n=0;n<4000;n++){movedAt=-1e9;tonesNow=mapTones();const job=nextJob();if(!job?.[1]){smallMap();return}job[1]()}throw Error('The map is never done')};
  // Nothing moves and nothing is left to paint.
  window.mapDone=()=>!painting&&!nextPicture&&!mapQueued&&!mapMove&&painted.k===view.k&&performance.now()-movedAt>200;
  // Part of the screen as it shows, in pixels of the streets or of the lights.
@@ -18,5 +18,7 @@ module.exports=()=>{
  window.colorsIn=(...box)=>{const d=seeMap(...box),seen=new Set();for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size};
  window.differ=(a,b,limit=24)=>{let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>limit)n++;return a.length===b.length?n/a.length:1};
  // Whether part of the screen has neither tiles nor the small map below them.
- window.bareMap=()=>!covered()&&!(backdrop&&!backdrop.parts.length);
+ window.bareMap=()=>!covered()&&!smallMap();
+ // The small map stays up while it is painted again, once it was whole.
+ let whole;window.smallMap=()=>{if(backdrop&&!backdrop.parts.length)whole=backdrop.city;return !!backdrop&&whole===backdrop.city};
 };

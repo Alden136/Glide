@@ -13,7 +13,7 @@ async function check(browser,options){
   // The tiles or the small map below them must reach every edge.
   window.gap=()=>{
    if(covered())return 0;
-   if(backdrop?.parts.length!==0)return 999;
+   if(!smallMap())return 999;
    const map=$('map').getBoundingClientRect(),s=$('backdrop').getBoundingClientRect();
    return Math.max(s.left-map.left,s.top-map.top,map.right-s.right,map.bottom-s.bottom);
   };

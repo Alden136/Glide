@@ -241,17 +241,22 @@ function tidyTiles(){
  const keep=new Set(tilesIn(painted,tileRoom+tileSpan*1.5).map(([i,j])=>i+','+j));
  for(const [key,t] of painted.tiles)if(!keep.has(key)){painted.tiles.delete(key);dropTile(t)}
 }
-// The whole map in a small picture, painted while the map rests.
+// The whole map in a small picture, painted while the map rests. The last one
+// of this city stays below until a new one covers it.
 let backdrop=null,mapEdge;
 function backdropJob(){
  const [l,t,r,b]=mapEdge,{place,ground,portrait}=painted,key=[city().id,place,mapTones(),regionOn(ground),mapEdge.map(Math.round)].join('|');
  if(backdrop?.key!==key){
    const k=Math.min(.06,Math.sqrt((state.display.performance?8e5:2e6)/(r-l)/(b-t))/pixel),el=$('backdrop'),w=Math.ceil((r-l)*k*pixel),h=Math.ceil((b-t)*k*pixel);
-   if(backdrop?.k!==k||backdrop.tx!==-l*k||backdrop.ty!==-t*k||el.width!==w||el.height!==h){
+   const same=backdrop?.city===city().id;
+   if(!same||backdrop.k!==k||backdrop.tx!==-l*k||backdrop.ty!==-t*k||el.width!==w||el.height!==h){
+     const last=same&&document.createElement('canvas');
+     if(last){last.width=el.width;last.height=el.height;last.getContext('2d').drawImage(el,0,0)}
      el.width=w;el.height=h;Object.assign(el.style,{width:w/pixel+'px',height:h/pixel+'px'});
      const c=el.getContext('2d',{alpha:false});c.fillStyle=groundColor();c.fillRect(0,0,w,h);
+     if(last){const s=k/backdrop.k;c.drawImage(last,(-l*k-backdrop.tx*s)*pixel,(-t*k-backdrop.ty*s)*pixel,last.width*s,last.height*s);last.width=0}
    }
-   backdrop={key,k,tx:-l*k,ty:-t*k,ground,express:[],portrait,detail:Math.max(.42,k/.105),parts:[]};
+   backdrop={key,city:city().id,k,tx:-l*k,ty:-t*k,ground,express:[],portrait,detail:Math.max(.42,k/.105),parts:[]};
    for(let y=0;y<h;y+=320)for(let x=0;x<w;x+=320)backdrop.parts.push([x,y,Math.min(320,w-x),Math.min(320,h-y)]);
    slideMap();
  }
