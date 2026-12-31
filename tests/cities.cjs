@@ -25,7 +25,7 @@ const published={
  16:[[113,4279,'ba62e6c7f316']],
  17:[[85,1968,'667bb62bfa07']],
  18:[[123,4123,'d1787fbc8c27']],
- 19:[[136,4164,'acd6414b97d4']]
+ 19:[[136,4167,'52eeeff753a8']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
