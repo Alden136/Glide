@@ -220,7 +220,7 @@ function showGrowth(){
    if(!b)continue;
    if(z!=null){
      opened=true;
-     if(!sheet.open&&performance.now()-lastNews>45000){lastNews=performance.now();toast(siteName(c,z)+' opened in '+c.name)}
+     if(!sheet.open&&performance.now()-lastNews>45000){lastNews=performance.now();playSound('manager');toast(siteName(c,z)+' opened in '+c.name)}
      if(i>=0&&built[id]){const n=metroCity(c,built[id]);metroCities[i].el.replaceWith(n.el);metroCities[i]=n;continue}
    }
    if(i>=0)setText(metroCities[i].el.querySelector('small'),metroDetail(c,b));

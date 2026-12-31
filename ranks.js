@@ -148,7 +148,7 @@ function nextNews(){
  box.addEventListener('click',()=>box.remove());
  box.onanimationend=e=>{if(e.target===box){box.remove();nextNews()}};
  $('notice').after(box);
- setTimeout(()=>playSound('milestone'),350); // after the sound of the purchase
+ setTimeout(()=>playSound(action==='company'?'rank':action.startsWith('request')?'call':'milestone'),350); // after the sound of the purchase
 }
 
 // A badge of rows of the taxi checker and up to three stars. The metal changes

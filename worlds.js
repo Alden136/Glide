@@ -89,7 +89,7 @@ async function switchCity(to){
  // The game kept running during a download, so check again.
  if(!canMove(to))return;
  if(takenOver()){stepAside();return}
- const here=snapshot(),next=leaveFor(to),there=JSON.parse(packGame(next).text);
+ const openingNew=!state.others?.[to],here=snapshot(),next=leaveFor(to),there=JSON.parse(packGame(next).text);
  // The cars of all other cities stay as they are.
  for(const [id,b] of Object.entries(there.others))b.trips=next.others[id].trips??[];
  let arrived=false;
@@ -105,7 +105,7 @@ async function switchCity(to){
    prev=Date.now();arrived=true;save();
    if(logText(state.manager?.log))toast('While you were gone: '+logText(state.manager.log));
    metroButton();if(state.display.both&&!metroCities.length)await showMetro(true);
-   if(city()===target)restoreCity();
+   if(city()===target){restoreCity();if(openingNew)playSound('city')}
  }catch(e){
    // Start again, in the city that worked.
    console.error(e);ready=false;
@@ -139,6 +139,7 @@ function arriveAt(b,c){
 }
 // Close panels and forget anything picked, drafted or followed.
 function clearBoard(){
+ resetSoundscape();
  resetControls();
  HTMLDialogElement.prototype.close.call(sheet);
  menu='';lightKey();

@@ -184,7 +184,7 @@ function creditResearch(rides){
  if(now.left>1e-6)return;
  lab().now=null;finishStudy(now);continueQueue();plans=new WeakMap();
  if(!ready)return;
- toast(studyName(now)+' is researched');playSound('build');
+ toast(studyName(now)+' is researched');playSound('research');
  if(sheet.open&&['research','expand','zone','upgrades'].includes(menu))refresh();
 }
 
