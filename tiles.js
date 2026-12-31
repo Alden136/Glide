@@ -12,6 +12,7 @@ function sizeTiles(){
  tilePx=Math.round(tileSize*pixel);tileSpan=tilePx/pixel;
  // Lights are small and soft, so fewer pixels will do.
  lampPx=Math.round(tileSpan*Math.min(pixel,state.display.performance?1:1.5));
+ for(const p of zoomLevels.values())discardLevel(p);
  spareTiles.length=spareLamps.length=0;namesShown='';backdrop=null;
 }
 function blankTile(lamps){
@@ -36,9 +37,9 @@ const expressColor='#8fb3a9';
 const regionOn=ground=>!!region&&(ground.length>0||sameState(cityList[0]));
 // The streets, districts and express lines of one area.
 function paintStreets(c,picture,area,left=0,top=0){
- const {tx,ty,k,ground,express,portrait,detail}=picture;
+ const {tx,ty,k,ground,express,portrait,detail,density=pixel}=picture;
  c.setTransform(1,0,0,1,0,0);c.fillStyle=groundColor();c.fillRect(0,0,c.canvas.width,c.canvas.height);
- c.setTransform(pixel,0,0,pixel,-left,-top);
+ c.setTransform(density,0,0,density,-left,-top);
  c.translate(tx,ty);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
  function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
  function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
@@ -71,7 +72,7 @@ function paintStreets(c,picture,area,left=0,top=0){
    }
    c.restore();
  }
- c.setTransform(pixel,0,0,pixel,-left,-top);
+ c.setTransform(density,0,0,density,-left,-top);
  for(const {points} of express){
    c.beginPath();
    for(const pt of points)c.lineTo(tx+pt[0]*k,ty+pt[1]*k);
@@ -83,7 +84,7 @@ function paintStreets(c,picture,area,left=0,top=0){
 }
 // The part of a canvas from (x,y), which lies at (left,top) on the picture.
 function paintPart(c,picture,left,top,x,y,w,h){
- const {tx,ty,k}=picture,room=14/k,at=(v,t)=>(v/pixel-t)/k;
+ const {tx,ty,k,density=pixel}=picture,room=14/k,at=(v,t)=>(v/density-t)/k;
  c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(x,y,w,h);c.clip();
  paintStreets(c,picture,[at(left+x,tx)-room,at(top+y,ty)-room,at(left+x+w,tx)+room,at(top+y+h,ty)+room],left,top);
  c.restore();
@@ -187,7 +188,73 @@ function slideMap(){
  const [x,y]=screen(0,0),r=view.k/painted.k,whole=v=>r===1?Math.round(v*devicePixelRatio)/devicePixelRatio:v;
  const dx=whole(x-painted.tx*r),dy=whole(y-painted.ty*r),to=dx||dy||r!==1?'translate('+dx+'px,'+dy+'px)'+(r===1?'':' scale('+r+')'):'';
  for(const id of ['streets','lights','names'])$(id).style.transform=to;
+ slideZoomPreview(x,y);
  if(backdrop){const s=view.k/backdrop.k;$('backdrop').style.transform='translate('+(x-backdrop.tx*s)+'px,'+(y-backdrop.ty*s)+'px) scale('+s+')'}
+}
+// The airport and distant cities can make the regional picture hundreds of
+// kilometers wide. Keep a few intermediate scales around the camera so a
+// pinch doesn't have to magnify that picture to street scale.
+const zoomLevels=new Map();
+let zoomPreview=null;
+function discardLevel(p){
+ if(zoomLevels.get(p.k)!==p)return;
+ p.canvas.remove();p.canvas.width=0;
+ if(zoomPreview===p)zoomPreview=null;
+ zoomLevels.delete(p.k);
+}
+function slideZoomPreview(x,y){
+ let best=null;
+ if(backdrop&&backdrop.city===city().id&&view.k>backdrop.k*1.45&&view.k<painted.k&&!covered()){
+   for(const p of zoomLevels.values()){
+     if(p.parts.length||p.city!==city().id||p.place!==painted.place)continue;
+     const s=view.k/p.k,dx=x-p.tx*s,dy=y-p.ty*s;
+     if(dx>0||dy>0||dx+p.w*s<width||dy+p.h*s<height)continue;
+     if(!best||p.k>best.k)best=p;
+   }
+ }
+ if(best!==zoomPreview){
+   zoomPreview?.canvas.remove();zoomPreview=best;
+   // One continuous map until the new tiles and lights are ready. Keep
+   // the interactive markers, vehicles and routes above the preview.
+   if(best)$('traffic').before(best.canvas);
+ }
+ if(best){
+   const s=view.k/best.k;
+   best.canvas.style.transform='translate('+(x-best.tx*s)+'px,'+(y-best.ty*s)+'px) scale('+s+')';
+ }
+}
+// Fixed zoom steps can be reused in both directions. Just the nearest
+// surroundings at each step, with one pixel budget shared by all levels.
+function zoomLevelJob(){
+ const {ground,express,portrait,place}=painted;
+ const levels=[],w=Math.ceil(width*1.55),h=Math.ceil(height*1.55);
+ const start=2**Math.floor(Math.log2(view.k*.85));
+ for(let k=start;k>backdrop.k*1.12&&k*1.55>=minZoom()&&levels.length<6;k/=2)levels.push(k);
+ const budget=state.display.performance?2e6:5e6;
+ const density=Math.min(pixel,Math.sqrt(budget/(w*h*Math.max(1,levels.length))));
+ const key=backdrop.key;
+ for(const p of zoomLevels.values()){
+   if(p.key!==key||p.density>density||!levels.includes(p.k)||Math.abs(p.x-view.x)*p.k>width*.22||Math.abs(p.y-view.y)*p.k>height*.22)discardLevel(p);
+ }
+ for(const k of levels){
+   let p=zoomLevels.get(k);
+   if(!p){
+     const canvas=document.createElement('canvas');
+     canvas.width=Math.floor(w*density);canvas.height=Math.floor(h*density);
+     canvas.addEventListener('contextrestored',()=>{discardLevel(p);repaintMap()},{once:true});
+     Object.assign(canvas.style,{width:w+'px',height:h+'px',transformOrigin:'0 0',pointerEvents:'none'});
+     const {x,y}=view,parts=[];
+     p={key,city:city().id,place,x,y,w,h,k,ground,express,portrait,canvas,parts,density,
+        tx:w/2-x*k,ty:h/2-y*k,detail:Math.min(1,Math.max(.42,k/.105))};
+     for(let j=0;j<canvas.height;j+=240)for(let i=0;i<canvas.width;i+=240)
+       parts.push([i,j,Math.min(240,canvas.width-i),Math.min(240,canvas.height-j)]);
+     zoomLevels.set(k,p);
+   }
+   if(p.parts.length)return [true,()=>{
+     rough=true;
+     try{paintPart(p.canvas.getContext('2d',{alpha:false}),p,0,0,...p.parts.pop())}finally{rough=false}
+   }];
+ }
 }
 // What to paint next, with whether it can wait.
 function nextJob(){
@@ -213,7 +280,7 @@ function nextJob(){
  if(moving)return [true];
  if((list=near.filter(([i,j])=>tileOf(picture,i,j).rough)).length)return [true,paint(list)];
  if(dark&&(list=near.filter(dull)).length)return [true,light(list)];
- return backdropJob();
+ return backdropJob()||zoomLevelJob();
 }
 // A few steps in each frame, for as long as something is left to do. After a
 // slow one the cars get to move for as long as it took.
