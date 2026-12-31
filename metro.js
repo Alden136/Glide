@@ -195,7 +195,7 @@ function placeMetroLabels(){
    const [rx,ry]=off?[cx+off[0]*far,cy+off[1]*far]:[hx,hy],x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
    n.el.hidden=noLabels()&&!shared||x<-w||x>width+w||y<-h||y>height+h||shared&&!n.branch&&(x<w||x>width-w||y-h<50);
    if(n.el.hidden)continue;
-   n.el.style.left=x+'px';n.el.style.top=y+'px';boxes.push([x,y,w,h]);
+   putPin(n.el,x,y);boxes.push([x,y,w,h]);
  }
  return boxes;
 }

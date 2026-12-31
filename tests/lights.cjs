@@ -1,17 +1,26 @@
 // Streetlamps, windows and headlights after dark.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 // Set the hour and paint. Returns how much light there is, or 0 when hidden.
 const at=async h=>{
  state.paused=true;state.clock=360+((h-9+24)%24)*15;
- drawMap();paintLights();await lampSources.get(layers).work;paintLights();
- const el=$('lights');if(el.hidden)return 0;
- const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let sum=0;
+ drawMap();paintLights();await lampSources.get(layers).work;paintLights();finishMap();
+ if($('lights').hidden)return 0;
+ const d=seeMap(0,0,width,height,true);let sum=0;
  for(let i=3;i<d.length;i+=16)sum+=d[i];
  return Math.round(sum/1000);
 };
 const checks={
+ async 'lights that get ready while the map moves reach all of the screen'({ev}){
+  await ev(async()=>{state.paused=true;state.clock=360+12*15;hud();await lampSources.get(layers).work;recenter();zoom(2.5);
+   // As if the game had just opened: the lights are still being worked out.
+   const s=lampSources.get(layers),tiles=s.tiles;s.tiles=undefined;s.work=Promise.resolve();lampsReady++;paintLights();finishMap();
+   window.wake=()=>{s.tiles=tiles;lampsReady++;paintLights()}});
+  const r=await ev(async()=>{const dark=()=>tilesIn(painted).filter(([i,j])=>{const t=painted.tiles.get(i+','+j);return !t?.lamps||t.lit.look!==lampLook()}).length;
+   let left=0;for(let n=0;n<40;n++){view.x+=3/view.k;drawMap(true);await new Promise(requestAnimationFrame);if(n===4){wake();left=dark()}}return [left,dark()]});
+  assert.ok(r[0]>0,'Nothing to wait for');assert.equal(r[1],0,r[1]+' tiles stay dark');
+ },
  async 'lights come on through the evening and thin out after midnight'({ev}){
   const r=[];for(const h of [12,17.9,18.3,19,20.9,23.9,2.5,6.9,7.1])r.push(await ev(at,h));
   assert.deepEqual([r[0],r[1],r[8]],[0,0,0],'Day '+r);
@@ -19,10 +28,10 @@ const checks={
  },
  async 'adding the evening step by step matches painting it at once'({ev}){
   const r=await ev(async()=>{
-   state.paused=true;const el=$('lights'),read=()=>el.getContext('2d').getImageData(0,0,el.width,el.height).data;
-   const go=h=>{state.clock=360+(h-9)*15;paintLights()};
+   state.paused=true;const read=()=>seeMap(0,0,width,height,true);
+   const go=h=>{state.clock=360+(h-9)*15;paintLights();finishMap()};
    go(20);await lampSources.get(layers).work;drawMap();go(20);for(let h=20;h<21.2;h+=1/6)go(h+.01);
-   const steps=read();lampsShown='';paintLights();const once=read();let off=0,lit=0;
+   const steps=read();lampsReady++;paintLights();finishMap();const once=read();let off=0,lit=0;
    for(let i=3;i<once.length;i+=4){if(once[i]>40)lit++;if(Math.abs(once[i]-steps[i])>24)off++}
    return {off,lit};
   });
@@ -45,37 +54,35 @@ const checks={
   await ev(()=>changeSetting('colors','Always day'));assert.equal(await ev(at,21),0);
   await ev(()=>changeSetting('colors','Always night'));assert.ok(await ev(at,12)>full*.8);
   await ev(()=>{changeSetting('colors','Follow the clock');changeSetting('performance',true)});
-  const r=await ev(()=>$('lights').width);assert.ok(r>0);assert.ok(await ev(at,21)<full*.6);
+  const r=await ev(()=>lampPx);assert.ok(r>0);assert.ok(await ev(at,21)<full*.6);
  },
  async 'they move with the streets while the map is dragged'({ev,p}){
   await ev(at,21);
   const [a,b]=await ev(()=>{view.auto=false;view.x+=40/view.k;drawMap(true);return ['streets','lights'].map(id=>$(id).style.transform)});assert.ok(a,'Moved');assert.equal(a,b);
-  await p.waitForFunction(()=>!$('streets').style.transform);
-  assert.deepEqual(await ev(()=>['left','top','width','height'].map(k=>$('lights').style[k])),await ev(()=>['left','top','width','height'].map(k=>$('streets').style[k])));
-  assert.equal(await ev(()=>lampsShown.startsWith(painted.key)),true);
+  await p.waitForFunction(()=>mapDone());
+  assert.ok(await ev(()=>[...painted.tiles.values()].every(t=>t.lamps&&lampsFit(t)&&t.lamps.style.left===t.street.style.left&&t.lamps.style.top===t.street.style.top)));
  },
  async 'they never show in the wrong place or flicker as the map moves'({ev,p}){
   await ev(at,21);
-  await ev(()=>{recenter();zoom(2.5);window.wrong=0;window.moves=0;const draw=drawMap;
-   // Each time the streets are drawn, the lights must be there already.
-   const watch=f=>(...a)=>{const was=painted;f(...a);if(painted!==was)moves++;if(!lampsShown.startsWith(painted.key)||$('lights').style.transform!==$('streets').style.transform)wrong++};drawMap=watch(draw);showPicture=watch(showPicture)});
-  for(let r=0;r<4;r++){await p.mouse.move(200,400);await p.mouse.down();for(let i=1;i<=10;i++)await p.mouse.move(200+(r%2?-12:12)*i,400+(r-1)*8*i);await p.mouse.up();await p.waitForTimeout(150);if(r>1)await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform)}
-  await p.mouse.wheel(0,-300);await p.waitForTimeout(150);await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform);
+  await ev(()=>{recenter();zoom(2.5);finishMap();window.wrong=0;window.moves=0;const draw=drawMap;
+   // Each time the streets move or change, the lights must be there already.
+   const watch=f=>(...a)=>{f(...a);moves++;if($('lights').style.transform!==$('streets').style.transform||tilesIn(painted).some(([i,j])=>{const t=painted.tiles.get(i+','+j);return t&&!t.lamps?.parentNode}))wrong++};drawMap=watch(draw);showPicture=watch(showPicture)});
+  for(let r=0;r<4;r++){await p.mouse.move(200,400);await p.mouse.down();for(let i=1;i<=10;i++)await p.mouse.move(200+(r%2?-12:12)*i,400+(r-1)*8*i);await p.mouse.up();await p.waitForTimeout(150);if(r>1)await p.waitForFunction(()=>mapDone())}
+  await p.mouse.wheel(0,-300);await p.waitForTimeout(150);await p.waitForFunction(()=>mapDone());
   const r=await ev(()=>[moves,wrong]);assert.ok(r[0]>=4,'Repaints '+r);assert.equal(r[1],0,'Wrong '+r);
-  const change=await ev(()=>{ready=false;const el=$('lights'),scale=el.width/(width+2*marginX),n=240,read=()=>{paintLights();return el.getContext('2d').getImageData(Math.round(el.width/2)-n/2,Math.round(el.height/2)-n/2,n,n).data};
-   drawMap();const a=read();view.x+=3.4/scale/view.k;drawMap();const b=read();let best=1;
+  const change=await ev(()=>{ready=false;const n=240,scale=lampPx/tileSpan,read=()=>seeMap(Math.round(width/2)-n/2,Math.round(height/2)-n/2,n,n,true);
+   drawMap();finishMap();const a=read();view.x+=3.4/scale/view.k;drawMap(true);finishMap();const b=read();let best=1;
    for(const dx of [3,4]){let diff=0,sum=0;for(let y=0;y<n;y++)for(let x=8;x<n-8;x++){diff+=Math.abs(a[4*(y*n+x)+3]-b[4*(y*n+x-dx)+3]);sum+=a[4*(y*n+x)+3]}if(!sum)return -1;best=Math.min(best,diff/sum)}return best});
   assert.ok(change>=0&&change<.01,'Flicker '+change);
  },
  async 'after a drag the lights are the same as if all were painted again'({ev}){
   await ev(at,21);
-  const r=await ev(async()=>{const el=$('lights'),c=el.getContext('2d'),read=()=>c.getImageData(0,0,el.width,el.height).data,out=[];
-   const add=CanvasRenderingContext2D.prototype.fillRect;let n=0;CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas===el)n++;return add.apply(this,a)};
+  const r=await ev(()=>{const read=()=>seeMap(0,0,width,height,true),out=[],light=lightTile;let n=0;lightTile=(...a)=>{n++;return light(...a)};
    for(const [k,dx,dy] of [[.05,60,-35],[.14,-85,40],[.14,30,0],[.3,-40,-70]]){
-    view.auto=false;Object.assign(view,{k,x:300,y:200});painted=null;drawMap();lampsShown='';n=0;paintLights();const all=n;
-    n=0;view.x-=dx/k;view.y-=dy/k;drawMap();await new Promise(d=>setTimeout(d,60));while(nextPicture)await new Promise(requestAnimationFrame);paintLights();const some=n,a=read();lampsShown='';lampsPainted=null;paintLights();const b=read();
+    Object.assign(view,{k,x:300,y:200,auto:false});n=0;painted=null;drawMap();finishMap();const all=n;
+    n=0;view.x-=dx/k;view.y-=dy/k;drawMap(true);finishMap();const some=n,a=read();lampsReady++;paintLights();finishMap();const b=read();
     let sum=0,off=0;for(let i=3;i<a.length;i+=4){sum+=b[i];off+=Math.abs(a[i]-b[i])}out.push([+(off/sum).toFixed(4),+(some/all).toFixed(2),k])}
-   CanvasRenderingContext2D.prototype.fillRect=add;return out});
+   lightTile=light;return out});
   for(const [off,share] of r)assert.ok(off<.01&&share<.6,JSON.stringify(r));
  },
  async 'every city lights up and nothing is saved'({ev}){
@@ -90,9 +97,9 @@ const checks={
  },
  async 'lights stay soft on a small map instead of melting into white'({ev,p}){
   // The share of lit pixels that are nearly white, and the light on the brightest patch.
-  const glare=()=>{const el=$('lights'),d=el.getContext('2d').getImageData(0,0,el.width,el.height).data,w=el.width;let lit=0,white=0,peak=0;const n=16;
+  const glare=()=>{const scale=lampPx/tileSpan,d=seeMap(0,0,width,height,true),w=Math.round(width*scale),tall=Math.round(height*scale);let lit=0,white=0,peak=0;const n=16;
    for(let i=0;i<d.length;i+=4){if(d[i+3]>40)lit++;if(d[i+3]>215&&d[i+2]>190)white++}
-   for(let y=0;y+n<el.height;y+=n)for(let x=0;x+n<w;x+=n){let sum=0;for(let v=0;v<n;v++)for(let u=0;u<n;u++)sum+=d[4*((y+v)*w+x+u)+3];peak=Math.max(peak,sum/n/n/255)}
+   for(let y=0;y+n<tall;y+=n)for(let x=0;x+n<w;x+=n){let sum=0;for(let v=0;v<n;v++)for(let u=0;u<n;u++)sum+=d[4*((y+v)*w+x+u)+3];peak=Math.max(peak,sum/n/n/255)}
    return {lit,white:+(white/lit).toFixed(3),peak:+peak.toFixed(3)}};
   await ev(()=>{state.zones=districts.map((_,i)=>i);recenter()});await ev(at,21);const one=await ev(glare);
   await ev(async()=>{state.display.both=true;placeMetro(await loadMetro());recenter()});
@@ -109,7 +116,7 @@ const checks={
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),only=process.argv[2];let failed=0;
  await Promise.all(Object.entries(checks).filter(([n])=>!only||n.includes(only)).map(async([name,run])=>{
-  const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
   try{if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
    await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
    await run({p,ev:(f,a)=>p.evaluate(f,a)});assert.deepEqual(errors,[])}

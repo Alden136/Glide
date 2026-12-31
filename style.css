@@ -20,11 +20,12 @@ b,strong{font-weight:700}
 [hidden]{display:none!important}
 
 /* The road */
-#board,#map,#loading,canvas,#districts,#receipts{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#board,#map,#loading,canvas,#streets,#lights,#names,#districts,#receipts{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 #world{position:absolute;inset:0 0 calc(var(--keys) + var(--info) + var(--safe) - var(--rise));isolation:isolate}
 #map{overflow:clip;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;background:#13181a}
 #map:active{cursor:grabbing}
 #traffic,#receipts{z-index:1;pointer-events:none}
+#backdrop,#streets,#lights,#names{pointer-events:none;overflow:visible;transform-origin:0 0;will-change:transform}
 /* Keyboard focus on a distant station must not scroll the pins off their roads. */
 #districts{z-index:1;pointer-events:none;overflow:visible;will-change:transform}
 #loading{background:var(--sun);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:9}

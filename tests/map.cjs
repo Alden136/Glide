@@ -1,16 +1,20 @@
 // The street map must cover its frame throughout every gesture.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 async function check(browser,options){
  const p=await browser.newPage(options),errors=[],size=options.viewport.width+' px';
- p.on('pageerror',e=>errors.push(e.message));
+ p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
  if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
  await p.goto(url);await p.waitForSelector('#loading',{state:'detached',timeout:15000});
  await p.evaluate(()=>{
   act('pause');
+  finishMap();
+  // The tiles or the small map below them must reach every edge.
   window.gap=()=>{
-   const map=$('map').getBoundingClientRect(),s=$('streets').getBoundingClientRect();
+   if(covered())return 0;
+   if(backdrop?.parts.length!==0)return 999;
+   const map=$('map').getBoundingClientRect(),s=$('backdrop').getBoundingClientRect();
    return Math.max(s.left-map.left,s.top-map.top,map.right-s.right,map.bottom-s.bottom);
   };
   // Record the widest uncovered edge across all frames.
@@ -46,14 +50,15 @@ async function check(browser,options){
  }).then(names=>names.map(n=>size+' · '+n+' runs past the edge of the map')));
  // Some browsers discard canvas contents while a page is hidden.
  const opaque=await p.evaluate(()=>{
-  const canvas=$('streets');
-  road.setTransform(1,0,0,1,0,0);road.clearRect(0,0,canvas.width,canvas.height);
+  for(const t of painted.tiles.values()){const c=t.street.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#f0f';c.fillRect(0,0,9999,9999);c.restore()}
   document.dispatchEvent(new Event('visibilitychange'));
-  return road.getImageData(canvas.width>>1,canvas.height>>1,1,1).data[3];
+  const d=seeMap(width/2-20,height/2-20,40,40);let lost=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&!d[i+1])lost++;
+  return lost?0:255;
  });
  if(opaque!==255)failures.push(size+' · map stayed empty after returning to the page');
- const pixels=await p.evaluate(()=>$('streets').width*$('streets').height);
+ const [pixels,all]=await p.evaluate(()=>{finishMap();const l=[...document.querySelectorAll('#map canvas'),...spareTiles,...spareLamps].map(c=>c.width*c.height);return [Math.max(...l),l.reduce((a,b)=>a+b)]});
  if(pixels>16777216)failures.push(size+' · canvas exceeds the iOS limit at '+pixels+' pixels');
+ if(all>4e7)failures.push(size+' · all canvases together have '+all+' pixels');
  failures.push(...errors);await p.close();
  return failures;
 }

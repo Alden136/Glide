@@ -1,8 +1,12 @@
 // Map repaints that draw only what is near, and a paused map that rests.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 const company=()=>{state.balance=1e8;state.rides=5e5;state.milestone=99;state.rank=2;state.zones=[0,1,2,3,4,8];for(const z of state.zones)state.ports[z]=4;initDemand();planCharging();if(state.cars<8)deployCars(8-state.cars,1);state.clock=360*8+142;hud();recenter()};
+// Fingers with exact times. A flick returns where the map was when it let go.
+const flicks=()=>{state.paused=true;hud();Object.assign(view,{k:.14,x:0,y:0,auto:false});drawMap();const el=$('map');el.setPointerCapture=()=>{};el.hasPointerCapture=()=>true;
+ window.touch=(type,x,at)=>{const e=new PointerEvent(type,{pointerId:7,pointerType:'touch',clientX:x,clientY:300,bubbles:true,button:0});Object.defineProperty(e,'timeStamp',{value:at});el.dispatchEvent(e)};
+ window.flick=({step=14,rest=8})=>{touch('pointerdown',300,0);for(let i=1;i<=8;i++)touch('pointermove',300-Math.max(10,step)-step*(i-1),16*i);touch('pointerup',150,128+rest);return view.x*view.k}};
 // Count the frames the page asks for in a while.
 const frames=ms=>new Promise(done=>{const keep=window.requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>{n++;return keep.call(window,f)};setTimeout(()=>{window.requestAnimationFrame=keep;done(n)},ms)});
 const checks={
@@ -15,10 +19,10 @@ const checks={
  },
  async 'the picture is the same as with every street drawn'({ev}){
   await ev(company);
-  const r=await ev(()=>{ready=false;state.paused=true;const out=[],near=paintedGround,c=$('streets');
-   const grab=(k,x,y,all)=>{paintedGround=all?()=>[-1e9,-1e9,1e9,1e9]:near;view.auto=false;view.k=k;view.x=x;view.y=y;painted=null;drawMap();return c.getContext('2d').getImageData(0,0,c.width,c.height).data};
-   for(const v of [[.05,800,900],[.14,0,0],[.35,-1300,-300],[.2,-9000,3000]]){const a=grab(...v,true),b=grab(...v,false);let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>6)n++;out.push(n/a.length)}
-   paintedGround=near;return out});
+  const r=await ev(()=>{ready=false;state.paused=true;const out=[],keep=nearPath;
+   const grab=(k,x,y,all)=>{nearPath=all?(layer,box,areas)=>keep(layer,[-1e9,-1e9,1e9,1e9],areas):keep;Object.assign(view,{k,x,y,auto:false});return freshMap()};
+   for(const v of [[.05,800,900],[.14,0,0],[.35,-1300,-300],[.2,-9000,3000]])out.push(differ(grab(...v,true),grab(...v,false),6));
+   nearPath=keep;return out});
   assert.ok(r.every(n=>n<2e-4),String(r));
  },
  async 'the small map of a closed district shows its streets'({p,ev}){
@@ -36,115 +40,119 @@ const checks={
  },
  async 'the border glows without a blur'({ev}){
   await ev(company);
-  const r=await ev(()=>{ready=false;state.display.labels=false;let blurs=0;const at=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');Object.defineProperty(road,'shadowBlur',{configurable:true,get(){return at.get.call(road)},set(v){if(v)blurs++;at.set.call(road,v)}});
+  const r=await ev(()=>{ready=false;state.display.labels=false;let blurs=0;const own=CanvasRenderingContext2D.prototype,at=Object.getOwnPropertyDescriptor(own,'shadowBlur');Object.defineProperty(own,'shadowBlur',{...at,set(v){if(v&&this.canvas.id!=='traffic')blurs++;at.set.call(this,v)}});
    // Look across a long straight stretch of the border.
-   const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;painted=null;drawMap();delete road.shadowBlur;
-   const c=$('streets'),d=road.getImageData(0,0,c.width,c.height).data;let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const w=d[i]-d[i+2];if(d[i]>240&&w>180)bright++;else if(w>60)soft++}return {blurs,bright,soft}});
+   const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;const d=freshMap();Object.defineProperty(own,'shadowBlur',at);let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const w=d[i]-d[i+2];if(d[i]>240&&w>180)bright++;else if(w>60)soft++}return {blurs,bright,soft}});
   assert.equal(r.blurs,0);assert.ok(r.bright>500&&r.soft>r.bright,JSON.stringify(r));
  },
  async 'new traffic and daylight colors are painted in pieces and then shown at once'({p,ev}){
   await ev(company);
-  const r=await ev(async()=>{ready=false;state.paused=true;const c=$('streets'),read=()=>road.getImageData(0,0,c.width,c.height).data,frame=()=>new Promise(requestAnimationFrame);
-   const differ=(a,b,limit=3)=>{let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>limit)n++;return n/a.length},at=h=>{state.clock=360*8+(h-9)*15+1};
-   const out=[],whole=paintStreets;let pieces=0,most=0,big=0;
-   paintStreets=(...a)=>{if(a[2])pieces++;else big++;return whole(...a)};
+  const r=await ev(async()=>{ready=false;state.paused=true;const frame=()=>new Promise(requestAnimationFrame),at=h=>{state.clock=360*8+(h-9)*15+1};
+   const out=[],paint=paintPart;let pieces=0,most=0;paintPart=(...a)=>{pieces++;return paint(...a)};
    for(const [k,x,y,from,to] of [[.05,800,900,12,17],[.14,0,0,17,18],[.35,-1300,-300,18,22]]){
-    view.auto=false;Object.assign(view,{k,x,y});at(from);painted=null;drawMap();const old=read();at(to);pieces=big=0;most=0;let shown=0,half=0;
+    Object.assign(view,{k,x,y,auto:false});at(from);const old=freshMap();finishMap();at(to);pieces=most=0;let half=0,made=0;
     drawMap(false,true);
-    while(nextPicture){const was=pieces;await frame();most=Math.max(most,pieces-was);if(nextPicture&&pieces%9===4&&differ(old,read()))half++}
-    const slow=read(),key=painted.key,made=pieces,inOne=big;painted=null;drawMap();const now=read();
-    out.push({same:differ(slow,now,24),changed:differ(old,now),half,most,made,inOne,key:key===painted.key,lights:$('lights').hidden||lampsShown.startsWith(painted.key)})}
-   paintStreets=whole;return out});
-  for(const v of r){assert.ok(v.same<1e-4&&v.changed>.004,JSON.stringify(v));assert.equal(v.half,0,'Nothing half done');assert.ok(v.most<=2&&v.made>8,JSON.stringify(v));assert.equal(v.inOne,0);assert.ok(v.key&&v.lights,JSON.stringify(v))}
+    while(nextPicture){const was=pieces;await frame();most=Math.max(most,pieces-was);made+=pieces-was;if(nextPicture&&made%9<3&&differ(old,seeMap()))half++}
+    const slow=seeMap();while(painting)await frame();const later=seeMap(),now=freshMap();
+    out.push({same:differ(slow,now),later:differ(later,now),changed:differ(old,now,3),half,most,made})}
+   paintPart=paint;return out});
+  for(const v of r){// Two rows of a tile next to the screen can still have the old colors.
+   assert.ok(v.same<1e-3&&v.later<1e-4&&v.changed>.004,JSON.stringify(v));assert.equal(v.half,0,'Nothing half done');assert.ok(v.most<=3&&v.made>8,JSON.stringify(v))}
+ },
+ async 'heavy traffic in one district repaints only the tiles that show it'({ev}){
+  await ev(company);
+  const r=await ev(()=>{ready=false;state.paused=true;Object.assign(view,{k:.14,x:districts[0].x,y:districts[0].y,auto:false});freshMap();finishMap();
+   const keep=trafficLevel,[l,t,r,b]=districts[8].bounds;let n=0;const paint=paintPart;paintPart=(...a)=>{if(a[1]!==backdrop)n++;return paint(...a)};
+   trafficLevel=z=>z===8?2-keep(z):keep(z);view.x=(l+r)/2;view.y=(t+b)/2;drawMap();finishMap();n=0;trafficLevel=keep;drawMap(false,true);finishMap();const some=n;
+   state.clock+=360/24*9;n=0;drawMap(false,true);finishMap();paintPart=paint;trafficLevel=keep;return [some,n]});
+  assert.ok(r[0]>0&&r[0]<r[1],String(r));
  },
  async 'moving the map or another change while colors are painted leaves the right picture'({ev}){
   await ev(company);
-  const r=await ev(async()=>{ready=false;state.paused=true;const c=$('streets'),read=()=>road.getImageData(0,0,c.width,c.height).data,wait=ms=>new Promise(d=>setTimeout(d,ms)),at=h=>{state.clock=360*8+(h-9)*15+1};
-   const settled=async()=>{await wait(150);while(nextPicture)await wait(30);const a=read(),key=painted.key,shift=c.style.transform;painted=null;drawMap();const b=read();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;return [n/a.length<1e-4,key===painted.key,shift]};
-   const begin=()=>{view.auto=false;Object.assign(view,{k:.14,x:0,y:0});at(12);painted=null;drawMap();at(17);drawMap(false,true)},out={};
+  const r=await ev(async()=>{ready=false;state.paused=true;const wait=ms=>new Promise(d=>setTimeout(d,ms)),at=h=>{state.clock=360*8+(h-9)*15+1};
+   const settled=async()=>{while(!mapDone())await wait(30);const a=seeMap();return differ(a,freshMap())};
+   const begin=()=>{Object.assign(view,{k:.14,x:0,y:0,auto:false});at(12);painted=null;drawMap();at(17);drawMap(false,true)},out={};
    begin();await wait(80);view.x+=30/view.k;drawMap(true);out.drag=await settled();
    begin();await wait(80);view.x+=300;drawMap();out.jump=await settled();
-   begin();await wait(80);at(18);out.later=await settled();
-   begin();await wait(80);drawMap();out.asked=!!nextPicture;out.again=await settled();
+   begin();await wait(80);at(18);drawMap(false,true);out.later=await settled();
+   begin();const next=nextPicture;drawMap();out.asked=!!next&&nextPicture===next;out.again=await settled();
    begin();await wait(80);state.zones.push(5);drawMap();out.bought=await settled();return out});
   assert.equal(r.asked,true,'Another look at the same map lets the picture finish');delete r.asked;
-  for(const [name,v] of Object.entries(r))assert.deepEqual(v,[true,true,''],name);
+  for(const [name,v] of Object.entries(r))assert.ok(v<1e-4,name+' differs in '+v);
  },
- async 'a moved or zoomed map turns sharp on the screen first, and is never blank'({p,ev}){
+ async 'a moved or zoomed map turns sharp on the screen first, and is never bare'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;state.clock=360*8+46;hud();view.auto=false;Object.assign(view,{k:.12,x:0,y:0});drawMap();
-   window.wholes=0;window.blanks=0;window.early=[];window.shown=0;const paint=paintStreets,show=showPicture;
-   paintStreets=(...a)=>{if(!a[2])wholes++;return paint(...a)};
-   window.seeNow=()=>road.getImageData(Math.ceil(marginX*pixel),Math.ceil(marginY*pixel),Math.floor(width*pixel),Math.floor(height*pixel)).data;
-   showPicture=(...a)=>{show(...a);shown++;if(a[1]||a[0].shift)early=[seeNow(),painted.key]};
-   (function watch(){if(!fillsScreen(painted.ground))blanks++;requestAnimationFrame(watch)})()});
-  const end=async name=>{await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&shown>1);
-   const r=await ev(()=>{const count=b=>{let n=0;for(let i=0;i<b.length;i++)if(Math.abs(early[0][i]-b[i])>24)n++;return n/b.length};const out={first:count(seeNow()),key:early[1]===painted.key};out.wholes=wholes;painted=null;drawMap();out.fresh=count(seeNow());wholes=shown=0;return out});
-   assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(r.key);assert.equal(r.wholes,0,name+' paints no whole map')};
+  await ev(()=>{state.paused=true;state.clock=360*8+46;hud();Object.assign(view,{k:.12,x:0,y:0,auto:false});drawMap();finishMap();
+   window.blanks=0;window.early=null;window.tiles=0;window.inOne=window.n=0;const paint=paintPart,show=showPicture;
+   paintPart=(...a)=>{n+=a[6]*a[7]/tilePx**2;return paint(...a)};
+   showPicture=(...a)=>{show(...a);early=[seeMap(),[...painted.tiles.values()].length]};
+   (function watch(){if(bareMap())blanks++;inOne=Math.max(inOne,n);n=0;requestAnimationFrame(watch)})()});
+  const end=async(name,zoomed)=>{await p.waitForTimeout(120);await p.waitForFunction(()=>mapDone());
+   const r=await ev(()=>{const now=seeMap(),out={first:early?differ(early[0],now):0,early:early?.[1],all:painted.tiles.size,inOne};out.fresh=differ(now,freshMap());finishMap();early=null;inOne=n=0;return out});
+   assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(!zoomed||r.early&&r.early<r.all,name+' waits for tiles off the screen '+JSON.stringify(r));assert.ok(r.inOne<=3,name+' paints '+r.inOne+' tiles in one step')};
   await p.mouse.move(200,430);await p.mouse.down();for(let i=1;i<=8;i++)await p.mouse.move(200-12*i,430+5*i);await p.mouse.up();await end('Drag');
-  for(let i=0;i<4;i++)await p.mouse.wheel(0,-60);await end('Zoom in');
-  await p.mouse.wheel(0,60);await end('Zoom out');
-  await ev(()=>act('in'));await end('Button');
-  assert.equal(await ev(()=>blanks),0,'Never blank');
+  for(let i=0;i<4;i++)await p.mouse.wheel(0,-60);await end('Zoom in',true);
+  await p.mouse.wheel(0,60);await end('Zoom out',true);
+  await ev(()=>act('in'));await end('Button',true);
+  assert.equal(await ev(()=>blanks),0,'Never bare');
  },
  async 'long swipes keep the painted streets and add only the new ground'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;state.clock=360*8+46;hud();view.auto=false;Object.assign(view,{k:.14,x:-900,y:0});drawMap();
-   window.wholes=0;window.blanks=0;window.area=0;const paint=paintStreets,piece=paintPiece;let resting=false;
-   // A map that rests puts its colors right. How far that gets depends on the
-   // pause between swipes, so it is counted apart from the new ground.
-   paintPiece=(p,...a)=>{resting=nextPicture===p&&!p.shift;const out=piece(p,...a);resting=false;return out};
-   paintStreets=(...a)=>{if(a[2]){const {width:w,height:h}=a[0].canvas;if(!resting)area+=w*h}else wholes++;return paint(...a)};
-   window.seeNow=()=>road.getImageData(0,0,$('streets').width,$('streets').height).data;
-   const draw=drawMap;drawMap=(...a)=>{draw(...a);if(!fillsScreen(painted.ground))blanks++}});
+  await ev(()=>{state.paused=true;state.clock=360*8+46;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();
+   window.blanks=0;window.area=0;window.copied=0;const paint=paintPart,draw=drawMap,image=CanvasRenderingContext2D.prototype.drawImage;
+   paintPart=(...a)=>{if(a[1]!==backdrop&&!rough)area+=a[6]*a[7];return paint(...a)};
+   // Nothing as large as a part of the map may be copied from one canvas to another.
+   CanvasRenderingContext2D.prototype.drawImage=function(...a){if(this.canvas.id!=='traffic'&&a[0].getContext)copied+=a[0].width*a[0].height;return image.apply(this,a)};
+   drawMap=(...a)=>{draw(...a);if(bareMap())blanks++}});
   let far=0;
   for(const [dx,dy] of [[-1,.3],[-1,0],[-1,-.4],[.2,1]]){
    await p.mouse.move(195-dx*130,320-dy*130);await p.mouse.down();for(let i=1;i<=13;i++){await p.mouse.move(195-dx*130+dx*20*i,320-dy*130+dy*20*i);await p.waitForTimeout(10)}await p.mouse.up();far+=260*Math.hypot(dx,dy);await p.waitForTimeout(60)}
-  await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&painted.key.endsWith(mapTones()));
-  const r=await ev(()=>{const a=seeNow(),whole=$('streets').width*$('streets').height,out={wholes,blanks,painted:+(area/whole).toFixed(2),key:painted.key};painted=null;drawMap();const b=seeNow();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;out.same=n/a.length;out.key=out.key===painted.key;return out});
-  assert.equal(r.wholes,0,JSON.stringify(r));assert.equal(r.blanks,0);assert.ok(r.same<1e-4&&r.key,JSON.stringify(r));assert.ok(r.painted>.5&&r.painted<2,'Painted '+r.painted+' maps for '+Math.round(far)+' pixels');
+  await p.waitForFunction(()=>mapDone());
+  const r=await ev(()=>{const screens=width*height*pixel*pixel,out={blanks,copied:copied/screens,painted:+(area/screens).toFixed(2)},a=seeMap();out.same=differ(a,freshMap());return out});
+  assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));assert.ok(r.copied<.2,'Copied '+r.copied+' screens');assert.ok(r.painted>.5&&r.painted<16,'Painted '+r.painted+' screens for '+Math.round(far)+' pixels');
  },
  async 'colors that change during a drag wait for the map to rest'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;state.clock=360*8+15;hud();view.auto=false;Object.assign(view,{k:.14,x:-900,y:0});drawMap();
-   window.wholes=0;window.blanks=0;const paint=paintStreets,draw=drawMap;paintStreets=(...a)=>{if(!a[2])wholes++;return paint(...a)};
-   drawMap=(...a)=>{draw(...a);if(!fillsScreen(painted.ground))blanks++};
-   window.seeNow=()=>road.getImageData(0,0,$('streets').width,$('streets').height).data;window.first=mapTones()});
+  await ev(()=>{state.paused=true;state.clock=360*8+15;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();
+   window.blanks=0;window.early=0;const draw=drawMap,show=showPicture;showPicture=(...a)=>{if(performance.now()-movedAt<80)early++;return show(...a)};
+   drawMap=(...a)=>{draw(...a);if(bareMap())blanks++};window.first=mapTones()});
   for(let s=0;s<3;s++){
    await p.mouse.move(320,300);await p.mouse.down();
    for(let i=1;i<=13;i++){await p.mouse.move(320-20*i,300+4*i);await p.waitForTimeout(10);if(s===0&&i===3)await ev(()=>{state.clock=360*8+140;hud()})}
    await p.mouse.up();await p.waitForTimeout(30)}
-  await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&painted.key.endsWith(mapTones()));
-  const r=await ev(()=>{const a=seeNow(),out={wholes,blanks,changed:first!==mapTones()};painted=null;drawMap();const b=seeNow();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;out.same=n/a.length;return out});
-  assert.ok(r.changed);assert.equal(r.wholes,0,JSON.stringify(r));assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
+  await p.waitForFunction(()=>mapDone());
+  const r=await ev(()=>{const a=seeMap(),out={blanks,early,changed:first!==mapTones()};out.same=differ(a,freshMap());return out});
+  assert.ok(r.changed);assert.equal(r.early,0,'Shown in the middle of a move');assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
  },
  async 'a drag right after a zoom goes on with the unfinished picture'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;state.clock=360*8+15;hud();view.auto=false;Object.assign(view,{k:.2,x:-500,y:0});drawMap();
-   window.wholes=0;window.blanks=0;window.partly=0;const paint=paintStreets,draw=drawMap,show=showPicture;paintStreets=(...a)=>{if(!a[2])wholes++;return paint(...a)};
-   showPicture=(...a)=>{if(a[1])partly++;return show(...a)};drawMap=(...a)=>{draw(...a);if(!fillsScreen(painted.ground))blanks++};
-   window.seeNow=()=>road.getImageData(0,0,$('streets').width,$('streets').height).data});
+  await ev(()=>{state.paused=true;state.clock=360*8+15;hud();Object.assign(view,{k:.2,x:-500,y:0,auto:false});drawMap();finishMap();
+   window.blanks=0;const draw=drawMap;drawMap=(...a)=>{draw(...a);if(bareMap())blanks++}});
   for(const r of [.6,1.5]){
-   const n=await ev(r=>{const n=partly;zoom(r);return n},r);await p.waitForFunction(n=>partly>n,n);
-   await p.mouse.move(330,300);await p.mouse.down();for(let i=1;i<=14;i++){await p.mouse.move(330-20*i,300+3*i);await p.waitForTimeout(8)}await p.mouse.up();
-   await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&painted.key.endsWith(mapTones()))}
-  const r=await ev(()=>{const a=seeNow(),out={wholes,blanks};painted=null;drawMap();const b=seeNow();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;out.same=n/a.length;return out});
-  assert.equal(r.wholes,0,JSON.stringify(r));assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
+   const same=await ev(async r=>{zoom(r);const picture=nextPicture;for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);for(let i=0;i<4;i++){view.x+=12/view.k;drawMap(true);await new Promise(requestAnimationFrame)}return !!picture&&(nextPicture||painted)===picture},r);
+   assert.ok(same,'Started over');
+   await p.waitForFunction(()=>mapDone())}
+  const r=await ev(()=>({blanks,same:differ(seeMap(),freshMap())}));
+  assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
  },
- async 'a refresh between two finger moves never paints the whole map'({p,ev}){
+ async 'a refresh between two finger moves never paints the whole map'({ev}){
   await ev(company);
-  const r=await ev(()=>{state.paused=true;hud();view.auto=false;state.clock=360*8+15;hud();Object.assign(view,{k:.14,x:-900,y:0});drawMap();state.clock=360*8+140;let wholes=0;const paint=paintStreets;paintStreets=(...a)=>{if(!a[2])wholes++;return paint(...a)};
-   drawMap(true);view.x+=(marginX+20)/view.k;drawMap(false,true);paintStreets=paint;return [wholes,fillsScreen(painted.ground)]});
-  assert.deepEqual(r,[0,true]);
+  const r=await ev(()=>{state.paused=true;state.clock=360*8+15;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();state.clock=360*8+140;let n=0;const paint=paintPart;paintPart=(...a)=>{n++;return paint(...a)};
+   drawMap(true);view.x+=300/view.k;drawMap(false,true);paintPart=paint;return [n,bareMap()]});
+  assert.deepEqual(r,[0,false]);
+ },
+ async 'a map that jumps far away has all of the screen at once'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.paused=true;Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();view.x+=1500/view.k;drawMap();const a=seeMap();return [covered(),differ(a,freshMap())]});
+  assert.equal(r[0],true);assert.ok(r[1]<1e-4,String(r));
  },
  async 'side streets left out in a hurry come back when the map rests'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;hud();view.auto=false;Object.assign(view,{k:.14,x:-900,y:0});drawMap();view.x+=(marginX+20)/view.k;drawMap(true)});
-  assert.ok(await ev(()=>painted.key.endsWith('mixed')));
-  // The finger is still down, but does not move.
-  await p.waitForFunction(()=>{if(nextPicture)return false;drawMap(true);return true},null,{polling:'raf'});
-  await p.waitForFunction(()=>!nextPicture&&!$('streets').style.transform&&painted.key.endsWith(mapTones()));
-  const same=await ev(()=>{const see=()=>road.getImageData(0,0,$('streets').width,$('streets').height).data,a=see();painted=null;drawMap();const b=see();let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>24)n++;return n/a.length});
+  await ev(()=>{state.paused=true;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();view.x+=420/view.k;drawMap(true)});
+  assert.ok(await ev(()=>[...painted.tiles.values()].some(t=>t.rough)));
+  await p.waitForFunction(()=>mapDone());
+  assert.equal(await ev(()=>[...painted.tiles.values()].some(t=>t.rough)),false);
+  const same=await ev(()=>differ(seeMap(),freshMap()));
   assert.ok(same<1e-4,same+' of the map is different');
  },
  async 'pins move with the map in one step'({p,ev}){
@@ -172,7 +180,8 @@ const checks={
  },
  async 'the hour changes the map in pieces while the game runs'({ev}){
   await ev(company);
-  const r=await ev(async()=>{const whole=paintStreets;let pieces=0,big=0;paintStreets=(...a)=>{a[2]?pieces++:big++;return whole(...a)};state.paused=false;state.clock=360*8+134.7;painted=null;drawMap();const was=painted.key;for(let i=0;i<160&&(painted.key===was||nextPicture);i++)await new Promise(d=>setTimeout(d,50));paintStreets=whole;return {at:Math.floor(state.clock%360/45),pieces:pieces>8,big:big-1,done:painted.key!==was&&painted.key.endsWith(mapTones())}});
+  const r=await ev(async()=>{const paint=paintNow,part=paintPart;let pieces=0,big=0;state.paused=false;state.clock=360*8+134.7;painted=null;drawMap();finishMap();const was=mapTones();paintNow=(...a)=>{big+=tilesIn(a[0]).filter(([i,j])=>!tileOf(a[0],i,j)).length;return paint(...a)};paintPart=(...a)=>{pieces++;return part(...a)};
+   const fits=()=>tilesIn(painted).every(([i,j])=>painted.tiles.get(i+','+j)?.look===lookOf(painted,i,j));for(let i=0;i<160&&(mapTones()===was||nextPicture||!fits());i++)await new Promise(d=>setTimeout(d,50));paintNow=paint;paintPart=part;return {at:Math.floor(state.clock%360/45),pieces:pieces>8,big,done:mapTones()!==was&&fits()}});
   assert.deepEqual(r,{at:3,pieces:true,big:0,done:true});
  },
  async 'a paused map stops asking for frames, and a running one does not'({p,ev}){
@@ -181,6 +190,42 @@ const checks={
   assert.equal(await ev(frames,1000),0,'Paused');
   await ev(()=>act('pause'));await p.waitForTimeout(400);assert.ok(await ev(frames,700)>8,'Running again');
   const a=await ev(()=>state.clock);await p.waitForTimeout(500);const b=await ev(()=>state.clock);assert.ok(b>a&&b-a<4,'Clock '+[a,b]);
+ },
+ async 'pinching far out never paints or copies the whole map at once'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{state.paused=true;state.clock=360*8+46;hud();Object.assign(view,{k:.2,x:0,y:0,auto:false});drawMap();finishMap();
+   let n=0,most=0,bare=0;const paint=paintPart,image=CanvasRenderingContext2D.prototype.drawImage;paintPart=(...a)=>{n+=a[6]*a[7];return paint(...a)};CanvasRenderingContext2D.prototype.drawImage=function(...a){if(this.canvas.id!=='traffic')n+=a[0].width*a[0].height;return image.apply(this,a)};
+   for(let i=0;i<50;i++){zoom(.96,200,300,true);await new Promise(requestAnimationFrame);most=Math.max(most,n);n=0;if(bareMap())bare++}
+   paintPart=paint;CanvasRenderingContext2D.prototype.drawImage=image;return [most/(width*height*pixel*pixel),bare,view.k]});
+  assert.ok(r[0]<.8,'One frame paints '+r[0].toFixed(2)+' screens');assert.equal(r[1],0);assert.ok(r[2]<.04);
+ },
+ async 'a flick lets the map coast to a stop, and a slow lift does not'({p,ev}){
+  await ev(company);await ev(flicks);
+  const far=async (...a)=>{const from=await ev((...a)=>flick(...a),a[0]);await p.waitForFunction(()=>!mapMove&&!mapQueued);return await ev(()=>view.x*view.k)-from};
+  assert.ok(await far({})>100);for(const slow of [{rest:150},{step:.5}])assert.ok(Math.abs(await far(slow))<1,'A finger that is slow, or stopped first');
+  // It only slows down, by whole pixels, and never past where it should end.
+  const r=await ev(async()=>{flick({});const at=[];let x=view.x*view.k;while(mapMove){await new Promise(requestAnimationFrame);const now=view.x*view.k;at.push([now-x,performance.now()]);x=now}return at.filter((v,i)=>i&&v[0]<0).length});
+  assert.equal(r,0,'Turned back');
+  await ev(()=>{state.display.motion=true});assert.ok(Math.abs(await far({}))<1,'With Reduce motion');
+ },
+ async 'a touch stops a coasting map and does nothing else'({p,ev}){
+  await ev(company);await ev(flicks);
+  const r=await ev(async()=>{const el=$('map');flick({});for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);const going=!!mapMove;touch('pointerdown',200,1000);const x=view.x;for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);const still=view.x===x;touch('pointerup',200,1060);districts[0].el.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));const quiet=!sheet.open;
+   touch('pointerdown',200,2000);touch('pointerup',200,2050);districts[0].el.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));return {going,still,quiet,tap:sheet.open}});
+  assert.deepEqual(r,{going:true,still:true,quiet:true,tap:true});
+ },
+ async 'a slow finger moves the map as far as it goes itself'({ev}){
+  await ev(company);await ev(flicks);
+  const r=await ev(async()=>{const from=view.x*view.k;touch('pointerdown',300,0);touch('pointermove',290,16);const x=view.x*view.k;for(let i=1;i<=60;i++){touch('pointermove',290-i*.3,16+16*i);await new Promise(requestAnimationFrame)}return view.x*view.k-x});
+  assert.ok(Math.abs(r-18)<1,'Moved '+r);
+ },
+ async 'the zoom buttons and the wheel glide, and add up'({ev}){
+  await ev(company);
+  const r=await ev(async()=>{state.paused=true;hud();const go=async f=>{Object.assign(view,{k:.1,x:0,y:0,auto:false});drawMap();const seen=[];f();while(mapMove||mapQueued){await new Promise(requestAnimationFrame);seen.push(view.k)}return [new Set(seen).size,+(view.k/.1).toFixed(3),seen.every((k,i)=>!i||k>=seen[i-1])]};
+   const wheel=(deltaY,ctrlKey=false)=>$('map').dispatchEvent(new WheelEvent('wheel',{deltaY,ctrlKey,clientX:200,clientY:300,cancelable:true}));
+   const out={one:await go(()=>act('in')),two:await go(()=>{act('in');act('in')}),mouse:await go(()=>wheel(-100)),pad:await go(()=>wheel(-4)),pinch:await go(()=>wheel(-4,true))};
+   state.display.motion=true;out.still=await go(()=>act('in'));return out});
+  assert.ok(r.one[0]>4&&r.one[1]===1.35&&r.one[2],JSON.stringify(r));assert.equal(r.two[1],1.823);assert.equal(r.mouse[1],+Math.exp(.17).toFixed(3));assert.ok(r.pad[1]<1.02&&r.pad[1]>1.005&&r.pinch[1]>1.03,JSON.stringify(r));assert.deepEqual(r.still.slice(0,2),[0,1.35]);
  },
  async 'cars and lines stay on their streets while the map moves'({p,ev}){
   await ev(company);
@@ -213,7 +258,7 @@ const checks={
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),only=process.argv[2];let failed=0;
  const check=async([name,run])=>{
-  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
   try{
    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
    await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
@@ -222,7 +267,7 @@ const checks={
   await p.close();
  };
  // The one that counts frames runs last, as the others keep the computer busy.
- const list=Object.entries(checks).filter(([n])=>!only||n.includes(only)),counts=([n])=>n.includes('asking for frames');
+ const list=Object.entries(checks).filter(([n])=>!only||n.includes(only)),counts=([n])=>n.includes('asking for frames')||n.includes('coast')||n.includes('glide');
  await Promise.all(list.filter(c=>!counts(c)).map(check));
  for(const c of list.filter(counts))await check(c);
  await browser.close();if(failed)process.exit(1);console.log('Smooth map passed');

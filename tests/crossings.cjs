@@ -1,6 +1,6 @@
 // Denver touches Aurora and Lakewood, and riders cross the shared borders.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/',cityList=require('./cityData.cjs')();
 const asset=n=>require(path.join(__dirname,'../assets',n+'.json'));
 const places=c=>asset(c.files[1]).flatMap((d,zone)=>d.stops.map(([pt,street])=>({pt,street,zone})));
@@ -310,7 +310,7 @@ const checks={
   await ev(company);
   const r=await ev(async()=>{
    await loadWorld(cityList[1]);const at=()=>{Object.assign(view,{x:3e4,y:3e3,k:.08,auto:false});drawMap();return view.x+width/2/view.k};
-   const wide=at(),c=$('streets'),px=c.getContext('2d').getImageData(c.width/2-150,c.height/2-150,300,300).data,shades=new Set();
+   const wide=at(),px=seeMap(width/2-150,height/2-150,300,300),shades=new Set();
    for(let i=0;i<px.length;i+=4)shades.add(px[i]+','+px[i+1]);
    state.others={};return {wide,shades:shades.size,alone:at(),end:city().east};
   });
@@ -324,7 +324,7 @@ const checks={
  async function worker(){
   for(let next;next=queue.shift();){
    const [name,run]=next,context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage(),errors=[];
-   p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
    try{
     if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
     const ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:20000});

@@ -92,7 +92,9 @@ const checks={
   await ev(()=>act('close'));await page0.waitForFunction(()=>shownFocus<0&&!trafficDirty);assert.equal(await ev(lit,p),0,'Dark after closing');
  },
  async 'holding the city next door opens the company page'({ev,at,down,up,wait,p,opened}){
-  await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
+  await ev(company);await ev(()=>act('metro'));
+  // A busy computer takes a while to load every neighbor.
+  await p.waitForFunction(()=>metroCities.length,null,{timeout:40000});
   await ev(()=>{window.pressed=0;sheet.addEventListener('click',()=>pressed++)});
   // The city's name covers a part of it, so take the first district with a bare street.
   let there;for(const z of [4,5,3,2,1,0])if(there=await at(z,true).catch(()=>null))break;
@@ -138,13 +140,13 @@ const checks={
   });
   assert.deepEqual(r,[false,true,.2]);
  },
- async 'holding a district upgrade keeps buying it'({ev,down,up,wait}){
+ async 'holding a district upgrade keeps buying it'({p,ev,down,up,wait}){
   await ev(company);await ev(()=>{state.balance=1e8;show('district',8)});await wait(500);
   const at=k=>ev(k=>{const b=sheet.querySelector('[data-action=perk-'+k+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]},k),levels=()=>ev(()=>[0,1,2].map(k=>perk(8,k)));
   // A short tap buys one.
   await down(await at(1));await wait(60);await up();await wait(500);assert.deepEqual(await levels(),[0,1,0]);
   // A hold goes on until it is let go, without one more on release.
-  await down(await at(0));await wait(850);await up();const some=await levels();assert.ok(some[0]>=2&&some[0]<5,'After a moment: '+some);
+  await down(await at(0));await p.waitForFunction(()=>perk(8,0)>1);await up();const some=await levels();assert.ok(some[0]>=2&&some[0]<5,'After a moment: '+some);
   await wait(500);assert.deepEqual(await levels(),some);
   // It ends at the last level, and pays the right price for each.
   await ev(()=>{state.perks={};state.balance=1e8;show('district',8)});const due=await ev(()=>{let sum=0;for(let n=0;n<5;n++){state.perks={8:[0,0,n]};sum+=perkPrice(8,2)}state.perks={};return sum});

@@ -273,7 +273,7 @@ function placePlacePins(boxes,later){
    if(p.el.hidden)continue;
    boxes.push([x,y,w/2-2,h/2-2]);
    p.el.className='place-pin'+(yours?flow(p,'leave',weekday(),hour())>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
-   p.el.style.left=x+'px';p.el.style.top=y+'px';p.el.style.width=w+'px';p.el.style.height=h+'px';
+   putPin(p.el,x,y,w,h);
    p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));
  }
 }

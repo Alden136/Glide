@@ -1,6 +1,6 @@
 // Every city on one map, in its real position.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/',cityList=require('./cityData.cjs')();
 const asset=n=>require(path.join(__dirname,'../assets',n+'.json'));
 // The express route is stored in both cities' own coordinates.
@@ -35,7 +35,7 @@ const checks={
   assert.match(await p.locator('.city-marker',{hasText:'Aurora'}).innerText(),/Aurora\s+9 cars · \+\$640\/min/i);
   // The street image itself must hold the other city's service area.
   const paint=await ev(()=>{
-   const n=metroCities[0],z=n.districts[0],[x,y]=screen(z.x+n.dx,z.y+n.dy),at=()=>[...road.getImageData((x+marginX)*pixel-20,(y+marginY)*pixel-20,40,40).data].filter((_,i)=>i%4===1).reduce((a,v)=>a+v,0);
+   const n=metroCities[0],z=n.districts[0],[x,y]=screen(z.x+n.dx,z.y+n.dy),at=()=>[...seeMap(x-20,y-20,40,40)].filter((_,i)=>i%4===1).reduce((a,v)=>a+v,0);
    const on=at(),open=n.area;n.area=new Path2D();painted=null;drawMap();const off=at();n.area=open;painted=null;drawMap();return [on,off];
   });
   assert.ok(paint[0]>paint[1]*1.1,'Aurora is not drawn '+paint);
@@ -168,7 +168,7 @@ const checks={
   const colors=await ev(()=>{
    view.auto=false;view.k=.05;view.x=10000;view.y=8600;drawMap();
    const [x,y]=screen(9000,9300),[r,b]=screen(11200,10600),seen=new Set();
-   const d=road.getImageData((x+marginX)*pixel,(y+marginY)*pixel,(r-x)*pixel,(b-y)*pixel).data;
+   const d=seeMap(x,y,r-x,b-y);
    for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);
    return seen.size;
   });
@@ -183,7 +183,7 @@ const checks={
    await p.waitForFunction(()=>!nextPicture);
    // Colors in a strip along each side of the screen.
    const sides=await ev(()=>[6,width-46].map(x=>{
-    const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;
+    const seen=new Set(),d=seeMap(x,midY-available*.3,40,available*.6);
     for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;
    }));
    assert.ok(sides.every(n=>n>12),w+': '+sides+' colors at the sides');
@@ -203,7 +203,7 @@ const checks={
   // Roads cover the ground halfway between Denver and Boulder.
   const colors=await ev(()=>{
    drawMap();const n=metroCities.find(n=>n.city.id===2),[x,y]=screen(n.dx*.52,n.dy*.52),seen=new Set();
-   const d=road.getImageData((x+marginX)*pixel-20,(y+marginY)*pixel-20,40,40).data;
+   const d=seeMap(x-20,y-20,40,40);
    for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;
   });
   assert.ok(colors>8,'Only '+colors+' colors between the cities');
@@ -217,7 +217,7 @@ const checks={
     if(city().id!==id)await switchCity(id);recenter();
     const rows=[...document.querySelectorAll('.city-marker'),districts[0].el,$('metro').parentElement].filter(e=>e.getClientRects().length).map(e=>[e.innerText.trim().split('\n')[0],e.getBoundingClientRect()]);
     const hit=rows.flatMap(([n,a],i)=>rows.slice(i+1).filter(([,b])=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1).map(([m])=>n+' on '+m));
-    const sides=[6,width-46].map(x=>{const seen=new Set(),d=road.getImageData((x+marginX)*pixel,(midY-available*.3+marginY)*pixel,40*pixel,available*.6*pixel).data;for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size});
+    const sides=[6,width-46].map(x=>{const seen=new Set(),d=seeMap(x,midY-available*.3,40,available*.6);for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size});
     // Names side by side read from west to east, where the cities do.
     const lie=metroCities.map(n=>[n.city.name,(n.box[0]+n.box[2])/2,(n.box[1]+n.box[3])/2,n.el.getBoundingClientRect()]).concat([[city().name,districts[0].x,districts[0].y,districts[0].el.getBoundingClientRect()]]);
     const swapped=lie.flatMap(([n,x,y,a])=>lie.filter(([,u,v,b])=>u-x>Math.abs(v-y)*.4&&a.top<b.bottom-1&&b.top<a.bottom-1&&a.left>b.left).map(([m])=>n+' east of '+m));
@@ -305,7 +305,7 @@ const checks={
  async function worker(){
   for(let next;next=queue.shift();){
    const [name,run]=next,context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage(),errors=[];
-   p.setDefaultTimeout(25000);p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(25000);p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
    try{
     if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
     const ready=()=>p.waitForSelector('#loading',{state:'detached',timeout:20000});

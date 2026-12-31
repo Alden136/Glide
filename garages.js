@@ -210,9 +210,8 @@ function placeStation(z,zone,k,corner){
  const w=Math.max(25,Math.min(70,17+k*170))*(.9+size*.12),h=w*m.tall,key=(kind===fastHub?'':'k'+kind+' ')+size+','+light;
  const [x,y]=corner||screen(...stops[chargers[zone]].point),[ax,ay]=corner?m.corner:m.middle;
  if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
- el.style.width=w+'px';el.style.height=h+'px';
- const left=x-w*ax+w/2,top=y-w*ay+h/2;
- el.style.left=left+'px';el.style.top=top+'px';z.stationBox=[left,top,w/2,h/2];
+  const left=x-w*ax+w/2,top=y-w*ay+h/2;
+ putPin(el,left,top,w,h);z.stationBox=[left,top,w/2,h/2];
 }
 // Where many stand close together, only a couple of them show. A building shows
 // from the zoom at which at most one that matters more is still this close to
@@ -253,8 +252,7 @@ function placeGarage(z,zone,k){
  const m=garageLook(tier,addons,light),w=garageWidth(tier,k),[x,y]=screen(...stops[chargers[zone]].point);
  if(el.dataset.model!==key){el.dataset.model=key;el.innerHTML=m.svg}
  el.dataset.count=sites.length>1?sites.length:'';
- el.style.width=w+'px';el.style.height=w*m.tall+'px';
- el.style.left=x-w*m.x+'px';el.style.top=y-w*m.y+'px';
+ putPin(el,x-w*m.x,y-w*m.y,w,w*m.tall);
  z.garageBox=[x-w*m.x+w/2,y-w*m.y+w*m.tall/2,w/2,w*m.tall/2];
  el.setAttribute('aria-label',(sites.length>1?sites.length+' depots':facilities[tier][0])+' in '+z.name+' · Manage');
  return [x-w*m.x,y+w*m.corner];

@@ -32,6 +32,7 @@
 <script defer src="cars.js"></script>
 <script defer src="dash.js"></script>
 <script defer src="map.js"></script>
+<script defer src="tiles.js"></script>
 <script defer src="lights.js"></script>
 <script defer src="motion.js"></script>
 <script defer src="metro.js"></script>
@@ -90,7 +91,7 @@
 <main id="board">
  <section id="world">
   <div id="map" aria-label="Denver service map. Drag to move, pinch or scroll to zoom.">
-   <canvas id="streets"></canvas><canvas id="lights" hidden></canvas><canvas id="traffic"></canvas>
+   <canvas id="backdrop"></canvas><div id="streets"></div><div id="lights" hidden></div><div id="names"><canvas></canvas></div><canvas id="traffic"></canvas>
    <div id="weather" aria-hidden="true"><i></i><i></i></div>
    <div id="districts"></div><div id="receipts" aria-hidden="true"></div>
   </div>

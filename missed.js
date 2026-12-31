@@ -95,11 +95,11 @@ function placeMissedPin(boxes){
  if(el.hidden)return;
  const z=districts[worst],share=Math.round(100*isShort(worst).share);
  let [x,y]=screen(z.x,z.y);
- if(!z.el.hidden){x=parseFloat(z.el.style.left);y=parseFloat(z.el.style.top)-16}
- if(!z.ad.hidden)y=Math.min(y,parseFloat(z.ad.style.top)-16);
+ if(!z.el.hidden){[x,y]=pinSpot(z.el);y-=16}
+ if(!z.ad.hidden)y=Math.min(y,pinSpot(z.ad)[1]-16);
  if(width<700&&y>height-280)x=Math.min(x,width-120); // clear of the map buttons
  el.hidden=x<60||x>width-60||y<100||y>height-20;
- el.style.left=x+'px';el.style.top=y+'px';
+ putPin(el,x,y);
  el.dataset.action='district-'+worst;
  el.innerHTML='<span>'+icon('users-round')+share+'% missed</span>';
  el.setAttribute('aria-label',z.name+', '+share+'% of riders missed');

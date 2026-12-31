@@ -1,7 +1,7 @@
 // A company in many cities has to stay quick: its cars, night lights, saves
 // and the first picture after opening.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 const company=(cars=300)=>{state.paused=true;state.balance=1e12;state.rides=5e6;state.milestone=99;state.rank=9;state.levels=upgrades.map(u=>u[2]);state.zones=districts.map((_,i)=>i);for(const z of state.zones)state.ports[z]=8;initDemand();planCharging();deployCars(cars-state.cars,2);advance(60,false);hud()};
 // Another city, with every district open and a few parked cars.
@@ -42,14 +42,14 @@ const checks={
   await ev(async()=>{state.paused=true;changeSetting('colors','Always night');await showMetro(true)});
   await p.waitForFunction(()=>region&&lampSources.get(region).tiles&&metroCities.every(n=>lampSources.get(n.layers).tiles),null,{timeout:60000});
   const r=await ev(()=>{
-   // Every square with lights is looked at once, however many the screen has.
+   // Every square with lights is looked at once for a tile, however many the screen has.
    let looks=0,squares=0;const sets=[layers,region,...metroCities.map(n=>n.layers)].map(s=>lampSources.get(s));
    for(const s of sets){squares+=s.tiles.length;s.keep=s.tiles;s.tiles=new Proxy(s.tiles,{get(t,k){if(/^\d+$/.test(String(k)))looks++;return Reflect.get(t,k)}})}
-   lampsShown='';try{paintLights()}finally{for(const s of sets)s.tiles=s.keep}
-   const el=$('lights'),d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let lit=0;for(const v of d)if(v)lit++;
-   return {looks,squares,lit,screen:(width+2*marginX)*(height+2*marginY)/view.k**2/lampTile**2*sets.length};
+   lampsReady++;try{paintLights();finishMap()}finally{for(const s of sets)s.tiles=s.keep}
+   const d=seeMap(0,0,width,height,true);let lit=0;for(const v of d)if(v)lit++;
+   return {looks,squares:squares*painted.tiles.size,lit,screen:width*height/view.k**2/lampTile**2*sets.length*painted.tiles.size};
   });
-  assert.ok(r.lit>1000,'Lights are on');assert.equal(r.looks,r.squares);assert.ok(r.screen>10*r.squares,'A map this far out has '+r.screen+' squares');
+  assert.ok(r.lit>1000,'Lights are on');assert.ok(r.looks<=r.squares,r.looks+' looks');assert.ok(r.screen>2*r.squares,'A map this far out has '+r.screen+' squares');
  },
  async 'autosave rests longer and packs only what changed'({ev}){
   assert.deepEqual(await ev(()=>window.timers.filter(t=>t>=1000&&t<=60000)),[15000]);
@@ -76,22 +76,22 @@ const checks={
   await reload();
   const was=await ev(()=>({first:pictures[0],over:fleet.filter(c=>c.far!=null&&c.farIds).length}));
   assert.ok(was.over>30,'Only '+was.over+' cars over the border');assert.equal(was.first,0,'The first picture has '+was.first+' neighbors');
-  await p.waitForFunction(()=>painted&&painted.spot.includes('|1:')&&!nextPicture,null,{timeout:40000});
+  await p.waitForFunction(()=>painted&&painted.base.includes('|1:')&&!nextPicture,null,{timeout:40000});
   await p.waitForFunction(()=>region&&!nextPicture,null,{timeout:40000});await p.waitForTimeout(800);
   assert.equal(await ev(()=>pictures.length),1,'The whole map was drawn at once again');
   // What came in pieces is what drawing it at once gives.
-  const off=await ev(()=>{const read=()=>road.getImageData(0,0,road.canvas.width,road.canvas.height).data,a=read();painted=null;drawMap();const b=read();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>40)n++;return n/(a.length/4)});
+  const off=await ev(()=>{const a=seeMap(),b=freshMap();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>40)n++;return n/(a.length/4)});
   assert.ok(off<.002,'Pictures differ in '+off);
  }
 };
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--js-flags=--allow-natives-syntax']}),only=process.argv[2];let failed=0;
  const check=async([name,run])=>{
-  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  // Note the timers, and how many neighbors each picture of the whole map has.
+  const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
+  // Note the timers, and how many neighbors each picture has that is painted at once.
   await p.addInitScript(()=>{window.timers=[];const every=window.setInterval;window.setInterval=(f,ms,...a)=>{timers.push(ms);return every(f,ms,...a)};
    window.pictures=[]});
-  await p.route('**/map.js',async r=>{const a=await r.fetch();await r.fulfill({response:a,body:(await a.text())+"\n{const real=paintStreets;window.paintStreets=paintStreets=(c,picture,area,...a)=>{if(!area&&c===road)pictures.push(picture.ground.length);return real(c,picture,area,...a)}}"})});
+  await p.route('**/tiles.js',async r=>{const a=await r.fetch();await r.fulfill({response:a,body:(await a.text())+"\n{const real=paintNow;paintNow=picture=>{if(tilesIn(picture).some(([i,j])=>!tileOf(picture,i,j)))pictures.push(picture.ground.length);return real(picture)}}"})});
   try{
    if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
    await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});

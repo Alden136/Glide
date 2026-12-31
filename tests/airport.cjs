@@ -1,6 +1,6 @@
 // Airport cars: how many drive the route, how they leave, and what they bring.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 // A Denver company with the airport route. Every goal is done, so none finish.
 const company=([zones,cars,type=1])=>{
@@ -76,9 +76,9 @@ const checks={
    assert.ok(await ev(()=>visibleCars(view.k).length>visibleCars(view.k).filter(v=>v.car.airport).length),'No city cars');
    // Both ends are in view, and the ground goes on past Denver's own map.
    assert.ok(await ev(()=>airportRoads[0][1].every(pt=>{const [x,y]=screen(...pt);return x>0&&x<width&&y>50&&y<midY+available/2})),w+' cuts the route');
-   await p.waitForFunction(()=>region&&painted.past,null,{timeout:15000});await p.waitForTimeout(700);
+   await p.waitForFunction(()=>region&&mapDone(),null,{timeout:15000});await p.waitForTimeout(700);
    for(const at of w<500?[[8000,-19000],[26500,3000],[8000,18000]]:[[26500,3000],[18000,-3000]]){
-    const n=await ev(at=>{const [x,y]=screen(...at),half=24,d=road.getImageData((x-half+marginX)*pixel,(y-half+marginY)*pixel,2*half*pixel,2*half*pixel).data,seen=new Set();for(let i=0;i<d.length;i+=4)seen.add(d[i]>>2<<16|d[i+1]>>2<<8|d[i+2]>>2);return seen.size},at);
+    const n=await ev(at=>{const [x,y]=screen(...at),half=24,d=seeMap(x-half,y-half,2*half,2*half),seen=new Set();for(let i=0;i<d.length;i+=4)seen.add(d[i]>>2<<16|d[i+1]>>2<<8|d[i+2]>>2);return seen.size},at);
     assert.ok(n>=4,w+': nothing at '+at+', '+n+' colors');
    }
   }
@@ -96,7 +96,7 @@ const checks={
    const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
    try{
     const p=await context.newPage(),errors=[];
-    p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);
     if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
     await p.goto(url);await p.waitForSelector('#loading',{state:'detached',timeout:15000});
     await check({p,ev:(f,arg)=>p.evaluate(f,arg)});

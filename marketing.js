@@ -166,10 +166,10 @@ function placeAdPins(boxes){
    z.ad.hidden=!c||noLabels();
    if(z.ad.hidden)continue;
    let [x,y]=screen(z.x,z.y);
-   if(!z.el.hidden){x=parseFloat(z.el.style.left);y=parseFloat(z.el.style.top)-30}
+   if(!z.el.hidden){[x,y]=pinSpot(z.el);y-=30}
    y=freeSpot(x,y,28,15,boxes)??y;
    z.ad.hidden=x<30||x>width-30||y<16||y>height-16;
-   z.ad.style.left=x+'px';z.ad.style.top=y+'px';
+   putPin(z.ad,x,y);
    const left=adLeft(c).split(' ')[0];
    if(z.ad.dataset.left!==left){
      z.ad.dataset.left=left;z.ad.innerHTML=icon('megaphone')+'<span>'+left+'</span>';

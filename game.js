@@ -1080,7 +1080,7 @@ function act(a){
  else if(a==='strategy'||a.startsWith('favor-'))openStrategy(id);
  else if(a==='startplan'&&menu==='strategy')startPriority();
  else if(a==='stopplan'&&menu==='strategy'){endPriority(true);openStrategy()}
- else if(a==='in'||a==='out')zoom(a==='in'?1.35:1/1.35);
+ else if(a==='in'||a==='out')glideZoom(a==='in'?1.35:1/1.35);
  else if(a==='center')recenter();
  else if(a==='metro'){if(sheet.open)sheet.close();showMetro(!state.display.both).then(save);return}
  else if(a.startsWith('charging-'))choosePlan(id);

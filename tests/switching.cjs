@@ -1,6 +1,6 @@
 // Moving between cities happens in place, without loading the page again.
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),mapTools=require('./mapPicture.cjs');
 const url='http://127.0.0.1:3000/';
 const company=()=>{
  state.paused=true;state.rides=1200;state.milestone=5;state.zones=[0,1,2,7];state.depots.push({zone:0,tier:3});
@@ -28,8 +28,8 @@ const oldCar=c=>{
 const world=()=>{
  const s=snapshot();delete s.saved;
  const box=el=>[el.className,el.hidden,el.style.left,el.style.top,el.dataset.action||el.dataset.zone||el.id,el.textContent];
- const painted=$('streets').getContext('2d').getImageData(0,0,$('streets').width,$('streets').height).data;
- let ink=0;for(let i=0;i<painted.length;i+=16)ink=(ink*31+painted[i]*7+painted[i+1]*3+painted[i+2])%1e9;
+ const seen=seeMap();
+ let ink=0;for(let i=0;i<seen.length;i+=16)ink=(ink*31+seen[i]*7+seen[i+1]*3+seen[i+2])%1e9;
  return JSON.parse(JSON.stringify({
   save:s,name:cityName(),title:document.title,place:document.querySelector('.city').innerText,map:$('map').getAttribute('aria-label'),
   stops:[stops.length,stops[0].street,stops.at(-1).street,terminal,exchange],roads:[junctions.length,streets.length,links.flat().length,links.flat().reduce((n,v)=>(n*7+v)%1e9,0)],
@@ -41,6 +41,8 @@ const world=()=>{
   keys:[...document.querySelectorAll('.keys [aria-current]')].length,receipts:$('receipts').childElementCount
  }));
 };
+// The map once everything around the screen is painted too.
+const settled=async p=>{await p.waitForFunction(()=>mapDone());return p.evaluate(world)};
 const checks={
  async 'a switch keeps the page and matches a fresh start'({p,ev,go,reload}){
   await ev(company);
@@ -49,9 +51,9 @@ const checks={
    await ev(()=>{act('depots');act('newdepot');depotDraft.tier=2;act('upgrades');act('tab-2');act('report');act('buy');buyQty=4;show('district',1);act('close');
     selectedCar=fleet[3];following=true;zoom(1.4);show('district',0)});
    await go(to);
-   const moved=await ev(world);
+   const moved=await settled(p);
    await reload();
-   const fresh=await ev(world);
+   const fresh=await settled(p);
    for(const key of Object.keys(fresh))assert.deepEqual(moved[key],fresh[key],'To city '+to+': '+key);
   }
  },
@@ -120,9 +122,10 @@ const checks={
    assert.match(await p.locator('.city-marker.open').innerText(),new RegExp(other));
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
-  // The street map is the slow part, so a move paints it once.
-  const paints=await ev(async()=>{let n=0;window.drawStreetLayers=(f=>function(k,line,fill,ground,set){if(!set)n++;return f.apply(this,arguments)})(drawStreetLayers);await switchCity(0);return n});
-  assert.equal(paints,1);
+  // The street map is the slow part, so a move paints each tile on the screen once.
+  const paints=await ev(async()=>{const n={},part=paintPart;paintPart=(...a)=>{const [,picture,...at]=a;if(picture!==backdrop){const id=picture.base+at;n[id]=(n[id]||0)+1}return part(...a)};
+   await switchCity(0);paintPart=part;const seen=tilesIn(painted).map(([i,j])=>painted.base+[i*tilePx,j*tilePx,0,0,tilePx+2,tilePx+2]);return [Object.values(n).every(v=>v===1),seen.length>3&&seen.every(id=>n[id])]});
+  assert.deepEqual(paints,[true,true]);
  },
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
   await ev(company);await ev(()=>{act('metro');return switchCity(1)});
@@ -182,7 +185,7 @@ const checks={
    const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});
    try{
     const p=await context.newPage(),errors=[];
-    p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text())});
+    p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(mapTools);p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text())});
     if(process.env.GLIDE_HTML)await p.route(url,r=>r.fulfill({path:process.env.GLIDE_HTML,contentType:'text/html'}));
     const ev=(f,arg)=>p.evaluate(f,arg),ready=()=>p.waitForSelector('#loading',{state:'detached'});
     await p.goto(url);await ready();await ev('window.oldCar='+oldCar);
