@@ -7,10 +7,13 @@ const partnerPercent=n=>Math.round(100*partnerGain*n);
 // A place with more visitors in a week asks for more, but not in proportion.
 const partnerPrice=i=>spots().list[i]?partnerCost(spots().list[i],partnerLevel(i)):Infinity;
 const partnerCost=(p,n)=>n>=partnerMax?Infinity:Math.round(80*Math.sqrt(weekVisitors(p))*2.2**n/25)*25;
+// Always the same for one place, and managers ask for it all the time.
+const visitorsOf=new WeakMap();
 function weekVisitors(p){
- let visitors=0;
+ let visitors=visitorsOf.get(p)||0;
+ if(visitors)return visitors;
  for(let d=0;d<7;d++)for(let h=0;h<24;h++)visitors+=usualLeaving(p,d,h);
- return visitors;
+ visitorsOf.set(p,visitors);return visitors;
 }
 // The district of a place, from the city's table instead of its map.
 const placeZones=[];

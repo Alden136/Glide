@@ -172,7 +172,7 @@ function levelNews(id,m,was){
 }
 
 // Managers from before there were people get the first one of their city.
-const personIn=(m,id)=>m.who??3*id;
+const personIn=(m,id)=>m.who??3*id%people.length;
 const employed=()=>ownedCities().filter(([,b])=>b.manager).map(([c,b])=>personIn(b.manager,c.id));
 // Three people to choose from, each with another specialty.
 function candidates(id){

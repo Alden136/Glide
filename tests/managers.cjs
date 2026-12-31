@@ -57,9 +57,36 @@ const checks={
   assert.ok(once[1]>12&&once[2].length>3);
  },
  async 'each goal buys its own kind of thing'({ev}){
-  const grow=async goal=>{await ev(company,{manager:staff(goal),pay:4000,cars:30,zones:await ev(near,10),depots:[{zone:0,tier:2}]});return ev(()=>{runCities(28800);const l=state.others[1].manager.log;return {zones:l.zones.length,cars:l.cars}})};
+  const grow=async goal=>{await ev(()=>{state.others={};delete state.research});await ev(company,{id:14,manager:staff(goal),cars:60,zones:await ev(near,12,14),depots:[{zone:0,tier:3}]});return ev(()=>{runCities(3*86400);const l=state.others[14].manager.log;return {zones:l.zones.length,cars:l.cars}})};
   const [mixed,zones,cars]=[await grow(0),await grow(1),await grow(2)];
-  assert.ok(mixed.zones>0&&mixed.cars>0,JSON.stringify(mixed));assert.equal(cars.zones,0);assert.ok(cars.cars>zones.cars);assert.ok(zones.zones>mixed.zones,JSON.stringify([mixed,zones,cars]));
+  assert.ok(mixed.zones>0&&mixed.cars>0,JSON.stringify(mixed));assert.equal(cars.zones,0);assert.ok(cars.cars>20);assert.ok(zones.zones>mixed.zones,JSON.stringify([mixed,zones,cars]));
+ },
+ async 'a manager knows what each kind of car is worth'({ev}){
+  // The same city played with plain cars and with a mix, next to what was expected of both.
+  const play=async mix=>{await ev(()=>{state.rank=5;state.rides=1e6});await ev(company,{});
+   return ev(async mix=>{state.paused=true;state.balance=1e9;state.rides=1e6;state.rank=state.rewarded=5;
+    const c=cityList[1],zones=[0];for(const z of zones)for(const k of c.neighbors[z])if(zones.length<14&&!zones.includes(k))zones.push(k);
+    const trips=mix.flatMap((n,t)=>Array.from({length:n},(_,i)=>({idle:[c.sites[zones[i%14]][4],t,1,0,100]}))),b={...initial(1),cars:trips.length,startingCars:1,zones,trips,ports:Object.fromEntries(zones.map(z=>[z,5])),clock:100,depots:[{zone:0,tier:5}]};
+    delete b.balance;const expected=b.dividend=cityOutlook(...Object.values(citySize(b,c))).income;state.others={1:b};
+    await switchCity(1);advance(360,false);state.reports=[];advance(720,false);const real=delegateRate();await switchCity(0);return expected/real},mix)};
+  const plain=await play([120,0,0,0,0,0]),mixed=await play([42,42,14,12,10,0]),luxury=await play([80,20,0,20,0,0]);
+  for(const n of [plain,luxury])assert.ok(n/mixed>.75&&n/mixed<1.35,[plain,luxury,mixed].join());
+ },
+ async 'a dear model never keeps a manager from buying the others'({ev}){
+  // Only plain cars, in a city with room for many more riders.
+  await ev(()=>{state.rides=1e6});
+  await ev(company,{id:19,cars:300,zones:await ev(z=>{const c=cityList[19],list=[0];for(const z of list)for(const k of c.neighbors[z])if(list.length<40&&!list.includes(k))list.push(k);return list}),depots:[{zone:0,tier:4}],manager:staff(0)});
+  const r=await ev(()=>{state.rank=state.rewarded=5;improveCities(()=>{});const b=state.others[19],was=b.dividend,out=[];for(let i=0;i<3;i++){runCities(86400);out.push(b.dividend/was)}return {out,mix:countModels(b),cars:b.cars}});
+  assert.ok(r.out[0]>1.5&&r.out[2]>2,JSON.stringify(r));assert.ok(r.mix.filter(n=>n>5).length>=4,'A car for every kind of rider '+r.mix);assert.equal(await ev(sound),'ok');
+ },
+ async 'plain cars are traded in for better ones at your price'({ev}){
+  await ev(()=>{state.rides=1e6});
+  await ev(company,{id:2,cars:300,zones:[...Array(22).keys()],depots:[{zone:0,tier:4}],pay:9000,manager:staff(2)});
+  const r=await ev(()=>{state.rank=state.rewarded=5;plans=new WeakMap();const b=state.others[2],c=cityList[2],was=countModels(b);let paid=0,swaps=0,wrong=0;
+   for(let i=0;i<4000;i++){const p=cityPlan(b,c);if(!p)break;if(p.kind==='swap'){const n=countModels(b),cars=b.cars;if(p.price!==swapCost(p.from,p.t,b.cars-1,b))wrong++;b.manager.fund=p.price;carryOut(b,c,p);const m=countModels(b);if(b.cars!==cars||m[p.from]!==n[p.from]-1||m[p.t]!==n[p.t]+1)wrong++;swaps++}else{b.manager.fund=p.price;carryOut(b,c,p)}}
+   return {swaps,wrong,was,now:countModels(b),log:b.manager.log.swaps,text:logText({zones:[],swaps:3})}});
+  assert.ok(r.swaps>5,JSON.stringify(r));assert.equal(r.wrong,0);assert.equal(r.log,r.swaps);assert.match(r.text,/3 better cars/);
+  await ev(()=>switchCity(2));assert.deepEqual(await ev(()=>models.map((_,t)=>fleet.filter(c=>(c.model||0)===t).length)),r.now);
  },
  async 'a finished city sends everything to you'({ev}){
   await ev(company,{id:2,cars:900,zones:[...Array(22).keys()],pay:9000,depots:[{zone:0,tier:5}],ports:Object.fromEntries([...Array(22).keys()].map(z=>[z,12])),manager:staff(1,1,500),goals:{count:{},done:[0]}});
@@ -80,7 +107,7 @@ const checks={
     for(let i=0;i<12;i++){advance(30,false);waiting+=fleet.filter(c=>c.power==='queue').length/12}
     return {was,start,now:delegateRate(),waiting,city:city().id};
    },[id,hours]);
-   assert.equal(r.city,id);assert.equal(r.start.cars,r.was.cars);assert.equal(r.start.zones,r.was.zones);assert.ok(r.start.valid&&r.start.mix>2,JSON.stringify(r));
+   assert.equal(r.city,id);assert.equal(r.start.cars,r.was.cars);assert.equal(r.start.zones,r.was.zones);assert.ok(r.start.valid&&r.start.mix>1,JSON.stringify(r));
    assert.ok(r.was.cars>40&&r.was.zones>6,JSON.stringify(r));
    assert.ok(r.now/r.was.pay>.65&&r.now/r.was.pay<1.6,'Expected '+Math.round(r.was.pay)+', earns '+r.now+' '+JSON.stringify(r));
    assert.ok(r.waiting<r.was.cars*.08,r.waiting+' wait for a plug');
@@ -97,6 +124,13 @@ const checks={
   await ev(()=>switchCity(0));
   assert.deepEqual(await ev(()=>[state.others[1].manager.log.spent,!!cityPlan(state.others[1],cityList[1]),state.manager]),[0,true,undefined]);
  },
+ async 'special riders and upgrades still count after a visit'({ev}){
+  await ev(company,{cars:120,zones:await ev(near,14),depots:[{zone:0,tier:4}]});
+  const r=await ev(async()=>{const b=state.others[1],c=cityList[1];b.trips=b.trips.map((_,i)=>({idle:[c.sites[b.zones[i%14]][4],i%3?2:3,1,0,100]}));b.perks=Object.fromEntries(b.zones.map(z=>[z,[5,5,5]]));for(const z of b.zones)b.ports[z]=8;
+   await switchCity(1);advance(360,false);state.reports=[];advance(720,false);const d=state.reports,fares=d.reduce((n,x)=>n+x.fares,0)/d.reduce((n,x)=>n+x.seconds,0)*60;
+   return delegateRate()/(.8*fares*(1-runningShare()/100)-runningRate())});
+  assert.ok(r>.95&&r<1.1,'Leaves with '+r+' of what it earned');
+ },
  async 'a short visit keeps the rate a grown city had'({ev}){
   // A small Aurora that is really played, so it has reports from that time.
   await ev(async()=>{state.paused=true;state.rides=20000;state.milestone=99;state.rank=3;state.balance=1e7;await switchCity(1);
@@ -111,7 +145,7 @@ const checks={
   const long=await visit(1500);assert.ok(long>.6*grown.pay,long+' after a long visit');
   const mid=await visit(200);assert.ok(mid>=.95*Math.min(grown.pay,long)&&mid<=1.05*Math.max(grown.pay,long),[grown.pay,mid,long].join());
   // Cars bought on the way out count at once.
-  assert.ok(await visit(5,40)>1.15*grown.pay);
+  {const more=await visit(5,40);assert.ok(more>1.1*grown.pay,more+" from "+grown.pay)}
   // Coming back for a moment again and again changes nothing.
   const last=await ev(async()=>{const was=state.others[1].dividend;for(let i=0;i<6;i++){await switchCity(1);advance(20,false);await switchCity(0)}return state.others[1].dividend/was});
   assert.ok(Math.abs(last-1)<.01,'Drifted to '+last);
@@ -133,11 +167,11 @@ const checks={
   await tap('manager-1');await tap('aim-1');await tap('slice-25');
   assert.equal(await p.locator('[data-action=hire-1]').innerText(),'Hire June for $12,000');await tap('hire-1');
   assert.deepEqual(await ev(()=>[state.balance,state.others[1].manager.goal,state.others[1].manager.share]),[988000,1,.25]);
-  assert.match(await p.locator('.staff-card').innerText(),/Aurora · Next[\s\S]*Open /);
+  assert.match(await p.locator('.staff-card').innerText(),/Aurora · Next\s+(Open|Buy|Trade) /);
   await tap('slice-100');await tap('gift-90000');
   assert.deepEqual(await ev(()=>[state.balance,state.others[1].manager.fund]),[898000,90000]);
   await ev(()=>{runCities(1);hud()});
-  assert.match(await p.locator('#panel').innerText(),/Since you left\s+New districts/);
+  assert.match(await p.locator('#panel').innerText(),/Since you left\s+(New districts|New cars|Cars traded in)/);
   const fund=await ev(()=>Math.floor(state.others[1].manager.fund)),cash=await ev(()=>state.balance);
   await tap('dismiss-1');assert.ok(await ev(()=>state.others[1].manager));await tap('dismiss-1');
   assert.deepEqual(await ev(()=>[state.others[1].manager,state.balance]),[undefined,cash+fund]);

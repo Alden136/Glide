@@ -111,7 +111,7 @@ const checks={
  },
  async 'new districts open with four cars'({ev}){
   await ev(company,{manager:staff(0,1000,[0],1,1,1e6),pay:3000});
-  const r=await ev(()=>{const b=state.others[1],cars=b.cars,price=vehiclePrice(0,b.cars-b.startingCars,b);b.manager.fund=cityPlan(b,cityList[1]).price;runCities(1);return {cars:b.cars-cars,zones:b.zones.length,same:vehiclePrice(0,b.cars-b.startingCars,b)===price,room:b.cars<=citySpaces(b),trips:b.trips.length===b.cars}});
+  const r=await ev(()=>{const b=state.others[1];const reach=()=>{for(let i=0;i<500&&cityPlan(b,cityList[1]).kind!=='district';i++){b.manager.fund=cityPlan(b,cityList[1]).price;carryOut(b,cityList[1],cityPlan(b,cityList[1]))}};reach();const cars=b.cars,price=vehiclePrice(0,b.cars-b.startingCars,b);b.manager.fund=cityPlan(b,cityList[1]).price;runCities(1);return {cars:b.cars-cars,zones:b.zones.length,same:vehiclePrice(0,b.cars-b.startingCars,b)===price,room:b.cars<=citySpaces(b),trips:b.trips.length===b.cars}});
   assert.deepEqual(r,{cars:4,zones:4,same:true,room:true,trips:true});
   // The same when you open one yourself, even with a full garage.
   const here=await ev(async m=>{state.manager=m;while(fleet.length<capacity())deployCars(1,0);const cars=state.cars,price=carPrice();zoneId=nextZones()[0];act('zone-'+zoneId);act('unlock');return {cars:state.cars-cars,fleet:fleet.length-cars,same:carPrice()===price,room:fleet.length<=capacity()}},staff(0,1000,[0]));
@@ -131,7 +131,7 @@ const checks={
   assert.ok(Math.abs(o[0]-2)<1e-9&&Math.abs(o[3]-1)<1e-9);assert.deepEqual([o[1],o[2]],[true,undefined]);
   // Managers get the same in a city of their own.
   for(const pick of [0,1]){await ev(company,{zones:[0,1,2,3],cars:60,depots:[{zone:0,tier:2}],pay:3000,manager:staff(0,160000,[1,1,pick],1,1,1e7)});
-   const a=await ev(()=>{const b=state.others[1],p=cityPlan(b,cityList[1]),station=stationPrice(curbPlugs,p.z,b,chargingFor(b,1)),was=b.dividend;runCities(1);const fresh=b.fresh?.[p.z],high=b.dividend;b.manager.fund=0;b.manager.share=.25;b.dividend=high;const n=b.zones.length;return {plan:[p.kind,p.price,station],free:p.price===station,fresh,n,better:high>was,ok:soundBranch(b,1)}});
+   const a=await ev(()=>{const b=state.others[1];const reach=()=>{for(let i=0;i<500&&cityPlan(b,cityList[1]).kind!=='district';i++){b.manager.fund=cityPlan(b,cityList[1]).price;carryOut(b,cityList[1],cityPlan(b,cityList[1]))}};reach();b.manager.fund=1e7;const p=cityPlan(b,cityList[1]),station=stationPrice(curbPlugs,p.z,b,chargingFor(b,1)),was=b.dividend;runCities(1);const fresh=b.fresh?.[p.z],high=b.dividend;b.manager.fund=0;b.manager.share=.25;b.dividend=high;const n=b.zones.length;return {plan:[p.kind,p.price,station],free:p.price===station,fresh,n,better:high>was,ok:soundBranch(b,1)}});
    assert.equal(a.free,!pick,JSON.stringify(a));assert.equal(a.fresh>2500,!!pick,JSON.stringify(a));assert.ok(a.n>=5&&a.better&&a.ok,JSON.stringify(a))}
   // Its rate comes down again once the week is over.
   const w=await ev(company,{zones:[0,1,2,3],cars:60,depots:[{zone:0,tier:2}],pay:3000})??await ev(()=>{const b=state.others[1];const was=b.dividend;improveCities(()=>{b.fresh={3:2520}});const high=b.dividend;runCities(2519);const late=b.dividend;runCities(2);return [high>was,late===high,Math.abs(b.dividend-was)<1,b.fresh??null]});
@@ -209,16 +209,16 @@ const checks={
  async 'a balanced manager buys district upgrades that pay off, next to everything else'({ev}){
   await ev(company,{id:2,cars:60,zones:await ev(near,8,2),depots:[{zone:0,tier:2}],manager:staff(3,0,[],0,1),pay:9000});
   const r=await ev(()=>{const b=state.others[2],kinds=new Set,was=b.dividend,run=carryOut;carryOut=(b,c,p)=>{kinds.add(p.kind);run(b,c,p)};runCities(36000);carryOut=run;
-   return {kinds:[...kinds],perks:Object.values(b.perks||{}).flat().reduce((a,b)=>a+b,0),log:b.manager.log.upgrades,better:b.dividend>was,ok:soundBranch(b,2)}});
-  for(const k of ['perk','district','car'])assert.ok(r.kinds.includes(k),JSON.stringify(r));
-  assert.ok(!r.kinds.includes('partner')&&r.better&&r.ok&&r.log===r.perks,JSON.stringify(r));
+   return {kinds:[...kinds],perks:Object.values(b.perks||{}).flat().reduce((a,b)=>a+b,0),partners:Object.values(b.partners||{}).reduce((a,b)=>a+b,0),log:b.manager.log.upgrades,better:b.dividend>was,ok:soundBranch(b,2)}});
+  for(const k of ['perk','partner','district','car'])assert.ok(r.kinds.includes(k),JSON.stringify(r));
+  assert.ok(r.better&&r.ok&&r.log===r.perks+r.partners,JSON.stringify(r));
   // What an upgrade brings is worked out from its own district, and is what the whole city would say.
   assert.ok(await ev(()=>{const b=state.others[2],c=cityList[2],income=s=>cityOutlook(...Object.values(s)).income;b.perks={[b.zones[0]]:[2,0,4]};b.partners={0:2};b.fresh={[b.zones[1]]:99};b.manager.rides=90000;b.manager.picks=[0,1,0];
    const full=citySize(b,c),list=riderOptions(b,c,full,income(full)).filter(o=>o.kind==='perk');
    return list.length>10&&list.every(({z,k,gain})=>{const levels=[...b.perks?.[z]||[0,0,0]];levels[k]++;return Math.abs(income(citySize({...b,perks:{...b.perks,[z]:levels}},c))-income(full)-gain)<1e-6*income(full)})}));
-  // The other two goals keep to districts and cars.
-  for(const goal of [1,2]){await ev(company,{id:2,cars:60,zones:await ev(near,8,2),depots:[{zone:0,tier:2}],manager:staff(3,0,[],goal,1),pay:9000});
-   assert.deepEqual(await ev(()=>{runCities(7200);return state.others[2].perks||{}}),{})}
+  // The cars goal keeps to cars.
+  await ev(company,{id:2,cars:60,zones:await ev(near,8,2),depots:[{zone:0,tier:2}],manager:staff(3,0,[],2,1),pay:9000});
+  assert.deepEqual(await ev(()=>{runCities(7200);const b=state.others[2];return [b.perks||{},b.partners||{},b.zones.length]}),[{},{},8]);
  },
  async 'the zones of all places come from the district table'({ev}){
   assert.deepEqual(await ev(async()=>{const bad=[];for(const c of cityList){const w=await loadWorld(c);(c.places||[]).forEach((p,i)=>{if(w.stops[p.stop].zone!==placeZone(c,i))bad.push(p.name)})}return bad}),[]);

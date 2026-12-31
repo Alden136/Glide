@@ -14,7 +14,7 @@ const powerNow=h=>powerFree(state,h)?0:powerAt(h);
 const powerParts=[.5,.4,.1];
 const powerLeft=b=>1-[3,12,18].reduce((n,h,i)=>n+(powerFree(b,h)?powerParts[i]:0),0);
 // The first eight cars charge for free. From 33 on, power costs its full price.
-const powerScale=()=>Math.max(0,Math.min(1,(totalCars()-8)/25));
+const powerScale=()=>costlyCars()/25;
 const plantCut=()=>(1-.15*level(36))*(ownedProject(10)?.7:1);
 const powerRate=(h=hour())=>powerCut*price(1,false)*powerScale()*chargingDeal()*plantCut()*powerNow(h);
 // The same over a whole day.

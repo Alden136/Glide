@@ -55,12 +55,12 @@ Money, rides, milestone progress, technology, company projects and display setti
 
 With a second city open, each city on the Company page can have a manager. Hiring costs twice the city's base price once, from $2,000 in Denver to $100,000 in Miami. While you are elsewhere, also with the game closed, the manager spends 25, 50, 75 or 100% of what the city earns, at the prices you would pay, and the rest goes to you.
 
-- **Balanced** buys whatever pays for itself soonest, district upgrades included, and stops when nothing would within a week.
-- **Districts** opens districts, with cars only when the city has far too few.
+- **Balanced** buys whatever pays for itself soonest, district upgrades and partnerships included, and stops when nothing would within a week.
+- **Districts** opens the cheapest district next. It buys a car or an upgrade first when that brings the next few districts closer.
 - **Cars** adds cars until there are enough for the city's riders.
 - **Riders** buys district upgrades and partnerships, with cars only when the city has far too few.
 
-All four also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager buys nothing while you are in the city, and letting one go returns the money not yet spent.
+Managers compare every model you have unlocked. They count the riders who want a Long Range, a Luxury or a RoboVan, and that each car makes later ones dearer. They also trade Compacts and Standards in for better cars, at the price you would pay. All four also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager buys nothing while you are in the city, and letting one go returns the money not yet spent.
 
 Each city offers three people, each with one of four specialties. It works at all times, also in the city you play.
 

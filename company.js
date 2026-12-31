@@ -2,11 +2,18 @@
 // earns a statistical dividend while its detailed trips and plans are suspended.
 const airportOpen=()=>city().airport?level(23):0;
 const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
+// Costs grow with the company up to 33 cars. Every estimate of a city's income
+// asks for this, so it stops counting there.
+function costlyCars(){
+ let n=state.cars;
+ if(n<33)for(const id in state.others)if((n+=state.others[id].cars)>=33)break;
+ return Math.max(0,Math.min(25,n-8));
+}
 const totalZones=()=>otherCities().reduce((n,[,b])=>n+b.zones.length,state.zones.length);
 const ownedProject=i=>!!state.projects?.[i];
 // Costs in percent of fares. They start with the ninth car and level off at 33.
 // Power is paid for apart from these, in power.js.
-const gridOverhead=()=>Math.max(0,Math.min(18,(totalCars()-8)*.72)-projectSavings()-level(21));
+const gridOverhead=()=>Math.max(0,Math.min(18,costlyCars()*.72)-projectSavings()-level(21));
 // Maintenance Centers trim upkeep, and group insurance covers the insurance.
 const costWeights=()=>[0,6-level(21),ownedProject(0)?0:4,...(ownedProject(5)?[0,0]:[4,4])];
 // Points that company projects take off the running costs.
@@ -63,7 +70,9 @@ function delegateRate(since){
  const miles=typicalMiles();
  const typical=fleet.reduce((s,c)=>s+price(miles,false)*model(c)[4]*model(c)[5]*60/typicalPeriod(miles),0);
  const market=state.zones.reduce((n,z)=>n+marketDemand(z),0)*price(miles,true)*fleet.reduce((n,c)=>n+model(c)[4],0)/fleet.length;
- const base=secs<60?Math.min(market,typical*.55):Math.min(typical*2,gross*60/secs);
+ // Special riders, upgrades and partners bring in more than plain rides do.
+ const {able,most,fare}=cityOutlook(...Object.values(sizeNow())),expected=Math.max(typical,meet(able,most)*fare);
+ const base=secs<60?Math.min(market,typical*.55):Math.min(expected*2,gross*60/secs);
  return Math.round(.8*(base*(1-runningShare()/100)+dailyPay()/6)-runningRate()+parkingRate());
 }
 function branchSummary(b){
