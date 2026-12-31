@@ -65,7 +65,12 @@ const regions={
  17:[['City Center',[0,1,2,3,4]],['Campus Corner',[5,6,7,8,9,10,11,12]],['Shopping West',[13,14,15,16,17,18]],['North Side',[19,20,21,22,23,24,25]],
    ['Terminal North',[26,27,28,29,30]],['South Bank',[31,32,33,34,35,36,37,38]],['Pear Orchards',[39,40,41,42,43,44]],['East Patterson',[45,46,47,48,49,50,51]],
    ['Upper Valley',[52,53,54,55]],['Wine Country',[56,57,58,59]],['Redlands',[60,61,62,63,64,65,66,67,68,69]],['Western Farms',[70,71,72,73,74]],
-   ['Fruita',[75,76,77,78,79,80,81,82,83]],['Red Canyons',[84]]]
+   ['Fruita',[75,76,77,78,79,80,81,82,83]],['Red Canyons',[84]]],
+ 18:[['Downtown',[0,1,2,3,4,5,6]],['Near North Side',[7,8,9,10,11,12]],['Near West Side',[13,14,15,16,17,18,19]],['Lake View',[20,21,22,23,24]],
+   ['Milwaukee Avenue',[25,26,27,28,29,30,31]],['Pilsen and Chinatown Area',[32,33,34,35,36,37,38]],['South Lakefront',[39,40,41,42,43]],['Hyde Park Area',[44,45,46,47,48]],
+   ['Uptown and Edgewater',[49,50,51,52,53]],['Lincoln Square Area',[54,55,56,57,58,59]],['Far North Side',[60,61,62,63,64,65,66]],['Humboldt Park Area',[67,68,69,70,71,72,73,74]],
+   ['Garfield Park Area',[75,76,77,78,79,80,81]],['Northwest Side',[82,83,84,85,86,87,88,89,90,91]],['Lawndale and Brighton',[92,93,94,95,96,97]],['Stockyards Area',[98,99,100,101,102,103]],
+   ['Midway Area',[104,105,106,107,108,109,110,111,112,113]],['Englewood Area',[114,115,116,117,118,119]],['South Shore Area',[120,121,122]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};

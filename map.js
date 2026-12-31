@@ -641,6 +641,7 @@ function drawTraffic(){
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
  mapHits=icons;
  if(lens)paintLayer(c);
+ drawTrains(c,k);
  drawFocus(c,k);
  c.lineCap=c.lineJoin='round';
  drawCommuters(c,k);

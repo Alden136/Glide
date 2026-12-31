@@ -44,11 +44,12 @@ cities={
  'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
  'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
  'junction':('junctionzones','junctionroads',39.090,-108.550,(-108.80,38.97,-108.29,39.21)),
+ 'chicago':('chicagozones','chicagoroads',41.885,-87.655,(-87.83,41.73,-87.48,42.04)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
+degrees={'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
@@ -695,7 +696,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'la':(15000,13000),'junction':(18500,11000)}
+whole={'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -716,9 +717,11 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'junction':30000,'la':24500,'seattle':24500}
+beyond={'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
+# Breakwaters and docks would show as black lines in this lake.
+walled={'chicago'}
 # There are streams everywhere around these, too many to draw far from town.
 wet={'seattle'}
 # Its streams are gullies that only fill in a storm.
@@ -777,7 +780,10 @@ def basemap(name,part=None,source=None):
         if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class'] in ('park','national_park','recreation_ground') and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
         elif r['class'] in greens:add('green',r,5,4000)
         elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
-    for (layer,detail,smallest),shapes in solid.items():draw(layer,unary_union(shapes),detail,smallest)
+    for (layer,detail,smallest),shapes in solid.items():
+        shape=unary_union(shapes)
+        if layer=='water' and name in walled:shape=shape.buffer(14,quad_segs=2).buffer(-14,quad_segs=2)
+        draw(layer,shape,detail,smallest)
     out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block',*(['desert'] if name in arid else [])]}
     if part:return out
     (assets/f'{name}.json').write_text(json.dumps(out,separators=(',',':')))

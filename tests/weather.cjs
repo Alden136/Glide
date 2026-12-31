@@ -60,6 +60,19 @@ const checks={
   assert.ok(r.hot>.05&&r.hot<.2,'Hot '+r.hot);assert.ok(r.clear>.5,'Clear '+r.clear);assert.ok(r.wet[0]>5*r.wet[1]&&r.misty[0]>r.misty[1]&&r.warm[0]>0&&!r.warm[1]&&r.mornings,JSON.stringify(r));
   assert.equal(r.coast,0);assert.ok(r.year.riders>1&&r.year.riders<1.08&&r.year.outdoors>1,JSON.stringify(r.year));
  },
+ async 'Chicago has long snows, icy winds off the lake and rainy springs'({p,ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='windy'),read=c=>Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),days=read(c),denver=read(cityList[0]),n=(k,s,all=days)=>all.filter(d=>d.kind===k&&(!s||d.season===s)).length;
+   return {name:c.name,other:days.filter(d=>!['clear','rain','snow','hot','cold'].includes(d.kind)).length,first:days[0].kind+days[1].kind,rain:n('rain')/2800,snow:[n('snow'),n('snow','',denver)],row:days.some((d,i)=>i&&d.kind==='snow'&&days[i-1].kind==='snow'),
+    long:days.filter(d=>d.kind==='snow').every(d=>d.to-d.from>=10&&d.to<=24),cold:[n('cold','Winter'),n('cold')],hot:n('hot')/2800,elsewhere:cityList.filter(o=>o!==c&&read(o).some(d=>d.kind==='cold')).length,year:usualSky(c)}});
+  assert.equal(r.name,'Chicago');assert.equal(r.other,0);assert.equal(r.first,'clearclear');assert.ok(r.rain>.15&&r.rain<.32,'Rain '+r.rain);assert.ok(r.snow[0]>1.5*r.snow[1],'Snow '+r.snow);assert.ok(r.row&&r.long);
+  assert.ok(r.cold[0]>.2*700&&r.cold[0]<.55*700&&r.cold[0]>.85*r.cold[1],'Cold '+r.cold);assert.equal(r.elsewhere,0);assert.ok(r.hot>.02&&r.hot<.15,'Hot '+r.hot);assert.ok(r.year.riders>1.03&&r.year.riders<1.2,JSON.stringify(r.year));
+  // Icy wind: more riders and better fares, but less range and empty parks.
+  await ev(company);
+  const s=await ev(()=>{const read=()=>[marketDemand(1),passengerFare(fleet[0],3,false,false,1),batteryRange({model:1}),roadSpeed(1)];at(9,14);force('clear');const mild=read();force('cold',5,22);return read().map((v,i)=>v/mild[i])});
+  assert.ok(Math.abs(s[0]-1.2)<.01&&s[1]>1.05,String(s));assert.ok(Math.abs(s[2]-.85)<.01,String(s));assert.equal(s[3],1);
+  await ev(()=>act('conditions'));
+  assert.match(await p.locator('.next-sky').innerText(),/Icy wind\s+Until 10 PM\s+\+20%\s+riders\s+\+10%\s+fares\s+−50%\s+visitors outdoors\s+−15%\s+range/);
+ },
  async 'Grand Junction shares Colorado fronts, but is drier and hotter than Denver'({ev}){
   const r=await ev(()=>{const c=cityList.find(c=>c.climate==='valley'),read=c=>Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),days=read(c),denver=read(cityList[0]),wet=d=>d.kind==='rain'||d.kind==='snow',n=(k,s,all=days)=>all.filter(d=>d.kind===k&&(!s||d.season===s)).length;
    return {name:c.name,other:days.filter(d=>!['clear','rain','snow','hot'].includes(d.kind)).length,first:days[0].kind+days[1].kind,wet:days.filter(wet).length/2800,front:days.filter((d,i)=>wet(d)&&!wetDay(i,1)).length,snow:n('snow'),row:days.some((d,i)=>i&&d.kind==='snow'&&days[i-1].kind==='snow'),summer:n('hot','Summer')/n('hot'),hot:[n('hot'),n('hot','',denver)],year:usualSky(c)}});

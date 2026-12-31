@@ -9,6 +9,7 @@ const skies={
  fog:{name:'Fog',icon:'cloud-fog',riders:1.15,fares:1.1,slow:.05,range:1,outdoors:.75},
  drizzle:{name:'Drizzle',icon:'cloud-drizzle',riders:1.1,fares:1.05,slow:.05,range:1,outdoors:.75},
  rain:{name:'Rain',icon:'cloud-rain',riders:1.25,fares:1.2,slow:.1,range:1},
+ cold:{name:'Icy wind',icon:'wind',riders:1.2,fares:1.1,slow:0,range:.85,outdoors:.5},
  snow:{name:'Snow',icon:'snowflake',riders:1.5,fares:1.4,slow:.25,range:.8}
 };
 // How often it rains or snows, the usual high in °C and how far a day can be off.
@@ -27,32 +28,36 @@ const sunnySeasons=[['Spring',.12,21,5,.3],['Summer',.02,28,5,.3],['Fall',.1,27,
 // The high desert: half as much rain or snow as along the mountains, and hot
 // summers.
 const valleySeasons=[['Spring',.2,18,7],['Summer',.13,33,5],['Fall',.17,19,8],['Winter',.2,3,5]];
-const climates={valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
+// By the Great Lakes: warm summers, wet springs, and long winters with snow that
+// can fall for days. In between, an icy wind blows in from the lake.
+const windySeasons=[['Spring',.38,14,8],['Summer',.28,28,4],['Fall',.28,15,7,.08],['Winter',.4,-1,4,.6]];
+const climates={windy:windySeasons,valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
 const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
 const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
-const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6};
+const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6,IL:7};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.
 function weatherOn(day,c=city()){
  const key=c.id+':'+day;
  if(dayWeather.has(key))return dayWeather.get(key);
- const salt=stateDice[c.stateCode],year=seasonsOf(c),dry=year===desertSeasons,roll=n=>skyDice(day,salt*10+n),[,,usual,spread,mist]=year[seasonOf(day)];
+ const salt=stateDice[c.stateCode],year=seasonsOf(c),dry=year===desertSeasons,lakes=year===windySeasons,roll=n=>skyDice(day,salt*10+n),[,,usual,spread,mist]=year[seasonOf(day)];
  const high=usual+(2*roll(1)-1)*spread+(+c.climate||0),long=roll(3);
  let kind='clear',from=0,to=0;
  if(wetDay(day,salt,year)){
-   // Snow stays special: a second wet day in the cold stays dry.
-   kind=high>=3?'rain':wetDay(day-1,salt)?'clear':'snow';
+   // Snow stays special: a second wet day in the cold stays dry, but not by the lakes.
+   kind=high>=3?'rain':!lakes&&wetDay(day-1,salt)?'clear':'snow';
    if(year===rainySeasons&&roll(4)<.7)kind='drizzle';
    if(kind==='drizzle'){from=5+Math.floor(roll(2)*6);to=from+10+Math.floor(long*5)}
-   else if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+8+Math.floor(long*5))}
+   else if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+(lakes?11:8)+Math.floor(long*5))}
    else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
  }else if(dry){if(high>=40){kind='heat';from=11;to=21}}
- else if(mist&&day>1&&roll(4)<mist){
+ else if(lakes&&high<9){if(day>1&&roll(4)<mist){kind='cold';from=5;to=20+Math.floor(long*5)}}
+ else if(mist&&!lakes&&day>1&&roll(4)<mist){
    // In the evening until midnight, or from the night until late morning.
    kind='fog';
    if(long<.55&&year!==sunnySeasons){from=15+Math.floor(roll(2)*4);to=24}else{from=4;to=9+Math.floor(roll(2)*4)}

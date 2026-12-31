@@ -39,7 +39,8 @@ const table=[
  ['Las Vegas',['Open 45 districts','5% more riders'],['Showtime','Show and game rides pay 25% more'],['Wide awake','Those rides pay 15% more']],
  ['Seattle',['Open 50 districts','5% more riders'],['Over the canal','Those rides pay 15% more'],['Rain or shine','Those rides pay 15% more']],
  ['Los Angeles',['Open 50 districts','5% more riders'],['Beach weekend','Both get 25% more visitors'],['Rush hour','Those rides pay 15% more']],
- ['Grand Junction',['Open 45 districts','5% more riders'],['Canyons and vineyards','Both get 25% more visitors'],['Over the river','Those rides pay 15% more']]
+ ['Grand Junction',['Open 45 districts','5% more riders'],['Canyons and vineyards','Both get 25% more visitors'],['Over the river','Those rides pay 15% more']],
+ ['Chicago',['Open 50 districts','5% more riders'],['Both sides of town','Game rides pay 25% more'],['Loop commuters','Those rides pay 15% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -50,7 +51,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -253,6 +254,23 @@ const checks={
   }
   await ev(at,[0,17]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[0,9,{},2999]]);assert.equal(await ev(()=>goalDone(16,2)),false);
   await ev(ride,[[0,9]]);assert.equal(await ev(()=>goalDone(16,2)),true);
+ },
+ async 'Chicago counts games at both ballparks and rush hours downtown'({ev}){
+  await ev(move,18);await ev(company,[18,'all']);
+  assert.deepEqual(await ev(()=>cityGoals[18][1].places.map(i=>city().places[i].name)),['Wrigley Field','Rate Field']);
+  await ev(at,[2,19]);await ev(ride,[['4','1',{},50]]);assert.equal(await ev(()=>state.goals.count[1]?.[0]||0),0,'No game at Wrigley Field on a Wednesday');
+  await ev(ride,[['9','1',{},50]]);await ev(at,[1,20]);await ev(ride,[['1','4',{},49],['9','1']]);assert.deepEqual(await ev(()=>state.goals.count[1]),[49,50]);
+  await ev(ride,[['4','1']]);assert.equal(await ev(()=>goalDone(18,1)),true);
+  // Downtown reaches from the river to the museums.
+  assert.deepEqual(await ev(()=>districts.map((_,i)=>i).filter(downtown).map(byName)),['The Loop','River North','West Loop','South Loop','Grant Park','Streeterville','Museum Campus']);
+  const curb=name=>ev(name=>stops.findIndex(s=>s?.zone===districts.findIndex((_,i)=>byName(i)===name)),name),loop=await curb('The Loop'),north=await curb('Lakeview'),south=await curb('Hyde Park');
+  const fare=(a,b)=>ev(([a,b])=>passengerFare({model:1,pickup:a,drop:b},4,false,true,3),[a,b]);
+  for(const [day,h,a,b,gain] of [[1,8,north,loop,1.15],[1,17,loop,south,1.15],[1,17,north,south,1],[1,12,north,loop,1],[5,8,north,loop,1]]){
+   await ev(at,[day,h]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[a,b]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),gain>1?1:0,day+' at '+h);
+   const was=await fare(a,b);await ev(finish,[2]);close(await fare(a,b)/was,gain);
+  }
+  await ev(at,[0,17]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[loop,north,{},1999]]);assert.equal(await ev(()=>goalDone(18,2)),false);
+  await ev(ride,[[loop,south]]);assert.equal(await ev(()=>goalDone(18,2)),true);
  },
  async 'Grand Junction counts trips to the canyons and vineyards and rides over the river'({ev}){
   await ev(move,17);await ev(company,[17,'all']);await ev(at,[2,12]);

@@ -553,7 +553,7 @@ details h3{margin-top:18px}
 #weather[data-sky=fog] i+i{opacity:.6;background-position-x:11vw,59vw,25vw,79vw;scale:1 -1;animation-duration:41s}
 @keyframes drift{from{transform:none}to{transform:translateX(-100vw)}}
 @keyframes fall{from{transform:none}to{transform:translateY(var(--drop))}}
-[data-sky]{--sky:var(--soft)}[data-sky=rain]{--sky:#8fc1d8}[data-sky=drizzle]{--sky:#a3bcc7}[data-sky=snow]{--sky:#e6eff3}[data-sky=hot]{--sky:#e0905c}[data-sky=heat]{--sky:#d9714a}[data-sky=fog]{--sky:#b7c6cc}
+[data-sky]{--sky:var(--soft)}[data-sky=rain]{--sky:#8fc1d8}[data-sky=drizzle]{--sky:#a3bcc7}[data-sky=snow]{--sky:#e6eff3}[data-sky=cold]{--sky:#a9c8dc}[data-sky=hot]{--sky:#e0905c}[data-sky=heat]{--sky:#d9714a}[data-sky=fog]{--sky:#b7c6cc}
 #time svg{width:15px;height:15px;margin-right:7px;color:var(--sky)}
 .forecast{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
 .forecast>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px;border-radius:14px;background:var(--row);min-width:0}
