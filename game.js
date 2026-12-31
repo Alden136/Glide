@@ -281,6 +281,7 @@ function toast(text){
  $('notice').replaceChildren(box);box.onanimationend=()=>box.remove();
 }
 function receipt(car){
+ fareSound(car);
  if(!lastVisible.has(car))return;
  if($('receipts').childElementCount>=(width<700?2:4))return;
  const el=document.createElement('span');
@@ -288,7 +289,7 @@ function receipt(car){
  const [x,y]=screen(...curbPoint(car,car.drop));
  if(x<32||x>width-32||Math.abs(y-midY)>available/2)return;
  el.style.left=x+'px';el.style.top=y+'px';
- $('receipts').append(el);el.onanimationend=()=>el.remove();fareSound();
+ $('receipts').append(el);el.onanimationend=()=>el.remove();
 }
 // Zones share edges but never overlap. Round only after summing.
 // Ground served in one city, then in all of them. Tenths per city, so the
@@ -856,6 +857,7 @@ function animate(t=0){
      if(!mapQueued&&trafficAt!==t)renderTraffic();
      lastDrawn=t;
    }
+   if(desk)updateSoundscape(t);
  }
  if(ready&&state.paused&&!document.hidden&&t-lastDrawn>napAfter)napping=setTimeout(()=>animate(performance.now()),napTime);
  else requestAnimationFrame(animate);

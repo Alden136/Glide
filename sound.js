@@ -1,7 +1,6 @@
-// Sound effects, made on the spot with Web Audio. There are no sound files.
-// Every sound is built from three parts: a note, a puff of noise and a bell.
+// Short synthesized fallbacks for cold starts and missing clips.
 const volumes={Off:0,Quiet:.5,Normal:1.1,Loud:2};
-let audio=null,desk=null,wokenAt=-1e9,lastFare=-1e9,fareStep=0;
+let audio=null,desk=null,wokenAt=-1e9,lastFare=-1e9,fareCount=0,bigFare=false;
 
 // Where sounds are mixed: a volume knob, a little room echo and a soft
 // ceiling, so several sounds at once never crackle.
@@ -50,7 +49,6 @@ function key(d,at,f=170,gain=.2){
  note(d,at,{f,to:f*.6,len:.07,gain,attack:.002});
 }
 const step=(f,n)=>f*2**(n/12);
-const tune=[0,4,7,9,12,9,7,4]; // fares take turns through this, so a busy fleet hums along
 // Each gets the desk, a start time and a count: cars bought, level reached, speed.
 const sounds={
  tap:(d,t)=>key(d,t),
@@ -62,14 +60,11 @@ const sounds={
  // The motor winds down, or back up.
  pause(d,t){key(d,t,130);note(d,t+.01,{f:310,to:75,len:.38,gain:.13,type:'triangle',soft:900})},
  resume(d,t){key(d,t,150);note(d,t+.01,{f:95,to:380,len:.36,gain:.13,type:'triangle',soft:1200,attack:.08})},
- // A taxi meter: tick, then a small bell.
- fare(d,t,n){puff(d,t,{f:3200,q:2,len:.018,gain:.13,attack:.001});bell(d,t+.03,step(784,tune[n%tune.length]),.085,.75)},
- // The electric motor spins up, then the new cars honk hello.
- car(d,t,n){
+ fare(d,t){key(d,t,230,.08);bell(d,t+.025,784,.07,.4)},
+ car(d,t){
   key(d,t,120,.24);
-  note(d,t+.03,{f:70,to:300,len:.5,gain:.15,type:'sawtooth',soft:700,attack:.12});
-  note(d,t+.03,{f:260,to:1050,len:.48,gain:.05,attack:.16});
-  for(let i=0;i<Math.min(4,Math.max(2,n));i++)for(const f of [415,523])note(d,t+.5+i*.13,{f:step(f,i>1?2:0),len:.1,gain:.1,type:'square',soft:1500,attack:.008,echo:.25});
+  note(d,t+.03,{f:70,to:300,len:.5,gain:.15,type:'triangle',soft:700,attack:.12});
+  key(d,t+.42,145,.18);
  },
  sell(d,t){key(d,t);bell(d,t+.05,1319,.12,.45);bell(d,t+.13,1760,.14,.9)},
  // A part locks in and four notes climb. Higher levels start higher.
@@ -125,7 +120,8 @@ function wakeAudio(){
    // On iPhones, follow the silent switch and leave the player's music on.
    if(navigator.audioSession)navigator.audioSession.type='ambient';
    audio=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-   desk=soundDesk(audio,0);
+   desk=soundDesk(audio,volumes[state.display.sound]);
+   startMixer();
   }
   if(audio.state!=='running'){wokenAt=performance.now();audio.resume().catch(()=>{})}
  }catch{audio=desk=null}
@@ -136,24 +132,29 @@ function playSound(name,n=1){
  if(!desk||!volume||document.hidden)return;
  // Without a tap nothing can be heard, and it must not pile up for later.
  if(audio.state!=='running'&&performance.now()-wokenAt>400)return;
- try{desk.out.gain.value=volume;sounds[name](desk,audio.currentTime+.005,n)}catch{}
+ try{playClip(name,n)}catch{}
 }
-// A big fleet drops riders off all the time. Ring for one every few seconds,
-// and leave the player in peace while a panel is open.
-function fareSound(){
+// Group actual drop-offs across the fleet, independently of the visible car limit.
+function fareSound(car){
+ if(!state.display.fares||sheet.open||document.hidden)return;
  const now=performance.now();
- if(!state.display.fares||sheet.open||now-lastFare<2600)return;
- lastFare=now;playSound('fare',fareStep++);
+ fareCount++;
+ if(car&&car.fare>0&&car.miles>=8)bigFare=true;
+ if(now-lastFare<(fareCount>=12?6500:fareCount>=3?4200:2600))return;
+ const cue=fareCount>=12?'payout':bigFare?'large':fareCount>=3?'batch':'fare';
+ lastFare=now;fareCount=0;bigFare=false;
+ playSound(cue);
 }
 // Choose a sound by what a tap really changed, so a refused purchase never
 // sounds like a sale.
-const soundMark=()=>({cars:state.cars,zones:state.zones.length,speed:state.speed,paused:state.paused,plan:state.plan,ads:state.campaigns.length,
- models:fleet.reduce((n,c)=>n+(c.model||0),0),levels:sumValues(state.levels),perks:Object.values(state.perks||{}).reduce((n,l)=>n+sumValues(l),0),partners:sumValues(state.partners||{}),staff:[state,...Object.values(state.others||{})].filter(b=>b.manager).length,ports:sumValues(state.ports),
+const soundMark=a=>({cars:state.cars,zones:state.zones.length,speed:state.speed,paused:state.paused,plan:state.plan,ads:state.campaigns.length,
+ models:a.startsWith('convert-')||a==='applybatch'?fleet.reduce((n,c)=>n+(c.model||0),0):0,levels:sumValues(state.levels),perks:Object.values(state.perks||{}).reduce((n,l)=>n+sumValues(l),0),partners:sumValues(state.partners||{}),staff:[state,...Object.values(state.others||{})].filter(b=>b.manager).length,ports:sumValues(state.ports),
  projects:Object.values(state.projects||{}).filter(Boolean).length,depots:state.depots.reduce((n,s)=>n+1+s.tier,0),addons:state.depots.reduce((n,s)=>n+(s.addons||[]).length,0),open:sheet.open,menu});
 function tapSound(a,was){
- const now=soundMark(),up=k=>now[k]>was[k];
+ const now=soundMark(a),up=k=>now[k]>was[k];
  if(up('zones'))return ['district'];
- if(up('cars')||up('models'))return ['car',Math.max(now.cars-was.cars,now.models-was.models)];
+ if(up('cars'))return ['car',now.cars-was.cars];
+ if(now.models!==was.models)return ['refit'];
  if(now.cars<was.cars)return ['sell'];
  if(up('levels'))return ['upgrade',state.levels[+a.split('-')[1]]];
  if(up('perks'))return ['upgrade',perk(zoneId,+a.split('-')[1])];
@@ -174,7 +175,7 @@ function tapSound(a,was){
 // Sound comes along for the ride: if it fails, the tap still counts.
 function withSound(a,run){
  let was=null;
- try{if(ready)was=soundMark()}catch{}
+ try{if(ready)was=soundMark(a)}catch{}
  run();
  try{if(was&&ready)playSound(...tapSound(a,was))}catch{}
 }
@@ -182,8 +183,12 @@ document.addEventListener('click',wakeAudio,true);
 // Lists and switches in panels. A new volume plays a sample of itself.
 document.addEventListener('change',e=>{
  if(!ready||!e.target.matches('select,[type=checkbox]'))return;
- if(e.target.dataset.display==='sound'){wakeAudio();playSound('fare',4)}else playSound('tap');
+ if(e.target.id==='sound-example'){stopExample();return}
+ if(e.target.dataset.display==='sound')wakeAudio();
+ playSound('tap');
 });
 document.addEventListener('visibilitychange',()=>{
- if(audio)(document.hidden?audio.suspend():audio.resume()).catch(()=>{});
+ if(!audio)return;
+ if(document.hidden)resetSoundscape();
+ (document.hidden||!volumes[state.display.sound]?audio.suspend():audio.resume()).catch(()=>{});
 });

@@ -27,7 +27,7 @@ const damagedNotes=()=>{try{return Object.keys(localStorage).filter(k=>k.startsW
 const tabKey=saveKey+'-tab',tabId=Date.now()+'-'+Math.random();
 const takenOver=()=>{const owner=readNote(tabKey);return owner!=null&&owner!==tabId};
 function stepAside(){
- ready=false;
+ ready=false;resetSoundscape();
  if($('elsewhere'))return;
  const box=document.createElement('dialog');
  box.id='elsewhere';box.className='catchup';

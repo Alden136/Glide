@@ -718,3 +718,12 @@ details h3{margin-top:18px}
 @media(max-height:500px){
  .buy-tools{flex-basis:100%}
 }
+
+.mix label,.mix>div{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.mix label{display:grid;grid-template-columns:5em minmax(0,1fr) 43px}
+.mix label input{min-width:0;width:100%;margin:0;height:38px;accent-color:var(--sun)}
+.mix output{width:43px;text-align:right;font-size:14px;color:var(--soft)}
+.mix>div{margin-top:10px}
+.mix select{flex:1;background:var(--ground)}
+.mix button{min-width:68px;height:46px;border-radius:15px;background:var(--sun);color:var(--ink);font-weight:700}
+.mix button:disabled{opacity:.45}
