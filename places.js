@@ -160,7 +160,7 @@ function recordVisits(c,d,riders){
 // While playing: say when a stadium empties.
 function announceCrowds(){
  for(const p of spots().list)if(p.games&&state.zones.includes(p.zone)&&gameOn(p,weekday())===hour()-3){
-   toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('call');celebrate(p);return;
+   toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('event');celebrate(p);return;
  }
 }
 
