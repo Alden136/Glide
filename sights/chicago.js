@@ -120,27 +120,40 @@ const places={
   art+=people([[hx+3,hy+3,'#a4574a',hh],[hx+5,hy+4,'#4f7286',hh],[hx+9,hy+2.6,'#c79a48',hh]],tone,glow)+form(cube(15.6,hy+hd,5.8,1.5,3,.4,'#2b3236'))+panes([patch(front(hy+hd+.05),16.4,.1,4.2,2.6)],glow?'#fff0c8':tone('#4b626c'));
   return art+onSign('WILLIS',7.2,hy+hd+.08,1.15,.72,.62,on('#f0f2ec'),.26)+grove([[3,27,.9],[2.6,20,1],[3,12,.9],[34.4,27,.9],[34.8,20,1]],tone,'#6f9a58')+people([[12,28.2,'#4f7286'],[14.6,28.4,'#a4574a'],[19,28,'#d9d4c8'],[24.4,28.3,'#c79a48'],[31,28.2,'#5f7d63']],tone,glow)+lamps([[5,28.6],[33,28.6]],tone,glow)+form([...cab(4,29.7,'#c79a48'),...cab(18,32,'#d9d4c8'),...cab(29,29.7,'#4f7286')]);
  }},
- // Navy Pier: brick towers at the entrance, the wheel, halls with glass roofs
+ // Navy Pier: a glass arch between brick towers, the wheel, halls with glass roofs
  // and the domed ballroom at the end of the pier, with boats beside it.
  navypier:{lot:[72,44],ground:'#35606e',scale:1.65,draw(k){
-  const {form,tone,glow,boat}=k,on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#4d646d'),brick='#9c5a45',stone='#dccfb4',plank='#b39c7d',z=1.6,px=3,py=7,pw=64,pd=20;
+  const {form,tone,glow,boat}=k,on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':tone('#4d646d'),brick='#ab7355',stone='#dccfb4',plank='#b39c7d',z=1.6,px=3,py=7,pw=64,pd=20;
   let art=crests([[4,3],[18,2,3],[36,3.4],[52,2,3],[68,10],[2,31.6],[12,36,3],[27,33,2],[34,41,3],[58,38,3],[68,31],[4,41]],tone('#6b939d'));
   art+=panes([[[px+pw,py+pd,.02],[px+pw+1.6,py+pd-1.2,.02],[px+pw+1.6,py-.6,.02],[px+pw,py,.02]],slab(px,py+pd,pw,.9)],shadow)+form(cube(px,py,pw,pd,0,z,'#7d7364',plank))+lines(Array.from({length:32},(_,i)=>[[px+.6+i*2.02,py+pd+.03,0],[px+.6+i*2.02,py+pd+.03,z-.3]]),tone('#5b5348'),.34);
   art+=paint(slab(px,py+15.4,pw,4.6,z+.02),tone('#c9bda4'))+lines(Array.from({length:32},(_,i)=>[[px+i*2,py+15.4,z+.03],[px+i*2,py+pd,z+.03]]),tone('#b5a78d'),.09);
   const hall=(x,y,w,d,h,c,roof)=>panes([shade(x+w,y,d,h).map(([a,b])=>[Math.min(a,px+pw),b,z+.03])],shadow)+form(cube(x,y,w,d,z,h,c,roof));
-  // The long hall behind, with a row of vaults.
-  art+=hall(24,8.4,33,6,3.6,stone,'#a7b0ae')+form(Array.from({length:3},(_,i)=>pitched(flat,24+i*11,14.6,11,6.4,z+3.6,2,'#8fa0a3',stone,{across:true})).flat())+panes([...grid(front(14.43),24.4,z+.4,32.2,2.4,16,1,.72,1),...Array.from({length:3},(_,i)=>[[26+i*11,14.63,z+4],[33+i*11,14.63,z+4],[29.5+i*11,14.63,z+5.2]])],dark)+line([[24,14.45,z+3.3],[57,14.45,z+3.3]],tone(brick),.34);
-  // The entrance: a brick hall between two towers with pointed roofs.
-  art+=hall(6,8.6,12,9,4.2,brick,'#8f8a80')+panes([...Array.from({length:5},(_,i)=>arch(front(17.63),6.7+i*2.2,z,1.6,3.2)),...grid(right(18.03),9.2,z+.6,7.8,2.4,4,1,.6,1)],dark)+line([[6,17.65,z+3.9],[18.04,17.65,z+3.9],[18.04,8.6,z+3.9]],tone(stone),.4);
-  const tower=(x,y)=>form([...cube(x,y,3.4,3.4,z,9,brick),...cube(x-.2,y-.2,3.8,3.8,z+6.2,.45,stone),...cube(x-.25,y-.25,3.9,3.9,z+9,.5,stone)])+panes([arch(front(y+3.43),x+1,z+7,1.4,1.7),arch(right(x+3.43),y+1,z+7,1.4,1.7),arch(front(y+3.43),x+1.1,z+3,1.2,2.2),arch(right(x+3.43),y+1.1,z+3,1.2,2.2)],dark)+form(pitched(flat,x-.25,y+3.65,3.9,3.9,z+9.5,2.6,'#5f7f78','#5f7f78',{hip:1.95}))+line([[x+1.7,y+1.7,z+12],[x+1.7,y+1.7,z+13.6]],tone('#c9cdc6'),.16);
-  art+=tower(4.6,9)+tower(16.4,9)+tower(4.6,14.8)+tower(16.4,14.8)+form(cube(8.2,18,8,.4,z+4.6,1.6,'#2f4f66'))+onSign('NAVY PIER',8.7,18.44,z+4.95,.52,.45,on('#f0ecdc'),.2);
+  // A roof like half a barrel from front to back, with its glass front.
+  const barrel=(x,w,y0,y1,b,h,c,n=8)=>{const p=i=>[x+w/2-w/2*Math.cos(pi*i/n),b+h*Math.sin(pi*i/n)];return Array.from({length:n},(_,i)=>{const [a,e]=p(i),[g,k]=p(i+1);return [[[a,y1,e],[a,y0,e],[g,y0,k],[g,y1,k]],typeof c==='function'?c(i):c,[e-k,0,g-a]]})};
+  const bow=(x,w,y,b,h,n=16)=>Array.from({length:n+1},(_,i)=>[x+w/2-w/2*Math.cos(pi*i/n),y,b+h*Math.sin(pi*i/n)]),mint=glow?'#ffe2a6':tone('#a9c6bd');
+  art+=panes([shade(26,8,10,5.6).map(([a,b])=>[a,b,z+.03])],shadow);
+  // The long glass halls behind, and the white tent between them.
+  art+=hall(27,8.4,30,6,3.8,stone,'#a7b0ae')+form(Array.from({length:3},(_,i)=>pitched(flat,33+i*8,14.6,8,6.4,z+3.8,2,'#8fa9a4',stone,{across:true})).flat())+panes([...grid(front(14.43),27.4,z+.4,29.2,2.6,16,1,.72,1),...Array.from({length:3},(_,i)=>[[34.4+i*8,14.63,z+4.1],[39.6+i*8,14.63,z+4.1],[37+i*8,14.63,z+5.4]])],dark)+line([[27,14.45,z+3.4],[57,14.45,z+3.4]],tone(stone),.34);
+  art+=form(Array.from({length:12},(_,i)=>{const at=k=>[30.2+3.9*Math.cos(pi*k/6),11.6+3.4*Math.sin(pi*k/6),z+3.9+(k%2?0:.5)],m=pi*(i+.5)/6;return [[at(i),at(i+1),[30.2,11.6,z+8.4]],i%2?'#eceee9':'#d9ddd8',[Math.cos(m),Math.sin(m),.7]]}))+line([[30.2,11.6,z+8.4],[30.2,11.6,z+9.8]],tone('#c9cdc6'),.18);
+  // The entrance: three floors of brick with stone trim, a great glass arch
+  // with the name, and a tower with eight sides at each corner.
+  const ex=4.4,ew=21.6,ey=8,ed=10,eh=5.6,ef=ey+ed,E=front(ef+.04),E2=right(ex+ew+.04);
+  art+=form(cube(ex,ey,ew,ed,z,eh,brick,'#a39a8a'))+panes([...grid(E,ex+3.6,z+2.3,ew-7.2,3,12,2,.62,.72),...grid(E,ex+3.6,z+.1,ew-7.2,2,8,1,.8,.95),...grid(E2,ey+.5,z+.4,ed-3.4,4.8,4,2,.56,.7)],dark)+line([[ex+2,ef+.05,z+2.15],[ex+ew+.05,ef+.05,z+2.15],[ex+ew+.05,ey,z+2.15]],tone(stone),.36)+line([[ex+2,ef+.05,z+eh-.1],[ex+ew+.05,ef+.05,z+eh-.1],[ex+ew+.05,ey,z+eh-.1]],tone('#ece2c9'),.5);
+  const vx=ex+4.2,vw=ew-8.4,vb=z+eh,vh=4.6;
+  art+=form(barrel(vx,vw,ey+.4,ef-.7,vb,vh,i=>glow?(i%2?'!#d9b06c':'!#c79c5a'):i%2?'#dfe3dd':'#cfd6d1'))+paint(bow(vx,vw,ef-.68,vb,vh),mint)+lines([...Array.from({length:7},(_,i)=>{const a=vx+vw*(i+1)/8,q=Math.sqrt(1-((i+1)/4-1)**2);return [[a,ef-.66,vb],[a,ef-.66,vb+vh*q]]}),[[vx+.4,ef-.66,vb+1.5],[vx+vw-.4,ef-.66,vb+1.5]]],tone(glow?'#a07c48':'#e4ece6'),.12)+lines([bow(vx,vw,ef-.6,vb,vh)],tone('#f0f1ec',glow?1.3:1),.5)+lines([bow(vx+.75,vw-1.5,ef-.58,vb,vh-.65)],tone('#7f9a92'),.18);
+  art+=onSign('NAVY PIER',vx+1.65,ef-.55,vb+.95,.76,.8,on('#a8432f'),.36);
+  art+=form(cube(ex+3.8,ef,ew-7.6,1.3,z+2.05,.35,'#b5553f'));
+  const tower=(x,y,r=2.3,h=9.4)=>{
+   const P=(a,k=1)=>Array.from({length:8},(_,i)=>[x+r*k*Math.cos(pi*(i+a)/4),y+r*k*Math.sin(pi*(i+a)/4)]),o=P(.5),faces=o.map((p,i)=>[p,o[(i+1)%8]]).filter(([a,b])=>(b[1]-a[1])*.406+(a[0]-b[0])*.648>.2),on2=([a,b],s,e)=>{const m=(t,k)=>a[k]+(b[k]-a[k])*t;return (u,q)=>[m(s+(e-s)*u,0),m(s+(e-s)*u,1),q]};
+   return form(prism(o,z,h,brick))+faces.map(f=>panes([patch(on2(f,.06,.24),0,z+.2,1,h-.8),patch(on2(f,.76,.94),0,z+.2,1,h-.8)],tone('#dccfb4',.8))+panes([patch(on2(f,.34,.66),0,z+1.4,1,h-3.2)],dark)+lines([4.2,6.4].map(q=>[on2(f,.34,.66)(0,z+q),on2(f,.34,.66)(1,z+q)]),tone(stone,.8),.2)).join('')+form([...prism(P(.5,1.1),z+h-.6,.7,'#ece2c9'),...prism(P(.5,.8),z+h+.1,1.1,glow?'!#e2b978':'#6f8a80'),...prism(P(.5,.94),z+h+1.2,.3,'#8fa9a0'),...P(.5,.9).map((p,i,l)=>[[[...p,z+h+1.5],[...l[(i+1)%8],z+h+1.5],[x,y,z+h+2.6]],'#7d988f',[p[0]-x,p[1]-y,1]])])};
+  art+=tower(ex+2,ef-1.4)+tower(ex+ew-2,ef-1.4);
   // The domed ballroom at the end, with its own two towers.
-  art+=hall(56.4,9,9.6,7.4,4.2,brick,'#a7a297')+panes([...Array.from({length:4},(_,i)=>arch(front(16.43),57+i*2.25,z+.5,1.6,2.9)),...Array.from({length:3},(_,i)=>arch(right(66.03),9.6+i*2.3,z+.5,1.6,2.9))],dark)+line([[56.4,16.45,z+4],[66.04,16.45,z+4],[66.04,9,z+4]],tone(stone),.4);
-  art+=tower(55.4,6.8).replace(/^/,'')+form([...ring(61.4,12.6,[3.9,3.9],z+4.2,[3.9,3.9],z+5,stone,{n:20}),...Array.from({length:5},(_,i)=>ring(61.4,12.6,[3.9*Math.cos(pi*i/10),3.9*Math.cos(pi*i/10)],z+5+3.4*Math.sin(pi*i/10),[3.9*Math.cos(pi*(i+1)/10),3.9*Math.cos(pi*(i+1)/10)],z+5+3.4*Math.sin(pi*(i+1)/10),'#6f9088',{n:20})).flat()])+tower(64,6.8);
+  art+=tower(56.2,8.8,1.7,8.6)+hall(55.4,9,10.6,7.6,4.2,brick,'#a7a297')+panes([...Array.from({length:4},(_,i)=>arch(front(16.63),56+i*2.5,z+.5,1.8,2.9)),...Array.from({length:3},(_,i)=>arch(right(66.03),9.6+i*2.3,z+.5,1.6,2.9))],dark)+line([[55.4,16.65,z+4],[66.04,16.65,z+4],[66.04,9,z+4]],tone(stone),.4);
+  art+=form([...ring(60.7,12.8,[3.9,3.9],z+4.2,[3.9,3.9],z+5,stone,{n:20}),...Array.from({length:5},(_,i)=>ring(60.7,12.8,[3.9*Math.cos(pi*i/10),3.9*Math.cos(pi*i/10)],z+5+3.2*Math.sin(pi*i/10),[3.9*Math.cos(pi*(i+1)/10),3.9*Math.cos(pi*(i+1)/10)],z+5+3.2*Math.sin(pi*(i+1)/10),'#a9b5ad',{n:20})).flat()])+tower(65,8.8,1.7,8.6);
   // The wheel over its garden, with a round booth and trees.
-  art+=ferris(38,18.6,z+13.4,10.4,z,28,k);
-  art+=form([...cube(33,21,10,2.6,z,.7,'#d6d0c0'),...ring(47.6,22.8,[1.6,1.6],z,[1.6,1.6],z+2.2,glow?'!#ffdc98':'#6f8c95',{n:14}),...ring(47.6,22.8,[2.2,2.2],z+2.2,[.05,.05],z+3.5,'#b5553f',{n:14})]);
-  art+=grove([[20.6,20.8,.8],[23.6,20.6,.85],[26.8,20.8,.8],[51,20.4,.8],[54,20.6,.85]].map(([x,y,s])=>[x,y,s]),(c,by)=>tone(c,by),'#6f9a58').replace(/$/,'');
+  art+=ferris(41,18.6,z+13.4,10.4,z,28,k);
+  art+=form([...cube(36,21,10,2.6,z,.7,'#d6d0c0'),...ring(50,22.8,[1.6,1.6],z,[1.6,1.6],z+2.2,glow?'!#ffdc98':'#6f8c95',{n:14}),...ring(50,22.8,[2.2,2.2],z+2.2,[.05,.05],z+3.5,'#b5553f',{n:14})]);
+  art+=grove([[28.4,20.8,.8],[31.4,20.6,.85],[53.4,20.4,.8],[56.4,20.6,.85]].map(([x,y,s])=>[x,y,s]),(c,by)=>tone(c,by),'#6f9a58').replace(/$/,'');
   art+=people([[9,20.6,'#a4574a',z],[11,21.6,'#4f7286',z],[14,20.8,'#c79a48',z],[19,23.6,'#5f7d63',z],[24,24.4,'#a4574a',z],[25.2,24.2,'#d9d4c8',z],[31,23.8,'#4f7286',z],[36,24.8,'#c79a48',z],[42.6,25,'#8d6a9a',z],[50.4,24.4,'#a4574a',z],[56,22,'#4f7286',z],[60.4,20.6,'#c79a48',z],[63,23,'#5f7d63',z]],tone,glow);
   art+=lines([[[px,py+pd,z+.95],[px+pw,py+pd,z+.95],[px+pw,py,z+.95]],...Array.from({length:33},(_,i)=>[[px+i*2,py+pd,z],[px+i*2,py+pd,z+.95]]),...Array.from({length:11},(_,i)=>[[px+pw,py+i*2,z],[px+pw,py+i*2,z+.95]])],tone('#d9dcd6',glow?1.2:1),.13)+lamps([[7,25.6,z],[21.4,25.6,z],[33.8,25.6,z],[45.6,25.6,z],[59.4,25.6,z]],tone,glow,3.4);
   // A tall ship with red sails, a white lake boat and a small sailboat.
@@ -178,37 +191,49 @@ const places={
   art+=people([[15.6,35,'#a4574a'],[16.8,35.4,'#4f7286'],[21,36,'#c79a48'],[24.6,35.2,'#5f7d63'],[29,36,'#d9d4c8'],[30.2,35.6,'#a4574a'],[40.4,24,'#4f7286'],[5,20,'#c79a48']],tone,glow);
   return art+paint(slab(0,38,46,4),tone('#66696c'))+lines([[[1,40,.04],[45,40,.04]]],tone('#d9c58a'),.14)+lamps([[14,37],[32,37],[1.4,37],[44.6,37]],tone,glow,3.6)+form([...cab(8,38.4,'#d9d4c8'),...cab(30,40.4,'#a4574a')]);
  }},
- // The Chicago Theatre: cream terracotta with a great arched window, the
- // marquee over its doors and the upright sign.
- chicagotheatre:{lot:[40,36],ground:'#a39d92',scale:1.35,beams:[[5,16,11],[34,16,13]],draw({form,tone,glow,lit,box}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffdc98':lit?tone('#3f545c'):tone('#5f7f8a'),cream='#e6dcc3',deep='#cdbf9f',red='#b0402f',y=24,x=11,w=17,h=19.6;
+ // The Chicago Theatre: tan terracotta around a great round arch, the painted
+ // marquee with its name on top, and the upright sign at the left corner.
+ chicagotheatre:{lot:[40,36],ground:'#a39d92',scale:1.35,beams:[[4,18,14],[35.6,14,9]],draw({form,tone,glow,lit,box}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffdc98':lit?tone('#3f545c'):tone('#5a6f77'),cream=glow?'#ecdcb6':'#dfcfab',deep=glow?'#c9b080':'#b9a57c',pale=glow?'#f6ead0':'#ece0c2',red='#b0452f',gold='#d8a045',x=13,w=17,y=24,h=20.4,mid=x+w/2;
   let art=street(40,30.4,5.6,tone);
-  // The brick house behind the front, and its neighbors.
-  art+=panes([shade(37,5,17,12,40)],shadow)+form(cube(3,5,30,16,0,14.6,'#a07a62','#7d786e'))+form([...cube(8,8,9,7,14.6,3.4,'#94705a','#8a857b'),...cube(22,9,3,3,14.6,1.8,'#8b979b')]);
-  const shop=(a,b,c,k,t)=>form(cube(a,13,b,y-13.6,0,c,k,'#8f8a80'))+panes([...grid(front(y-.57),a+.4,3.4,b-.8,c-4.2,Math.round(b/1.7),Math.round((c-4)/2.2),.55,.62),patch(front(y-.57),a+.4,.2,b-.8,2.1)],dark)+form(cube(a-.1,y-.7,b+.2,.5,c-.5,.5,t));
-  art+=shop(1.6,9.4,10.4,'#b5664c',cream)+shop(28,9.6,12.4,'#8d8272','#cfc4aa')+panes(grid(right(37.63),14,3.4,9,8,4,4,.5,.6),dark);
-  // The front: a wide arch between two piers, under a rounded gable.
-  art+=form(cube(x,13,w,y-13,0,h-3.6,cream,'#a59d8c'))+panes(grid(right(x+w+.03),14,13.2,9.6,2.4,4,1,.5,.8),dark);
-  const f=front(y+.03),gable=Array.from({length:15},(_,i)=>f(x+w/2-5.4*Math.cos(pi*i/14),h-3.6+3.6*Math.sin(pi*i/14)));
-  art+=paint(gable,on(glow?'#efe2c0':cream,.9))+lines([gable],on(deep),.45)+form(cube(x-.3,y-.6,w+.6,1,h-4.1,.6,'#efe6d0'));
-  for(const a of [x+.3,x+w-3.3])art+=form(cube(a,y,3,.45,0,h-4.1,glow?'!#e6d8b4':'#ebe2cc'))+panes([arch(front(y+.49),a+.85,6.4,1.3,3),arch(front(y+.49),a+.85,10.8,1.3,2.6)],dark)+form(cube(a+.4,y,2.2,.7,h-3.5,1.3,cream));
-  const [ax,aw,az,ah]=[x+3.6,w-7.2,5.4,9.8];
-  art+=panes([arch(front(y+.05),ax-.35,az,aw+.7,ah+.35,16)],on(deep))+panes([arch(front(y+.07),ax,az,aw,ah,16)],dark)+lines([...Array.from({length:6},(_,i)=>{const u=(i+1)/7,a=ax+aw*u,r=aw/2,q=Math.sqrt(Math.max(0,1-(2*u-1)**2));return [f(a,az),f(a,az+ah-r+r*q)]}),...[2,4,6].map(q=>[f(ax,az+q),f(ax+aw,az+q)])],tone(glow?'#a07c48':'#e0d6bd'),.18);
-  art+=lines([Array.from({length:17},(_,i)=>f(x+w/2-(aw/2+.2)*Math.cos(pi*i/16),az+ah-aw/2+(aw/2+.2)*Math.sin(pi*i/16)))],on('#f3ebd8'),.4)+panes([oval(0,0,1,1,0,14).map(([u,v])=>f(x+w/2+u*1.15,h-2.3+v*1.15))],tone('#5f7f8a'))+lines([Array.from({length:15},(_,i)=>f(x+w/2+1.2*Math.cos(pi*i/7),h-2.3+1.2*Math.sin(pi*i/7)))],on('#f3ebd8'),.3);
-  // Doors, and the marquee with its rows of bulbs.
-  art+=panes(grid(f,x+1,.1,w-2,2.9,9,1,.8,1),glow?'#fff0c8':tone('#4b4238'))+paint(slab(x+.4,y,w-.8,4.4,.05),glow?'#c9a769':tone('#8f897d'));
-  const mx=x+.8,mw=w-1.6,my=y+.2,md=4,bulbs=(a,b,n)=>Array.from({length:n},(_,i)=>{const t=(i+.5)/n,p=a.map((v,k)=>v+(b[k]-v)*t);return [p,p.map((v,k)=>v+(k===0?.02:0))]});
-  art+=form([...cube(mx,my,mw,md,3.2,2.7,red,'#7d4a3c'),...cube(mx-.15,my,mw+.3,md+.15,5.8,.35,'#d9b04f'),...cube(mx-.15,my,mw+.3,md+.15,3,.3,'#d9b04f')]);
-  art+=paint([[mx+.6,my+md+.04,3.6],[mx+mw-.6,my+md+.04,3.6],[mx+mw-.6,my+md+.04,5.5],[mx+.6,my+md+.04,5.5]],glow?'#fff6dc':tone('#f1eee2'))+onSign('CHICAGO',mx+2.1,my+md+.08,3.9,1.12,.62,on('#a8392a'),.38)+paint([[mx+mw+.03,my+3.5,3.6],[mx+mw+.03,my+.5,3.6],[mx+mw+.03,my+.5,5.5],[mx+mw+.03,my+3.5,5.5]],glow?'#ead9ae':tone('#f1eee2',.68));
-  art+=lines([...bulbs([mx,my+md+.17,5.98],[mx+mw,my+md+.17,5.98],26),...bulbs([mx,my+md+.17,3.15],[mx+mw,my+md+.17,3.15],26),...bulbs([mx+mw+.17,my+md,5.98],[mx+mw+.17,my,5.98],7),...bulbs([mx+mw+.17,my+md,3.15],[mx+mw+.17,my,3.15],7)],glow?'#fff3c4':tone('#f6ecc9'),.26);
-  // The upright sign stands out from the wall, so it reads from the street.
-  const sx=x+w-3.1,sw=1.1,sy=y+.5,sd=3.5,z0=6.9,sh=15.2;
-  art+=lines([[[sx+.5,y,z0+1.4],[sx+.5,sy+.2,z0+1.4]],[[sx+.5,y,z0+7],[sx+.5,sy+.2,z0+7]]],tone('#5b5348'),.4)+form([...cube(sx,sy,sw,sd,z0,sh,red),...cube(sx-.12,sy-.15,sw+.24,sd+.3,z0+sh,.45,'#d9b04f'),...cube(sx-.12,sy-.15,sw+.24,sd+.3,z0-.4,.45,'#d9b04f'),...cube(sx+.1,sy+.7,sw-.2,sd-1.4,z0+sh+.45,1.3,red,'#d9b04f')]);
-  const side=sx+sw+.03;
-  art+=[...'CHICAGO'].map((ch,i)=>onRight(ch,side,sy+sd/2+.92,z0+sh-1.75-i*2.08,1.84,.72,glow?'#fff6dc':tone('#fbf6e6'),.42)).join('');
-  art+=lines([...bulbs([side,sy+.2,z0+.2],[side,sy+.2,z0+sh-.2],22),...bulbs([side,sy+sd-.2,z0+.2],[side,sy+sd-.2,z0+sh-.2],22),...bulbs([sx+.2,sy+sd+.04,z0+.2],[sx+.2,sy+sd+.04,z0+sh-.2],22),...bulbs([sx+sw-.2,sy+sd+.04,z0+.2],[sx+sw-.2,sy+sd+.04,z0+sh-.2],22)],glow?'#fff3c4':tone('#f6ecc9'),.22);
-  art+=glow?spotlight(5,16,10.5,glow,box)+spotlight(34,16,12.5,glow,box):'';
-  return art+people([[8.4,29.2,'#a4574a'],[13.6,29.6,'#4f7286'],[15,29.3,'#c79a48'],[18.4,29.7,'#5f7d63'],[21.6,29.4,'#d9d4c8'],[22.8,29.7,'#a4574a'],[30,29.4,'#8d6a9a'],[34,29.6,'#4f7286']],tone,glow)+lamps([[5,30],[36,30]],tone,glow)+grove([[2.4,28.6,.7],[38,28.6,.7]],tone,'#6f9a58')+form([...cab(4,31.2,'#c79a48'),...cab(18,34,'#4f7286'),...cab(29,31.2,'#d9d4c8')]);
+  // The old store next door: brown stone with a shop front of iron.
+  const shop=(a,b,c,k,rows,cols)=>form([...cube(a,5,b,y-5.6,0,c,k,'#827c72'),...cube(a-.1,5,b+.2,y-5.2,c-.1,.6,'#5f5a52','#827c72')])+panes(grid(front(y-.57),a+.5,4,b-1,c-4.9,cols,rows,.56,.62),dark)+form(cube(a-.05,y-.6,b+.1,.25,3.4,.5,'#5d6f68'))+panes(grid(front(y-.57),a+.3,.2,b-.6,3,cols,1,.82,.92),dark);
+  art+=shop(1.4,11.5,13.6,'#8f8272',4,6)+form(cube(5,8,5,5,14.2,2,'#7d766b','#8b857b'));
+  // The house itself, with a plain wall and a fire escape at the side.
+  art+=panes([shade(x+w,5,y-5,h,40)],shadow)+form([...cube(x,5,w,y-5,0,h-1,cream,'#9d9585'),...cube(x+5,9,7,6,h-1,1.8,'#a89c86','#948d80')]);
+  const r=right(x+w+.03);
+  art+=panes([...grid(r,6,h-3.8,17,2,6,1,.42,.9),...[0,1,2,3].map(i=>arch(r,7+i*4,8.6,1.7,4))],dark)+line([r(5,h-4.6),r(y,h-4.6)],tone(deep),.4);
+  art+=lines([9.4,12.6,15.4].map(z=>[r(15.4,z),r(22.6,z)]),tone('#4a4642'),.34)+lines([[r(16,9.4),r(21.6,12.6)],[r(21.6,12.6),r(16,15.4)],[r(16,6),r(21.6,9.4)],...[9.4,12.6,15.4].flatMap(z=>[[r(15.4,z+1),r(22.6,z+1)],[r(15.4,z),r(15.4,z+1)],[r(22.6,z),r(22.6,z+1)]])],tone('#4a4642'),.16);
+  // The front: windows under the roof, a carved band, and the arch in rings.
+  const f=front(y+.05),bow=(R,z=9.4,n=18)=>[f(mid+R,5),...Array.from({length:n+1},(_,i)=>f(mid+R*Math.cos(pi*i/n),z+R*Math.sin(pi*i/n))),f(mid-R,5)];
+  art+=form([x,x+w-2.5].flatMap(a=>[...cube(a,y,2.5,.4,0,h-4.5,pale),...cube(a+.3,y+.4,1.9,.25,3.4,h-8.6,cream)]));
+  art+=panes(grid(front(y+.05),x+.7,h-3.4,w-1.4,2.3,6,1,.5,.86),dark)+form([...cube(x-.3,y-.2,w+.6,1,h-4.5,.7,pale),...cube(x-.5,y-.5,w+1,1.5,h-1,.75,pale,'#b5a98f')])+form(Array.from({length:9},(_,i)=>cube(x+.1+i*2.02,y+.3,.7,.5,h-.25,.6,pale)).flat());
+  art+=panes([bow(5.75)],on(pale))+panes([bow(5.3)],on(deep))+panes([bow(4.7)],on(cream))+panes([bow(4.2)],on(deep))+panes([bow(3.7)],dark);
+  art+=lines(Array.from({length:15},(_,i)=>{const a=pi*(i+.5)/15;return [f(mid+4.8*Math.cos(a),9.4+4.8*Math.sin(a)),f(mid+5.2*Math.cos(a),9.4+5.2*Math.sin(a))]}),on(pale),.3);
+  const bar=tone(glow?'#a07c48':lit?'#8b7d60':'#c9bb98');
+  art+=lines([Array.from({length:17},(_,i)=>f(mid+1.9*Math.cos(pi*i/8),9.7+1.9*Math.sin(pi*i/8))),...[0,1,2,3,4].map(i=>{const a=pi*i/4;return [f(mid+1.9*Math.cos(a),9.7+1.9*Math.sin(a)),f(mid+3.7*Math.cos(a),9.4+3.7*Math.sin(a))]}),[f(mid-1.9,9.7),f(mid-1.9,5)],[f(mid+1.9,9.7),f(mid+1.9,5)],[f(mid-3.7,7.6),f(mid+3.7,7.6)]],bar,.2);
+  art+=lines([x+2.9,x+5.2,x+w-7.2,x+w-4.9].map(a=>[0,1,2,3,4].map(k=>f(a+k*.5,15.35-.45*Math.sin(pi*k/4)))),on(deep),.24);
+  // Doors, and the marquee: a white board for the show in a painted frame.
+  art+=panes(grid(f,x+1,.1,w-2,2.9,8,1,.8,1),glow?'#fff0c8':tone('#5b4a38'))+paint(slab(x+.4,y,w-.8,4.6,.05),glow?'#c9a769':tone('#8f897d'));
+  const mx=x+.7,mw=w-.9,my=y+.3,md=4.4,F=front(my+md+.05),R=right(mx+mw+.05),bulbs=(a,b,n)=>Array.from({length:n},(_,i)=>{const t=(i+.5)/n,p=a.map((v,k)=>v+(b[k]-v)*t);return [p,[p[0]+.02,p[1],p[2]]]}),lamp=glow?'#fff3c4':tone('#f6ecc9');
+  art+=form([...cube(mx,my,mw,md,3.1,3.5,red,'#8a4a38'),...cube(mx-.15,my,mw+.3,md+.15,3,.35,gold),...cube(mx-.15,my,mw+.3,md+.15,6.4,.35,gold,'#8a4a38')]);
+  art+=paint(patch(F,mx+.8,3.75,mw-1.6,2.3),glow?'#fff8e2':tone('#f3f0e4'))+paint([R(my+md-.7,3.75),R(my+.5,3.75),R(my+.5,6.05),R(my+md-.7,6.05)],glow?'#efe0b8':tone('#f3f0e4',.72));
+  art+=onSign('GLIDE TONIGHT',mx+1.55,my+md+.09,4.3,.69,.6,on('#3a3633'),.3);
+  // The upright sign stands out from the corner, so it reads from the street.
+  const sx=x+.1,sw=1.2,sy=y+.7,sd=4.4,z0=7.9,sh=15.4,side=sx+sw+.03;
+  art+=lines([3,9,14].map(z=>[[sx+.6,y,z0+z],[sx+.6,sy+.2,z0+z]]),tone('#4a4642'),.34)+form([...cube(sx,sy,sw,sd,z0,sh,'#c4643a'),...cube(sx-.15,sy-.3,sw+.3,sd+.6,z0+sh,.5,gold),...cube(sx-.05,sy-.1,sw+.1,sd+.2,z0+sh+.5,1.1,red,'#8a4a38'),...cube(sx+.1,sy+.8,sw-.2,sd-1.6,z0+sh+1.6,.9,gold),...cube(sx-.1,sy+.4,sw+.2,sd-.8,z0-.6,.6,gold)]);
+  art+=paint([[side,sy+sd-.45,z0+.35],[side,sy+.45,z0+.35],[side,sy+.45,z0+sh-.35],[side,sy+sd-.45,z0+sh-.35]],tone(red,glow?1.2:.86))+paint(patch(front(sy+sd+.03),sx+.25,z0+.35,sw-.5,sh-.7),tone(red,glow?1.3:1));
+  art+=[...'CHICAGO'].map((ch,i)=>onRight(ch,side+.02,sy+sd/2+1.3,z0+sh-1.95-i*2.1,2.6,.68,glow?'#fff6dc':tone('#fbf6e6'),.36)).join('');
+  art+=lines([...bulbs([side,sy+.2,z0+.2],[side,sy+.2,z0+sh-.2],20),...bulbs([side,sy+sd-.2,z0+.2],[side,sy+sd-.2,z0+sh-.2],20)],lamp,.22);
+  // On top of the marquee: scrolls, a painted sun and the name.
+  const c0=mx+mw/2,top=6.75,crest=[[-7.9,0],[-7.7,1.1],[-6.9,1.5],[-6,1.1],[-4.6,1],[-2.6,1.7],[2.6,1.7],[4.6,1],[6,1.1],[6.9,1.5],[7.7,1.1],[7.9,0]].map(([a,z])=>F(c0+a,top+z)),ball=(q,c)=>panes([oval(0,0,q,q,0,18).map(([u,v])=>F(c0+u,8.2+v))],on(c));
+  art+=paint(crest,on('#c4643a'))+lines([crest],on(gold),.3)+lines([-1,1].map(s=>[[7,.9],[6.4,.45],[5.2,.5],[4,.9],[2.8,.8]].map(([a,z])=>F(c0+s*a,top+z))),on(gold),.24)+ball(2.25,red)+ball(1.95,gold)+ball(1.45,'#4a6f8c')+ball(1,'#d8a045');
+  art+=onSign('CHICAGO',c0-6.45,my+md+.09,7.65,1.29,.62,on('#7a3324'),.62)+onSign('CHICAGO',c0-6.6,my+md+.14,7.75,1.29,.62,glow?'#fff6dc':tone('#fbf8ee'),.42);
+  art+=lines([...bulbs([mx,my+md+.17,6.58],[mx+mw,my+md+.17,6.58],24),...bulbs([mx,my+md+.17,3.17],[mx+mw,my+md+.17,3.17],24),...bulbs([mx+mw+.17,my+md,6.58],[mx+mw+.17,my,6.58],7),...bulbs([mx+mw+.17,my+md,3.17],[mx+mw+.17,my,3.17],7)],lamp,.26);
+  // Across the alley: a low shop.
+  art+=form([...cube(32.2,6,6.6,y-7,0,8,'#a79c8a','#8b857b'),...cube(32.1,6,6.8,y-6.9,7.9,.5,'#cfc4aa','#8b857b')])+panes([...grid(front(y-.97),32.6,4,5.8,3.4,3,1,.6,.8),...grid(front(y-.97),32.5,.2,6,2.9,2,1,.84,.92),...grid(right(38.83),7,4,15,3.4,6,1,.5,.8)],dark);
+  art+=glow?spotlight(4,18,13.5,glow,box)+spotlight(35.6,14,8.4,glow,box):'';
+  return art+people([[8.4,29.2,'#a4574a'],[10.6,29.6,'#4f7286'],[15,29.6,'#c79a48'],[18.4,29.8,'#5f7d63'],[21.6,29.6,'#d9d4c8'],[22.8,29.8,'#a4574a'],[31.4,29.4,'#8d6a9a'],[34,29.6,'#4f7286']],tone,glow)+lamps([[5,30],[36,30]],tone,glow)+grove([[2.4,28.6,.7],[38,28.6,.7]],tone,'#6f9a58')+form([...cab(4,31.2,'#c79a48'),...cab(18,34,'#4f7286'),...cab(29,31.2,'#d9d4c8')]);
  }},
  // Wrigley Field: the red marquee at the corner, ivy on the outfield wall, the
  // green scoreboard above the bleachers and seats on the roofs across the street.
@@ -270,80 +295,95 @@ const places={
   art+=glow?spotlight(34,51.4,9.2,glow,box)+spotlight(55,30,9.2,glow,box):'';
   return art+grove([[12.4,58.4,.75],[20,58.5,.8],[28,58.4,.75],[64.6,14,.8],[64.8,24,.85],[64.6,35,.8]],tone,'#6f9a58')+people([[33,58.6,'#3f6fa0'],[37,58.8,'#d9d4c8'],[45,58.6,'#3f6fa0'],[50,58.4,'#a4574a'],[54.6,56.8,'#3f6fa0'],[57,57.8,'#c79a48'],[59.2,54,'#3f6fa0'],[61,55.4,'#d9d4c8'],[62.6,50,'#3f6fa0'],[62.4,44,'#a4574a']],tone,glow)+lamps([[16,59],[40,59],[63.6,58.6],[64.4,47]],tone,glow)+form([...cab(14,60.6,'#a4574a'),...cab(32,62.4,'#d9d4c8'),...cab(52,60.6,'#4f7286')]);
  }},
- // Soldier Field: two old rows of stone columns, and between them the bowl of
- // glass and steel that leans out over them.
- soldierfield:{lot:[74,60],ground:'#8a9a70',scale:1.65,flood:true,beams:[[13.2,48.5,10],[61.8,48.5,10]],draw({form,tone,glow,lit,box}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),turf=glow?1.3:1,dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#7fa0ad'),stone='#d6cdb8',steel='#c3cac9',cx=37,cy=25;
+ // Soldier Field: the old wall with its open rows of stone columns, and inside
+ // it the glass bowl, with four floors of suites stacked along the far side.
+ soldierfield:{lot:[74,60],ground:'#8a9a70',scale:1.65,flood:true,beams:[[12.4,48.6,4.4],[62.6,48.6,4.4]],draw({form,tone,glow,lit,box}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),turf=glow?1.3:1,dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#6f8a90'),stone='#d8d1bf',cap='#ebe5d5',steel='#c9cfcd',cx=37,cy=25;
   let art=paint(slab(3,4,68,49.4),tone('#b5ae9e'))+paint(slab(0,55.4,74,4.6),tone('#66696c'))+lines([[[1,57.7,.04],[73,57.7,.04]]],tone('#d9c58a'),.14);
   art+=grove([[2,20,.95],[2,32,.9],[2.2,43,.95]],tone,'#5f9356');
   // A rounded box around the middle: `a` and `b` are its half sizes.
   const n=48,ang=i=>2*pi*i/n,loop=(a,b,z,p=.5)=>Array.from({length:n+1},(_,i)=>{const c=Math.cos(ang(i)),s=Math.sin(ang(i));return [cx+a*Math.sign(c)*Math.abs(c)**p,cy+b*Math.sign(s)*Math.abs(s)**p,typeof z==='function'?z(c,s):z]});
   const band=belt;
   const outward=(z=.01)=>(x,y)=>[x,y,z],inward=(z=1)=>(x,y)=>[-x*.8,-y*.8,z];
-  // The rim is high along both sides, highest at the back, and low at the ends.
-  const rim=(c,s)=>7+(s<0?8.4:5)*Math.abs(s)**1.6,mid=(c,s)=>4+(s<0?3:.6)*Math.abs(s)**1.6;
+  // The rim is low at the ends and higher along both sides.
+  const rim=(c,s)=>7+(s<0?2.6:4.6)*Math.abs(s)**1.6,mid=(c,s)=>4+(s<0?1:.6)*Math.abs(s)**1.6;
   art+=panes([loop(33,21.6,.04).map(([x,y,z])=>[x+3,y-1.4,z])],shadow);
   // The field with its lines.
   const g0=[loop(20.6,9.4,.06)];
   art+=panes(g0,tone('#3f7f4c',turf))+Array.from({length:12},(_,i)=>paint(slab(cx-15+i*2.5,cy-6,2.5,12,.08),tone(i%2?'#4a9455':'#56a261',turf))).join('')+[cx-17.4,cx+15].map(x=>paint(slab(x,cy-6,2.4,12,.08),on('#2f4a66'))).join('')+onSignFlat('BEARS',cx-16.9,cy+4.6)+lines([[[cx-17.4,cy-6,.1],[cx+17.4,cy-6,.1],[cx+17.4,cy+6,.1],[cx-17.4,cy+6,.1],[cx-17.4,cy-6,.1]],...Array.from({length:13},(_,i)=>[[cx-15+i*2.5,cy-6,.1],[cx-15+i*2.5,cy+6,.1]])],on('#f4f6f0'),.14)+panes([oval(cx,cy,1.5,1.5,.11,16)],on('#c96f3f'));
   art+=people([[31,24],[32,27],[33.4,22.4],[36,28.4],[41,24]].map(([x,y])=>[x,y,'#2f4a66']).concat([[34.6,24.6,'#efece2'],[35,26.8,'#efece2'],[43,28,'#efece2']]),tone,glow);
-  // Seats: a low ring, a band of glass suites at the back, then the upper deck.
-  // Row by row, from the field up.
+  // Seats, row by row from the field up, in two decks.
   const seats=(A,B,k)=>Array.from({length:k},(_,j)=>{const at=t=>A.map((p,i)=>p.map((v,m)=>v+(B[i][m]-v)*t));return form(band(at(j/k),at((j+1)/k),j%2?'#4f6b80':'#5b788d',inward(),4))}).join('');
-  const l0=loop(21,9.8,1),l1=loop(25.6,13.6,mid),l2=loop(26,14,(c,s)=>mid(c,s)+(s<0?2.4*Math.abs(s):.2)),l3=loop(31,19.4,rim);
-  art+=form(band(l0.map(([x,y])=>[x,y,0]),l0,'#7f8b8f',(x,y)=>[-x,-y,0],3))+seats(l0,l1,6)+form(band(l1,l2,i=>glow?i%2?'!#ffdc98':'!#ecc47e':i%2?'#7fa0ad':'#93b1bc',(x,y)=>[-x,-y,.01],2))+seats(l2,l3,7);
+  const l0=loop(21,9.8,1),l1=loop(25.6,13.6,mid),l2=loop(26,14,(c,s)=>mid(c,s)+.8*Math.abs(s)+.2),l3=loop(31,19.4,rim);
+  art+=form(band(l0.map(([x,y])=>[x,y,0]),l0,'#7f8b8f',(x,y)=>[-x,-y,0],3))+seats(l0,l1,5)+form(band(l1,l2,'#3c4c55',(x,y)=>[-x,-y,.01],4))+seats(l2,l3,5);
+  // The suites: four floors of glass behind the far seats, with a long truss
+  // of lamps on the roof.
+  const s0=29,s1=44,side=(a,b,z)=>loop(a,b,z).slice(s0-1,s1),q0=side(31,19.4,0),back=side(31,23.4,0),lift=(l,z)=>l.map(([x,y])=>[x,y,z]),base2=9.3,floor=1.55;
+  art+=form([[[...lift([q0.at(-1),back.at(-1)],8),...lift([back.at(-1),q0.at(-1)],base2+4*floor)],'#a9bcbc',[1,.1,0]]]);
+  for(let j=0;j<4;j++){const z=base2+j*floor-.4;art+=form([...band(lift(q0,z),lift(q0,z+1.1),i=>glow?i%2?'!#ffdc98':'!#e2b978':i%2?'#4d6670':'#5d7781',(x,y)=>[-x,-y,.01],2),...band(lift(q0,z+1.1),lift(q0,z+floor),'#dfe2dc',(x,y)=>[-x,-y,.01],4)])}
+  const tz=base2+4*floor-.4;
+  art+=form([[[...lift(q0,tz),...lift(back,tz).reverse()],steel,up]])+lines([lift(q0,tz+.1),lift(q0,tz+1.3)],tone('#e3e6e1'),.28)+lines(q0.slice(1).map((p,i)=>[[...q0[i].slice(0,2),tz+(i%2?1.3:.1)],[p[0],p[1],tz+(i%2?.1:1.3)]]),tone('#aab4b4'),.2)+lines(q0.filter((_,i)=>i>1&&i<q0.length-2).map(([x,y])=>[[x-.5,y,tz+1.55],[x+.5,y,tz+1.55]]),glow?'#fffbe0':tone('#eef1ec'),.5);
   // Fans, thinner toward the ends.
-  const shirts=['#2f4a66','#d9d4c8','#c96f3f'],spots=Array.from({length:220},(_,j)=>{const i=25+Math.floor(dice(j)*22),t=.06+.88*dice(j+.31),low=dice(j+.57)<.55,[A,B]=low?[l0,l1]:[l2,l3];return [j%3,A[i].map((v,m)=>v+(B[i][m]-v)*t+(m===2?.3:0))]});
+  const shirts=['#2f4a66','#d9d4c8','#c96f3f'],spots=Array.from({length:190},(_,j)=>{const i=25+Math.floor(dice(j)*22),t=.06+.86*dice(j+.31),low=dice(j+.57)<.55,[A,B]=low?[l0,l1]:[l2,l3];return [j%3,A[i].map((v,m)=>v+(B[i][m]-v)*t+(m===2?.3:0))]});
   art+=shirts.map((c,m)=>lines(spots.filter(s=>s[0]===m).map(([,p])=>[p,[p[0]+.02,p[1],p[2]]]),tone(c,glow?1.35:1),.36)).join('');
   // Screens at both ends.
   const screen=(x,turn,seen)=>{const f=frame(x,cy,turn),put=(a,z)=>f(a,.03,z);return lines([-4,0,4].map(a=>[f(a,-.4,5),f(a,-.4,11)]),tone('#7f8b8f'),.4)+form(prism([f(-5.6,0),f(5.6,0),f(5.6,-1),f(-5.6,-1)].map(([a,b])=>[a,b]),9,5,'#2f3b40','#6d787c'))+(!seen?lines([[f(-5.4,-1.04,10.6),f(5.4,-1.04,10.6)],[f(-5.4,-1.04,12.4),f(5.4,-1.04,12.4)],...[-4,-2,0,2,4].map(a=>[f(a,-1.04,9.2),f(a,-1.04,13.8)])],tone('#5b686d'),.24):paint(patch(put,-5.1,9.5,10.2,4),glow?'#8fc1d8':tone('#4f86a0'))+paint(patch(put,-4.6,10,4.2,3),glow?'#f3d9a0':tone('#8fb0b6'))+lines([[put(.6,12.4),put(4.4,12.4)],[put(.6,11.4),put(3.6,11.4)],[put(.6,10.4),put(4,10.4)]],on('#eef2ec'),.3))};
-  // The outside of the bowl: glass below, panels of steel that lean out.
-  const o0=loop(27.4,17,5.2),o1=loop(29,18.6,(c,s)=>Math.max(5.6,rim(c,s)-1.6)),o2=loop(31.3,19.7,(c,s)=>rim(c,s)+.25);
-  const seen=([p])=>p[0][1]>cy-4||p[0][0]>cx+20;
-  art+=form([...band(loop(27,16.6,0),o0,glow?'!#caa565':'#8d9a9d',outward(),2),...band(o0,o1,i=>glow?i%3?'!#ecc47e':'!#8c7a58':i%3?'#8fb0bb':'#a9bcc2',outward(-.2)),...band(o1,o2,i=>i%2?steel:'#cfd5d3',outward(-.3),2)].filter(seen))+form(band(l3,o2,'#e3e6e1',()=>up,6));
-  art+=lines([o2],on('#eef1ec'),.3)+screen(8.6,pi/2,true)+screen(65.4,-pi/2);
-  // The columns stand in two rows along the front, on a wall with arched gates.
-  const y0=51,x0=11,w=52,base=3,ch=4;
-  art+=panes([shade(x0+w,y0-5,5,base+ch+1.4,74)],shadow)+form(cube(x0,y0-5,w,5,0,base,stone,'#c9bfa8'))+panes(Array.from({length:17},(_,i)=>arch(front(y0+.03),x0+1.2+i*2.95,.1,2,2.4,5)),dark)+line([[x0,y0+.05,base-.25],[x0+w+.03,y0+.05,base-.25],[x0+w+.03,y0-5,base-.25]],tone('#e6dec9'),.36);
-  const xs=Array.from({length:19},(_,i)=>x0+4.4+i*2.4);
-  art+=form(cube(x0+3.2,y0-4.4,45.6,.6,base,ch,'#a59c88'))+columns(xs.map(x=>[x,y0-3]),base,ch,tone,'#d3c9b2',.75)+columns(xs.map(x=>[x,y0-1]),base,ch,tone,'#e6dec9',.8);
-  art+=form([...cube(x0+3,y0-4.4,46,4.2,base+ch,1.1,'#e3dac4','#cfc6b0'),...cube(x0+2.7,y0-4.7,46.6,4.8,base+ch+1.1,.4,'#ece4d0','#d6cdb8')]);
-  for(const x of [x0-.6,x0+w-4.6])art+=form([...cube(x,y0-5.3,5.2,5.6,0,base+ch+1.8,stone),...cube(x-.25,y0-5.55,5.7,6.1,base+ch+1.8,.5,'#ece4d0','#cfc6b0')])+panes([arch(front(y0+.33),x+1.5,.1,2.2,4),...grid(front(y0+.33),x+.9,5,3.4,2.2,3,1,.5,.9)],dark);
-  art+=onSign('SOLDIER FIELD',29.8,y0-.16,base+ch+.22,.74,.34,on('#5b5348'),.22);
-  art+=glow?spotlight(13.2,48.5,9.3,glow,box)+spotlight(61.8,48.5,9.3,glow,box):'';
+  // The outside of the bowl: a curved skin of pale green glass that leans out.
+  const o=t=>loop(27.4+3.9*t**.7,17+2.7*t**.7,(c,s)=>5+(rim(c,s)+.25-5)*t),seen=([p])=>p[0][1]>cy-4||p[0][0]>cx+20,skins=glow?['!#c9a669','!#a98d60']:['#a9c3bf','#96b2b0'];
+  art+=form(band(loop(27,16.6,0),o(0),glow?'!#8c7a58':'#8d9a9d',outward(),2).filter(seen))+[0,1,2,3].map(j=>form(band(o(j/4),o((j+1)/4),skins[j%2],outward(-.25),3).filter(seen))).join('')+form(band(l3,o(1),'#e3e6e1',()=>up,6));
+  const rims=o(1),lows=o(0),highs=o(.98);
+  art+=lines(lows.flatMap((p,i)=>i%2===0&&i<n&&(q=>(q[1]-p[1])*.406+(p[0]-q[0])*.648>.1)(lows[i+1])?[[p,o(.5)[i],highs[i]]]:[]),on(glow?'#7a6544':'#c5d6d2'),.14)+lines([rims],on('#eef1ec'),.3)+screen(8.6,pi/2,true)+screen(65.4,-pi/2);
+  // The old front: a plain wall with small windows, and two rows of columns
+  // that stand free on top of it, under a low roof with a gable at each end.
+  const y0=51,x0=9.6,w=55,base=3.7,ch=4.3,X=x0+5.4,W=w-10.8;
+  art+=panes([shade(x0+w,y0-5.4,5.4,base,74)],shadow)+form([...cube(x0,y0-5.4,w,5.4,0,base,stone,'#cbc3b0'),...cube(x0-.2,y0-5.6,w+.4,5.8,base-.5,.5,cap,'#cbc3b0')])+panes([...Array.from({length:18},(_,i)=>i).filter(i=>i<7||i>10).map(i=>patch(front(y0+.03),x0+1.4+i*2.97,1,1,1.5)),...[0,1,2].map(i=>patch(front(y0+.03),x0+w/2-5+i*3.8,.1,2.2,2.5)),patch(right(x0+w+.03),y0-3.6,.1,1.8,2.3)],dark);
+  const xs=Array.from({length:18},(_,i)=>X+1+i*(W-2)/17);
+  art+=paint(slab(X,y0-5,W,4.6,base+.02),tone('#8d897c'))+columns(xs.map(x=>[x,y0-4.2]),base,ch,tone,'#c3bba7',.72)+columns(xs.map(x=>[x,y0-.9]),base,ch,tone,'#e9e3d3',.84)+columns([[X+W-1,y0-2.5]],base,ch,tone,'#d3ccb9',.8);
+  art+=form(cube(X-.3,y0-5.1,W+.6,5,base+ch,1,cap,'#d0c8b5'))+form(pitched(flat,X-.6,y0+.2,W+1.2,5.6,base+ch+1,1.3,'#b9bcb2',stone));
+  art+=onSign('SOLDIER FIELD',cx-7.3,y0-.06,base+ch+.2,.76,.32,on('#5b5348'),.22);
+  // Flags along its roof.
+  art+=[X+5,cx,X+W-5].map((x,i)=>line([[x,y0-2.6,base+ch+2.2],[x,y0-2.6,base+ch+6.4]],tone('#c9cdc6'),.18)+paint([[x+.1,y0-2.6,base+ch+6.3],[x+2.3,y0-2.6,base+ch+6.1],[x+2.2,y0-2.6,base+ch+4.9],[x+.1,y0-2.6,base+ch+5]],on(['#c96f3f','#e8e6dc','#2f4a66'][i]))).join('');
+  art+=glow?spotlight(12.4,48.6,base+.1,glow,box)+spotlight(62.6,48.6,base+.1,glow,box):'';
   return art+grove([[4,53.4,.85],[72,10,.9],[72.2,22,.95],[72,34,.9],[72,46,.9],[69.4,53.2,.85],[14,53.6,.7],[60,53.6,.7]],tone,'#5f9356')+people([[20,53.4,'#2f4a66'],[23,53.8,'#c96f3f'],[24.2,53.5,'#d9d4c8'],[30,54.2,'#2f4a66'],[36,53.6,'#2f4a66'],[37.2,54,'#c96f3f'],[43,53.8,'#2f4a66'],[49,53.5,'#d9d4c8'],[54,54.1,'#2f4a66']],tone,glow)+lamps([[9,54.6],[27,54.6],[46,54.6],[65,54.6]],tone,glow,3.6)+form([...cab(12,55.8,'#d9d4c8'),...cab(34,58,'#a4574a'),...cab(56,55.8,'#4f7286')]);
   function onSignFlat(text,x,y){return word(text,(u,v)=>[x+1.75-v*.8,y-u*1.22,.11],on('#e0905c'),.26)}
  }},
- // United Center: a wide hall of pale stone with rows of arches and a round
- // roof, and the glass atrium with the bronze player.
- unitedcenter:{lot:[64,54],ground:'#a5a196',scale:1.55,beams:[[14,13,12.5],[48,13,12.5]],draw({form,tone,glow,lit,box}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#6f8f9b'),stone='#d3cab6',trim='#b9ae97',red='#b0322a',cx=31,cy=21,n=60;
+ // United Center: plain walls of pale stone, a broad front with tall banners
+ // between white fins, a round roof, and the glass atrium at the side.
+ unitedcenter:{lot:[64,54],ground:'#a5a196',scale:1.55,beams:[[11,12,14.4],[44,12,14.4]],draw({form,tone,glow,lit,box}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffd98a':lit?tone('#45606c'):tone('#5f7680'),stone='#cdc3ae',pale='#dcd3bf',trim='#b3a892',blue=glow?'#8fb4dc':tone('#33507e'),red='#a43a34',cx=28,cy=21,n=60,A=24.6,B=17,H=12.4;
   const loop=(a,b,z,p=.42)=>Array.from({length:n+1},(_,i)=>{const c=Math.cos(2*pi*i/n),s=Math.sin(2*pi*i/n);return [cx+a*Math.sign(c)*Math.abs(c)**p,cy+b*Math.sign(s)*Math.abs(s)**p,z]});
-  const band=(A,B,color,z=.01,by=3)=>belt(A,B,color,(x,y)=>[x,y,z],by);
-  let art=paint(slab(2,3,60,43),tone('#c2baa8'))+street(64,48.6,5.4,tone)+grove([[1.6,10,.85],[1.6,22,.9],[1.6,34,.85]],tone,'#6f9a58')+panes([loop(27,17,.05).map(([x,y,z])=>[x+4,y-1.8,z])],shadow);
-  art+=form([...band(loop(27,17,0),loop(27,17,9.4),stone),...band(loop(27.4,17.4,4),loop(27.4,17.4,4.6),trim),...band(loop(27.4,17.4,4.6),loop(27,17,4.7),'#e3dac6',9),...band(loop(27.5,17.5,8.6),loop(27.5,17.5,9.8),'#e0d7c3')]);
-  // Openings follow the curved wall: tall arches below, windows above.
-  const wall=loop(27.06,17.06,0),walk=[0];for(let i=0;i<n;i++)walk.push(walk[i]+Math.hypot(wall[i+1][0]-wall[i][0],wall[i+1][1]-wall[i][1]));
-  const along=(d,z)=>{let i=0;while(i<n-1&&walk[i+1]<d)i++;const t=(d-walk[i])/(walk[i+1]-walk[i]);return [wall[i][0]+(wall[i+1][0]-wall[i][0])*t,wall[i][1]+(wall[i+1][1]-wall[i][1])*t,z]},len=walk[n],m=46;
-  const seen=Array.from({length:m},(_,i)=>i*len/m).filter(d=>{const [x,y]=along(d+1,0);const a=along(d,0),b=along(d+2,0),out=[b[1]-a[1],a[0]-b[0]];return out[0]*.406+out[1]*.648>.12*Math.hypot(...out)&&x+y>0});
-  art+=panes(seen.map(d=>arch((a,z)=>along(d+.5+a,z),0,.2,1.9,3.4,5)),dark)+panes(seen.map(d=>patch((a,z)=>along(d+.45+a,z),0,5.4,2,2.5)),dark)+lines(seen.map(d=>[along(d+.1,.1),along(d+.1,8.5)]),tone(trim),.3)+lines(seen.map(d=>[along(d+1.45,5.4),along(d+1.45,7.9)]),tone(stone),.16);
-  // The roof rises in three flat steps to a ring in the middle.
-  art+=form([...band(loop(27.5,17.5,9.8),loop(24.6,14.8,10.3),'#d9dbd5',9),...band(loop(24.6,14.8,10.3),loop(22.4,12.8,12),'#cfd2cc',1.2),...band(loop(22.4,12.8,12),loop(9,5,13),'#e0e2dc',9),...band(loop(9,5,13),loop(8.6,4.7,13.8),'#c3c8c3'),[loop(8.6,4.7,13.8).slice(1),'#d3d6d0',up]])+lines([...[5,10,15,20,25,30,35,40,45,50,55,60].map(i=>[loop(22.4,12.8,12.02)[i],loop(9,5,13.02)[i]])],tone('#b9bdb7'),.14);
-  art+=word('UNITED CENTER',(u,v)=>[cx-14.2+u*1.5,cy+10.6-v*1.35,12.3],on('#b0322a'),.62);
-  // A wide gate at the front with the name, and the atrium at the right.
-  const gx=15,gw=20,gy=cy+16.6,gd=3.4;
-  art+=panes([shade(gx+gw,gy,gd,8,64)],shadow)+form([...cube(gx,gy,gw,gd,0,8.4,stone,'#c3baa5'),...cube(gx-.3,gy-.2,gw+.6,gd+.5,8.4,.6,'#e6decb','#cdc4b0')])+panes([...Array.from({length:5},(_,i)=>arch(front(gy+gd+.03),gx+1+i*3.8,.1,2.8,4.3)),patch(right(gx+gw+.03),gy+.6,.2,2,4)],dark)+line([[gx,gy+gd+.05,4.9],[gx+gw+.03,gy+gd+.05,4.9],[gx+gw+.03,gy,4.9]],tone(trim),.34);
-  art+=form(cube(gx+1,gy+gd,gw-2,.35,5.4,2.4,red,'#8f3a30'))+onSign('UNITED CENTER',gx+1.75,gy+gd+.4,5.95,.86,.62,on('#f8f4e8'),.32);
-  const ax=40,aw=17,ay=cy+15.4,ad=9,ah=6.4;
-  art+=panes([shade(ax+aw,ay,ad,ah,64)],shadow)+form(cube(ax,ay,aw,ad,0,ah,glow?'#c9a163':'#9db8c0','#cfd8d8'))+glaze(ax,ay,aw,ad,.15,ah-.7,glow?'#ffe2a6':tone('#7f9fab'),{cols:10,side:5,rows:3,fill:.9,tall:.9})+line([[ax,ay+ad+.05,ah-.2],[ax+aw+.05,ay+ad+.05,ah-.2],[ax+aw+.05,ay,ah-.2]],on('#e9ece6'),.5);
-  art+=form(vault(ax+2,ay+1.2,aw-4,ad-2.4,ah,2.2,i=>glow?(i%2?'!#ffdc98':'!#ecc47e'):i%2?'#b7cbd0':'#a3bac1',6))+paint(Array.from({length:7},(_,i)=>[ax+aw-1.98,ay+ad/2-(ad/2-1.2)*Math.cos(pi*i/6),ah+2.2*Math.sin(pi*i/6)]),glow?'#d9b06c':tone('#7b98a1'));
-  // The statue: a leap with the ball held high, on a dark block.
-  const sx=48,sy=ay+ad+1.6,b=(u,v)=>flatly(sx,sy,1.5,1)([u,v]),bronze=glow?'#c79a5a':tone('#6d5236');
+  const band=(P,Q,color,z=.01,by=3)=>belt(P,Q,color,(x,y)=>[x,y,z],by);
+  let art=paint(slab(2,3,60,43),tone('#c2baa8'))+street(64,48.6,5.4,tone)+grove([[1.4,10,.85],[1.4,22,.9],[1.4,34,.85]],tone,'#6f9a58')+panes([loop(A,B,.05).map(([x,y,z])=>[x+5,y-2,z])],shadow);
+  art+=form([...band(loop(A,B,0),loop(A,B,H),stone),...band(loop(A+.4,B+.4,H-.7),loop(A+.4,B+.4,H+.4),pale)]);
+  // Joints of the stone, and a low row of doors and a high one of windows.
+  const inFront=i=>{const p=loop(A,B,0),a=p[i],b=p[i+1];return b&&(b[1]-a[1])*.406+(a[0]-b[0])*.648>.05},until=loop(A,B,0).findIndex((_,i)=>!inFront(i));
+  art+=lines([2.9,5.2,7.5,9.8].map(z=>loop(A+.03,B+.03,z).slice(0,until+1)),tone(trim),.14);
+  const wall=loop(A+.05,B+.05,0),walk=[0];for(let i=0;i<n;i++)walk.push(walk[i]+Math.hypot(wall[i+1][0]-wall[i][0],wall[i+1][1]-wall[i][1]));
+  const along=(d,z)=>{let i=0;while(i<n-1&&walk[i+1]<d)i++;const t=(d-walk[i])/(walk[i+1]-walk[i]);return [wall[i][0]+(wall[i+1][0]-wall[i][0])*t,wall[i][1]+(wall[i+1][1]-wall[i][1])*t,z]},len=walk[n],m=30;
+  const seen=Array.from({length:m},(_,i)=>i*len/m).filter(d=>{const a=along(d,0),b=along(d+2,0),out=[b[1]-a[1],a[0]-b[0]];return out[0]*.406+out[1]*.648>.12*Math.hypot(...out)});
+  art+=panes(seen.flatMap(d=>[patch((a,z)=>along(d+.8+a,z),0,.2,2.6,2),patch((a,z)=>along(d+.8+a,z),0,H-2.2,2.6,.8)]),dark);
+  // The roof rises in flat steps to a ring in the middle.
+  art+=form([...band(loop(A+.4,B+.4,H+.4),loop(A-2.6,B-2.4,H+.9),'#d5d6cf',9),...band(loop(A-2.6,B-2.4,H+.9),loop(A-4.4,B-4,H+2.2),'#c9ccc6',1.2),...band(loop(A-4.4,B-4,H+2.2),loop(8,4.6,H+3.2),'#dcddd7',9),...band(loop(8,4.6,H+3.2),loop(7.6,4.3,H+4),'#c3c8c3'),[loop(7.6,4.3,H+4).slice(1),'#d3d6d0',up]])+lines([5,10,15,20,25,30,35,40,45,50,55,60].map(i=>[loop(A-4.4,B-4,H+2.22)[i],loop(8,4.6,H+3.22)[i]]),tone('#b9bdb7'),.14);
+  art+=word('UNITED CENTER',(u,v)=>[cx-12.9+u*1.36,cy+9.6-v*1.25,H+2.5],on('#4a648c'),.5);
+  // The front: a flat block a little higher than the walls.
+  const gx=11,gw=34,gy=cy+15,gd=4.6,gh=14.8,fy=gy+gd,F=front(fy+.03);
+  art+=panes([shade(gx+gw,gy,gd,gh,64)],shadow)+form([...cube(gx,gy,gw,gd,0,gh,pale,'#bdb39e'),...cube(gx-.2,gy-.2,gw+.4,gd+.4,gh-.5,.5,'#e6decb','#c7bda8'),...[gx-.5,gx+gw-2].flatMap(x=>cube(x,gy+.4,2.5,gd-.1,0,gh+.6,stone,'#bdb39e'))])+lines([5.2,7.5,9.8,12.3].map(z=>[F(gx+2,z),F(gx+gw-2,z)]),tone('#c3b9a3'),.13);
+  // Three tall banners at each side, between white fins, with windows above.
+  for(const [a,c] of [[gx+3.6,['#a43a34','#2f3a44','#a43a34']],[gx+gw-12.6,['#2f3a44','#a43a34','#2f3a44']]]){
+   art+=panes([0,1,2].map(i=>patch(F,a+i*3,3.9,2.5,6.7)),glow?'#ffd98a':tone('#5f7680'))+c.map((k,i)=>paint(patch(F,a+.25+i*3,4.2,2,6.1),tone(k,glow?1.5:1))).join('')+panes([0,1,2].map(i=>patch(F,a+i*3,11,2.5,.9)),dark);
+   art+=lines(c.map((_,i)=>[F(a+.7+i*3,8.6),F(a+1.8+i*3,8.6)]),on('#efeade'),.5)+lines(c.map((_,i)=>[F(a+.7+i*3,6.9),F(a+1.8+i*3,6.9)]),on('#efeade'),.22);
+   art+=form([0,1,2,3].flatMap(i=>cube(a-.45+i*3,fy,.4,.45,3.4,8.7,'#f0ede2')));
+  }
+  art+=lines([-1.5,-.5,.5,1.5].map(a=>[F(gx+gw/2+a,3.6),F(gx+gw/2+a,11.4)]),tone('#bcb19a'),.18)+onSign('UNITED CENTER',gx+gw/2-9.1,fy+.06,12.65,.95,.6,blue,.36);
+  // Doors under a white canopy with the name once more.
+  art+=panes(grid(F,gx+2.4,.1,gw-4.8,2.4,14,1,.82,1),dark)+form(cube(gx+1.6,fy,gw-3.2,1.7,2.6,1.1,'#f0ede2','#dcd8cb'))+onSign('UNITED CENTER',gx+gw/2-6.7,fy+1.75,2.8,.7,.34,blue,.24);
+  // The atrium, a high box of glass, with the bronze player in front of it.
+  const ax=52,aw=7.6,ay=11,ad=21,ah=10;
+  art+=panes([shade(ax+aw,ay,ad,ah,64)],shadow)+form([...cube(ax,ay,aw,ad,0,ah,glow?'#c9a163':'#8fabb5','#cfd5d3'),...cube(ax-.2,ay-.2,aw+.4,ad+.4,ah,.6,'#e3e5df','#cfd5d3')])+glaze(ax,ay,aw,ad,.15,ah-.5,glow?'#ffe2a6':tone('#6f929f'),{cols:4,side:11,rows:4,fill:.88,tall:.88});
+  const sx=54.4,sy=38.4,b=(u,v)=>flatly(sx,sy,1.5,1)([u,v]),bronze=glow?'#c79a5a':tone('#6d5236');
   art+=form([...ring(sx,sy,[2.6,2.6],0,[2.6,2.6],.35,'#8d8f8a',{n:20}),disc(sx,sy,2.6,2.6,.35,'#a9aba5',20),...cube(sx-.9,sy-.9,1.8,1.8,.35,1.2,'#2f3438','#454c50')])+lines([[b(-.1,.1),b(.2,.9),b(.35,1.9)],[b(.35,1.9),b(-.6,1.6),b(-1.2,.9)],[b(.35,1.9),b(.55,3.1)]],bronze,.42)+lines([[b(.5,3),b(1,3.6),b(1.35,4.4)],[b(.5,2.9),b(-.3,2.7),b(-.8,3.2)]],bronze,.28)+lines([[b(.5,3.7),b(.54,3.72)],[b(1.5,4.8),b(1.54,4.8)]],bronze,.62);
-  // Flags by the road.
-  art+=[[8,'#b0322a'],[11,'#e8e6dc']].map(([x,c])=>line([[x,45,0],[x,45,7.4]],tone('#c9cdc6'),.2)+paint([[x+.1,45,7.3],[x+2.7,45,7],[x+2.5,45,5.6],[x+.1,45,5.7]],on(c))).join('');
-  art+=glow?spotlight(14,13,12.1,glow,box)+spotlight(48,13,12.1,glow,box):'';
-  return art+grove([[5,44.6,.8],[62.4,10,.85],[62.4,22,.9],[62.4,34,.85]],tone,'#6f9a58')+people([[13,44.4,'#b0322a'],[17,45.2,'#2f3b40'],[20,44.6,'#b0322a'],[21.2,45,'#d9d4c8'],[27,45.4,'#b0322a'],[31,44.4,'#4f7286'],[36,45.6,'#b0322a'],[37.2,45.3,'#c79a48'],[44.6,47,'#d9d4c8'],[51.6,47,'#b0322a'],[53,46.6,'#2f3b40'],[58,42,'#4f7286']],tone,glow)+lamps([[6,47],[24,47],[42,47.2],[60.6,47]],tone,glow,3.6)+form([...cab(10,49,'#a4574a'),...cab(30,51.6,'#d9d4c8'),...cab(50,49,'#4f7286')]);
+  art+=glow?spotlight(11,12,H+1.5,glow,box)+spotlight(44,12,H+1.5,glow,box):'';
+  return art+grove([[5,45.4,.8],[62.4,8,.85],[62.4,36,.85],[60,43.6,.85],[50,45,.8]],tone,'#6f9a58')+people([[13,44.4,'#a43a34'],[17,45.2,'#2f3b40'],[20,44.6,'#a43a34'],[21.2,45,'#d9d4c8'],[27,45.4,'#a43a34'],[31,44.6,'#4f7286'],[36,45.6,'#a43a34'],[37.2,45.3,'#c79a48'],[44.6,45,'#d9d4c8'],[52,42.4,'#a43a34'],[56.6,42,'#2f3b40'],[58,40.4,'#4f7286']],tone,glow)+lamps([[8,47],[24,47],[42,47.2],[60.6,47]],tone,glow,3.6)+form([...cab(10,49,'#a4574a'),...cab(30,51.6,'#d9d4c8'),...cab(50,49,'#4f7286')]);
  }},
  // Rate Field: pale walls with arched gates, a black roof on white frames, and
  // the scoreboard with its pinwheels.
@@ -446,33 +486,43 @@ const places={
   art+=car(2.6)+car(9.6)+car(16.6);
   return art+grove([[3,46.4,.85],[70,47,.85],[73.4,46.4,.8],[64,57,.85],[68,58,.8],[73,56.8,.9]],tone,'#6f9a58')+people([[14,48.6,'#a4574a'],[21,48.4,'#4f7286'],[36,48.6,'#c79a48'],[37.4,48.4,'#d9d4c8'],[58,48.6,'#5f7d63']],tone,glow)+lamps([[5,48.8],[29,48.8],[52,48.8],[67.6,48.8]],tone,glow,3.4);
  }},
- // Field Museum: a temple of white marble on a high terrace, with a row of
- // columns under the gable, long wings and the bones of a giant at the stairs.
- fieldmuseum:{lot:[66,52],ground:'#7f9a62',scale:1.5,draw({form,tone,glow,lit}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffdc98':lit?tone('#4b5a60'):tone('#6d8088'),marble=glow?'#f0e6cf':'#e2dccd',roof='#a9b0aa',top=glow?'#c9c2b0':'#cfc9b9';
-  let art=street(66,47,5,tone)+paint(slab(25,33,16,12.8),tone('#cfc8b7'))+paint(slab(6,37.6,54,3.4),tone('#cfc8b7'));
-  // The terrace, the long hall behind and the two wings.
+ // Field Museum: a temple of white marble on a high terrace. Its gabled hall
+ // runs from the front to the back, between two long wings lined with columns.
+ fieldmuseum:{lot:[74,54],ground:'#7f9a62',scale:1.6,draw({form,tone,glow,lit}){
+  const on=(hex,by)=>glow?hex:tone(hex,by),dark=glow?'#ffdc98':lit?tone('#4b5a60'):tone('#6d8088'),marble=glow?'#f0e6cf':'#e2ddd0',pale=glow?'#f6eddb':'#ede8dc',top=glow?'#c9c2b0':'#c9c5b8',roof='#9fa9a6';
+  let art=street(74,49,5,tone)+paint(slab(28.4,35,17.2,12.6),tone('#cfc8b7'))+paint(slab(6,39.4,62,3.4),tone('#cfc8b7'));
   const tz=1.6;
-  art+=panes([shade(62,6,26,8,66)],shadow)+form(cube(4,6,58,27,0,tz,'#cbc4b3','#d6cfbe'))+lines([[[4,33.05,tz-.2],[62.05,33.05,tz-.2],[62.05,6,tz-.2]]],tone('#e6dfcf'),.3);
-  const block=(x,y,w,d,h)=>form([...cube(x,y,w,d,tz,h,marble,top),...cube(x-.3,y-.3,w+.6,d+.6,tz+h,.6,glow?'#f6eddb':'#ece6d8',top),...cube(x+.7,y+.7,w-1.4,d-1.4,tz+h+.6,.9,marble,roof)]);
-  art+=block(7,8,52,15,7)+form(pitched(flat,13,21.6,40,11,tz+8.5,2.6,'#a9bcc0','#a9bcc0',{hip:5}))+lines(Array.from({length:11},(_,i)=>[[19+i*2.8,16.1,tz+11.1],[19+i*2.8,21.6,tz+8.55]]),tone('#8fa3a8'),.14)+line([[18,16.1,tz+11.12],[48,16.1,tz+11.12]],tone('#e6ebe8'),.3);
-  for(const x of [7,46]){
-   art+=block(x,20,13,9,7)+panes([...grid(front(29.03),x+1,tz+.7,11,1.6,4,1,.5,1),...grid(front(29.03),x+1,tz+3,11,3,4,1,.55,1),...grid(right(x+13.03),21,tz+3,7,3,3,1,.5,1)],dark)+columns(Array.from({length:5},(_,i)=>[x+.9+i*2.8,29.3]),tz+.2,6.6,tone,marble,.62);
+  art+=panes([shade(71,6,28,8,74)],shadow)+form(cube(3,6,68,28,0,tz,'#cbc4b3','#d6cfbe'))+lines([[[3,34.05,tz-.2],[71.05,34.05,tz-.2],[71.05,6,tz-.2]]],tone('#e6dfcf'),.3);
+  // A wall with a cornice, and a set-back floor on its roof.
+  const block=(x,y,w,d,h)=>form([...cube(x,y,w,d,tz,h,marble,top),...cube(x-.3,y-.3,w+.6,d+.6,tz+h,.6,pale,top)]);
+  const wx=5.4,ww=63.2,wy=9,wf=28,wh=6.6,F=front(wf+.04);
+  art+=block(wx,wy,ww,wf-wy,wh)+form([wx+5,45].flatMap(x=>cube(x,wy+3,19.2,10,tz+wh+.6,1.7,marble,top)))+form([wx+7,47].map(x=>[[x,wy+4.6],[x+15.2,wy+4.6],[x+15.2,wy+11.4],[x,wy+11.4]]).map(p=>[p.map(([a,b])=>[a,b,tz+wh+2.34]),glow?'!#e2c48c':'#a9bcc0',up]))+lines([wx+7,47].flatMap(x=>[1,2,3,4,5].map(i=>[[x+i*2.53,wy+4.6,tz+wh+2.36],[x+i*2.53,wy+11.4,tz+wh+2.36]])),tone('#c9d3d3'),.16);
+  art+=panes([wx+5,45].flatMap(x=>grid(front(wy+13.04),x+.6,tz+wh+.7,18,1.5,12,1,.5,.7)),dark);
+  // Tall windows between the columns of the wings.
+  for(const x of [wx+4.8,46.2]){const n=11,step=17.6/n;
+   art+=paint(patch(F,x,tz+1.3,17.6,wh-1.9),tone('#c5bfb0',glow?1.2:1))+panes(Array.from({length:n},(_,i)=>patch(F,x+(i+.24)*step,tz+1.6,step*.52,wh-2.6)),dark)+form(cube(x-.2,wf,18,.9,tz,1.1,marble,pale));
+   art+=columns(Array.from({length:n+1},(_,i)=>[x+i*step,wf+.6]),tz+1.1,wh-1.5,tone,marble,.62)+form(cube(x-.3,wf,18.2,1,tz+wh-.4,.95,pale,top));
   }
-  art+=panes([...grid(right(59.03),9,tz+3,10,3,4,1,.5,1)],dark)+panes([...grid(front(23.03),20.6,tz+3,3.6,3,1,1,.6,1),...grid(front(23.03),41.8,tz+3,3.6,3,1,1,.6,1)],dark);
-  // The temple front in the middle.
-  const px=24,pw=18,py=22,pd=9,ph=8.2;
-  art+=panes([shade(px+pw,py,pd,ph,66).map(([a,b])=>[Math.min(a,46),b,tz+.03])],shadow)+form(cube(px,py,pw,pd-3.4,tz,ph,marble,top))+panes([patch(front(py+pd-3.37),px+7,tz,4,5.4),...grid(front(py+pd-3.37),px+1.2,tz+1,5,4.4,2,1,.5,1),...grid(front(py+pd-3.37),px+11.8,tz+1,5,4.4,2,1,.5,1)],dark);
-  art+=columns(Array.from({length:4},(_,i)=>[px+1.2+i*5.2,py+pd-1.9]),tz,ph-.4,tone,'#d3ccbb',1)+columns(Array.from({length:8},(_,i)=>[px+.9+i*2.31,py+pd-.6]),tz,ph-.4,tone,marble,1.05);
-  art+=form([...cube(px-.3,py,pw+.6,pd+.3,tz+ph,1.2,marble,top),...cube(px-.6,py-.2,pw+1.2,pd+.8,tz+ph+1.2,.4,glow?'#f6eddb':'#ece6d8',top)])+form(pitched(flat,px-.6,py+pd+.6,pw+1.2,pd+.8,tz+ph+1.6,3.1,'#8fa09b',marble,{across:true}))+lines([[[px-.6,py+pd+.65,tz+ph+1.7],[px+pw/2,py+pd+.65,tz+ph+4.7],[px+pw+.6,py+pd+.65,tz+ph+1.7]]],tone('#f6f0e2'),.42)+panes([[[px+3,py+pd+.63,tz+ph+1.95],[px+pw-3,py+pd+.63,tz+ph+1.95],[px+pw/2,py+pd+.63,tz+ph+3.8]]],tone(glow?'#c9b88f':'#c9c2b0'));
-  art+=onSign('FIELD MUSEUM',px+1.9,py+pd+.34,tz+ph+.28,.82,.32,glow?'#ffe4a8':tone('#6b6252'),.2);
-  // Banners between the columns, and the broad stairs.
-  art+=[[px+3.3,'#a4574a'],[px+12.5,'#4f7286']].map(([x,c])=>paint(patch(front(py+pd-.55),x,tz+3,1.4,4),on(c))+lines([[[x+.3,py+pd-.5,tz+6],[x+1.1,py+pd-.5,tz+6]],[[x+.3,py+pd-.5,tz+5.2],[x+1.1,py+pd-.5,tz+5.2]]],on('#f0ead8'),.18)).join('');
-  art+=form(Array.from({length:6},(_,i)=>cube(px+1-(i>2?1:0),33+i*.8,pw-2+(i>2?2:0),.8,0,tz-(i+1)*tz/7,'#d9d2c2','#e2dbcb')).flat())+form([px-1.4,px+pw-.4].flatMap(x=>[...cube(x,32.6,1.8,5,0,2,'#d3ccbb','#e6dfcf')]));
+  // A small pavilion at each end.
+  for(const x of [wx-.8,wx+ww-5])art+=block(x,wy+13,5.8,8,wh+.5)+panes([patch(front(wy+21.04),x+1.7,tz+1.6,2.4,4),...grid(right(x+5.84),wy+14,tz+1.6,6,3.8,3,1,.45,1)],dark)+columns([x+.9,x+4.9].map(a=>[a,wy+21.4]),tz,wh+.3,tone,marble,.7);
+  art+=panes(grid(right(wx+ww+.04),wy+1,tz+1.6,11,3.8,5,1,.45,1),dark);
+  // The hall with the temple front, and its roof with a long skylight.
+  const px=28,pw=18,ph=8.6,pf=33.4,mid=px+pw/2,P=front(pf-3.36);
+  art+=panes([shade(px+pw,wf+1,pf-wf-1,ph,99).map(([a,b])=>[a,b,tz+.03])],shadow)+form(cube(px,8,pw,pf-11.4,tz,ph,marble,top))+panes([patch(P,px+7,tz,4,5.8),...grid(P,px+1.2,tz+1,5,4.8,2,1,.5,1),...grid(P,px+11.8,tz+1,5,4.8,2,1,.5,1)],dark);
+  art+=columns([px+1,px+pw-1].map(x=>[x,pf-2.2]),tz,ph-.4,tone,'#d3ccbb',1)+columns(Array.from({length:6},(_,i)=>[px+1+i*3.2,pf-.6]),tz,ph-.4,tone,marble,1.15);
+  art+=form([...cube(px-.3,7.8,pw+.6,pf-7.6,tz+ph,1.2,marble,top),...cube(px-.6,7.6,pw+1.2,pf-7,tz+ph+1.2,.4,pale,top)]);
+  const rz=tz+ph+1.6,rh=3.4,x0=px-.6,x1=px+pw+.6,slope=(t,y)=>[mid+(x1-mid)*t,y,rz+rh*(1-t)+.05];
+  art+=form(pitched(flat,x0,pf+.6,pw+1.2,pf-7,rz,rh,roof,marble,{across:true}))+paint([slope(.12,pf-3),slope(.62,pf-3),slope(.62,10),slope(.12,10)],glow?'#e9c98c':tone('#b4c6c9',.86))+lines([...Array.from({length:8},(_,i)=>[slope(.12,10+i*2.91),slope(.62,10+i*2.91)]),[slope(.37,10),slope(.37,pf-3)]],tone('#8fa3a8'),.16);
+  art+=paint([[x0,pf+.63,rz],[x1,pf+.63,rz],[mid,pf+.63,rz+rh]],on(marble,.9))+panes([[[px+2.6,pf+.66,rz+.45],[px+pw-2.6,pf+.66,rz+.45],[mid,pf+.66,rz+2.5]]],tone(glow?'#c9b88f':'#c2bba9'))+lines([[[x0,pf+.68,rz+.1],[mid,pf+.68,rz+rh+.1],[x1,pf+.68,rz+.1]]],tone('#f6f0e2'),.46)+line([[mid,pf+.6,rz+rh+.08],[mid,7.6,rz+rh+.08]],tone('#dfe2dc'),.3);
+  art+=line([[x0,pf+.64,rz-.12],[x1,pf+.64,rz-.12],[x1+.04,pf-4,rz-.12]],tone('#a9a294'),.2);
+  art+=onSign('FIELD MUSEUM',px+2.2,pf+.34,tz+ph+.3,.78,.32,glow?'#ffe4a8':tone('#5b5346'),.24);
+  // Blue banners between the columns, and the broad stairs.
+  art+=[px+1.75,px+8.15,px+14.55].map(x=>paint(patch(front(pf-.8),x,tz+2.6,1.7,4.8),on('#3f618c'))+lines([[[x+.35,pf-.75,tz+6.3],[x+1.35,pf-.75,tz+6.3]],[[x+.35,pf-.75,tz+5.4],[x+1.35,pf-.75,tz+5.4]]],on('#f0ead8'),.2)).join('');
+  art+=form(Array.from({length:6},(_,i)=>cube(px+1-(i>2?1:0),34+i*.8,pw-2+(i>2?2:0),.8,0,tz-(i+1)*tz/7,'#d9d2c2','#e2dbcb')).flat())+form([px-1.4,px+pw-.4].flatMap(x=>[...cube(x,33.6,1.8,5,0,2,'#d3ccbb','#e6dfcf')]));
   // A long-necked dinosaur of bronze bones on the terrace at the left.
-  const b=(u,v)=>flatly(13.6,35.8,.6,.82)([u,v]),bone=glow?'#e9d9b0':tone('#8a6f4c'),low=glow?'#c9b88f':tone('#6b5438');
-  art+=form(cube(6.6,34.4,15,3,0,.6,'#b7b1a2','#8fa56b'))+lines([[b(-6.4,2.2),b(-5,2.9),b(-3.2,3.5),b(-1.6,4.1),b(0,4.4),b(1.4,4.9),b(2.6,6.4),b(3.6,8.6),b(4.6,10.2),b(5.6,10.5)]],bone,.5)+lines([[b(-1.8,3.9),b(-2.2,2.2),b(-1.9,0)],[b(-1.2,3.9),b(-1,2),b(-1.3,0)]],low,.44)+lines([[b(1.2,4.6),b(1.7,2.4),b(1.5,0)],[b(.7,4.4),b(.6,2.2),b(.9,0)]],bone,.44)+lines(Array.from({length:7},(_,i)=>{const u=-1.5+i*.42;return [b(u,4.1+i*.08),b(u+.25,3),b(u+.05,2.3)]}),bone,.18)+line([b(5.4,10.5),b(6.4,10.1)],bone,.7);
-  return art+grove([[3,37,1.05],[2.2,43,.95],[8,43.6,.9],[14,44,.95],[20,43.6,.85],[46,43.6,.85],[52,44,.95],[58,43.6,.9],[63.6,43,.95],[63.4,37,1.05],[64,28,.95],[64,18,1],[64,8,.95],[8,3.4,1],[18,3.2,.95],[28,3.4,1],[38,3.2,.95],[48,3.4,1],[58,3.2,.95]].filter(([,y])=>y>5),tone,'#5f9356')+people([[28,38.6,'#a4574a'],[31,40.4,'#4f7286'],[32.2,40.2,'#c79a48'],[36,39.4,'#5f7d63'],[38.6,42.6,'#d9d4c8'],[29.4,43.6,'#8d6a9a'],[20,39.4,'#a4574a'],[17,39.8,'#4f7286'],[48,39.6,'#c79a48']],tone,glow)+lamps([[23,41],[43,41],[10,46],[56,46]],tone,glow,3.4)+form([...cab(8,47.6,'#c79a48'),...cab(28,49.8,'#d9d4c8'),...cab(48,47.6,'#4f7286')]);
+  const b=(u,v)=>flatly(14,36.6,.6,.72)([u,v]),bone=glow?'#e9d9b0':tone('#8a6f4c'),low=glow?'#c9b88f':tone('#6b5438');
+  art+=form(cube(7,35.4,15,3,0,.6,'#b7b1a2','#8fa56b'))+lines([[b(-6.4,2.2),b(-5,2.9),b(-3.2,3.5),b(-1.6,4.1),b(0,4.4),b(1.4,4.9),b(2.6,6.4),b(3.6,8.6),b(4.6,10.2),b(5.6,10.5)]],bone,.5)+lines([[b(-1.8,3.9),b(-2.2,2.2),b(-1.9,0)],[b(-1.2,3.9),b(-1,2),b(-1.3,0)]],low,.44)+lines([[b(1.2,4.6),b(1.7,2.4),b(1.5,0)],[b(.7,4.4),b(.6,2.2),b(.9,0)]],bone,.44)+lines(Array.from({length:7},(_,i)=>{const u=-1.5+i*.42;return [b(u,4.1+i*.08),b(u+.25,3),b(u+.05,2.3)]}),bone,.18)+line([b(5.4,10.5),b(6.4,10.1)],bone,.7);
+  return art+grove([[2.4,40,1],[2.2,46,.95],[8,45.6,.9],[14,46,.95],[20,45.6,.85],[25.4,46,.8],[49,46,.8],[54,45.6,.85],[60,46,.95],[66,45.6,.9],[71.6,45,.95],[71.6,39,1],[72.4,30,.9],[72.4,20,.95],[72.4,10,.9]],tone,'#5f9356')+people([[32,40.4,'#a4574a'],[35,42.4,'#4f7286'],[36.2,42.2,'#c79a48'],[40,41.4,'#5f7d63'],[42.6,44.6,'#d9d4c8'],[33.4,45.6,'#8d6a9a'],[23.4,41.4,'#a4574a'],[19,41.8,'#4f7286'],[53,41.6,'#c79a48']],tone,glow)+lamps([[27,43],[47,43],[11,48],[63,48]],tone,glow,3.4)+form([...cab(8,49.6,'#c79a48'),...cab(32,51.8,'#d9d4c8'),...cab(54,49.6,'#4f7286')]);
  }},
  // Griffin Museum of Science and Industry: the last palace of the fair of 1893,
  // with green domes, porches of columns and stone maidens, by its lagoon.
