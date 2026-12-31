@@ -40,7 +40,7 @@ function possibleAsks(){
    // keeps about 60% of its usual share, one with cars to spare 85%.
    const kept=share*(.61+.24*Math.max(0,(share-.8)/.2));
    if(sky.kind==='snow'&&hours>=5)list.push({kind:0,from:Math.max(from,Math.ceil(now/15)*15),to,need:Math.max(5,Math.min(90,Math.round(100*(1-kept)))),last:to-75});
-   if(sky.kind==='rain'&&hours>=3)add(1,from,to,rides*hours*.92,{last:Math.min(to-45,from+15)});
+   if((sky.kind==='rain'||sky.kind==='storm')&&hours>=3)add(1,from,to,rides*hours*.92,{last:Math.min(to-45,from+15)});
  }
  for(const p of spots().list){
    if(!state.zones.includes(p.zone))continue;

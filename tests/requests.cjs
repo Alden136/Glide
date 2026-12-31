@@ -22,7 +22,7 @@ const checks={
   await ev(company,[30,60]);
   const r=await ev(()=>{ready=false;advance(360,false);const out=[];
    for(let day=1;day<90;day++)for(const h of [8,14]){state.clock=hourAt(day,h);for(const a of possibleAsks()){
-    if(a.kind<2){const w=weatherOn(day);if(w.kind!==['snow','rain'][a.kind]||a.to!==hourAt(day,w.to))out.push(a)}
+    if(a.kind<2){const w=weatherOn(day);if(!['snow','rain|storm'][a.kind].split('|').includes(w.kind)||a.to!==hourAt(day,w.to))out.push(a)}
     if(a.kind===2&&!spots().list[a.place].games.some(g=>g[0]===weekday()&&hourAt(day,g[1]-2)===a.from))out.push(a);
     if(a.kind===3&&spots().list[a.place].games)out.push(a);
     if(a.to<=a.from||a.last<=a.from-600||a.need<1)out.push(a);

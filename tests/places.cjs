@@ -34,6 +34,12 @@ const checks={
    return out});
   for(const [name,n] of r)assert.ok(n>.98&&n<1.05,name+' '+n.toFixed(3));
  },
+ async 'cruise ships empty in the morning and fill up around noon, most of all on weekends'({ev}){
+  const r=await ev(()=>{const c=cityList[19],i=c.places.findIndex(p=>p.kind==='cruises'),p=c.places[i],hours=way=>Array.from({length:24},(_,h)=>flow(p,way,5,h)),top=v=>v.indexOf(Math.max(...v)),sum=d=>Array.from({length:24},(_,h)=>flow(p,'go',d,h)).reduce((a,b)=>a+b);
+   return {name:p.name,home:top(hours('leave')),board:top(hours('go')),late:hours('go').slice(16).some(Boolean)||hours('leave').slice(12).some(Boolean),open:openHours(p),week:[0,1,2,3,4,5,6].map(sum)}});
+  assert.equal(r.name,'PortMiami');assert.ok(r.home>=8&&r.home<=9&&r.board>=11&&r.board<=13,JSON.stringify(r));assert.equal(r.late,false);assert.deepEqual(r.open,[7,16]);
+  assert.ok(r.week[5]>2*r.week[1]&&r.week[6]>2*r.week[2],String(r.week));
+ },
  async 'the Strip and downtown Las Vegas stay awake until 3 AM'({ev}){
   // Everywhere else 1 AM is quieter than noon. The casinos of Las Vegas are busier then.
   const r=await ev(at=>{at=eval('('+at+')');const out=[];

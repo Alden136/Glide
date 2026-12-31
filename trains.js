@@ -1,6 +1,7 @@
-// The L. Trains run up and down Chicago's lines above the streets. They only
-// decorate the map: where they are follows from the clock, so nothing about
-// them is saved and the cars never notice them.
+// The L in Chicago, and Metrorail and the Metromover in Miami. Trains run up
+// and down their lines above the streets. They only decorate the map: where
+// they are follows from the clock, so nothing about them is saved and the cars
+// never notice them.
 const trainGap=3500,trainPace=70,trainStop=400,trackFrom=.05,trackFull=.07;
 let trainCity=null,trainRoutes=[];
 function trainLines(){

@@ -45,17 +45,20 @@ cities={
  'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
  'junction':('junctionzones','junctionroads',39.090,-108.550,(-108.80,38.97,-108.29,39.21)),
  'chicago':('chicagozones','chicagoroads',41.885,-87.655,(-87.83,41.73,-87.48,42.04)),
+ 'miami':('miamizones','miamiroads',25.790,-80.210,(-80.38,25.64,-80.09,25.95)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
+degrees={'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'junction','boulder','springs','collins','sf','seattle'}
-speedways={'seattle':{'','Aurora Avenue North'}}   # but these are not
+main_streets={'miami','junction','boulder','springs','collins','sf','seattle'}
+speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'}}   # but these are not
+# The game numbers up to 65,535 street links. These have more, so dead ends go.
+crowded={'miami'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -202,11 +205,19 @@ def walk(graph,start,limit=math.inf):
 
 
 # --- Road graph
-def build_roads(net,stops):
+def build_roads(net,stops,thin=False):
     missing=[p for p in stops if tuple(p) not in net.at]
     assert not missing,f'Stops off the street network: {missing[:5]}'
     nodes=[net.node(p) for p in stops];ends=set(nodes);out=defaultdict(dict)
     for (i,j),edge in net.edges.items():out[i][j]=edge
+    if thin:
+        # No car ever drives into a dead end without a stop.
+        spare=[i for i,links in net.near.items() if len(links)==1 and i not in ends]
+        while spare:
+            i=spare.pop()
+            for j in net.near.pop(i,()):
+                out[i].pop(j,None);out[j].pop(i,None);net.near[j].discard(i)
+                if len(net.near[j])==1 and j not in ends:spare.append(j)
     # Keep a node only where direction, coverage or road class changes.
     for i,links in net.near.items():
         if len(links)!=2:ends.add(i);continue
@@ -444,7 +455,9 @@ def tidy(zones,streets,taken=(),fresh=0):
         home=main_component(net.within({a,b}))
         return {i for i,(z,k) in enumerate(where) if z in (a,b) and net.node(zones[z]['stops'][k][0]) not in home}
     first=Network(streets,[z['shape'] for z in zones]);already={p:cut_off(first,*p) for p in pairs}
-    protect=[]
+    # A causeway over open water is the only way across, so a new district keeps it.
+    spans=unary_union([LineString(pts) for kind,name,_,pts,_ in streets if not kind and name.endswith('Causeway')])
+    protect=[((z,),line) for z in range(fresh,len(zones)) if fresh or not where for line in [spans.intersection(Polygon(zones[z]['shape']))] if line.length>100]
     while True:
         done=json.loads(json.dumps(zones));moved=tidy_shapes(done,protect,taken,fresh)
         net=Network(streets,[z['shape'] for z in done]);before=len(protect)
@@ -604,7 +617,7 @@ def main(name):
         add_stops(zones,first,net)
         for a,b,count in add_links(zones,first,net):print('neighbors',a,b,zones[a]['name'],'/',zones[b]['name'],count)
     zone_path.write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
-    rows=build_roads(net,[s[0] for z in zones for s in z['stops']])
+    rows=build_roads(net,[s[0] for z in zones for s in z['stops']],name in crowded)
     corridor=json.loads(road_path.read_text())[1] if road_path.exists() else []   # the express route stays as it is
     road_path.write_text(json.dumps([rows,corridor],separators=(',',':')))
 
@@ -696,7 +709,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -717,11 +730,11 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
-# Breakwaters and docks would show as black lines in this lake.
-walled={'chicago'}
+beyond={'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
+# Breakwaters and docks would show as black lines in these waters.
+walled={'chicago','miami'}
 # There are streams everywhere around these, too many to draw far from town.
 wet={'seattle'}
 # Its streams are gullies that only fill in a storm.

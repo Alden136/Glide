@@ -24,14 +24,15 @@ const published={
  15:[[105,2768,'1982ad21992f']],
  16:[[113,4279,'ba62e6c7f316']],
  17:[[85,1968,'667bb62bfa07']],
- 18:[[123,4123,'d1787fbc8c27']]
+ 18:[[123,4123,'d1787fbc8c27']],
+ 19:[[136,4164,'acd6414b97d4']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
  // not cost many times the one before.
  const permits=cityList.map(c=>c.permit||0).sort((a,b)=>a-b);
  permits.forEach((v,i)=>assert.ok(permits[i-1]<5e7||!i||v<=3*permits[i-1],'A city for $'+v+' after one for $'+permits[i-1]));
- assert.ok(permits.at(-1)<=4.2e9,'The dearest city costs $'+permits.at(-1));
+ assert.ok(permits.at(-1)<=4.5e9,'The dearest city costs $'+permits.at(-1));
  for(const [id,c] of cityList.entries()){
   assert.equal(c.id,id,'City ids follow their order');
   const zones=JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[1]+'.json')));
@@ -45,7 +46,7 @@ function checkData(){
   for(const name of [c.name,...c.landmarks.map(l=>l[1]),...zones.map(z=>z.name),...stops.map(s=>s[1])])assert.ok(!/[<>&"]/.test(name),c.name+': a save cannot hold the name '+name);
   // Places keep their order too: a day's report refers to them by number.
   for(const p of c.places){const z=zones.findIndex((_,k)=>zones.slice(0,k+1).reduce((n,q)=>n+q.stops.length,0)>p.stop);
-   assert.ok(stops[p.stop]&&p.size>0&&['trip','shops','outdoors','stadium','flights','campus'].includes(p.kind),p.name);assert.ok(!/[<>&"]/.test(p.name),p.name);
+   assert.ok(stops[p.stop]&&p.size>0&&['trip','shops','outdoors','stadium','flights','campus','cruises'].includes(p.kind),p.name);assert.ok(!/[<>&"]/.test(p.name),p.name);
    assert.ok(Math.hypot(stops[p.stop][0][0]-p.at[0],stops[p.stop][0][1]-p.at[1])<1300,p.name+' is far from its curb in '+zones[z].name);
    assert.equal(p.kind==='stadium',!!p.games?.every(([d,h])=>d>=0&&d<7&&h>=10&&h<=19),p.name+' games')}
   if(c.event)assert.ok(c.event.stops.every(s=>zones.findIndex((_,z)=>zones.slice(0,z+1).reduce((k,q)=>k+q.stops.length,0)>s)===c.event.zone),c.name+' event stops');
@@ -106,10 +107,10 @@ const checks={
   const look=()=>ev(()=>[...sheet.querySelectorAll('.state')].map(s=>{const head=s.querySelector('.state-head');
    return [head.querySelector('b').textContent,head.querySelector('small').textContent,head.getAttribute('aria-expanded'),[...s.querySelectorAll('[data-action^=switchcity],[data-action^=goals]')].map(b=>+b.dataset.action.split('-')[1])]}));
   // The state being played comes first, then the rest by name. States with a city of yours start open.
-  assert.deepEqual(await look(),[['Colorado','1 of 12 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17]],['Arizona','Phoenix','false',[]],['California','0 of 2 cities open','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
+  assert.deepEqual(await look(),[['Colorado','1 of 12 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17]],['Arizona','Phoenix','false',[]],['California','0 of 2 cities open','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
   const tap=code=>p.locator('#panel [data-action=cities-'+code+']').click();
   await tap('CO');await tap('NV');
-  const after=await look();assert.deepEqual([after[0][2],after[0][3],after[4][2],after[4][3]],['false',[],'true',[14]]);
+  const after=await look();assert.deepEqual([after[0][2],after[0][3],after[5][2],after[5][3]],['false',[],'true',[14]]);
   assert.equal(await p.locator('#panel [data-action=metro]').count(),0,'The state map belongs to the state');
   assert.equal(await ev(()=>document.activeElement.dataset.action),'cities-NV');
   await ev(()=>save());await reload();await ev(()=>act('company'));assert.deepEqual(await look(),after,'Folds are remembered');

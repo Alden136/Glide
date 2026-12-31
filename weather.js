@@ -9,6 +9,7 @@ const skies={
  fog:{name:'Fog',icon:'cloud-fog',riders:1.15,fares:1.1,slow:.05,range:1,outdoors:.75},
  drizzle:{name:'Drizzle',icon:'cloud-drizzle',riders:1.1,fares:1.05,slow:.05,range:1,outdoors:.75},
  rain:{name:'Rain',icon:'cloud-rain',riders:1.25,fares:1.2,slow:.1,range:1},
+ storm:{name:'Thunderstorm',icon:'cloud-lightning',riders:1.4,fares:1.3,slow:.15,range:1,outdoors:.5},
  cold:{name:'Icy wind',icon:'wind',riders:1.2,fares:1.1,slow:0,range:.85,outdoors:.5},
  snow:{name:'Snow',icon:'snowflake',riders:1.5,fares:1.4,slow:.25,range:.8}
 };
@@ -31,14 +32,17 @@ const valleySeasons=[['Spring',.2,18,7],['Summer',.13,33,5],['Fall',.17,19,8],['
 // By the Great Lakes: warm summers, wet springs, and long winters with snow that
 // can fall for days. In between, an icy wind blows in from the lake.
 const windySeasons=[['Spring',.38,14,8],['Summer',.28,28,4],['Fall',.28,15,7,.08],['Winter',.4,-1,4,.6]];
-const climates={windy:windySeasons,valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
+// South Florida: warm all year. From spring to fall, storms build up over the
+// Everglades and come in on hot afternoons. Winters are mild and dry.
+const tropicalSeasons=[['Spring',.24,28,3],['Summer',.62,32,2],['Fall',.42,30,2],['Winter',.16,25,4]];
+const climates={tropical:tropicalSeasons,windy:windySeasons,valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
 const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
 const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
-const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6,IL:7};
+const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6,IL:7,FL:8};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.
@@ -52,7 +56,10 @@ function weatherOn(day,c=city()){
    // Snow stays special: a second wet day in the cold stays dry, but not by the lakes.
    kind=high>=3?'rain':!lakes&&wetDay(day-1,salt)?'clear':'snow';
    if(year===rainySeasons&&roll(4)<.7)kind='drizzle';
-   if(kind==='drizzle'){from=5+Math.floor(roll(2)*6);to=from+10+Math.floor(long*5)}
+   // Hot days end in a storm.
+   if(year===tropicalSeasons&&high>=29)kind='storm';
+   if(kind==='storm'){from=12+Math.floor(roll(2)*5);to=from+2+Math.floor(long*4)}
+   else if(kind==='drizzle'){from=5+Math.floor(roll(2)*6);to=from+10+Math.floor(long*5)}
    else if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+(lakes?11:8)+Math.floor(long*5))}
    else if(kind==='rain'){from=6+Math.floor(roll(2)*13);to=from+3+Math.floor(long*4)}
  }else if(dry){if(high>=40){kind='heat';from=11;to=21}}
@@ -142,7 +149,7 @@ const frosted={};
 // A map color with snow on it.
 const frost=(hex,much)=>!snowCover()?hex:frosted[hex+much]??='#'+[1,3,5].map((i,k)=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-much)+[178,198,208][k]*much).toString(16).padStart(2,'0')).join('');
 function paintWeather(){
- const el=$('weather'),sky=skyAt(),kind=state.display.weather&&lively()&&(sky===skies.rain?'rain':sky===skies.drizzle?'drizzle':sky===skies.snow?'snow':sky===skies.fog?'fog':'')||'';
+ const el=$('weather'),sky=skyAt(),kind=state.display.weather&&lively()&&(sky===skies.rain||sky===skies.storm?'rain':sky===skies.drizzle?'drizzle':sky===skies.snow?'snow':sky===skies.fog?'fog':'')||'';
  if(el.dataset.sky!==kind)el.dataset.sky=kind;
  const still=String(!!state.paused);
  if(el.dataset.still!==still)el.dataset.still=still;

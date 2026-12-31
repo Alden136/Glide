@@ -70,7 +70,14 @@ const regions={
    ['Milwaukee Avenue',[25,26,27,28,29,30,31]],['Pilsen and Chinatown Area',[32,33,34,35,36,37,38]],['South Lakefront',[39,40,41,42,43]],['Hyde Park Area',[44,45,46,47,48]],
    ['Uptown and Edgewater',[49,50,51,52,53]],['Lincoln Square Area',[54,55,56,57,58,59]],['Far North Side',[60,61,62,63,64,65,66]],['Humboldt Park Area',[67,68,69,70,71,72,73,74]],
    ['Garfield Park Area',[75,76,77,78,79,80,81]],['Northwest Side',[82,83,84,85,86,87,88,89,90,91]],['Lawndale and Brighton',[92,93,94,95,96,97]],['Stockyards Area',[98,99,100,101,102,103]],
-   ['Midway Area',[104,105,106,107,108,109,110,111,112,113]],['Englewood Area',[114,115,116,117,118,119]],['South Shore Area',[120,121,122]]]
+   ['Midway Area',[104,105,106,107,108,109,110,111,112,113]],['Englewood Area',[114,115,116,117,118,119]],['South Shore Area',[120,121,122]]],
+ 19:[['Downtown Miami',[0,1,2,3,4,5]],['Wynwood Area',[6,7,8,9,10,11]],['South Beach',[12,13,14,15,16,17,18]],['Little Havana Area',[19,20,21,22,23]],
+   ['Coral Way Area',[24,25,26,27,28,29]],['Port and Islands',[30,31,32,33]],['Coconut Grove Area',[34,35,36,37]],['Little Haiti Area',[38,39,40,41,42]],
+   ['Upper Eastside',[43,44,45,46,47]],['Allapattah Area',[48,49,50,51,52,53]],['Airport Area',[54,55,56,57]],['Mid-Beach Area',[58,59,60,61,62]],
+   ['Flagami Area',[63,64,65,66,67,68,69,70]],['Coral Gables',[71,72,73,74,75,76,77]],['Key Biscayne Area',[78,79,80,81]],['Liberty City Area',[82,83,84,85,86,87]],
+   ['North Beach Area',[88,89,90,91,92,93,94,95]],['South Miami Area',[96,97,98,99,100,101]],['West Miami Area',[102,103,104,105,106,107,108,109,110,111]],
+   ['Hialeah',[112,113,114,115,116,117,118]],['Miami Shores Area',[119,120,121,122]],['North Miami Area',[123,124,125,126,127,128,129]],
+   ['West Little River Area',[130,131,132,133,134,135]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};
