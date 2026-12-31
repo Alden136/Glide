@@ -181,6 +181,34 @@ const checks={
    for(let i=0;i<25;i++){view.x+=90/view.k;view.y+=70/view.k;queueMap();await new Promise(requestAnimationFrame)}paintPart=paint;paintStep=step;return most});
   assert.ok(most>1&&most<3.1,most+' tiles in one frame');
  },
+ async 'zooming out across Denver and Aurora keeps roads sharp beyond the old tiles'({ev,p}){
+  await p.setViewportSize({width:1280,height:865});
+  await ev(company);
+  const result=await ev(async()=>{
+   state.paused=true;state.clock=360*7+148;state.levels[23]=1;state.levels[34]=1;
+   state.others={1:{...initial(1),dividend:500}};
+   const [world]=await Promise.all([loadWorld(cityList[1]),loadRegion()]);
+   state.display.both=true;placeMetro([metroCity(cityList[1],world)]);hud();
+   Object.assign(view,{k:.085,x:0,y:0,auto:false});drawMap();finishMap();
+   const checks=[];
+   for(const k of [.048,.028,.014]){
+    view.k=k;drawMap(true,true);
+    const el=zoomPreview?.canvas,box=el?.getBoundingClientRect(),map=$('map').getBoundingClientRect();
+    if(!box)throw Error('No zoom preview at '+k);
+    // Compare a point away from the center with the traffic canvas.
+    const [x,y]=screen(5400,-1900);
+    const dx=box.left-map.left+(zoomPreview.tx+5400*zoomPreview.k)*box.width/zoomPreview.w-x;
+    const dy=box.top-map.top+(zoomPreview.ty-1900*zoomPreview.k)*box.height/zoomPreview.h-y;
+    checks.push({k,gap:Math.max(box.left-map.left,box.top-map.top,map.right-box.right,map.bottom-box.bottom),
+     scale:box.width/el.width,regional:k/backdrop.k,error:Math.hypot(dx,dy),above:el.nextElementSibling===$('traffic')});
+   }
+   drawMap(false,true);finishMap();
+   const pixels=[...zoomLevels.values()].reduce((n,p)=>n+p.canvas.width*p.canvas.height,0);
+   return {checks,pixels,done:covered()&&!zoomPreview&&painted.k===view.k};
+  });
+  for(const c of result.checks)assert.ok(c.regional>2&&c.scale<2&&c.above&&c.gap<.1&&c.error<.1,JSON.stringify(c));
+  assert.ok(result.done&&result.pixels<=5e6,JSON.stringify(result));
+ },
  async 'the small map keeps its picture while a larger one is painted'({ev}){
   await ev(company);
   const r=await ev(()=>{state.paused=true;Object.assign(view,{k:.12,x:0,y:0,auto:false});drawMap();finishMap();
