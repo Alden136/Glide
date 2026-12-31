@@ -56,7 +56,7 @@ async function check(browser,options){
   return lost?0:255;
  });
  if(opaque!==255)failures.push(size+' · map stayed empty after returning to the page');
- const [pixels,all]=await p.evaluate(()=>{finishMap();const l=[...document.querySelectorAll('#map canvas'),...spareTiles,...spareLamps].map(c=>c.width*c.height);return [Math.max(...l),l.reduce((a,b)=>a+b)]});
+ const [pixels,all]=await p.evaluate(()=>{finishMap();const l=[...new Set([...document.querySelectorAll('#map canvas'),...spareTiles,...spareLamps,...Array.from(zoomLevels.values(),p=>p.canvas)])].map(c=>c.width*c.height);return [Math.max(...l),l.reduce((a,b)=>a+b)]});
  if(pixels>16777216)failures.push(size+' · canvas exceeds the iOS limit at '+pixels+' pixels');
  if(all>4e7)failures.push(size+' · all canvases together have '+all+' pixels');
  failures.push(...errors);await p.close();
