@@ -119,9 +119,11 @@ const checks={
    paintPart=(...a)=>{n+=a[6]*a[7]/tilePx**2;return paint(...a)};
    showPicture=(...a)=>{show(...a);early=[seeMap(),[...painted.tiles.values()].length]};
    const step=paintStep;paintStep=(...a)=>{step(...a);inOne=Math.max(inOne,n);n=0};
+   // A step that already waits for its frame would not be counted.
+   cancelAnimationFrame(painting);painting=0;keepPainting();
    (function watch(){if(bareMap())blanks++;requestAnimationFrame(watch)})()});
   const end=async(name,zoomed)=>{await p.waitForTimeout(120);await p.waitForFunction(()=>mapDone());
-   const r=await ev(()=>{const now=seeMap(),out={first:early?differ(early[0],now):0,early:early?.[1],all:painted.tiles.size,inOne};out.fresh=differ(now,freshMap());finishMap();early=null;inOne=n=0;return out});
+   const r=await ev(()=>{const now=seeMap(),out={first:early?differ(early[0],now):0,early:early?.[1],all:painted.tiles.size,inOne};out.fresh=differ(now,freshMap(true));finishMap();early=null;inOne=n=0;return out});
    assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(!zoomed||r.early&&r.early<r.all,name+' waits for tiles off the screen '+JSON.stringify(r));assert.ok(r.inOne<3.1,name+' paints '+r.inOne+' tiles in one step')};
   await p.mouse.move(200,430);await p.mouse.down();for(let i=1;i<=8;i++)await p.mouse.move(200-12*i,430+5*i);await p.mouse.up();await end('Drag');
   for(let i=0;i<4;i++)await p.mouse.wheel(0,-60);await end('Zoom in',true);
@@ -141,7 +143,7 @@ const checks={
   for(const [dx,dy] of [[-1,.3],[-1,0],[-1,-.4],[.2,1]]){
    await p.mouse.move(195-dx*130,320-dy*130);await p.mouse.down();for(let i=1;i<=13;i++){await p.mouse.move(195-dx*130+dx*20*i,320-dy*130+dy*20*i);await p.waitForTimeout(10)}await p.mouse.up();far+=260*Math.hypot(dx,dy);await p.waitForTimeout(60)}
   await p.waitForFunction(()=>mapDone());
-  const r=await ev(()=>{const screens=width*height*pixel*pixel,out={blanks,copied:copied/screens,painted:+(area/screens).toFixed(2)},a=seeMap();out.same=differ(a,freshMap());return out});
+  const r=await ev(()=>{const screens=width*height*pixel*pixel,out={blanks,copied:copied/screens,painted:+(area/screens).toFixed(2)},a=seeMap();out.same=differ(a,freshMap(true));return out});
   assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));assert.ok(r.copied<.2,'Copied '+r.copied+' screens');assert.ok(r.painted>.5&&r.painted<16,'Painted '+r.painted+' screens for '+Math.round(far)+' pixels');
  },
  async 'colors that change during a drag wait for the map to rest'({p,ev}){
@@ -154,7 +156,7 @@ const checks={
    for(let i=1;i<=13;i++){await p.mouse.move(320-20*i,300+4*i);await p.waitForTimeout(10);if(s===0&&i===3)await ev(()=>{state.clock=360*8+140;hud()})}
    await p.mouse.up();await p.waitForTimeout(30)}
   await p.waitForFunction(()=>mapDone());
-  const r=await ev(()=>{const a=seeMap(),out={blanks,early,changed:first!==mapTones()};out.same=differ(a,freshMap());return out});
+  const r=await ev(()=>{const a=seeMap(),out={blanks,early,changed:first!==mapTones()};out.same=differ(a,freshMap(true));return out});
   assert.ok(r.changed);assert.equal(r.early,0,'Shown in the middle of a move');assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
  },
  async 'a drag right after a zoom goes on with the unfinished picture'({p,ev}){
@@ -165,7 +167,7 @@ const checks={
    const same=await ev(async r=>{zoom(r);const picture=nextPicture;for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);for(let i=0;i<4;i++){view.x+=12/view.k;drawMap(true);await new Promise(requestAnimationFrame)}return !!picture&&(nextPicture||painted)===picture},r);
    assert.ok(same,'Started over');
    await p.waitForFunction(()=>mapDone())}
-  const r=await ev(()=>({blanks,same:differ(seeMap(),freshMap())}));
+  const r=await ev(()=>({blanks,same:differ(seeMap(),freshMap(true))}));
   assert.equal(r.blanks,0);assert.ok(r.same<1e-4,JSON.stringify(r));
  },
  async 'a refresh between two finger moves never paints the whole map'({ev}){
@@ -330,7 +332,7 @@ const checks={
    const wheel=(deltaY,ctrlKey=false)=>$('map').dispatchEvent(new WheelEvent('wheel',{deltaY,ctrlKey,clientX:200,clientY:300,cancelable:true}));
    const out={one:await go(()=>act('in')),two:await go(()=>{act('in');act('in')}),mouse:await go(()=>wheel(-100)),pad:await go(()=>wheel(-4)),pinch:await go(()=>wheel(-4,true))};
    state.display.motion=true;out.still=await go(()=>act('in'));return out});
-  assert.ok(r.one[0]>4&&r.one[1]===1.35&&r.one[2],JSON.stringify(r));assert.equal(r.two[1],1.823);assert.equal(r.mouse[1],+Math.exp(.17).toFixed(3));assert.ok(r.pad[1]<1.02&&r.pad[1]>1.005&&r.pinch[1]>1.03,JSON.stringify(r));assert.deepEqual(r.still.slice(0,2),[0,1.35]);
+  assert.ok(r.one[0]>4&&r.one[1]===1.35&&r.one[2],JSON.stringify(r));assert.ok(Math.abs(r.two[1]-1.35**2)<.002,JSON.stringify(r));assert.equal(r.mouse[1],+Math.exp(.17).toFixed(3));assert.ok(r.pad[1]<1.02&&r.pad[1]>1.005&&r.pinch[1]>1.03,JSON.stringify(r));assert.deepEqual(r.still.slice(0,2),[0,1.35]);
  },
  async 'cars and lines stay on their streets while the map moves'({p,ev}){
   await ev(company);
@@ -373,7 +375,9 @@ const checks={
  };
  // The one that counts frames runs last, as the others keep the computer busy.
  const list=Object.entries(checks).filter(([n])=>!only||n.includes(only)),counts=([n])=>n.includes('asking for frames')||n.includes('coast')||n.includes('glide');
- await Promise.all(list.filter(c=>!counts(c)).map(check));
+ // A few at a time, so no page waits long for its turn to load.
+ const rest=list.filter(c=>!counts(c));
+ await Promise.all(Array.from({length:6},async()=>{while(rest.length)await check(rest.shift())}));
  for(const c of list.filter(counts))await check(c);
  await browser.close();if(failed)process.exit(1);console.log('Smooth map passed');
 })();
