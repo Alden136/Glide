@@ -14,14 +14,34 @@ const view={x:0,y:0,k:.18,auto:true};
 // The farthest any district reaches, with room for its outline.
 let reachBox=[0,0,0,0];
 let overviewScale=.029,width,height,pixel,midY,fit,available,traffic,layers,districts;
-let coverageKey='',coveragePath;
+let coverageKey='',coveragePath,coverageLoops=[];
 function serviceArea(){
  const key=state.zones.join(',');
  if(key===coverageKey)return coveragePath;
  coverageKey=key;
- return coveragePath=traceArea(districts,state.zones);
+ coverageLoops=[];
+ return coveragePath=traceArea(districts,state.zones,coverageLoops);
 }
-function traceArea(districts,ids){
+// The stretches of your border that come near a box, or null. Its glow is many
+// lines deep, so most tiles save more than half of their time.
+function borderNear(box){
+ serviceArea();
+ const path=new Path2D();let any=false;
+ for(const loop of coverageLoops){
+   const n=loop.length,near=loop.map(([x,y],i)=>{const [u,v]=loop[(i+1)%n];return touching(box,[Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)])}),gap=near.indexOf(false);
+   if(!near.includes(true))continue;
+   any=true;
+   // Go around once, from a stretch that is far away if there is one.
+   for(let s=0,on=false;s<n;s++){
+     const i=(gap+1+s)%n;
+     if(near[i]){if(!on)path.moveTo(...loop[i]);path.lineTo(...loop[(i+1)%n])}
+     on=near[i];
+   }
+   if(gap<0)path.closePath();
+ }
+ return any?path:null;
+}
+function traceArea(districts,ids,loops=[]){
  // District rings have matching vertices and winding. Shared roads occur
  // twice in opposite directions, so cancel them before drawing the outline.
  const edges=new Map();
@@ -43,13 +63,15 @@ function traceArea(districts,ids){
  while(next.size){
    const start=next.keys().next().value;
    let vertex=start;
-   path.moveTo(...start.split(',').map(Number));
+   const loop=[start.split(',').map(Number)];loops.push(loop);
+   path.moveTo(...loop[0]);
    do{
      const exits=next.get(vertex);
      const point=exits.pop();
      if(!exits.length)next.delete(vertex);
      path.lineTo(...point);
      vertex=String(point);
+     if(vertex!==start)loop.push(point);
    }while(vertex!==start);
    path.closePath();
  }
@@ -460,14 +482,22 @@ function drawStop(c,point,pickup,size,detail,seed,boarding){
 }
 // Small commuter vehicles share the same street geometry and traffic clock.
 let commuters=[];
+const commutersPerZone=22;
 function seedCommuters(districts,stops){
  const commuters=[];
  for(const [id,d] of districts.entries()){
-   for(let j=0;j<22;j++){
+   // A street may bend outside the district. Bound all the actual paths.
+   const box=[Infinity,Infinity,-Infinity,-Infinity];
+   for(let j=0;j<commutersPerZone;j++){
      const start=d.stationIds[(j*17+id)%d.stationIds.length];
      const paths=stops[start].links.filter(l=>stops[l[0]].zone===id);
      const dest=paths[(7*j+id)%paths.length][0];
-     commuters.push({id,j,path:linkRoute(stops,start,dest)});
+     const path=linkRoute(stops,start,dest);
+     for(const [x,y] of path.points){
+       box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);
+       box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);
+     }
+     commuters.push({id,j,path,box});
    }
  }
  return commuters;
@@ -477,31 +507,39 @@ function drawCommuters(c,k){
  if(density==='Off'||k<.058)return;
  const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
  const dark=darkMap()||duskMap(),scale=Math.min(1.5,k/.15+.14);
- for(const {id,j,path} of commuters){
-   const level=trafficLevel(id);
-   if(j>=counts[level])continue;
-   const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
-   const [mx,my,angle]=position(path,p);
-   const [x,y]=screen(mx,my);
-   if(x<0||y<0||x>width||y>height)continue;
-   c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
-   c.globalAlpha=Math.min(.85,10*p,10*(1-p));
-   c.fillStyle='#091422';c.fillRect(-5,-1.5,10,5);
-   c.fillStyle=['#9aa5a8','#5c686c','#a89488','#7d898d'][j%4];
-   c.fillRect(-4,-1,8,4);c.fillStyle='#243345';c.fillRect(-2,-.6,4,3.2);
-   c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
-   if(dark){
-     c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
-     carBeam(c,4.4,20,1,1.6,5,.7);
-     c.fillStyle='#ff4b3a40';c.beginPath();c.arc(-4.4,1,2.4,0,7);c.fill();c.fillStyle='#ff6a55';c.fillRect(-4.6,-.8,1.4,3.6);
+ const seen=[view.x-width/(2*k)-1,view.y-midY/k-1,view.x+width/(2*k)+1,view.y+(height-midY)/k+1];
+ for(let i=0;i<commuters.length;i+=commutersPerZone){
+   const {id,box}=commuters[i];
+   if(!touching(seen,box))continue;
+   const count=counts[trafficLevel(id)];
+   for(let j=0;j<count;j++){
+     const {path}=commuters[i+j];
+     const p=(commuterTime[id]*(.75+.06*(j%6))/15+j*.618)%1;
+     const [mx,my,angle]=position(path,p);
+     const [x,y]=screen(mx,my);
+     if(x<0||y<0||x>width||y>height)continue;
+     c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+     c.globalAlpha=Math.min(.85,10*p,10*(1-p));
+     c.fillStyle='#091422';c.fillRect(-5,-1.5,10,5);
+     c.fillStyle=['#9aa5a8','#5c686c','#a89488','#7d898d'][j%4];
+     c.fillRect(-4,-1,8,4);c.fillStyle='#243345';c.fillRect(-2,-.6,4,3.2);
+     c.fillStyle='#ff735c';c.fillRect(-4,-.5,1,3);
+     if(dark){
+       c.fillStyle='#fff2be';c.fillRect(3,-.5,1.5,3);
+       carBeam(c,4.4,20,1,1.6,5,.7);
+       c.fillStyle='#ff4b3a40';c.beginPath();c.arc(-4.4,1,2.4,0,7);c.fill();c.fillStyle='#ff6a55';c.fillRect(-4.6,-.8,1.4,3.6);
+     }
+     c.restore();
    }
-   c.restore();
  }
 }
 // Cache a single set at the current zoom.
 function carSprite(type,size,id=city().id){
- const key=cityDone(id)?id+'-'+type:type,art=carArt(type,id);
+ const key=cityDone(id)?id+'-'+type:type;
  if(sprites[key])return sprites[key];
+ // Reuse the sprite through small zoom changes. Draw it at the exact size.
+ size=Math.ceil(size/4)*4;
+ const art=carArt(type,id);
  const img=document.createElement('canvas');
  img.width=img.height=Math.ceil(2*size*pixel);
  const c=img.getContext('2d'),scale=img.width/(2*size);
@@ -520,7 +558,7 @@ function carSprite(type,size,id=city().id){
 }
 // Select only on-screen vehicles. Keep the previous frame's choices to avoid
 // flicker when an earlier car in the roster moves back into the viewport.
-function visibleCars(k){
+function visibleCars(k,nearby){
  const limit=fleetLimit(k),chosen=[];
  function add(car){
    if(!car||chosen.length>=limit)return;
@@ -540,6 +578,7 @@ function visibleCars(k){
    if(chosen.length>=limit)break;
    if(car!==selectedCar&&!car.airport&&!lastVisible.has(car))add(car);
  }
+ if(nearby?.length&&limit!==Infinity)shareCarLimit(chosen,nearby,limit);
  lastVisible.clear();
  for(const {car} of chosen)lastVisible.add(car);
  // Draw the selected car last, above other cars at the same intersection.
@@ -579,6 +618,7 @@ function renderTraffic(){
    const [x,y]=screen(mx,my);
    if(x<35||x>width-35||Math.abs(y-midY)>available*.43){
      view.x=mx;view.y=my;view.auto=false;drawMap(false,true);
+     if(ready)return;
    }
  }
  drawTraffic();
@@ -593,12 +633,14 @@ function drawTraffic(){
  const c=traffic,k=view.k,opts=state.display;
  c.setTransform(pixel,0,0,pixel,0,0);
  c.clearRect(0,0,width,height);
- const icons=visibleCars(k),markers=[];
+ const nearby=metroOn()?metroTraffic(k):null,icons=visibleCars(k,nearby),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
- const key=size+':'+pixel+':'+(darkMap()||duskMap());
+ const key=Math.ceil(size/4)+':'+pixel+':'+(darkMap()||duskMap());
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
+ mapHits=icons;
+ if(lens)paintLayer(c);
  drawFocus(c,k);
  c.lineCap=c.lineJoin='round';
  drawCommuters(c,k);
@@ -628,7 +670,7 @@ function drawTraffic(){
    c.shadowColor=pickup?'#ffffff':'#1dffb1';c.shadowBlur=icons.length>16||opts.performance?0:6*pixel*detail;c.stroke(path);c.shadowBlur=0;
  }
  c.globalAlpha=1;
- drawMetroCars(c,k,size,detail);
+ if(nearby)drawMetroCars(c,size,detail,nearby);
  for(const [pt,pickup,seed,boarding] of markers)drawStop(c,pt,pickup,size,detail,seed,boarding);
  for(const {x,y,angle,car} of icons){
    c.save();c.translate(x,y);c.rotate(angle);
@@ -711,7 +753,11 @@ function bindMap(){
    if(t2-t>8&&e.timeStamp-t2<50)coast((x2-x)/(t2-t),(y2-y)/(t2-t));
  };
  // Letting go early counts as a tap on whatever the hold just opened.
- document.addEventListener('pointerdown',()=>spent=false,true);
+ document.addEventListener('pointerdown',e=>{
+   spent=false;
+   // A button stops a coasting map too. Taps on the zoom buttons add up.
+   if(!el.contains(e.target)&&mapMove!==zoomGoal?.move)mapMove=null;
+ },true);
  document.addEventListener('click',e=>{if(spent&&e.detail)e.stopPropagation();spent=false},true);
  // Phones answer a long press with a menu of their own.
  el.oncontextmenu=e=>{if(finger)e.preventDefault()};
@@ -720,6 +766,7 @@ function bindMap(){
  window.addEventListener('blur',()=>{dropHold();pts.clear();mapMove=null});
  el.onclick=e=>{
    if(moved&&e.detail!==0){e.stopPropagation();return}
+   if(tapVehicle(e))return;
    const marker=e.target.closest('[data-zone]');
    // From far out this is the name of the city, not of its first district.
    if(marker?.dataset.zone==='0'&&metroOn()&&view.k<.8*frameOf(false).k){lookHome();return}

@@ -14,8 +14,14 @@ function cityOffset(c){
  const [lat,lon]=city().origin;
  return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
 }
+// Many frames can reach the city edge before the regional map is ready.
+let regionLoading;
 function loadRegion(){
- if(!region)readMap('region').then(data=>{region=mapLayers(data);lampSources.set(region,{data});if(painted)drawMap(false,true)}).catch(()=>{});
+ if(region)return;
+ return regionLoading??=readMap('region').then(data=>{
+   region=mapLayers(data);lampSources.set(region,{data});
+   if(painted)drawMap(false,true);
+ }).catch(()=>{}).finally(()=>{regionLoading=null});
 }
 function loadMetro(){
  loadRegion();
@@ -189,8 +195,10 @@ function placeMetroLabels(){
    nameRest={key,k:view.k,at:new Map(),brief:far};brief(far);
    if(shared&&!settleNames(list,half,middleOf)&&!far){nameRest.brief=true;brief(true);settleNames(list,half,middleOf)}
  }else brief(far||shared&&nameRest.brief&&view.k<nameRest.k*1.5);
- for(const n of list){
-   const z=n.districts[0],[w,h]=half(n),[hx,hy]=screen(z.x+n.dx,z.y+n.dy),[cx,cy]=screen(...middleOf(n)),off=nameRest.at.get(n.city.id),e=nameEase(view.k),far=Math.max(1,view.k/nameRest.k);
+ // Measure together before moving any label, so one layout is enough.
+ const sizes=list.map(half);
+ for(const [i,n] of list.entries()){
+   const z=n.districts[0],[w,h]=sizes[i],[hx,hy]=screen(z.x+n.dx,z.y+n.dy),[cx,cy]=screen(...middleOf(n)),off=nameRest.at.get(n.city.id),e=nameEase(view.k),far=Math.max(1,view.k/nameRest.k);
    // It keeps its distance to the city, however the map moves.
    const [rx,ry]=off?[cx+off[0]*far,cy+off[1]*far]:[hx,hy],x=rx+(hx-rx)*e,y=ry+(hy-ry)*e;
    n.el.hidden=noLabels()&&!shared||x<-w||x>width+w||y<-h||y>height+h||shared&&!n.branch&&(x<w||x>width-w||y-h<50);
@@ -199,9 +207,8 @@ function placeMetroLabels(){
  }
  return boxes;
 }
-function drawMetroCars(c,k,size,detail){
- if(!metroOn())return;
- const limit=fleetLimit(k);
+function metroTraffic(k){
+ const limit=fleetLimit(k),nearby=[];
  for(const n of metroCities){
    moveMetro(n);
    const seen=[];
@@ -210,6 +217,25 @@ function drawMetroCars(c,k,size,detail){
      const [mx,my,angle]=metroPosition(car),[x,y]=screen(mx+n.dx,my+n.dy);
      if(x>0&&y>0&&x<width&&y<height)seen.push([car,x,y,angle]);
    }
+   if(seen.length)nearby.push({n,seen});
+ }
+ return nearby;
+}
+// Take one car per visible city each round, starting with the active city.
+// Its selected car is first. Only trim the lists drawn in this frame.
+function shareCarLimit(chosen,nearby,limit){
+ const groups=[chosen,...nearby.map(g=>g.seen)];
+ let room=limit;
+ for(let i=0;;i++){
+   const before=room;
+   for(const cars of groups)if(i<cars.length){
+     if(room>0)room--;else cars.length=i;
+   }
+   if(room===before)return;
+ }
+}
+function drawMetroCars(c,size,detail,nearby){
+ for(const {n,seen} of nearby){
    if(state.display.routes==='All visible')for(const [car,x,y] of seen){
      c.beginPath();c.moveTo(x,y);
      car.route.steps.forEach((s,i)=>{if(s.end>car.at)c.lineTo(...screen(car.route.points[i+1][0]+n.dx,car.route.points[i+1][1]+n.dy))});
@@ -234,7 +260,8 @@ function metroButton(busy=false){
 async function showMetro(on){
  if(!neighboringCities().length)return;
  state.display.both=on;metroButton(on);
- // Moving to another city starts this over, so drop a late answer.
+ // Ignore late results after a city change or cancellation. Keep finished maps.
+ if(!on&&!metroCities.length)metroFiles=null;
  const files=on?loadMetro():null;
  if(on)try{
    const cities=await files;

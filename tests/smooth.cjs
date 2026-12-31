@@ -10,6 +10,38 @@ const flicks=()=>{state.paused=true;hud();Object.assign(view,{k:.14,x:0,y:0,auto
 // Count the frames the page asks for in a while.
 const frames=ms=>new Promise(done=>{const keep=window.requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>{n++;return keep.call(window,f)};setTimeout(()=>{window.requestAnimationFrame=keep;done(n)},ms)});
 const checks={
+ async 'repeated frames at the edge load one regional map and can retry'({ev}){
+  const result=await ev(async()=>{
+   state.paused=true;
+   const read=readMap;let calls=0;
+   readMap=async()=>{calls++;if(calls===1)throw Error('temporary failure');return Object.fromEntries(Object.keys(layers).map(k=>[k,'']))};
+   try{
+    await Promise.all(Array.from({length:20},()=>loadRegion()));
+    const afterFailure=calls;
+    await Promise.all(Array.from({length:20},()=>loadRegion()));
+    return [afterFailure,calls,!!region];
+   }finally{readMap=read}
+  });
+  assert.deepEqual(result,[1,2,true]);
+ },
+ async 'street names ride with the map and a fast zoom restores detail'({p,ev}){
+  const r=await ev(()=>{
+   state.paused=true;view.auto=false;Object.assign(view,{k:.22,x:0,y:0});drawMap();
+   const el=$('names').firstChild,ink=el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(v=>v);
+   view.x+=25/view.k;drawMap(true);
+   const aligned=!!$('names').style.transform&&$('names').style.transform===$('streets').style.transform;
+   finishMap();view.k=.075;drawMap(true,true);
+   return [ink,aligned,bareMap()];
+  });
+  assert.deepEqual(r,[true,true,false]);
+  await p.waitForFunction(()=>mapDone());
+  assert.ok(await ev(()=>$('names').style.transform===$('streets').style.transform&&covered()&&[...painted.tiles.values()].every(t=>!t.rough)));
+ },
+ async 'traffic colors follow the day, whichever districts a tile shows'({ev}){
+  await ev(company);
+  const bad=await ev(()=>{const out=[];for(let h=0;h<168;h+=5){state.clock=h*15;for(const [i,j] of tilesIn(painted)){const look=lookOf(painted,i,j),{zones}=painted.about.get(i+','+j);if(!look.includes(zones.map(z=>trafficLevel(z)).join('')))out.push([h,i,j])}}return out.length});
+  assert.equal(bad,0,bad+' tiles have the traffic of another day');
+ },
  async 'cutting the map into squares loses no street'({ev}){
   const r=await ev(async()=>{const bad=[];for(const f of cityList.map(c=>c.files[0]).concat('region')){const data=await(await fetch('assets/'+f+'.json')).json(),cut=mapLayers(data);
    for(const id in data){const lines=s=>s.split('M').filter(Boolean).sort().join('M'),squares=cut[id];
@@ -190,6 +222,20 @@ const checks={
   await ev(()=>act('pause'));await p.waitForTimeout(400);assert.ok(await ev(frames,700)>8,'Running again');
   const a=await ev(()=>state.clock);await p.waitForTimeout(500);const b=await ev(()=>state.clock);assert.ok(b>a&&b-a<4,'Clock '+[a,b]);
  },
+ async 'only tiles near the border draw it, and it looks the same'({ev}){
+  await ev(company);
+  const r=await ev(()=>{state.paused=true;state.clock=360*8+120;state.zones=districts.map((_,i)=>i).slice(0,30);initDemand();const out={};
+   const own=CanvasRenderingContext2D.prototype,stroke=own.stroke;let n=0;own.stroke=function(...a){if(this.strokeStyle==='#ffc814'&&this.canvas.id!=='traffic')n++;return stroke.apply(this,a)};
+   try{
+    // Around Downtown everything belongs to you.
+    Object.assign(view,{k:.3,x:districts[0].x,y:districts[0].y,auto:false});freshMap();out.inside=n;n=0;
+    const near=borderNear;out.off=[];
+    for(const [k,z] of [[.05,0],[.14,29],[.14,20],[.3,29],[.3,25]]){const [l,t,r,b]=districts[z].bounds;Object.assign(view,{k,x:l,y:(t+b)/2});const mine=freshMap();borderNear=()=>serviceArea();out.off.push(differ(mine,freshMap(),2));borderNear=near}
+    out.drawn=n;
+   }finally{own.stroke=stroke}
+   return out});
+  assert.equal(r.inside,0,'Drawn '+r.inside+' times where no border is');assert.ok(r.drawn>0);assert.ok(r.off.every(v=>v<1e-4),String(r.off));
+ },
  async 'pinching far out never paints or copies the whole map at once'({ev}){
   await ev(company);
   const r=await ev(async()=>{state.paused=true;state.clock=360*8+46;hud();Object.assign(view,{k:.2,x:0,y:0,auto:false});drawMap();finishMap();
@@ -212,6 +258,14 @@ const checks={
   const r=await ev(async()=>{const el=$('map');flick({});for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);const going=!!mapMove;touch('pointerdown',200,1000);const x=view.x;for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);const still=view.x===x;touch('pointerup',200,1060);districts[0].el.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));const quiet=!sheet.open;
    touch('pointerdown',200,2000);touch('pointerup',200,2050);districts[0].el.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));return {going,still,quiet,tap:sheet.open}});
   assert.deepEqual(r,{going:true,still:true,quiet:true,tap:true});
+ },
+ async 'pressing a button stops a coasting map, but two taps on the zoom still add up'({ev}){
+  await ev(company);await ev(flicks);
+  const r=await ev(async()=>{const press=el=>el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:3,bubbles:true})),step=()=>new Promise(requestAnimationFrame);
+   flick({});await step();await step();const going=!!mapMove;press($('speed'));const x=view.x;await step();await step();const out=[going,!!mapMove,view.x===x];
+   const plus=document.querySelector('[data-action=in]');view.k=.1;for(let i=0;i<2;i++){press(plus);plus.click();await step()}while(mapMove||mapQueued)await step();
+   return [...out,+(view.k/.1).toFixed(3)]});
+  assert.deepEqual(r,[true,false,true,1.823]);
  },
  async 'a slow finger moves the map as far as it goes itself'({ev}){
   await ev(company);await ev(flicks);

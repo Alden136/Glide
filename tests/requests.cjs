@@ -78,7 +78,10 @@ const checks={
   await ev(()=>{job(6);act('requests')});const was=await ev(()=>state.balance);await p.locator('[data-action=dropask]').click();
   assert.deepEqual(await ev(()=>[!!state.asks.job,state.asks.next>state.clock]),[false,true]);assert.ok(await ev(()=>state.balance)>=was);
   assert.match(await p.locator('#panel').innerText(),/No requests right now/);
-  await ev(()=>{job(6);act('requests');countAsk({},60);hud()});assert.match(await p.locator('#promotion').innerText(),/Request done/,'Said on its own page too');
+  await ev(()=>{job(6);act('requests');countAsk({},60);hud()});
+  assert.equal(await p.locator('#promotion').count(),0);
+  assert.match(await ev(()=>state.activity[0][2]),/Request done/);
+  await ev(()=>sheet.close());assert.match(await p.locator('#promotion').innerText(),/Request done/);
   assert.ok(await ev(()=>{ready=false;state.asks.next=state.clock;for(let i=0;i<48;i++){advance(15,true);if(state.asks.offers.length)return true}return false}));
  },
  async 'time away settles the job and offers nothing'({ev}){

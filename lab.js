@@ -154,6 +154,7 @@ function beginStudy(s){
 let researched=[];
 function finishStudy(s){
  markStudied(s);researched.push(studyName(s));
+ recordEvent('Researched · '+studyName(s),s.city??city().id);
 }
 // Runs with the service clock, so it is quicker at 4× and waits when paused.
 // Rides in this city are counted as they finish, by creditResearch.
@@ -208,7 +209,7 @@ function researchPanel(){
    (running?'':spot>=0?icon('clock-3'):o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
    (running?'<span class="segments"><i><span data-study="'+(running===theirs?'theirs':'now')+'" style="width:'+studyBar(running)+'"></span></i></span>':'')+'</button>';
  };
- return upgradeTabs(branches.length+1)+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
+ return upgradeTabs(branches.length+1)+queueList()+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
 }
 function studyCard(now){
  const s=chosenStudy,o=s&&nextOffer(s),waiting=linedUp().find(q=>sameStudy(q,s));

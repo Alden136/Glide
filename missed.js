@@ -39,9 +39,10 @@ function noteRiders(z,missed,taken){
 const manyMissed=.3,fewMissed=.15,enoughMissed=5;
 function weighDistricts(){
  const now=latelyBy(),{riders,short}=now;
- now.asked=Object.values(riders).reduce((sum,[missed,taken])=>sum+missed+taken,0);
+ now.asked=0;
  for(const z in riders){
    const row=riders[z],[missed,taken]=row,share=missed/(missed+taken||1);
+   now.asked=now.asked+missed+taken;
    if(share<fewMissed||!short[z]&&(share<manyMissed||missed<enoughMissed))delete short[z];
    else short[z]={share,missed};
    row[0]/=2;row[1]/=2;

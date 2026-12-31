@@ -22,11 +22,12 @@ function lightStrip(){
 }
 
 // Each panel belongs to one of the four keys. Inner pages lead back.
-const keyFor={buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'upgrades',report:'report'};
-const parents={trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',ranks:'company',manager:'company',transfer:'settings',reset:'settings',games:'settings',dropgame:'games'};
+const keyFor={composition:'garage',buy:'garage',garage:'garage',trade:'garage',sale:'garage',bulk:'garage',depots:'garage',site:'garage',construction:'garage',expand:'expand',demand:'expand',zone:'expand',district:'expand',places:'expand',place:'expand',upgrades:'upgrades',research:'upgrades',report:'report'};
+const parents={ports:'power',branches:'company',history:'stats',composition:'cars',trade:'cars',sale:'cars',bulk:'cars',site:'depots',construction:'depots',zone:'expand',district:'demand',place:'places',ranks:'company',manager:'company',transfer:'settings',reset:'settings',games:'settings',dropgame:'games'};
 let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){
  if(type===prev)return;
+ if(type==='history'){backTo=prev==='settings'?'settings':'stats';return}
  if(type==='goals'){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
    backTo=goalsFrom;return;
@@ -35,7 +36,7 @@ function setBack(type,prev,prevZone){
   prev==='stats'&&!(type in keyFor)?'stats':parents[type]||null;
 }
 function panelHead(title){
- return '<div class="head">'+(backTo?button(backTo,icon('chevron-right'),'round back'):'')+'<div><h2 id="title">'+title+'</h2><span id="cash"></span></div>'+button('close',icon('x'),'round close')+'</div>';
+ return '<div class="head">'+(backTo?button(backTo,icon('chevron-right'),'round back').replace('<button','<button aria-label="Back"'):'')+'<div><h2 id="title">'+title+'</h2><span id="cash"></span></div>'+button('close',icon('x'),'round close').replace('<button','<button aria-label="Close"')+'</div>';
 }
 function lightKey(){
  const lit=sheet.open?keyFor[menu]:null;
@@ -96,7 +97,7 @@ function showroom(){
  '<div class="specs">'+spec('',money(price(typicalMiles(),false)*m[4]),'a ride')+spec('',rangeMiles({model:t}).toFixed(0)+' mi','a charge')+spec('',m[5]+'×','speed')+spec('','$'+m[7],'a min to run')+'</div>'+
  '<div class="foot">'+(locked?'':fleetGuide(buyQty))+
  (locked?'<p class="lock-note" id="unlock-model"></p>':full?button('depots','Garage full · Manage depots'):
-  '<div class="stepper">'+button('fewer',icon('minus'),'round')+'<input id="buy-qty" type="number" inputmode="numeric" aria-label="How many" min="1" max="'+spaces()+'" value="'+buyQty+'">'+button('most','Max','round')+button('more',icon('plus'),'round')+'</div>'+button('purchase',''))+'</div>';
+  buyShortcuts()+'<div class="stepper">'+button('fewer',icon('minus'),'round')+'<input id="buy-qty" type="number" inputmode="numeric" aria-label="How many" min="1" max="'+spaces()+'" value="'+buyQty+'">'+button('most','Max','round')+button('more',icon('plus'),'round')+'</div>'+button('purchase',''))+'</div>';
 }
 function setQuantity(n,typed){
  buyQty=Math.max(1,Math.min(spaces(),Math.floor(n)||1));
@@ -150,6 +151,7 @@ function updateShowroom(){
  const buy=sheet.querySelector('[data-action=purchase]');
  if(!buy)return;
  const cost=batchQuote(buying()).cost;
+ setText($('run-cost'),'+'+money(models[selectedModel][7]*buyQty)+'/min to run');
  setText(buy,cost>state.balance?'You need '+money(cost-state.balance)+' more':'Buy '+(buyQty>1?fmt(buyQty):'')+' for '+(cost?money(cost):'free'));
  if(buyQty===1)setText(buy,buy.textContent.replace('Buy  for','Buy for'));
  buy.disabled=cost>state.balance;
@@ -165,7 +167,7 @@ function coverageStrip(){
 }
 function expandPanel(){
  const next=nextZones().map(i=>[i,zonePrice(level(28),i)]).sort((a,b)=>a[1]-b[1]);
- let html=districtPages('expand')+coverageStrip();
+ let html=districtPages('expand')+coverageStrip()+districtSearch();
  if(next.length){
    if(expansionGrant())html+='<p>Your first new district pays back '+money(expansionGrant())+'.</p>';
    html+=next.map(([i,cost])=>button('zone-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span>'+placeIcons(i)+'<span class="price" data-price="'+cost+'">'+(cost?money(cost):'Free')+'</span>','row')).join('');
@@ -175,7 +177,7 @@ function expandPanel(){
 const market=i=>'<small data-market="'+i+'"></small>';
 function demandPanel(){
  const open=[...state.zones].sort((a,b)=>missedIn(b)-missedIn(a)||demand(b)-demand(a));
- return districtPages('demand')+'<div class="specs">'+spec('request-rate','','requests a minute')+spec('','+'+(20+10*level(13))+'%','fares when busy')+'</div>'+
+ return districtPages('demand')+districtSearch()+'<div class="specs">'+spec('request-rate','','requests a minute')+spec('','+'+(20+10*level(13))+'%','fares when busy')+'</div>'+
  open.map(i=>button('district-'+i,'<span class="detail"><b>'+districts[i].name+'</b>'+market(i)+'</span><span class="missed" data-missed="'+i+'"></span>'+icon('chevron-right'),'row')).join('');
 }
 // Cities that riders here travel to, and districts that could open more streets.
@@ -276,7 +278,7 @@ const fold=(name,html)=>'<details data-fold="'+name+'"'+(openFolds.has(name)?' o
 function overviewPanel(){
  const tile=(action,ic,name)=>button(action,icon(ic)+name,'tile');
  return '<div id="reward"></div><div class="tiles">'+tile('dispatch','radio','Live rides')+tile('strategy','navigation','Send cars')+tile('power','plug-zap','Charging')+tile('marketing','megaphone','Marketing')+
- tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+requestsRow()+goalCard(city().id)+
+ tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+activityLink()+requestsRow()+goalCard(city().id)+
  summaryRow('Income','<span id="projection"></span>')+(level(17)?summaryRow('Subscriptions',money(dailyPay())+' a day'):'')+summaryRow('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces')+
  summaryRow('Coverage',coverage().toFixed(1)+' '+areaUnit())+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
 }

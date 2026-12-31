@@ -85,6 +85,7 @@
 <script defer src="sound.js"></script>
 <script defer src="settings.js"></script>
 <script defer src="away.js"></script>
+<script defer src="controls.js"></script>
 <script defer src="game.js"></script>
 </head>
 <body>
@@ -95,11 +96,14 @@
    <div id="weather" aria-hidden="true"><i></i><i></i></div>
    <div id="districts"></div><div id="receipts" aria-hidden="true"></div>
   </div>
+  <button id="layer-key" data-action="explore" hidden></button>
   <button hidden id="update-chip">New version · Tap to load</button>
   <button hidden id="priority-chip" data-action="strategy"></button>
   <button hidden id="research-chip" data-action="research" aria-label="Research"><b></b><span class="track"><span></span></span></button>
   <button hidden id="request-chip" data-action="requests"><b></b><span class="track"><span></span></span></button>
   <div class="nav">
+   <button id="quick-city" aria-label="Switch city" data-action="branches" hidden><i data-i="map-pin"></i></button>
+   <button id="map-tools" aria-label="Map layers and district search" data-action="explore"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg></button>
    <button id="metro" data-action="metro"><i data-i="map"></i></button>
    <button class="zoom" aria-label="Zoom in" data-action="in"><i data-i="plus"></i></button>
    <button class="zoom" aria-label="Zoom out" data-action="out"><i data-i="minus"></i></button>

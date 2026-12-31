@@ -54,37 +54,77 @@ const percent=c=>Math.round(100*c.battery)+'%';
 const portCost=i=>state.ports[i]?growCost(kindAt(i),state.ports[i],chargingDeal()):stationPrice(curbPlugs,i);
 let chargers=[],reverseLinks=[],nearest=[];
 function prepareStations(c,districts,stops){
+ // Flat pairs of origin and distance avoid an array per incoming street.
  const reverseLinks=stops.map(()=>[]);
  for(const s of stops){
-   for(const [id,m] of s.links)reverseLinks[id].push([s.id,m]);
+   for(const [id,m] of s.links)reverseLinks[id].push(s.id,m);
  }
  const chargers=districts.map((d,i)=>{
    if(!i)return c.firstCharger;
    const distance=id=>Math.hypot(stops[id].point[0]-d.x-430,stops[id].point[1]-d.y-380);
-   return [...d.stationIds].sort((a,b)=>distance(a)-distance(b))[0];
+   let best,meters=Infinity;
+   for(const id of d.stationIds){
+     const n=distance(id);
+     if(n<meters){meters=n;best=id}
+   }
+   return best;
  });
  return {reverseLinks,chargers};
+}
+// Stops waiting for a route to a charger, nearest first. Keep the order in
+// which stops were discovered for ties, even when a shorter path turns up.
+function chargingQueue(size){
+ const heap=[],at=new Int32Array(size),order=new Int32Array(size);
+ let sequence=0;
+ const earlier=(a,b)=>nearest[a].meters<nearest[b].meters||
+   nearest[a].meters===nearest[b].meters&&order[a]<order[b];
+ const put=(i,id)=>{heap[i]=id;at[id]=i+1};
+ function offer(id){
+   let i=at[id]-1;
+   if(i<0){i=heap.length;order[id]=sequence++}
+   while(i){
+     const parent=(i-1)>>1;
+     if(!earlier(id,heap[parent]))break;
+     put(i,heap[parent]);i=parent;
+   }
+   put(i,id);
+ }
+ function take(){
+   const best=heap[0],last=heap.pop();
+   at[best]=0;
+   if(heap.length){
+     let i=0;
+     while(2*i+1<heap.length){
+       let child=2*i+1;
+       if(child+1<heap.length&&earlier(heap[child+1],heap[child]))child++;
+       if(!earlier(heap[child],last))break;
+       put(i,heap[child]);i=child;
+     }
+     put(i,last);
+   }
+   return best;
+ }
+ return {offer,take,get size(){return heap.length}};
 }
 // Reverse multi-source shortest paths. Only unlocked roads can be used.
 function planCharging(){
  planStreets();
  nearest=stops.map(()=>({meters:Infinity}));
- const pending=new Set();
+ const pending=chargingQueue(stops.length),open=new Set(state.zones);
  for(const id of state.zones){
    if(!state.ports[id])continue;
    const stop=chargers[id];
    nearest[stop]={meters:0,station:id};
-   pending.add(stop);
+   pending.offer(stop);
  }
  while(pending.size){
-   let best;
-   for(const id of pending)if(best==null||nearest[id].meters<nearest[best].meters)best=id;
-   pending.delete(best);
-   const route=nearest[best];
-   for(const [from,m] of reverseLinks[best]){
-     if(!state.zones.includes(stops[from].zone)||nearest[from].meters<=route.meters+m)continue;
+   const best=pending.take(),route=nearest[best];
+   const incoming=reverseLinks[best];
+   for(let i=0;i<incoming.length;i+=2){
+     const from=incoming[i],m=incoming[i+1];
+     if(!open.has(stops[from].zone)||nearest[from].meters<=route.meters+m)continue;
      nearest[from]={meters:route.meters+m,station:route.station,next:best};
-     pending.add(from);
+     pending.offer(from);
    }
  }
 }
@@ -153,12 +193,12 @@ function needsCharge(c){
  // Keep a working buffer. Each new itinerary also gets a full range check.
  return c.chargeNext||c.battery<=lowEnough()||c.battery*batteryRange(c)<nearest[c.drop].meters/1609.344+3.1;
 }
-function tripPeriod(c){
- if(!c.power&&c.parts)return journeyPeriod(c);
- if(c.power==='moving'&&c.parts)return movePeriod(c);
+function tripPeriod(c,speeds){
+ if(!c.power&&c.parts)return journeyPeriod(c,undefined,speeds);
+ if(c.power==='moving'&&c.parts)return movePeriod(c,speeds);
  const id=c.power?stops[c.drop].zone:stops[c.pickup].zone;
  const scale=c.power?Math.max(.1,c.toStation/1.5):c.airport?(level(33)?5:6):1-.0125*(c.boardLevel||0)+(c.pool ? .07:0);
- return speedFactor(id)*duration()*scale/model(c)[5]/fullSpeed(c);
+ return speedFactor(id,speeds)*duration()*scale/model(c)[5]/fullSpeed(c);
 }
 function motion(c,p){
  if(c.power)return c.toStation*p;
@@ -176,12 +216,19 @@ function pickupMiles(c){
 const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 // Requests a district draws by itself, before any campaign.
 const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore('riders')*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
-const appeal=id=>cityAppeal()*perkGain(id,1)*freshRiders(state,id)*goalRiders(state,city().id);
-function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24){
+const appeal=(id,base=cityAppeal(),goals=goalRiders(state,city().id))=>base*perkGain(id,1)*freshRiders(state,id)*goals;
+function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24,gain=appeal(id)){
  const day=wholeDay?-1:weekday(clock);
- return appeal(id)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
+ return gain*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
-const demand=(id,clock=state.clock,h)=>Math.round(marketDemand(id,clock,h)*(1+adLift(id,clock)));
+const demand=(id,clock=state.clock,h,gain)=>Math.round(marketDemand(id,clock,h,gain)*(1+adLift(id,clock)));
+// Only the perks and opening bonuses differ across districts at this instant.
+function demandByZone(out){
+ const base=cityAppeal(),goals=goalRiders(state,city().id),h=hour();
+ let total=0;
+ for(const z of state.zones)total+=out[z]=demand(z,state.clock,h,appeal(z,base,goals));
+ return total;
+}
 const tier=id=>demand(id)>=20?2:demand(id)>=12?1:0;
 const totalDemand=()=>state.zones.reduce((sum,i)=>sum+demand(i),0);
 const network=(n=state.zones.length)=>1+.20*Math.min(n-1,3)+.04*Math.min(10,Math.max(0,n-4));
@@ -203,11 +250,11 @@ function quote(car){
  car.fare=Math.round(car.fullFare*(1-(car.corporate||car.intercity===2?0:adCut(origin.zone))));
 }
 function rate(n=state.cars){
- const active=fleet.filter(c=>!c.waiting&&!c.power);
- const extra=n-state.cars;
+ const speeds=[],extra=n-state.cars;
  let gross=0,supply=0;
- for(const c of active){
-   const trips=60/tripPeriod(c);
+ for(const c of fleet){
+   if(c.waiting||c.power)continue;
+   const trips=60/tripPeriod(c,speeds);
    gross+=trips*c.fare;supply+=trips*(1+(c.pool?.extra||0));
  }
  if(extra){
@@ -254,15 +301,17 @@ const coverage=()=>otherCities().reduce((sum,[c,b])=>sum+coverageIn(c,b.zones),c
 const areaText=area=>shownArea(area).toFixed(2)+(inKilometers()?' km²':' mi²');
 function refreshIncome(){
  const estimate=rate();
- $('income').textContent=(estimate<0?'':'+')+short(estimate)+' a minute';
+ setText($('income'),dashMetric(estimate));
  if(sheet.open&&menu==='stats')$('projection').textContent=money(estimate)+'/min';
+ return estimate;
 }
 function hud(){
  checkRank();checkGoals();nextNews();
+ $('quick-city').hidden=totalCities()<2;
  trafficDirty=true;
  refreshClock(true);
- $('balance').textContent=short(state.balance);
- refreshIncome();
+ setText($('balance'),short(state.balance));
+ const net=refreshIncome();
  $('balance').classList.toggle('long',short(state.balance).length>7);
  const target=rewards[state.milestone];
  $('goal').textContent=target?state.rides.toLocaleString()+' / '+target[0].toLocaleString():state.rides.toLocaleString();
@@ -275,10 +324,14 @@ function hud(){
  $('speed').textContent=state.speed+'×';
  $('speed').classList.toggle('active',state.speed!==1);
  $('pause').classList.toggle('active',state.paused);
- $('pause').innerHTML=icon(state.paused?'play':'pause');
- $('pause').setAttribute('aria-label',state.paused?'Resume':'Pause');
+ const action=state.paused?'play':'pause';
+ if($('pause').dataset.icon!==action){
+   $('pause').dataset.icon=action;$('pause').innerHTML=icon(action);
+   $('pause').setAttribute('aria-label',state.paused?'Resume':'Pause');
+ }
  $('paused').hidden=!state.paused;
- if(sheet.open)updatePanel();
+ if(sheet.open&&menu==='upgrades'&&tab===-2&&!pressing&&sheet.querySelectorAll('.upgrade').length!==n)show('upgrades');
+ else if(sheet.open)updatePanel(net);
 }
 // Stop IDs are stable across saves. Each link is a directed street path.
 let stops=[];
@@ -534,7 +587,7 @@ function advance(seconds,live,intermediate=false){
  // During catch-up only a new trip or an hourly change invalidates travel time.
  let recalc=true;
  const occupied=new Set();
- const requestsByZone=[];
+ const requestsByZone=[],fleetRate=runningRate();
  const fills=stationKinds.map((_,kind)=>fillTime(kind)),wireless=level(11);
  const fx=addonEffects(),operatingPercent=overhead(),meter=meterPower(fx),startSecond=Math.floor(state.clock);
  // What goes into a battery is on the bill, by the place where the car stands.
@@ -563,6 +616,8 @@ function advance(seconds,live,intermediate=false){
    // For large offline fleets, group events on one-second boundaries.
    // Every active car retains its real path, fare, battery and passengers.
    if(coarse)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
+   // Share district speeds only until this step moves the clock or changes the fleet.
+   const speeds=recalc&&fleet.length>1?[]:undefined;
    for(const c of cars){
      if(c.waiting){idle=true;continue}
      if(c.power==='queue'){if(!coarse&&usesPacks(c.station))step=Math.min(step,Math.max(.01,nextPack(c.station)));continue}
@@ -570,22 +625,19 @@ function advance(seconds,live,intermediate=false){
      if(c.power==='service'){if(!coarse)step=Math.min(step,c.remaining)}
      else if(c.power==='charging'||c.power==='terminal'){if(!coarse)step=Math.min(step,(1-c.battery)*pace(c))}
      else{
-       if(recalc||!c.period)c.period=tripPeriod(c);
+       if(recalc||!c.period)c.period=tripPeriod(c,speeds);
        if(!coarse)step=Math.min(step,(1-c.p)*c.period);
      }
    }
    if(idle)step=Math.min(step,Math.floor(state.clock)+1-state.clock);
    if(recalc)meter.tick();
    const pads=wireless&&!(chargePlan()&&isPeak());
-   for(const id of state.zones){
-     if(recalc)requestsByZone[id]=demand(id);
-     const requests=requestsByZone[id];
-     arrivals(d,id,requests,step);
-   }
+   if(recalc)demandByZone(requestsByZone);
+   for(const id of state.zones)arrivals(d,id,requestsByZone[id],step);
    if(live){
      for(let i=0;i<commuterTime.length;i++)commuterTime[i]+=step/delays[trafficLevel(i)];
    }
-   recordBackground(d,step);profit+=rentSpaces(fx,d,step)-upkeep(d,step);
+   recordBackground(d,step);profit+=rentSpaces(fx,d,step)-upkeep(d,step,fleetRate);
    d.seconds+=step;h.seconds+=step;
    if(run)run.seconds+=step;
    state.clock+=step;
@@ -766,11 +818,11 @@ function advance(seconds,live,intermediate=false){
  }
  state.rides+=count;creditResearch(count);funds(profit);
  if(unlocked&&sheet.open&&['garage','trade','buy','bulk'].includes(menu)){
-   if(menu==='garage')garageScroll=sheet.scrollTop;
    show(menu);
  }
 
  if(bonus){
+   recordEvent('Ride milestone · +'+money(bonus));
    funds(bonus);
    if(live){toast('Ride milestone!  +'+money(bonus));playSound('milestone')}
  }
@@ -832,10 +884,13 @@ function refreshClock(force=false){
  const minute=Math.floor(state.clock*4);
  if(!force&&minute===lastClock)return;
  lastClock=minute;
- const level=trafficLevel(0);
- $('time').innerHTML=icon(skyIcon())+'<span>'+timeText().replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
- $('time').dataset.sky=skyName().toLowerCase();
- $('time').setAttribute('aria-label',timeText()+', '+skyName().toLowerCase()+', '+trafficNames[level].toLowerCase()+' traffic');
+ const level=trafficLevel(0),now=timeText(),sky=skyName().toLowerCase(),symbol=skyIcon();
+ const label=now+', '+sky+', '+trafficNames[level].toLowerCase()+' traffic',clock=$('time');
+ // A fare can update the HUD several times in the same game minute.
+ if(clock.getAttribute('aria-label')!==label||clock.dataset.icon!==symbol){
+   clock.innerHTML=icon(symbol)+'<span>'+now.replace(' ','</span> <span>')+'</span><i data-level="'+level+'"></i>';
+   clock.dataset.sky=sky;clock.dataset.icon=symbol;clock.setAttribute('aria-label',label);
+ }
  paintWeather();
  const average=Math.round(fleet.reduce((v,c)=>v+c.battery,0)*100/fleet.length);
  $('energy').textContent=average+'%';
@@ -860,7 +915,8 @@ function updatePowerPanel(){
    });
  }
  
- if(menu!=='power')return;
+ if(menu!=='power'&&menu!=='cells')return;
+ if(menu==='power'){
  updatePower();
  const charging={},waiting={};
  for(const c of fleet){
@@ -871,7 +927,12 @@ function updatePowerPanel(){
    const n=state.ports[id]||0;
    const btn=$('port-'+id);
    btn.disabled=n>=hubLimit(id)||state.balance<portCost(id);
-   $('station-'+id).textContent=(n?stationKinds[kindAt(id)].name+' · ':'')+stationUse(id,charging[id]||0,waiting[id]).replace(' packs ready',' ready');
+   const used=usesPacks(id)?plugsAt(id)-packsReady(id):charging[id]||0;
+   const meter=$('station-'+id);
+   meter.dataset.load=loadClass(id,used,waiting[id]);
+   meter.textContent=(n?stationKinds[kindAt(id)].name+' · ':'')+stationUse(id,charging[id]||0,waiting[id]).replace(' packs ready',' ready');
+ }
+ return;
  }
  pageCars((c,i)=>{
    const el=$('cell-'+i);
@@ -882,15 +943,18 @@ function updatePowerPanel(){
  });
 }
 function powerPanel(){
- let html=powerPrices()+
+ let html=chargeTabs('power')+powerPrices()+
  entry('Charge below','',button('reserve',Math.round(state.reserve*100)+'%','cost'));
- html+='<h3>Stations</h3>';
+ html+=button('ports','Upgrade several stations','plain')+'<h3>Stations</h3>';
  for(const id of [...state.zones].sort((a,b)=>(state.ports[a]||0)-(state.ports[b]||0))){
    const n=state.ports[id]||0;
    html+='<div class="entry">'+button('station-'+id,'<span>'+districts[id].name+icon('chevron-right')+'</span><small id="station-'+id+'"></small>','city-name')+
     '<button class="cost" id="port-'+id+'" data-action="port-'+id+'">'+(n>=hubLimit(id)?'Max':(n?'+2':'Build')+' · '+money(portCost(id)))+'</button></div>';
  }
- html+='<h3>Cars</h3>'+rosterPager();
+ return html;
+}
+function chargingCars(){
+ let html=chargeTabs('cells')+fleetTools()+rosterPager();
  pageCars((c,i)=>{
    html+=entry(model(c)[0]+' #'+(i+1),'<span id="cell-'+i+'"></span>','<button class="cost quiet" id="plug-'+i+'" data-action="plug-'+i+'"></button>');
  });
@@ -904,12 +968,14 @@ function conditionsPanel(){
 function show(type,id=0){
  wakeMap();
  const was=sheet.open?menu:'',wasZone=zoneId,left=panelView();
- if(type!==menu&&type!=='trade'&&!(menu==='trade'&&type==='garage'))rosterPage=0;
- if(type==='dispatch'&&menu!=='dispatch'&&fleet.includes(selectedCar))rosterPage=Math.floor(fleet.indexOf(selectedCar)/pageSize);
+ rememberPanel(was,type);
+ prepareRoster(type,was);
  const same=was===type&&(!lowPanel(type)||id===wasZone);
  menu=type;zoneId=id;setBack(type,was,wasZone);
  let title='',html='';
- if(type==='sale'){
+ if(Object.hasOwn(extraPanels,type)){
+   [title,html]=extraPanels[type]();
+ }else if(type==='sale'){
    title='Sell idle cars';html=salePanel();
  }else if(type==='depots'){
    title='Garage';html=depotPanel();
@@ -951,7 +1017,7 @@ function show(type,id=0){
    title=districts[id].name;html=districtPanel(id);
  }else if(type==='dispatch'){
    title='Live rides';
-   html=rosterPager()+dispatchTicket();
+   html=fleetTools()+rosterPager()+dispatchTicket();
    if(intercityOpen())html+=button('colfax',icon('route')+'<span class="detail">Colfax express</span>'+icon('chevron-right'),'row quiet');
    if(airportOpen())html+=button('airport',icon('route')+'<span class="detail">Airport express<small id="airport-traffic">'+airportTraffic()+'</small></span>'+icon('chevron-right'),'row quiet');
    html+=pageCars((c,i)=>button('locate-'+i,miniCar(c.model||0)+'<span id="ride-'+i+'" class="detail"><b></b><small class="quote"></small><small></small></span>'+icon('locate-fixed'),'row')).join('');
@@ -979,11 +1045,11 @@ function show(type,id=0){
    title=cityName();html=overviewPanel();
  }else if(type==='settings'){
    title='Settings';
-   html=mapSettings();
+   html=mapSettings()+activityLink();
    html+=button('games',icon('ticket')+'<span class="detail">Your games</span>'+icon('chevron-right'),'row quiet');
    html+=button('transfer',icon('arrow-up-right')+'<span class="detail">Back up or move game</span>'+icon('chevron-right'),'row quiet');
    html+=button('reset',icon('rotate-ccw')+'<span class="detail">Reset game</span>'+icon('chevron-right'),'row quiet danger');
-   html+=storeOK?'<p>Autosave enabled in this browser.</p>':'<p class="file-problem">'+storeTrouble()+'. Progress ends when this page closes.</p>'+button('download','Download my game');
+   html+=storeOK?'<p id="last-save">'+saveLabel()+'</p>':'<p class="file-problem">'+storeTrouble()+'. Progress ends when this page closes.</p>'+button('download','Download my game');
    html+='<p class="legal">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via BBBike and Overture Maps. Service zones and fares are fictional.</p>';
  }else if(type==='transfer'){
    title='Move game';html=transferPanel();
@@ -997,7 +1063,7 @@ function show(type,id=0){
  }
  const scroll=sheet.scrollTop;
  sheet.dataset.menu=type;
- if(newsPages.includes(type))$('promotion')?.remove();
+ $('promotion')?.remove();
  sheet.innerHTML=panelHead(title)+'<div class="body">'+html+'</div>';
  if(type==='zone')drawDistrictPreview($('district-preview'),districts[id]);
  updatePanel();
@@ -1008,7 +1074,7 @@ function show(type,id=0){
  if(lowPanel(type)&&!same)lookAt(type==='place'?spots().list[id].zone:id);else if(lowPanel(was)&&!lowPanel(type))leaveDistrict();
  if(menu==='dispatch')dispatchHud();
  refreshOperations();
- sheet.scrollTop=type==='garage'?garageScroll:type==='upgrades'||type==='power'||same?scroll:0;
+ restorePanel(type,same,scroll);
  slidePanel(left);
 }
 const clampQuantity=(value,max,blank=1)=>value===''?blank:Math.max(1,Math.min(max,Math.floor(Number(value))||1));
@@ -1029,17 +1095,18 @@ function typeQuantity(input){
  updatePanel();
  return qty;
 }
-function updatePanel(){
+function updatePanel(net){
  updateGarage();updateMarketing();updateManagers();
  updateShowroom();updateDistrict();updateSite();updateStation();updatePlaces();updateGoals();
  updatePowerPanel();
- if($('projection'))$('projection').textContent=money(rate())+'/min';
+ if($('projection'))$('projection').textContent=money(net??rate())+'/min';
  if($('request-rate'))$('request-rate').textContent=fmt(totalDemand());
  sheet.querySelectorAll('[data-market]').forEach(el=>{
    const id=Number(el.dataset.market);
    const label=demand(id)+' requests a min'+(eventActive(id)?' · Concert night':'')+(state.contracts[id]?' · '+state.contracts[id]+' corporate':'');
    if(el.textContent!==label)el.innerHTML=meter(id)+label;
  });
+ refreshControls(net);
  if($('cash'))$('cash').textContent=short(state.balance);
  if(menu==='construction'){
    const gap=depotQuote().cost-state.balance;
@@ -1054,19 +1121,21 @@ function updatePanel(){
  sheet.querySelectorAll('button[data-action]').forEach(btn=>{
    const a=btn.dataset.action;
    const price=a.startsWith('port-')||a.startsWith('plug-')||a==='purchase'?0:priceOf(a);
-   if(!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
+   if(a!=='growports'&&!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
  });
 }
 function act(a){
  if(!ready)return;
  tick(Date.now());
  const id=+a.split('-')[1];
+ if(lens)layerStamp='';
+ if(controlAction(a,id)){hud();save();return}
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
  plans=new WeakMap(); // prices and research may change
  if(openDepotAction(a,id)||openMarketingAction(a,id)||openManagerAction(a,id)||openStaffAction(a,id)||openGameAction(a,id)||openResearchAction(a,id)){hud();save();return}
- if(a==='track'&&menu==='dispatch')return act('locate-'+$('inspect').value);
- if(a.startsWith('switchcity-')&&menu==='company')return switchCity(id);
+ if(a==='track'&&menu==='dispatch'&&$('inspect'))return act('locate-'+$('inspect').value);
+ if(a.startsWith('switchcity-')&&(menu==='company'||menu==='branches'&&state.others?.[id]))return switchCity(id);
  if(a.startsWith('cities-')&&menu==='company'){foldState(a.slice(7));save();return}
  if(a.startsWith('visit-'))return visitCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
@@ -1129,12 +1198,11 @@ function act(a){
  else if(a==='upgrades'){tab=-1;picked=null;show('upgrades')}
  else if(a==='garage'||a==='buy'){if(menu!=='buy')buyQty=1;show('buy')}
  else if(a==='cars'){
-    if(!sheet.open||menu!=='trade')garageScroll=0;
     show('garage');
  }else if(a.startsWith('trade-')){
     const c=fleet[id];
     if(!c)return;
-    garageScroll=sheet.scrollTop;garageCar=id;tradeTarget=nextModel(c.model||0);show('trade');
+    garageCar=id;tradeTarget=nextModel(c.model||0);show('trade');
  }else if(a.startsWith('target-')){
     if(menu!=='trade'||!models[id]||id===(fleet[garageCar].model||0))return;
     tradeTarget=id;show('trade');
@@ -1148,8 +1216,8 @@ function act(a){
     convertCar(c,t);markChange('models');
     show('garage');
     const row=$('garage-car-'+id)?.closest('button');
-    row.classList.add('converted');
-    row.scrollIntoView({block:'nearest'});
+    row?.classList.add('converted');
+    row?.scrollIntoView({block:'nearest'});
  }else if(a.startsWith('model-')&&models[id]){selectedModel=id;buyQty=1;show('buy')}
  else if(a==='colfax'&&intercityOpen()){
    following=false;sheet.close();
@@ -1229,12 +1297,13 @@ async function boot(){
  requestAnimationFrame(()=>setTimeout(()=>{opening=false;drawMap(false,true)}));
  metroButton();if(state.display.both)showMetro(true);
  if(unread)saveNow().then(()=>toast(damagedSave==null?'Saved game could not be read · Copy kept':'Saved game could not be read · Autosave off'));
- sheet.oninput=e=>{if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
+ sheet.oninput=e=>{if(e.target.id==='district-query')findDistricts(e.target.value);else if(e.target.id==='buy-qty')setQuantity(Number(e.target.value),true);else if(isQuantity(e.target))typeQuantity(e.target)};
  // Put the map and keys back before anything that follows a close moves the map.
  const close=sheet.close.bind(sheet);
- sheet.close=()=>{if(!sheet.open)return;const beside=besidePanel();close();lightKey();leaveDistrict();if(beside&&view.auto)recenter()};
+ sheet.close=()=>{if(!sheet.open)return;rememberPanel(menu,'');const beside=besidePanel();close();lightKey();leaveDistrict();nextNews();if(beside&&view.auto)recenter()};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){sheet.close();playSound('close')}});
  sheet.onchange=e=>{
+   if(changeControl(e.target))return;
    if(e.target.id==='buy-qty'){setQuantity(Number(e.target.value));return}
    if(e.target.id==='game-name'){renameGame(e.target);return}
    if(e.target.id==='save-file'){chooseSave(e.target.files[0]);return}
@@ -1246,8 +1315,8 @@ async function boot(){
      if(!saleLimit())openSale();else show('sale');
      return;
    }
-   if(e.target.id==='roster-page'){rosterPage=Number(e.target.value);garageScroll=0;show(menu);return}
-   if(e.target.id==='inspect'){refreshTicket();return}
+   if(e.target.id==='roster-page'){rosterPage=Number(e.target.value);resetScroll=true;show(menu);return}
+   if(e.target.id==='inspect'){inspectedId=+e.target.value;refreshTicket();return}
    if(e.target.dataset.depot&&menu==='construction'){
      depotDraft[e.target.dataset.depot]=Number(e.target.value);show('construction');return;
    }
@@ -1292,8 +1361,7 @@ async function boot(){
     // The lit key puts its own panel away. From an inner page it leads back.
     const root=target.dataset.action==='garage'?['buy','garage','depots']:target.dataset.action==='expand'?['expand','demand','places']:[target.dataset.action];
     const away=target.closest('.keys')&&sheet.open&&root.includes(menu);
-    // The box that is picked does what the button below the list does.
-    const own=target.dataset.action,action=!target.matches('.upgrade.chosen')||target.matches('.done,.locked')?own:own.startsWith('pick-')?'level-'+picked:studyPrice()?'study':own;
+    const action=target.dataset.action;
     if(away)withSound(action,()=>sheet.close());else spendCheck(action,()=>withSound(action,()=>act(action)));
  };
  document.addEventListener('visibilitychange',async()=>{

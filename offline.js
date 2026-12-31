@@ -64,13 +64,29 @@ async function printOf(bytes){
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
  return [...hash.slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-// A list of districts is up to 10 MB, so it is read a district at a time.
+// Pickup paths overlap heavily. Share their read-only points within the
+// city as we parse, so duplicate arrays can be collected between districts.
+// Only pack pairs of signed 16-bit integers. Larger maps keep their originals.
+function sharePathPoints(district,points){
+ for(const stop of district.stops||[])for(const link of stop[2]){
+   const via=link[2];
+   for(let i=0;i<via.length;i++){
+     const p=via[i],x=p[0],y=p[1];
+     if((x<<16>>16)!==x||(y<<16>>16)!==y)continue;
+     const key=(x<<16)|(y&65535),shared=points.get(key);
+     if(shared)via[i]=shared;
+     else points.set(key,p);
+   }
+ }
+}
+// Read the large district files one district at a time.
 async function readPieces(text,rest){
- const gap='},{"name":',list=[];
+ const gap='},{"name":',list=[],points=new Map();
  if(!text.startsWith('[{"name":')||!text.includes(gap))return JSON.parse(text);
  for(let from=1;from;){
    const end=text.indexOf(gap,from);
-   list.push(JSON.parse(text.slice(from,end<0?text.lastIndexOf(']'):end+1)));
+   const district=JSON.parse(text.slice(from,end<0?text.lastIndexOf(']'):end+1));
+   sharePathPoints(district,points);list.push(district);
    from=end<0?0:end+2;await rest();
  }
  return list;
@@ -113,7 +129,7 @@ async function lookForUpdate(){
  if(at>Date.parse(document.lastModified)+1000)$('update-chip').hidden=false;
 }
 async function loadUpdate(){
- await saveNow().catch(()=>{});
+ if(!await saveNow().catch(()=>false)){toast('Could not save · Update postponed');return}
  location.reload();
 }
 function watchUpdates(){

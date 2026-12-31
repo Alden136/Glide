@@ -194,7 +194,7 @@ async function writeGame(){
      try{localStorage.setItem(homeKey,s.gameId)}catch{}
      // A note left after this write began is newer than what it wrote.
      for(const k of turn>=asideAt?[saveKey,lastKey,...moved]:moved)dropNote(k);
-     storeOK=true;storeFull=false;askToStay();return true;
+     storeOK=true;storeFull=false;noteSaved();askToStay();return true;
    }catch(e){
      problem=e;
      if(takenOver()){if(ready)stepAside();return false}
@@ -205,7 +205,7 @@ async function writeGame(){
  }
  try{
    if(turn!==turns)return false;
-   keepLocally();storeOK=true;storeFull=false;return true;
+   keepLocally();storeOK=true;storeFull=false;noteSaved();return true;
  }catch(e){
    storeFull=[problem,e].some(e=>e?.name==='QuotaExceededError');
    for(const x of [problem,e])if(x&&!(x instanceof DOMException))console.warn(x);

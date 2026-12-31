@@ -94,7 +94,7 @@ async function switchCity(to){
  for(const [id,b] of Object.entries(there.others))b.trips=next.others[id].trips??[];
  let arrived=false;
  try{
-   clearBoard();
+   rememberCity();clearBoard();
    state=there;
    initDepots(state);for(const [,branch] of otherCities())initDepots(branch);
    initDemand();enterWorld(world);
@@ -105,6 +105,7 @@ async function switchCity(to){
    prev=Date.now();arrived=true;save();
    if(logText(state.manager?.log))toast('While you were gone: '+logText(state.manager.log));
    metroButton();if(state.display.both&&!metroCities.length)await showMetro(true);
+   if(city()===target)restoreCity();
  }catch(e){
    // Start again, in the city that worked.
    console.error(e);ready=false;
@@ -117,7 +118,7 @@ function leaveFor(to){
  const {others,...branch}=state,rest={...others,[city().id]:branch};
  delete rest[to];
  const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay']){
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay','activity']){
    shared[k]=branch[k];delete branch[k];
  }
  const size=sizeNow(),now=cityOutlook(...Object.values(size)).income,visit=state.visit;
@@ -138,6 +139,7 @@ function arriveAt(b,c){
 }
 // Close panels and forget anything picked, drafted or followed.
 function clearBoard(){
+ resetControls();
  HTMLDialogElement.prototype.close.call(sheet);
  menu='';lightKey();
  delete sheet.dataset.menu;sheet.innerHTML='';

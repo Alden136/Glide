@@ -1,7 +1,7 @@
 // Settings live in state.display and are saved with the game. They change how
 // it looks and feels, never what it earns.
 const mapDefaults={labels:'All',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
- sound:'Normal',fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
+ metric:'Income',sound:'Normal',fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
 const stillPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canBuzz=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
 function mapSettings(){
@@ -22,6 +22,7 @@ function mapSettings(){
    // A phone that asks for less motion already has it.
    toggle('motion','Reduce motion',stillPhone()))+
   group('Your game',
+   select('metric','Below balance',['Income','Fleet','Demand','Coverage','Rides']),
    select('confirm','Confirm purchases',['Off','Over 25% of cash','Always']),
    select('area','Area',['Square miles','Square kilometers']),
    toggle('performance','Save battery'));
@@ -29,6 +30,7 @@ function mapSettings(){
 function changeSetting(option,value){
  state.display[option]=value;
  if(option==='performance')resize();
+ if(option==='metric'||option==='area')refreshIncome();
  if(option==='vibrate')buzz('car');
  if(ready)drawMap();
  showMotion();trafficDirty=true;save();
@@ -57,7 +59,7 @@ function buzz(name){
 // What a button would spend right now.
 function priceOf(a){
  const id=+a.split('-')[1];
- return a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):
+ return a==='growports'?portQuote():a==='construct'?depotQuote().cost:a.startsWith('convert-')?tradeCost(fleet[garageCar],tradeTarget):a==='unlock'?zonePrice(level(28),zoneId):
   a==='applybatch'?batchQuote().cost:a==='launchad'?campaignPrice(adDraft):a.startsWith('switchcity-')?permitFor(id):
   a.startsWith('project-')?projects[id][1]:a.startsWith('hire-')?hirePrice(id):a.startsWith('gift-')?id:a.startsWith('level-')?cost(id):a.startsWith('perk-')?perkPrice(zoneId,id):
   a.startsWith('partner-')?partnerPrice(id):a.startsWith('addon-')?addonCost(id):a.startsWith('port-')?portCost(id):a.startsWith('kind-')&&menu==='station'?(kindLocked(id)?Infinity:stationPrice(id,zoneId)):a==='study'?studyPrice():a==='purchase'?batchQuote(buying()).cost:0;
@@ -69,10 +71,17 @@ function worthAsking(price){
 // Run a tap, or ask first when it spends more than the player is happy with.
 function spendCheck(a,run){
  const price=ready?priceOf(a):0;
- if(!worthAsking(price))return run();
+ const style=a.startsWith('style-')?+a.split('-')[1]:null;
+ if(style==null&&!worthAsking(price))return run();
  const box=document.createElement('dialog');
  box.className='catchup confirm';box.setAttribute('aria-labelledby','spend');
  box.innerHTML='<h2 id="spend">Spend '+money(price)+'?</h2><p>'+Math.max(1,Math.round(100*price/state.balance))+'% of your cash</p><div><button class="plain">Cancel</button><button class="primary">Spend</button></div>';
+ if(style!=null){
+   const choice=styles[style>>1][1+style%2];
+   box.querySelector('h2').textContent='Choose '+choice[3]+'?';
+   box.querySelector('p').textContent=choice[4]+'. This choice is permanent.';
+   box.querySelector('.primary').textContent='Confirm';
+ }
  const [no,yes]=box.querySelectorAll('button'),leave=()=>{box.close();box.remove()};
  box.onclose=()=>box.remove();
  box.onclick=e=>{if(e.target===box)leave()};

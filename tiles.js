@@ -54,7 +54,7 @@ function paintStreets(c,picture,area,left=0,top=0){
    // Clip traffic highlights to the service districts using those speeds.
    for(const level of [1,2]){
      const areas=new Path2D(),bounds=[];
-     for(const id of state.zones)if(trafficLevel(id)===level){
+     for(const id of state.zones)if(trafficLevel(id)===level&&touching(districts[id].bounds,area)){
        areas.addPath(districts[id].outline);bounds.push(districts[id].bounds);
      }
      if(!bounds.length)continue;
@@ -64,8 +64,11 @@ function paintStreets(c,picture,area,left=0,top=0){
      c.restore();
    }
    // Thin layers of light look like a blur, which phones are slow to draw.
-   for(const [w,shine] of borderGlow)line(poly,'rgba(255,200,20,'+shine+')',w*detail);
-   line(poly,'#ffc814',2.6*detail);
+   const border=borderNear(area);
+   if(border){
+     for(const [w,shine] of borderGlow)line(border,'rgba(255,200,20,'+shine+')',w*detail);
+     line(border,'#ffc814',2.6*detail);
+   }
    c.restore();
  }
  c.setTransform(pixel,0,0,pixel,-left,-top);
@@ -100,7 +103,7 @@ function lookOf(picture,i,j){
    const edge=!inside||(picture.portrait?t<-end(north)||b>end(south):l<-end(west)||r>end(east));
    picture.about.set(key,about={edge,zones:state.zones.filter(z=>touching(districts[z].bounds,[l,t,r,b]))});
  }
- return tonesNow+about.zones.map(trafficLevel).join('')+(about.edge?regionOn(picture.ground):'');
+ return tonesNow+about.zones.map(z=>trafficLevel(z)).join('')+(about.edge?regionOn(picture.ground):'');
 }
 // The tiles of a picture that the screen shows now, or will with some more
 // room around it. The middle comes first.

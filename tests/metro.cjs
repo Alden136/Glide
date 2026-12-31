@@ -26,6 +26,18 @@ const seen=()=>{
  return {here:all(state.zones.map(i=>districts[i])),there:!!n&&all(n.open.map(i=>n.districts[i]),n.dx,n.dy)};
 };
 const checks={
+ async 'a cancelled city map load leaves the new zoom alone'({ev}){
+  assert.deepEqual(await ev(async()=>{
+   let finish;
+   metroFiles=new Promise(done=>finish=done);
+   const loading=showMetro(true);
+   await showMetro(false);
+   zoom(2);
+   const k=view.k;
+   finish([]);await loading;
+   return [view.k===k,view.auto,metroOn(),$('metro').getAttribute('aria-busy')];
+  }),[true,false,false,'false']);
+ },
  async 'one tap shows both service areas and another goes back'({p,ev,tap,both}){
   await ev(company);
   assert.equal((await ev(seen)).there,false);
@@ -81,6 +93,27 @@ const checks={
    }
   }
   assert.equal(await p.locator('.city-marker').evaluateAll(l=>l.filter(e=>e.textContent.startsWith('Denver')).length),1);
+ },
+ async 'cars shown is a single limit across visible cities'({ev}){
+  await ev(company);
+  const result=await ev(async()=>{
+   const neighbor=cityList[1];
+   placeMetro([metroCity(neighbor,await loadWorld(neighbor))]);
+   state.display.both=true;recenter();
+   selectedCar=[...lastVisible].at(-1);
+   const sprite=carSprite;
+   try{
+    return ['5','Auto','All'].map(limit=>{
+     const drawn=[];
+     carSprite=(type,size,id=city().id)=>{drawn.push(id);return sprite(type,size,id)};
+     state.display.limit=limit;drawTraffic();
+     return [drawn.length,new Set(drawn).size,lastVisible.has(selectedCar),lastVisible.size===drawn.filter(id=>id===0).length];
+    });
+   }finally{carSprite=sprite}
+  });
+  assert.deepEqual(result[0],[5,2,true,true]);
+  assert.deepEqual(result[1],[10,2,true,true]);
+  assert.ok(result[2][0]>10);
  },
  async 'cars drive in the other city while time runs'({ev,both}){
   await ev(company);await both();

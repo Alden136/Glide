@@ -71,7 +71,9 @@ const checks={
   await p.locator('#promotion').click();
   for(const [k,pick] of [[0,0],[1,1],[2,0]]){
    assert.equal(await p.locator('.offer.style').count(),2);assert.equal(await ev(()=>styleDue()),k);
-   await p.locator('[data-action=style-'+(2*k+pick)+']').click();assert.equal(await ev(k=>styleOf(k),k),pick);
+   await p.locator('[data-action=style-'+(2*k+pick)+']').click();
+   assert.equal(await ev(k=>styleOf(k),k),null);
+   await p.locator('.confirm .primary').click();assert.equal(await ev(k=>styleOf(k),k),pick);
   }
   assert.equal(await p.locator('.offer.style').count(),0);
   // For good, and only in turn.
@@ -110,10 +112,11 @@ const checks={
   await ev(()=>{state.balance=1e9;state.depots.push({zone:0,tier:1});for(const z of [1,2]){show('zone',z);act('unlock')}act('buy');setQuantity(9);act('purchase');act('cars')});
   for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){
    await p.setViewportSize({width:w,height:h});await ev(()=>{announceRank(1)});await p.waitForTimeout(700);
-   const hit=await ev(()=>[...sheet.querySelectorAll('button')].filter(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,at=document.elementFromPoint(x,y);return at&&$('promotion').contains(at)}).length);
-   assert.equal(hit,0,'At '+w);
-   assert.ok(await ev(()=>{const r=$('promotion').getBoundingClientRect(),tabs=sheet.querySelector('.body').getBoundingClientRect();return r.bottom<=tabs.top||r.right<=tabs.left+1}),'Covers the page at '+w);
+   assert.equal(await p.locator('#promotion').count(),0,'At '+w);
+   assert.ok(await ev(()=>waitingNews.length>0&&state.activity[0][2].includes(ranks[1][0])));
   }
+  await ev(()=>sheet.close());
+  assert.ok(await p.locator('#promotion').isVisible());
  },
  async 'an older save keeps its rank quietly and hears of the new ones'({ev,p,reload}){
   await ev(([grow,n])=>{eval('('+grow+')')(n);state.rank=undefined;state.styleTold=true;hud()},[String(grow),[200,36,2]]);
