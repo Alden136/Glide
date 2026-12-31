@@ -148,8 +148,7 @@ const checks={
  },
  async 'side streets left out in a hurry come back when the map rests'({p,ev}){
   await ev(company);
-  await ev(()=>{state.paused=true;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();view.x+=420/view.k;drawMap(true)});
-  assert.ok(await ev(()=>[...painted.tiles.values()].some(t=>t.rough)));
+  assert.ok(await ev(()=>{state.paused=true;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();view.x+=420/view.k;drawMap(true);return [...painted.tiles.values()].some(t=>t.rough)}));
   await p.waitForFunction(()=>mapDone());
   assert.equal(await ev(()=>[...painted.tiles.values()].some(t=>t.rough)),false);
   const same=await ev(()=>differ(seeMap(),freshMap()));

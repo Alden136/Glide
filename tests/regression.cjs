@@ -22,6 +22,8 @@ async function run(){
   await page.mouse.down();
   await page.mouse.move(95,125,{steps:10});
   await page.mouse.up();
+  // The map may coast for a moment after the drag.
+  await page.waitForFunction(()=>!mapMove&&!mapQueued);
   const center=await page.evaluate(()=>[view.x,view.y]);
   await page.mouse.move(132,335);
   // The end of a drag may still line up with the pixels of the screen.
