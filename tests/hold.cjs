@@ -46,13 +46,16 @@ const checks={
   assert.match(await p.locator('#panel [data-action=unlock]').innerText(),/Open for/);
  },
  async 'taps, drags and pinches do not count as a hold'({ev,at,down,move,up,wait,second}){
-  await ev(company);const [x,y]=await at(8);
+  // A car under the finger has a page of its own.
+  await ev(company);await ev(()=>{tapVehicle=()=>false});const [x,y]=await at(8);
   await down([x,y]);await wait(120);await up();await wait(600);
   assert.equal((await ev(page))[0],false,'Tap');
   const was=await ev(()=>view.x);await down([x,y]);
   for(let i=1;i<=6;i++)await move([x-i*8,y]);await wait(600);
   assert.equal((await ev(page))[0],false,'Drag');assert.ok(await ev(()=>view.x)>was,'The drag moves the map');await up();
-  if(second){await down([x,y]);await second([x,y],[x+60,y+60]);await wait(650);assert.equal((await ev(page))[0],false,'Pinch');await up()}
+  if(second){await down([x,y]);await second([x,y],[x+60,y+60]);await wait(650);assert.equal((await ev(page))[0],false,'Pinch');await up();
+   // The other finger may land on a button beside the map.
+   const spot=await ev(()=>{const b=$('metro').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]});await down([x,y]);await second([x,y],spot);await wait(650);assert.equal((await ev(page))[0],false,'Finger on a button')}
  },
  async 'a hand may tremble, and moving on after the page opens leaves the map alone'({ev,at,down,move,up,wait,second,opened}){
   await ev(company);const [x,y]=await at(8);

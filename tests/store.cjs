@@ -130,7 +130,7 @@ const checks={
   const context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage();await p.addInitScript(noDatabase);
   const open=async f=>{await f();await p.waitForSelector('#loading',{state:'detached'})};
   await open(()=>p.goto(url));await p.evaluate(company,20);await p.evaluate(()=>{state.balance=2468;act('settings')});
-  assert.equal(await p.evaluate(()=>saveNow()),true);assert.match(await p.locator('#panel').innerText(),/Autosave enabled/);const before=await p.evaluate(seen);
+  assert.equal(await p.evaluate(()=>saveNow()),true);assert.match(await p.locator('#panel').innerText(),/Saved at/);const before=await p.evaluate(seen);
   await open(()=>p.reload());assert.deepEqual(await p.evaluate(seen),before);
   await Promise.all([p.waitForNavigation(),p.evaluate(()=>act('erase'))]);await p.waitForSelector('#loading',{state:'detached'});assert.equal(await p.evaluate(()=>state.cars),1);
   await context.close();

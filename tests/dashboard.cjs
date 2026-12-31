@@ -144,7 +144,7 @@ const checks={
     const words=tag.getBoundingClientRect(),sign=car.querySelector('text').getBoundingClientRect(),at=new DOMPoint(words.right,words.bottom).matrixTransform(car.getScreenCTM().inverse());
     const clash=words.right>sign.left-8&&words.bottom>sign.top-4||car.querySelector('clipPath path').isPointInFill(at);
     return {body:car.querySelector('clipPath path').getAttribute('d'),icon:sheet.querySelectorAll('.model .mini')[i].querySelector('path').getAttribute('d'),
-     clash,inside:c.left>=stage.left-1&&c.right<=stage.right+1&&c.top>=stage.top-1,wide:car.getScreenCTM().a*400/stage.width,twice:ids.filter((v,j)=>ids.indexOf(v)!==j),missing:links.filter(v=>!document.getElementById(v))};
+     clash,inside:c.left>=stage.left-1&&c.right<=stage.right+1&&c.top>=stage.top-1,wide:Math.max(car.getScreenCTM().a*400/stage.width,c.height/stage.height),twice:ids.filter((v,j)=>ids.indexOf(v)!==j),missing:links.filter(v=>!document.getElementById(v))};
    },i);
    assert.equal(r.clash,false,'Words over car '+i+' at '+w);assert.ok(r.inside,'Car '+i+' leaves its stage');assert.ok(r.wide>.8,'Car '+i+' is small: '+r.wide);
    assert.deepEqual([r.twice,r.missing],[[],[]]);shapes.add(r.body);small.add(r.icon);

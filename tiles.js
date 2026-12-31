@@ -149,12 +149,13 @@ function paintTile(picture,i,j,quick){
  if(half.part===4){const {street}=half;half=null;setTile(picture,i,j,street,look)}
 }
 // A quick finger can get to the end of the tiles. The next ones follow in the
-// same step, as far as there is time.
+// same step, as far as there is time. Three in a frame are enough for a phone.
+let kept=0;
 function keepUp(){
  const began=performance.now();
  for(const [i,j] of tilesIn(painted))if(!painted.tiles.has(i+','+j)){
-   if(performance.now()-began>5)return;
-   paintTile(painted,i,j,true);
+   if(kept>2||performance.now()-began>5)return;
+   paintTile(painted,i,j,true);kept++;
    if(lightTime()!=null)lightTile(painted,painted.tiles.get(i+','+j));
  }
 }
@@ -225,7 +226,8 @@ function paintStep(){
  const now=performance.now(),took=now-stepAt;stepAt=now;
  if(waited&&took>60)restTo=now+took;
  waited=false;
- for(let n=0;n<3&&(!n||performance.now()-now<4);n++){
+ const first=kept;kept=0;
+ for(let n=first;n<3&&(n===first||performance.now()-now<4);n++){
    const job=nextJob();
    if(!job)return;
    const [later,run]=job;

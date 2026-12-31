@@ -49,6 +49,7 @@ b,strong{font-weight:700}
 
 /* Map controls and pins */
 .nav{position:absolute;z-index:2;right:var(--edge);bottom:calc(var(--rise) + 10px);display:grid;gap:8px}
+.nav{pointer-events:none}.nav>*{pointer-events:auto} /* fingers between the buttons reach the map */
 .nav button{width:46px;height:46px;border-radius:17px;background:var(--row);color:var(--text);display:grid;place-items:center}
 #metro[aria-pressed=true]{background:var(--sun);color:var(--ink)}
 #metro[aria-busy=true]{opacity:.6}
@@ -703,8 +704,10 @@ details h3{margin-top:18px}
 }
 #run-cost{flex:.9;line-height:1.15;font-size:14px;text-align:center;color:var(--soft)}
 [data-menu=buy] .stage{height:clamp(124px,calc(100dvh - 690px),186px)}
+[data-menu=buy] .stage-name,[data-menu=buy] .owned-count{top:8px}[data-menu=buy] .stage-name h3{font-size:18px}
 @media(max-width:899px) and (max-height:760px){
  [data-menu=buy] .stage{height:clamp(94px,calc(100dvh - 565px),138px)}
+ [data-menu=buy] .stage-name,[data-menu=buy] .owned-count{top:4px}[data-menu=buy] .stage-name h3{font-size:16px}[data-menu=buy] .side-car{height:82%}
  [data-menu=buy] .body{gap:5px;padding-top:6px}
  [data-menu=buy] .foot{gap:5px;padding-top:4px;padding-bottom:6px}
  [data-menu=buy] .buy-tools{gap:4px}

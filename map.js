@@ -756,7 +756,9 @@ function bindMap(){
  document.addEventListener('pointerdown',e=>{
    spent=false;
    // A button stops a coasting map too. Taps on the zoom buttons add up.
-   if(!el.contains(e.target)&&mapMove!==zoomGoal?.move)mapMove=null;
+   if(el.contains(e.target))return;
+   if(mapMove!==zoomGoal?.move)mapMove=null;
+   dropHold();
  },true);
  document.addEventListener('click',e=>{if(spent&&e.detail)e.stopPropagation();spent=false},true);
  // Phones answer a long press with a menu of their own.

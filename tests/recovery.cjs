@@ -224,12 +224,12 @@ const checks={
   assert.equal(await ev(()=>ready),false);assert.equal(await p.locator('#elsewhere').count(),1);
  },
  async 'autosave status recovers after a storage error'({ev}){
-  const label=()=>ev(()=>{act('settings');return sheet.innerText.match(/Autosave enabled|Storage unavailable/)[0]});
+  const label=()=>ev(()=>{act('settings');return sheet.innerText.match(/Saved at|Autosave enabled|Storage unavailable/)[0]});
   await ev(async()=>{const write=Storage.prototype.setItem,put=IDBObjectStore.prototype.put;
    Storage.prototype.setItem=IDBObjectStore.prototype.put=()=>{throw Error('Quota')};await saveNow();Storage.prototype.setItem=write;IDBObjectStore.prototype.put=put});
   assert.equal(await ev('storeOK'),false);assert.equal(await label(),'Storage unavailable');
   await ev(()=>saveNow());
-  assert.equal(await label(),'Autosave enabled');
+  assert.equal(await label(),'Saved at');
  },
  async 'an out-of-range car limit is corrected'({ev,p,press}){
   await stock(ev);

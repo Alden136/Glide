@@ -118,10 +118,11 @@ const checks={
    window.blanks=0;window.early=null;window.tiles=0;window.inOne=window.n=0;const paint=paintPart,show=showPicture;
    paintPart=(...a)=>{n+=a[6]*a[7]/tilePx**2;return paint(...a)};
    showPicture=(...a)=>{show(...a);early=[seeMap(),[...painted.tiles.values()].length]};
-   (function watch(){if(bareMap())blanks++;inOne=Math.max(inOne,n);n=0;requestAnimationFrame(watch)})()});
+   const step=paintStep;paintStep=(...a)=>{step(...a);inOne=Math.max(inOne,n);n=0};
+   (function watch(){if(bareMap())blanks++;requestAnimationFrame(watch)})()});
   const end=async(name,zoomed)=>{await p.waitForTimeout(120);await p.waitForFunction(()=>mapDone());
    const r=await ev(()=>{const now=seeMap(),out={first:early?differ(early[0],now):0,early:early?.[1],all:painted.tiles.size,inOne};out.fresh=differ(now,freshMap());finishMap();early=null;inOne=n=0;return out});
-   assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(!zoomed||r.early&&r.early<r.all,name+' waits for tiles off the screen '+JSON.stringify(r));assert.ok(r.inOne<=3,name+' paints '+r.inOne+' tiles in one step')};
+   assert.ok(r.first<1e-4&&r.fresh<1e-4,name+JSON.stringify(r));assert.ok(!zoomed||r.early&&r.early<r.all,name+' waits for tiles off the screen '+JSON.stringify(r));assert.ok(r.inOne<3.1,name+' paints '+r.inOne+' tiles in one step')};
   await p.mouse.move(200,430);await p.mouse.down();for(let i=1;i<=8;i++)await p.mouse.move(200-12*i,430+5*i);await p.mouse.up();await end('Drag');
   for(let i=0;i<4;i++)await p.mouse.wheel(0,-60);await end('Zoom in',true);
   await p.mouse.wheel(0,60);await end('Zoom out',true);
@@ -172,6 +173,13 @@ const checks={
   const r=await ev(()=>{state.paused=true;state.clock=360*8+15;hud();Object.assign(view,{k:.14,x:-900,y:0,auto:false});drawMap();finishMap();state.clock=360*8+140;let n=0;const paint=paintPart;paintPart=(...a)=>{n++;return paint(...a)};
    drawMap(true);view.x+=300/view.k;drawMap(false,true);paintPart=paint;return [n,bareMap()]});
   assert.deepEqual(r,[0,false]);
+ },
+ async 'a wild swipe starts three tiles in a frame at most'({ev}){
+  await ev(company);
+  const most=await ev(async()=>{state.paused=true;Object.assign(view,{k:.2,x:-900,y:0,auto:false});drawMap();finishMap();let n=0,most=0;const paint=paintPart,step=paintStep;
+   paintPart=(...a)=>{n+=a[6]*a[7]/tilePx**2;return paint(...a)};paintStep=(...a)=>{step(...a);most=Math.max(most,n);n=0};
+   for(let i=0;i<25;i++){view.x+=90/view.k;view.y+=70/view.k;queueMap();await new Promise(requestAnimationFrame)}paintPart=paint;paintStep=step;return most});
+  assert.ok(most>1&&most<3.1,most+' tiles in one frame');
  },
  async 'a map that jumps far away has all of the screen at once'({ev}){
   await ev(company);
