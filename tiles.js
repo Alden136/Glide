@@ -31,8 +31,6 @@ function dropTile({street,lamps}){
    if(spares.length<most)spares.push(canvas);else canvas.width=0;
  }
 }
-// Express routes stay in the background, behind riders and borders.
-const expressColor='#8fb3a9';
 // Past the edge of the city its map ends and that of the region goes on.
 const regionOn=ground=>!!region&&(ground.length>0||sameState(cityList[0]));
 // The streets, districts and express lines of one area.
@@ -47,9 +45,10 @@ function paintStreets(c,picture,area,left=0,top=0){
  if(regionOn(ground))drawMetro(ground,c,k,line,fill,detail,area);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
  {
    const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
-   fill(poly,'rgba(255,200,20,.055)');
+   const edge=rgbOf(mapTone.edge).join();
+   fill(poly,'rgba('+edge+','+(mapTone.ground?.12:.055)+')');
    c.save(); c.clip(poly,'evenodd');
-   for(const j of rough?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba(255,214,90,.26)',[1.4,2,2.3,2.6][j]*a);
+   for(const j of rough?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba('+edge+',.24)',[1.4,2,2.3,2.6][j]*a);
    c.restore();
    c.save();
    // Clip traffic highlights to the service districts using those speeds.
@@ -67,8 +66,9 @@ function paintStreets(c,picture,area,left=0,top=0){
    // Thin layers of light look like a blur, which phones are slow to draw.
    const border=borderNear(area);
    if(border){
-     for(const [w,shine] of borderGlow)line(border,'rgba(255,200,20,'+shine+')',w*detail);
-     line(border,'#ffc814',2.6*detail);
+     const edge=rgbOf(mapTone.edge).join();
+     for(const [w,shine] of borderGlow)line(border,'rgba('+edge+','+shine+')',w*detail);
+     line(border,mapTone.edge,2.6*detail);
    }
    c.restore();
  }
@@ -76,10 +76,10 @@ function paintStreets(c,picture,area,left=0,top=0){
  for(const {points} of express){
    c.beginPath();
    for(const pt of points)c.lineTo(tx+pt[0]*k,ty+pt[1]*k);
-   c.strokeStyle='#0f1315b0';c.lineWidth=3.6;c.stroke();
-   c.strokeStyle=expressColor+'b8';c.lineWidth=1.5;c.stroke();
+   c.strokeStyle=mapTone.halo+'b0';c.lineWidth=3.6;c.stroke();
+   c.strokeStyle=mapTone.express+'b8';c.lineWidth=1.5;c.stroke();
    const [px,py]=points.at(-1),x=tx+px*k,y=ty+py*k;
-   c.fillStyle=expressColor;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
+   c.fillStyle=mapTone.express;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();
  }
 }
 // The part of a canvas from (x,y), which lies at (left,top) on the picture.
@@ -91,7 +91,7 @@ function paintPart(c,picture,left,top,x,y,w,h){
 }
 // What the colors of a tile depend on. Heavy traffic in one district only
 // changes the tiles that show it.
-const mapTones=()=>[darkMap(),duskMap(),snowCover()].join();
+const mapTones=()=>[schemeName(),darkMap(),duskMap(),snowCover()].join();
 let tonesNow='';
 function lookOf(picture,i,j){
  const key=i+','+j,{tx,ty,k}=picture;
@@ -346,16 +346,16 @@ function nameStreets(now){
  function blocked(x,y,w){return boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<41)}
  const names=[],add=(key,draw)=>names.push([key,draw]);
  if(!noLabels()){
-   c.font='600 11.5px Saira';
+   c.font='600 11.5px '+lettering;
    for(const {points,name,align} of express){
      const [px,py]=screenAt(...points.at(-1)),w=c.measureText(name).width/2,x=align==='right'?px-w:px+w;
      // Above the line, or below it where a district name is in the way.
      const y=[py-13,py+15].find(y=>!boxes.some(([bx,by,bw])=>Math.abs(x-bx)<w+bw+7&&Math.abs(y-by)<26));
      if(!name||y==null)continue;
      add(name+y,()=>{
-       c.font='600 11.5px Saira';
-       c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,x,y);
-       c.fillStyle=expressColor;c.fillText(name,x,y);
+       c.font='600 11.5px '+lettering;
+       c.strokeStyle=mapTone.halo;c.lineWidth=3;c.strokeText(name,x,y);
+       c.fillStyle=mapTone.express;c.fillText(name,x,y);
      });
      boxes.push([x,y,w]);
    }
@@ -367,7 +367,7 @@ function nameStreets(now){
        c.beginPath();c.moveTo(-11,-8);c.lineTo(0,-7);c.lineTo(11,-8);c.quadraticCurveTo(14,7,0,11);c.quadraticCurveTo(-14,7,-11,-8);
        c.fillStyle=n>=25&&n!==40?'#3a4a52':'#30393c';c.fill();
        c.strokeStyle='#8b979b';c.lineWidth=1;c.stroke();c.clip();c.fillStyle=n===25||n===70?'#b0523a':'#5d6b70';c.fillRect(-11,-8,22,4);
-       c.font='bold 10px Saira';c.fillStyle='#f3f1e6';c.fillText(n,0,2);c.restore();
+       c.font='bold 10px '+lettering;c.fillStyle='#f3f1e6';c.fillText(n,0,2);c.restore();
      });
      boxes.push([x,y,10]);
    }
@@ -376,9 +376,9 @@ function nameStreets(now){
      if(x<left-50||x>right+50||y<top-50||y>bottom+50||blocked(x,y,angle?12:37))continue;
      boxes.push([x,y,angle?12:38]);
      add(i,()=>{
-       c.save();c.font='600 '+(k>.19?12:10.5)+'px Saira';c.translate(x,y);c.rotate(angle*Math.PI/180);
-       c.strokeStyle='#0f1315';c.lineWidth=3;c.strokeText(name,0,0);
-       c.fillStyle='#9ba7aa';c.fillText(name,0,0);c.restore();
+       c.save();c.font='600 '+(k>.19?12:10.5)+'px '+lettering;c.translate(x,y);c.rotate(angle*Math.PI/180);
+       c.strokeStyle=mapTone.halo;c.lineWidth=3;c.strokeText(name,0,0);
+       c.fillStyle=mapTone.label;c.fillText(name,0,0);c.restore();
      });
    }
  }

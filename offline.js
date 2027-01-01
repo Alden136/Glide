@@ -123,7 +123,7 @@ async function keepMap(store,url,key,bytes){
  for(const old of await store.keys()){const at=new URL(old.url);if(at.pathname===path&&at.search!==new URL(key,location).search)await store.delete(old)}
 }
 const shellFiles=()=>['./',...[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean),
- ...[...document.querySelectorAll('link[href]')].map(l=>l.getAttribute('href')),'assets/saira.woff2','assets/pixels.svg','assets/tear.svg'];
+ ...[...document.querySelectorAll('link[href]')].map(l=>l.getAttribute('href')),'assets/inter.woff2','assets/tear.svg'];
 // Copy the files this page just ran on. The stamp goes in last, so a copy that
 // was cut short is never used.
 // A game that stays open, or that a phone brings back from the background, still

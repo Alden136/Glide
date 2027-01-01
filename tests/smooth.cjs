@@ -74,7 +74,7 @@ const checks={
   await ev(company);
   const r=await ev(()=>{ready=false;state.display.labels=false;let blurs=0;const own=CanvasRenderingContext2D.prototype,at=Object.getOwnPropertyDescriptor(own,'shadowBlur');Object.defineProperty(own,'shadowBlur',{...at,set(v){if(v&&this.canvas.id!=='traffic')blurs++;at.set.call(this,v)}});
    // Look across a long straight stretch of the border.
-   const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;const d=freshMap();Object.defineProperty(own,'shadowBlur',at);let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const w=d[i]-d[i+2];if(d[i]>240&&w>180)bright++;else if(w>60)soft++}return {blurs,bright,soft}});
+   const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;const d=freshMap();Object.defineProperty(own,'shadowBlur',at);const line=rgbOf(mapTone.edge),ground=rgbOf(groundColor());let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const off=line.reduce((n,v,j)=>n+Math.abs(v-d[i+j]),0);if(off<24)bright++;else if(line.every((v,j)=>d[i+j]>ground[j]+25)&&off<260)soft++}return {blurs,bright,soft}});
   assert.equal(r.blurs,0);assert.ok(r.bright>500&&r.soft>r.bright,JSON.stringify(r));
  },
  async 'new traffic and daylight colors are painted in pieces and then shown at once'({p,ev}){
@@ -279,7 +279,7 @@ const checks={
  async 'only tiles near the border draw it, and it looks the same'({ev}){
   await ev(company);
   const r=await ev(()=>{state.paused=true;state.clock=360*8+120;state.zones=districts.map((_,i)=>i).slice(0,30);initDemand();const out={};
-   const own=CanvasRenderingContext2D.prototype,stroke=own.stroke;let n=0;own.stroke=function(...a){if(this.strokeStyle==='#ffc814'&&this.canvas.id!=='traffic')n++;return stroke.apply(this,a)};
+   const own=CanvasRenderingContext2D.prototype,stroke=own.stroke;let n=0;own.stroke=function(...a){if(this.strokeStyle===mapTone.edge&&this.canvas.id!=='traffic')n++;return stroke.apply(this,a)};
    try{
     // Around Downtown everything belongs to you.
     Object.assign(view,{k:.3,x:districts[0].x,y:districts[0].y,auto:false});freshMap();out.inside=n;n=0;

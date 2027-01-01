@@ -160,9 +160,9 @@ function resize(){
  sizeTiles();
  $('traffic').width=width*pixel;$('traffic').height=height*pixel;
  traffic=$('traffic').getContext('2d');
- drawDash();
- const top=$('time').getBoundingClientRect().bottom-$('world').getBoundingClientRect().top+4;
- available=height-top-(height>410?46:20);
+ // The open part lies between the top bar and the dashboard.
+ const top=$('time').getBoundingClientRect().bottom+4;
+ available=document.querySelector('.readout').getBoundingClientRect().top-top-(height>500?14:4);
  midY=top+available*.5;
  fit=Math.min(width/3670,available/3700,.26);
  if(view.auto)recenter();else if(!lookAgain())drawMap();
@@ -206,23 +206,32 @@ let rough=false;
 function drawStreetLayers(k,line,fill,ground,set=layers){
  const at=id=>nearPath(set[id],ground),bare=rough||farOut(k);
    const a=Math.max(.65,Math.min(1.75,(k/.16)**.6));
-   const water=frost(darkMap()?'#1a3645':'#24495a',.1);
-   if(!bare)fill(at('block'),frost(darkMap()?'#141a1d':duskMap()?'#211f20':sunBaked()?'#241f1b':'#1a2022',.25));if(set.desert)fill(at('desert'),frost(darkMap()?'#231e18':duskMap()?'#35281e':'#3a2d21',.33));fill(at('green'),frost(darkMap()?'#172622':'#1e3029',.33));fill(at('water'),water);
-   line(at('rail'),'#232a2c',.86*a);
+   const own=streetTone(),water=frost(own.water,.1);
+   if(!bare)fill(at('block'),frost(own.block,.25));if(set.desert)fill(at('desert'),frost(own.desert,.33));fill(at('green'),frost(own.green,.33));fill(at('water'),water);
+   line(at('rail'),own.rail,.86*a);
    if(!bare)line(at('creek'),water,3.7*a);line(at('river'),water,9*a);
-   const palette=darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:sunBaked()?['#36302b','#433b34','#544a41','#60554a','#6e6257','#8f806f','#a2927f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e'];
    ['0','1','2','3','4','5','6'].forEach((id,i)=>{
      if(i<2&&bare)return;
      const path=at(id);
-   if(i>3)line(path,'#0d1112',[0,0,0,0,3,4.4,4.8][i]*a);
-     line(path,palette[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
+   if(i>3)line(path,own.casing,[0,0,0,0,3,4.4,4.8][i]*a);
+     line(path,own.streets[i],[1.32,1.9,2.3,2.8,1.7,3.2,3.3][i]*a);
    });
    return a;
 }
 const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
 // Pale dust instead of cool gray, by day.
 const sunBaked=()=>['desert','valley'].includes(city().climate);
-const groundColor=()=>frost(darkMap()?'#0e1315':duskMap()?'#191617':sunBaked()?'#1b1714':'#13181a',.25);
+// The plain streets of the Taxi scheme, or those of the chosen one.
+const plainStreets=()=>({ground:darkMap()?'#0e1315':duskMap()?'#191617':sunBaked()?'#1b1714':'#13181a',water:darkMap()?'#1a3645':'#24495a',
+ block:darkMap()?'#141a1d':duskMap()?'#211f20':sunBaked()?'#241f1b':'#1a2022',desert:darkMap()?'#231e18':duskMap()?'#35281e':'#3a2d21',
+ green:darkMap()?'#172622':'#1e3029',rail:'#232a2c',casing:'#0d1112',
+ streets:darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:sunBaked()?['#36302b','#433b34','#544a41','#60554a','#6e6257','#8f806f','#a2927f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e']});
+function streetTone(){
+ if(!mapTone.ground)return plainStreets();
+ // Warm dust lies over a desert city by day.
+ return sunBaked()&&!darkMap()&&!duskMap()?{...mapTone,ground:blend(mapTone.ground,'#b0683a',.2),block:blend(mapTone.block,'#b0683a',.2)}:mapTone;
+}
+const groundColor=()=>frost(streetTone().ground,.25);
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south,west}){
  const far=4e5,depth=Math.min(2600,160/k),solid=groundColor();
@@ -242,7 +251,7 @@ function drawDistrictPreview(canvas,z){
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
  const k=Math.min((w-48)/(r-l),(h-40)/(b-t));
  c.scale(canvas.width/w,canvas.height/h);
- c.fillStyle='#13181a';c.fillRect(0,0,w,h);
+ c.fillStyle=groundColor();c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(k,k);c.translate(-(l+r)/2,-(t+b)/2);
  c.lineJoin=c.lineCap='round';
  function line(path,color,size){c.strokeStyle=color;c.lineWidth=size/k;c.stroke(path)}
@@ -250,11 +259,11 @@ function drawDistrictPreview(canvas,z){
  const x=(l+r)/2,y=(t+b)/2,reach=[w/2/k+14/k,h/2/k+14/k];
  drawStreetLayers(k,line,fill,[x-reach[0],y-reach[1],x+reach[0],y+reach[1]]);
  const owned=serviceArea();
- fill(owned,'#1dffb120');
- c.setLineDash([6/k,5/k]);line(owned,'#1dffb1',1.8);c.setLineDash([]);
- fill(z.outline,'#ffc81440');
- line(z.outline,'#18190dc9',5);
- line(z.outline,'#ffc814',2.6);
+ fill(owned,mapTone.go+'20');
+ c.setLineDash([6/k,5/k]);line(owned,mapTone.go,1.8);c.setLineDash([]);
+ fill(z.outline,mapTone.edge+'40');
+ line(z.outline,mapTone.halo+'c9',5);
+ line(z.outline,mapTone.edge,2.6);
 }
 // Stations disappear once the map is too small to hold them.
 const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&view.k<.025)&&!(view.k<.045&&state.zones.length>4)&&uncrowded(z,view.k);
@@ -321,6 +330,7 @@ function glideZoom(r,x=width/2,y=midY){
 // What the last step added to the way of the finger to land on whole pixels.
 let slip=[0,0],movedFrom=null;
 function drawMap(preview=false,gently=false){
+ paintScheme();
  trafficDirty=true;wakeMap();
  const portrait=height/width>1.25;
  const corridor=airportOpen(),colfax=intercityOpen();
@@ -344,7 +354,9 @@ function drawMap(preview=false,gently=false){
  const keep=(v,low,high,half)=>high-low<2*half?(low+high)/2:Math.max(low+half,Math.min(high-half,v));
  if(!view.auto){
  view.x=keep(view.x,edge[0],edge[2],width/(2*k));
- view.y=keep(view.y+cy/k,edge[1],edge[3],height/(2*k))-cy/k;
+ // Behind a page over the lower half, the map may end.
+ const under=sheet.open&&lowPanel(menu)&&!besidePanel()?height-sheet.getBoundingClientRect().top:0;
+ view.y=keep(view.y+cy/k,edge[1],edge[3]+under/k,height/(2*k))-cy/k;
  }
  let [tx,ty]=screen(0,0);
  if(pastEdge(tx,ty,k,portrait,corridor))loadRegion();
@@ -463,14 +475,14 @@ function drawStop(c,point,pickup,size,detail,seed,boarding){
  if(x<-25||y<-25||x>width+25||y>height+40)return;
  c.save();c.translate(x,y);
  if(fleet.length>12 && view.k<.14){
-   c.fillStyle=pickup?'#ffffff':'#1dffb1';
+   c.fillStyle=pickup?'#ffffff':mapTone.go;
    c.beginPath();c.arc(0,0,3*detail,0,2*Math.PI);c.fill();
    c.restore();return;
  }
  if(pickup){c.restore();drawRider(c,x,y,size,seed,boarding);return}
  const r=Math.min(14,Math.max(9,size*.39));
  c.scale(r/13,r/13);
- c.fillStyle='#1dffb1';c.shadowBlur=6*pixel;c.shadowColor='#06101c';
+ c.fillStyle=mapTone.go;c.shadowBlur=6*pixel;c.shadowColor='#06101c';
  c.beginPath();c.moveTo(0,1);c.lineTo(-7,-10);c.lineTo(7,-10);c.closePath();c.fill();
  c.translate(0,-18);
  c.beginPath();c.arc(0,0,13,0,2*Math.PI);c.fill();
@@ -604,10 +616,10 @@ function drawFocus(c,k){
  // Build up during a hold, after a moment so that quick taps don't flash.
  const strength=held?Math.max(0,Math.min(1,(performance.now()-held.since-100)/(holdTime-100))):1;
  if(!strength)return;
- const {outline}=districts[z],[x,y]=screen(0,0),color=state.zones.includes(z)?'255,200,20':'29,255,177',dim=new Path2D();
+ const {outline}=districts[z],[x,y]=screen(0,0),color=rgbOf(state.zones.includes(z)?mapTone.edge:mapTone.go).join(),dim=new Path2D();
  c.save();c.translate(x,y);c.scale(k,k);
  dim.rect(-1e6,-1e6,2e6,2e6);dim.addPath(outline);
- c.fillStyle='rgba(6,9,10,'+.5*strength+')';c.fill(dim,'evenodd');
+ c.fillStyle='rgba('+rgbOf(mapTone.halo).join()+','+.5*strength+')';c.fill(dim,'evenodd');
  c.fillStyle='rgba('+color+','+.16*strength+')';c.fill(outline);
  c.lineJoin='round';c.strokeStyle='rgba('+color+','+strength+')';c.lineWidth=(1.5+2*strength)/k;c.stroke(outline);
  c.restore();
@@ -628,7 +640,6 @@ function renderTraffic(){
 let trafficAt=0;
 function drawTraffic(){
  trafficAt=document.timeline.currentTime;
- if(state.paused)$('paused').classList.toggle('tracking',!!selectedCar);
  trafficDirty=false;
  const c=traffic,k=view.k,opts=state.display;
  c.setTransform(pixel,0,0,pixel,0,0);
@@ -659,16 +670,16 @@ function drawTraffic(){
    if(pickup&&(icons.length<=5||car===selectedCar)){
      const preview=new Path2D();
      car.ride.points.forEach(pt=>preview.lineTo(...screen(...pt)));
-     c.strokeStyle='#1dffb196';c.lineWidth=2*detail;c.setLineDash([4,5]);c.stroke(preview);c.setLineDash([]);
+     c.strokeStyle=mapTone.go+'96';c.lineWidth=2*detail;c.setLineDash([4,5]);c.stroke(preview);c.setLineDash([]);
    }
    const path=new Path2D();
    path.moveTo(x,y);
    for(let i=0;i<route.steps.length;i++){
      if(route.steps[i].end>route.len*progress)path.lineTo(...screen(...route.points[i+1]));
    }
-   c.strokeStyle='#0b1012';c.lineWidth=5*detail;c.stroke(path);
-   c.strokeStyle=car.power==='moving'?'#b7c3c7':car.power?'#ff9a4d':pickup?'#ffffff':'#1dffb1';c.lineWidth=2.7*detail;
-   c.shadowColor=pickup?'#ffffff':'#1dffb1';c.shadowBlur=icons.length>16||opts.performance?0:6*pixel*detail;c.stroke(path);c.shadowBlur=0;
+   c.strokeStyle=mapTone.halo;c.lineWidth=5*detail;c.stroke(path);
+   c.strokeStyle=car.power==='moving'?'#b7c3c7':car.power?'#ff9a4d':pickup?'#ffffff':mapTone.go;c.lineWidth=2.7*detail;
+   c.shadowColor=pickup?'#ffffff':mapTone.go;c.shadowBlur=icons.length>16||opts.performance?0:6*pixel*detail;c.stroke(path);c.shadowBlur=0;
  }
  c.globalAlpha=1;
  if(nearby)drawMetroCars(c,size,detail,nearby);
@@ -678,7 +689,7 @@ function drawTraffic(){
    if(car===selectedCar){
      c.beginPath();c.arc(0,0,size*.61,0,2*Math.PI);
      c.lineWidth=4;c.strokeStyle='#121d21';c.stroke();
-     c.lineWidth=2;c.strokeStyle='#ffdb55';c.stroke();
+     c.lineWidth=2;c.strokeStyle=mapTone.edge;c.stroke();
    }
    const sprite=carSprite(car.model||0,size);
    c.drawImage(sprite,-size,-size,size*2,size*2);

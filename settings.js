@@ -1,6 +1,6 @@
 // Settings live in state.display and are saved with the game. They change how
 // it looks and feels, never what it earns.
-const mapDefaults={labels:'All',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
+const mapDefaults={labels:'All',scheme:'sky',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
  metric:'Income',sound:'Normal',soundPreset:'Balanced',soundLevels:null,fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
 const stillPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canBuzz=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
@@ -9,9 +9,10 @@ function mapSettings(){
    values.map(v=>'<option'+(state.display[key]===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
  const toggle=(key,label,forced)=>'<label class="map-option">'+label+'<input type="checkbox" role="switch" data-display="'+key+'" '+(forced?'checked disabled':state.display[key]?'checked':'')+'></label>';
  const group=(name,...rows)=>'<section class="map-prefs"><h3>'+name+'</h3>'+rows.join('')+'</section>';
- return group('Map',
+ return group('Look',schemePicker(),
+   select('colors','Day and night',['Follow the clock','Always day','Always night']))+
+  group('Map',
    select('labels','Labels',['All','Fewer','Off']),
-   select('colors','Colors',['Follow the clock','Always day','Always night']),
    select('limit','Cars shown',['Auto','5','10','20','40','All']),
    select('traffic','Background traffic',['Off','Low','Medium','High']),
    select('routes','Route lines',['Off','Selected car','All visible']),
@@ -27,6 +28,14 @@ function mapSettings(){
    select('confirm','Confirm purchases',['Off','Over 25% of cash','Always']),
    select('area','Area',['Square miles','Square kilometers']),
    toggle('performance','Save battery'));
+}
+function pickScheme(name){
+ if(!Object.hasOwn(schemes,name))return;
+ changeSetting('scheme',name);
+ for(const el of sheet.querySelectorAll('.scheme')){
+   const chosen=el.dataset.action==='scheme-'+name;
+   el.classList.toggle('chosen',chosen);el.setAttribute('aria-pressed',chosen);
+ }
 }
 function changeSetting(option,value){
  state.display[option]=value;

@@ -47,10 +47,10 @@ const checks={
   assert.match(await p.locator('.city-marker',{hasText:'Aurora'}).innerText(),/Aurora\s+9 cars · \+\$640\/min/i);
   // The street image itself must hold the other city's service area.
   const paint=await ev(()=>{
-   const n=metroCities[0],z=n.districts[0],[x,y]=screen(z.x+n.dx,z.y+n.dy),at=()=>[...seeMap(x-20,y-20,40,40)].filter((_,i)=>i%4===1).reduce((a,v)=>a+v,0);
-   const on=at(),open=n.area;n.area=new Path2D();painted=null;drawMap();const off=at();n.area=open;painted=null;drawMap();return [on,off];
+   const n=metroCities[0],z=n.districts[0],[x,y]=screen(z.x+n.dx,z.y+n.dy),at=()=>[...seeMap(x-20,y-20,40,40)].filter((_,i)=>i%4===1);
+   const on=at(),open=n.area;n.area=new Path2D();painted=null;drawMap();const off=at();n.area=open;painted=null;drawMap();return [on.filter((v,i)=>v-off[i]>6).length,on.length];
   });
-  assert.ok(paint[0]>paint[1]*1.1,'Aurora is not drawn '+paint);
+  assert.ok(paint[0]>paint[1]*.3,'Aurora is not drawn '+paint);
   await tap('metro');
   assert.equal(await p.locator('.city-marker:visible').count(),0);
   assert.equal(await p.locator('#metro').getAttribute('aria-pressed'),'false');
@@ -286,6 +286,8 @@ const checks={
  async 'names move back when the resume button goes'({p,ev}){
   await ev(company);
   await ev(async()=>{const b=structuredClone(state.others[1]);state.zones=districts.map((_,i)=>i);for(const id of [1,2,5,6,7,9,10,11])state.others[id]={...structuredClone(b),city:id,zones:cityList[id].neighbors.map((_,i)=>i)};await switchCity(11);await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50));hud();recenter();drawMap()});
+  // Wherever the button stands, names keep clear of it.
+  await ev(()=>{$('paused').style.top='45%';nameRest.key='';drawMap()});
   const spots=()=>ev(()=>metroCities.filter(n=>!n.el.hidden).map(n=>[n.city.name,n.el.style.left,n.el.style.top].join(' ')));
   const paused=await spots();assert.equal(await ev(()=>$('paused').hidden),false);
   const [now,fresh]=await ev(()=>{const at=()=>metroCities.filter(n=>!n.el.hidden).map(n=>[n.city.name,n.el.style.left,n.el.style.top].join(' '));state.paused=false;hud();drawMap();const now=at();nameRest.key='';drawMap();const fresh=at();state.paused=true;return [now,fresh]});

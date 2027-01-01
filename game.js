@@ -315,10 +315,10 @@ function hud(){
  const net=refreshIncome();
  $('balance').classList.toggle('long',short(state.balance).length>7);
  const target=rewards[state.milestone];
- $('goal').textContent=target?state.rides.toLocaleString()+' / '+target[0].toLocaleString():state.rides.toLocaleString();
- $('mission').setAttribute('aria-label',$('goal').textContent+' rides'+(target?', then a '+money(target[1])+' reward':''));
- $('completed').style.width=(target?100*state.rides/target[0]:100)+'%';
- $('bonus').textContent=target?'+'+short(target[1]):'rides';
+ setText($('goal'),state.rides<1e6?state.rides.toLocaleString():(state.rides/1e6).toFixed(2)+'M');
+ $('mission').setAttribute('aria-label',state.rides.toLocaleString()+(target?' of '+target[0].toLocaleString():'')+' rides'+(target?', then a '+money(target[1])+' reward':''));
+ setRing($('mission'),target?100*state.rides/target[0]:100);
+ setText($('bonus'),target?'of '+target[0].toLocaleString():'rides');
  const n=upgrades.filter((_,i)=>cost(i)<=state.balance).length;
  $('available').textContent=n||'';
  $('available').title=n+' you can afford';
@@ -533,11 +533,12 @@ function dispatchHud(){
  const electric=fleet.filter(c=>c.power).length;
  const idle=fleet.filter(c=>c.waiting).length;
  const single=fleet.length===1,busy=fleet.length-idle-electric;
- lightStrip();
  const c=fleet[0],paying=single&&!c.waiting&&!c.power;
- const title=single&&paying&&c.airport?(c.pickup===terminal?'DEN → Downtown':'Downtown → DEN'):single&&paying&&c.pool?'Shared · '+(1+c.pool.extra)+' riders':single?(paying?['Picking up '+c.rider,'Boarding '+c.rider,c.rider+' on board','Dropping off '+c.rider][c.phase]:phases[c.phase]):fmt(busy)+' of '+fmt(fleet.length)+' cars busy';
- const sub=single?(paying?money(c.fare)+' · '+(c.phase<2?curbOf(c,c.pickup).street:(c.place||byName(stopZone(c.drop,c)))+', '+c.miles.toFixed(1)+' mi'):c.power?(c.drop===terminal?'DEN':districts[c.station].name)+' · '+percent(c):'Waiting for a rider'):'';
+ const title=single&&paying&&c.airport?(c.pickup===terminal?'DEN → Downtown':'Downtown → DEN'):single&&paying&&c.pool?'Shared · '+(1+c.pool.extra)+' riders':single?(paying?['Picking up '+c.rider,'Boarding '+c.rider,c.rider+' on board','Dropping off '+c.rider][c.phase]:phases[c.phase]):fmt(busy)+' busy';
+ const sub=single?(paying?money(c.fare)+' · '+(c.phase<2?curbOf(c,c.pickup).street:(c.place||byName(stopZone(c.drop,c)))+', '+c.miles.toFixed(1)+' mi'):c.power?(c.drop===terminal?'DEN':districts[c.station].name)+' · '+percent(c):'Waiting for a rider'):'of '+fmt(fleet.length)+' cars';
  const btn=$('dispatch');
+ setRing(btn,single?100*(c.power==='charging'?c.battery:c.waiting?0:c.p):100*busy/fleet.length);
+ btn.parentNode.classList.toggle('single',single);
  if(btn.dataset.label!==title+sub){
    btn.dataset.label=title+sub;
    $('status').textContent=title;
@@ -883,6 +884,7 @@ function meter(id){
 }
 let lastClock=-1;
 function refreshClock(force=false){
+ paintScheme();
  const minute=Math.floor(state.clock*4);
  if(!force&&minute===lastClock)return;
  lastClock=minute;
@@ -896,7 +898,7 @@ function refreshClock(force=false){
  paintWeather();
  const average=Math.round(fleet.reduce((v,c)=>v+c.battery,0)*100/fleet.length);
  $('energy').textContent=average+'%';
- document.querySelector('.battery').style.setProperty('--charge',average+'%');
+ setRing(document.querySelector('.battery'),average);
  $('energy').classList.toggle('low',average<=state.reserve*100);
  dispatchHud();refreshOperations();
  if(sheet.open){
@@ -1141,6 +1143,7 @@ function act(a){
  if(a.startsWith('cities-')&&menu==='company'){foldState(a.slice(7));save();return}
  if(a.startsWith('visit-'))return visitCity(id);
  else if(a.startsWith('project-')&&menu==='company')acquireProject(id);
+ else if(a.startsWith('scheme-')&&menu==='settings')pickScheme(a.slice(7));
  else if(a.startsWith('style-')&&['company','ranks'].includes(menu))pickStyle(id);
  else if(a==='several'){
    const source=Math.max(0,models.findIndex((_,i)=>fleet.some(c=>(c.model||0)===i)));
@@ -1285,10 +1288,10 @@ async function boot(){
  initDepots(state,oldSave);
  for(const [,branch] of otherCities())initDepots(branch,oldSave);
  // With the lettering at hand, the map is drawn only once.
- const letters=document.fonts.load('600 12px Saira').catch(()=>{});
+ const letters=document.fonts.load('600 12px '+lettering).catch(()=>{});
  const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state),Promise.race([letters,pause(1500)])]);
  initDemand();enterWorld(world);bindMap();resize();resetFleet();
- if(!document.fonts.check('600 12px Saira'))document.fonts.ready.then(repaintMap);
+ if(!document.fonts.check('600 12px '+lettering))document.fonts.ready.then(repaintMap);
  away(state.saved);
  if(oldSave&&totalCities()>1){
    for(const [,branch] of otherCities())branch.dividend=(branch.dividend||0)-2*branch.cars;

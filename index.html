@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#13181a">
+<meta name="theme-color" content="#33265e">
 <title>Glide — Denver Robotaxi</title>
 <link rel="icon" type="image/svg+xml" href="assets/glide.svg">
 <link rel="stylesheet" href="style.css">
@@ -32,6 +32,7 @@
 <script defer src="cities/chicago.js"></script>
 <script defer src="cities/miami.js"></script>
 <script defer src="cars.js"></script>
+<script defer src="themes.js"></script>
 <script defer src="dash.js"></script>
 <script defer src="map.js"></script>
 <script defer src="tiles.js"></script>
@@ -128,13 +129,12 @@
   </div>
  </div>
  <section id="dash" aria-label="Dashboard">
-  <svg id="curve" aria-hidden="true" preserveAspectRatio="none"></svg>
   <div class="readout">
-   <button id="dispatch" data-action="dispatch"><strong id="status"></strong><span id="address"></span></button>
-   <button id="mission" data-action="stats"><i data-i="trophy"></i><span id="goal"></span><b id="bonus"></b><span class="track"><span id="completed"></span></span></button>
-   <div class="glass">
-    <button id="stats" data-action="stats" aria-label="Balance and overview"><b id="balance">$1,250</b><span id="income"></span></button>
-    <button class="battery" data-action="power" aria-label="Battery and charging stations"><span class="cell"><span></span></span><b id="energy"></b></button>
+   <button id="stats" data-action="stats" aria-label="Balance and overview"><b id="balance">$1,250</b><span id="income"></span></button>
+   <div class="rings">
+    <button id="dispatch" data-action="dispatch"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" pathLength="100"/><circle cx="22" cy="22" r="19" pathLength="100"/></svg><i data-i="car-front"></i></span><span class="says"><b id="status"></b><span id="address"></span></span></button>
+    <button class="battery" data-action="power" aria-label="Battery and charging stations"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" pathLength="100"/><circle cx="22" cy="22" r="19" pathLength="100"/></svg><i data-i="zap"></i></span><span class="says"><b id="energy"></b><span>battery</span></span></button>
+    <button id="mission" data-action="stats"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" pathLength="100"/><circle cx="22" cy="22" r="19" pathLength="100"/></svg><i data-i="trophy"></i></span><span class="says"><b id="goal"></b><span id="bonus"></span></span></button>
    </div>
   </div>
  </section>

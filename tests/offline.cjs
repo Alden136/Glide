@@ -50,7 +50,7 @@ const checks={
   await copied(p);await p.evaluate(()=>{state.balance=4321;state.paused=true;save()});
   site.mode='down';failed.length=0;await p.reload();await ready(p);
   assert.equal(await p.evaluate(()=>state.balance),4321);assert.deepEqual(failed.filter(u=>!/sw\.js/.test(u)),[]);
-  assert.ok(await p.evaluate(()=>document.fonts.load('700 20px Saira').then(f=>f.length)));
+  assert.ok(await p.evaluate(()=>document.fonts.load('700 20px Inter').then(f=>f.length)));
   await p.evaluate(()=>{state.paused=false;hud()});const a=await p.evaluate(()=>state.clock);await p.waitForTimeout(600);assert.ok(await p.evaluate(()=>state.clock)>a);
   await p.evaluate(()=>save());await p.reload();await ready(p);
  },

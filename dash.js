@@ -2,23 +2,11 @@
 // district, day report and overview. Loaded before map.js, so nothing here
 // may touch the page until the game starts.
 
-// The curved edge of the dashboard, with one light for each share of the fleet.
-function drawDash(){
- const w=$('dash').clientWidth,style=getComputedStyle($('dash')),rise=parseFloat(style.getPropertyValue('--rise')),band=parseFloat(style.getPropertyValue('--band'));
- const h=rise+band+1,edge=y=>'M0 '+(y+rise)+'Q'+w/2+' '+(y-rise)+' '+w+' '+(y+rise);
- const at=t=>[w*t,band/2+rise*(1-4*t*(1-t))].map(v=>v.toFixed(1)).join(' ');
- const n=w<700?32:Math.min(72,Math.round(w/22));
- $('curve').setAttribute('viewBox','0 0 '+w+' '+h);$('curve').style.height=h+'px';
- $('curve').innerHTML='<path d="'+edge(0)+'V'+h+'H0Z" fill="#0b0e0f"/><g id="strip">'+Array.from({length:n},(_,i)=>'<path d="M'+at(.03+.94*(i+.12)/n)+'L'+at(.03+.94*(i+.88)/n)+'"/>').join('')+'</g>'+
- '<path d="'+edge(band)+'V'+h+'H0Z" fill="#ffc814"/><path d="'+edge(band+2)+'" fill="none" stroke="#ffe58a" stroke-width="4"/>';
- lightStrip();
-}
-function lightStrip(){
- const c=fleet[0],lights=$('strip')?.children;
- if(!lights||!c)return;
- const share=fleet.length>1?fleet.filter(c=>!c.waiting&&!c.power).length/fleet.length:c.power==='charging'?c.battery:c.waiting?0:c.p;
- const on=Math.round(lights.length*share);
- for(let i=0;i<lights.length;i++)lights[i].classList.toggle('on',i<on);
+// The rings on the dashboard fill up like a gauge, from 0 to 100.
+function setRing(el,percent){
+ const share=String(Math.round(Math.max(0,Math.min(100,percent))));
+ if(el.dataset.share===share)return;
+ el.dataset.share=share;el.style.setProperty('--share',share);
 }
 
 // Each panel belongs to one of the five keys. Inner pages lead back.
@@ -41,7 +29,7 @@ function panelHead(title){
 function lightKey(){
  const lit=sheet.open?keyFor[menu]:null;
  document.querySelectorAll('.keys button').forEach(b=>b.dataset.action===lit?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
- showMotion();
+ showMotion();dressPanel();
  document.body.classList.toggle('panel-open',sheet.open);
  document.body.classList.toggle('panel-low',sheet.open&&lowPanel(menu));
 }

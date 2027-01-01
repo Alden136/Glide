@@ -89,9 +89,9 @@ const checks={
   await pick(p,'vibrate',false);await ev(()=>{felt.length=0;act('buy')});await p.click('[data-action=purchase]');assert.equal(await ev(()=>felt.length),0);
   assert.equal(await hold(),0,'Holding with vibration off');
  },
- async 'settings come in three groups and are remembered'({p,ev}){
+ async 'settings come in four groups and are remembered'({p,ev}){
   await ev(company);await ev(()=>act('settings'));
-  assert.deepEqual(await p.locator('#panel h3').allInnerTexts(),['Map','Sound and feel','Your game']);
+  assert.deepEqual(await p.locator('#panel h3').allInnerTexts(),['Look','Map','Sound and feel','Your game']);
   const wide=await ev(()=>[...document.querySelectorAll('.map-option select')].filter(s=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(s).font;return [...s.options].some(o=>c.measureText(o.text).width>s.clientWidth-40)}).map(s=>s.dataset.display));
   assert.deepEqual(wide,[],'Every choice fits its box');assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth));
   await pick(p,'labels','Fewer');await pick(p,'colors','Always night');await pick(p,'confirm','Always');

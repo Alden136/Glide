@@ -100,9 +100,9 @@ function drawMetro(cities,c,k,line,fill,detail,[l,t,r,b]){
  if(region)paint(...cityOffset(cityList[0]),region);
  for(const n of cities){
    c.save();c.translate(n.dx,n.dy);
-   fill(n.area,n.branch?'rgba(255,200,20,.07)':'rgba(255,249,233,.05)');
+   fill(n.area,n.branch?mapTone.edge+'26':'rgba(255,249,233,.05)');
    c.setLineDash([8*detail/k,6*detail/k]);
-   line(n.area,n.branch?'#ffc814':'#8b979b',2*detail);
+   line(n.area,n.branch?mapTone.edge:mapTone.label+'a0',2*detail);
    c.restore();
  }
 }
@@ -240,8 +240,8 @@ function drawMetroCars(c,size,detail,nearby){
      c.beginPath();c.moveTo(x,y);
      car.route.steps.forEach((s,i)=>{if(s.end>car.at)c.lineTo(...screen(car.route.points[i+1][0]+n.dx,car.route.points[i+1][1]+n.dy))});
      c.globalAlpha=Math.min(1,18/seen.length+.1);
-     c.strokeStyle='#0b1012';c.lineWidth=5*detail;c.stroke();
-     c.strokeStyle='#1dffb1';c.lineWidth=2.7*detail;c.stroke();
+     c.strokeStyle=mapTone.halo;c.lineWidth=5*detail;c.stroke();
+     c.strokeStyle=mapTone.go;c.lineWidth=2.7*detail;c.stroke();
    }
    c.globalAlpha=1;
    for(const [car,x,y,angle] of seen){

@@ -289,11 +289,6 @@ const checks={
   // Opened sections stay open while the numbers refresh.
   await p.locator('#panel summary').first().click();await ev(()=>{reportStamp='';refreshReport()});
   assert.equal(await ev(()=>sheet.querySelector('details').open),true);
- },
- async 'the light strip shows how busy the fleet is'({ev}){
-  await ev(company);
-  const r=await ev(()=>{const all=$('strip').children.length,lit=$('strip').querySelectorAll('.on').length,busy=fleet.filter(c=>!c.waiting&&!c.power).length;return {want:Math.round(all*busy/fleet.length),lit,all}});
-  assert.ok(r.all>=20);assert.equal(r.lit,r.want);
  }
 };
 (async()=>{
