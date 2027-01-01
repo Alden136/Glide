@@ -94,7 +94,7 @@ const places={
  }},
  // The Historic Arkansas Riverwalk: a channel below street level with paths on
  // both banks, excursion boats, two bridges, fountains and brick warehouses.
- pbriverwalk:{lot:[74,54],ground:'#8c9a6a',scale:1.6,draw({form,tone,glow,shop,glass}){
+ pbriverwalk:{lot:[74,54],ground:'#8c9a6a',scale:1.6,draw({form,tone,glow,shop}){
   const on=(hex,by)=>glow?hex:tone(hex,by),stone='#c9b692',pave='#d6c7a6',brick='#a8604a',water=tone('#3f7d86');
   // The channel, as its middle line and its half width.
   const mid=[[-2,27],[10,27],[19,29],[28,33],[38,34.6],[48,32],[57,27],[66,24.6],[76,24.6]],wide=5;
@@ -317,7 +317,7 @@ const places={
   // the dish on its lattice beside it.
   const dish=(x,y,z,r)=>{const t=.62,n=[Math.cos(t)*.5,Math.cos(t)*.62,Math.sin(t)],u=[.78,-.63,0],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
    const at=(a,q,h)=>[0,1,2].map(k=>[x,y,z][k]+r*q*(Math.cos(a)*u[k]+Math.sin(a)*v[k])+h*n[k]),rim=q=>Array.from({length:26},(_,i)=>at(i*pi/13,q,.9*q*q));
-   return panes([oval(x+2,y-1,r*1.1,r*.7,.05,20)],shadow)+lines([[-1.5,1.3],[1.5,1.3],[1.5,-1.3],[-1.5,-1.3]].flatMap(([a,b],i)=>[[[x+a*1.3,y+b*1.3,0],[x+a*.5,y+b*.5,z]],[[x+a*1.3,y+b*1.3,0],[x+[b,-a][0]*.6,y-a*.6,z*.7]]]),tone('#565c5e'),.24)+paint(rim(1),tone('#e6e3da'))+paint(rim(.72),tone('#d6d4cb'))+paint(rim(.4),tone('#c6c5bd'))+lines([0,1,2,3,4,5].map(i=>[at(i*pi/6,1,.9),at(i*pi/6,.5,.25),at(0,0,0),at(i*pi/6+pi,.5,.25),at(i*pi/6+pi,1,.9)]),tone('#a9aaa4'),.1)+lines([[...rim(1),rim(1)[0]]],tone('#9a9c97'),.18)+lines([0,2,4].map(i=>[at(i*pi/3,.8,.6),at(0,0,2.6)]),tone('#6b7073'),.14)+line([at(0,0,2.4),at(0,0,2.9)],tone('#565c5e'),.5)};
+   return panes([oval(x+2,y-1,r*1.1,r*.7,.05,20)],shadow)+lines([[-1.5,1.3],[1.5,1.3],[1.5,-1.3],[-1.5,-1.3]].flatMap(([a,b])=>[[[x+a*1.3,y+b*1.3,0],[x+a*.5,y+b*.5,z]],[[x+a*1.3,y+b*1.3,0],[x+[b,-a][0]*.6,y-a*.6,z*.7]]]),tone('#565c5e'),.24)+paint(rim(1),tone('#e6e3da'))+paint(rim(.72),tone('#d6d4cb'))+paint(rim(.4),tone('#c6c5bd'))+lines([0,1,2,3,4,5].map(i=>[at(i*pi/6,1,.9),at(i*pi/6,.5,.25),at(0,0,0),at(i*pi/6+pi,.5,.25),at(i*pi/6+pi,1,.9)]),tone('#a9aaa4'),.1)+lines([[...rim(1),rim(1)[0]]],tone('#9a9c97'),.18)+lines([0,2,4].map(i=>[at(i*pi/3,.8,.6),at(0,0,2.6)]),tone('#6b7073'),.14)+line([at(0,0,2.4),at(0,0,2.9)],tone('#565c5e'),.5)};
   const vx=55.4,vy=37.4;
   art+=dish(vx+.6,vy+.6,6.6,4.5);
   art+=panes([shade(vx+15,vy+3,6,4)],shadow)+form(cube(vx,vy+4,5.4,5.4,0,2.8,'#b9b0a0','#a39c8e'))+form([...cube(vx+5,vy+3,8,6.4,0,5,'#c9c2b2',roof),...cube(vx+4.8,vy+2.8,8.4,6.8,3.9,1.5,'#ece8dd','#b5b0a4')])+panes([patch(front(vy+9.64),vx+5.4,4.1,7.2,.7),patch(front(vy+9.44),vx+5.6,1,2.6,1.9),patch(front(vy+9.44),vx+10.8,.1,1.8,2.9),patch(right(vx+13.24),vy+3.4,4.1,5.6,.7),patch(right(vx+13.04),vy+4,1,4.4,1.9)],dark)+form(cube(vx+8.6,vy+8.8,1.9,1.5,0,7,'#a4634e','#8a5443'))+form([...cube(vx+13,vy+5,3,4.4,0,2.9,'#b9b0a0','#a39c8e')]);
