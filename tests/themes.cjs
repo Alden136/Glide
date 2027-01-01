@@ -31,6 +31,17 @@ const checks={
    return bad});
   assert.deepEqual(bad,[]);
  },
+ async 'the border of your area stands out from every street'({ev}){
+  const bad=await ev(()=>{const bad=[],far=(a,b)=>Math.hypot(...rgbOf(a).map((v,i)=>v-rgbOf(b)[i]));
+   for(const name of Object.keys(schemes))if(name!=='taxi')for(const light of [0,1,2]){
+    const m=mapLook(name,light),near=Math.min(...m.streets.map(s=>far(m.edge,s)));
+    if(near<85)bad.push([name,light,'close to a street',Math.round(near)].join(' '));
+    if(contrast(m.edge,m.ground)<4.2)bad.push([name,light,'dim',contrast(m.edge,m.ground).toFixed(1)].join(' '));
+    for(const s of m.streets)if(brightness(s)>brightness(m.edge)*.75)bad.push([name,light,'street as bright',s].join(' '));
+   }
+   return bad});
+  assert.deepEqual(bad,[]);
+ },
  async 'no scheme has neon colors'({ev}){
   const loud=await ev(()=>{const strong=hex=>{const v=rgbOf(hex);return (Math.max(...v)-Math.min(...v))/255};
    return Object.keys(schemes).filter(n=>n!=='taxi').flatMap(n=>[0,1,2].flatMap(l=>[...Object.values(mapLook(n,l)).flat(),...Object.values(pageLook(n,l))])).filter(h=>strong(h)>.72)});

@@ -101,8 +101,10 @@ function drawMetro(cities,c,k,line,fill,detail,[l,t,r,b]){
  for(const n of cities){
    c.save();c.translate(n.dx,n.dy);
    fill(n.area,n.branch?mapTone.edge+'26':'rgba(255,249,233,.05)');
+   const bold=n.branch&&mapTone.ground,wide=bold?Math.max(2,3*detail):2*detail;
+   if(bold)line(n.area,mapTone.halo+'e0',wide+2.2);
    c.setLineDash([8*detail/k,6*detail/k]);
-   line(n.area,n.branch?mapTone.edge:mapTone.label+'a0',2*detail);
+   line(n.area,n.branch?mapTone.edge:mapTone.label+'a0',wide);
    c.restore();
  }
 }

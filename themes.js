@@ -3,21 +3,21 @@
 // Seven colors make a look: the ground, streets, highways, water, parks, the
 // color of buttons and prices, and the edge of your service area.
 const schemes={
- sky:['Sky',['#4a5a9c','#a3b4e0','#ffc08a','#55b4ee','#3f9488','#ffd0ae','#ffe3c2'],
-  ['#33265e','#9c6bb0','#f5a58c','#3f78c9','#2f5570','#ffab8c','#ffb59a'],
-  ['#17296b','#6a80c4','#d29adb','#2b78dc','#1f6a72','#b3c8ff','#a9cbff']],
- ocean:['Ocean',['#1f6278','#85c0ca','#f0a860','#35a0e2','#2f8f62','#a9e6da','#ffe3c2'],
-  ['#1a4763','#6fa3b8','#f09a8a','#3b86cc','#2b7a68','#ffbba6','#ffc4b0'],
-  ['#0f3350','#5688a6','#7fd0cc','#2a7cc0','#1f6a5c','#97dfd9','#9fe0dc']],
- forest:['Forest',['#2f6a4c','#93c4a0','#f0c27c','#3f9cc4','#55a660','#c9e8c4','#eef0c8'],
-  ['#35503f','#8aa586','#eda27c','#4a86a8','#3f7d4c','#f7bf9f','#f7c9a8'],
-  ['#16392f','#5c8a76','#a8c49a','#2a6f94','#27603f','#aeddba','#bfe6c0']],
- berry:['Berry',['#7a3560','#d39abc','#ffc09a','#5a8fd6','#4f8a74','#ffc4d6','#ffd9e2'],
-  ['#5a2450','#b86f9c','#ff9f8c','#5573c4','#3f6a6a','#ffb3a6','#ffb8a8'],
-  ['#3a1640','#8a5a96','#e58ab4','#4262b8','#2f5560','#f3b3d0','#f0b0d0']],
- canyon:['Canyon',['#8a4a35','#dca98c','#ffd9a0','#3f93b4','#6f8f4a','#ffd2b0','#ffe6c8'],
-  ['#6b3038','#c07c74','#ffb07a','#4a78a8','#5a7050','#ffb99a','#ffc4a0'],
-  ['#43232c','#9a6a66','#f09a78','#35638f','#44593f','#ffbfa6','#ffc2a6']],
+ sky:['Sky',['#4a5a9c','#98aad9','#ffb680','#55b4ee','#3f9488','#ffd0ae','#ffdf70'],
+  ['#33265e','#9c6bb0','#f5a58c','#3f78c9','#2f5570','#ffab8c','#ffd76a'],
+  ['#17296b','#6a80c4','#d29adb','#2b78dc','#1f6a72','#b3c8ff','#9beaff']],
+ ocean:['Ocean',['#1f6278','#85c0ca','#f0a860','#35a0e2','#2f8f62','#a9e6da','#ffe07a'],
+  ['#1a4763','#6fa3b8','#f09a8a','#3b86cc','#2b7a68','#ffbba6','#ffd873'],
+  ['#0f3350','#5688a6','#7fd0cc','#2a7cc0','#1f6a5c','#97dfd9','#ffd08a']],
+ forest:['Forest',['#2f6a4c','#93c4a0','#f0c27c','#3f9cc4','#55a660','#c9e8c4','#ffec80'],
+  ['#35503f','#8aa586','#eda27c','#4a86a8','#3f7d4c','#f7bf9f','#ffe27a'],
+  ['#16392f','#5c8a76','#a8c49a','#2a6f94','#27603f','#aeddba','#ffe38a']],
+ berry:['Berry',['#7a3560','#c583ab','#ffb48c','#5a8fd6','#4f8a74','#ffc4d6','#ffe27c'],
+  ['#5a2450','#b86f9c','#ff9f8c','#5573c4','#3f6a6a','#ffb3a6','#ffd873'],
+  ['#3a1640','#8a5a96','#e58ab4','#4262b8','#2f5560','#f3b3d0','#ffd98c']],
+ canyon:['Canyon',['#8a4a35','#c08868','#ffc78c','#3f93b4','#6f8f4a','#ffd2b0','#fff3a6'],
+  ['#6b3038','#c07c74','#ffb07a','#4a78a8','#5a7050','#ffb99a','#ffe68a'],
+  ['#43232c','#9a6a66','#f09a78','#35638f','#44593f','#ffbfa6','#ffe08c']],
  taxi:['Taxi']
 };
 // The phone's own lettering, or Inter where that is not at hand.
@@ -53,7 +53,7 @@ function mapLook(name,light){
  if(name==='taxi')return {edge:'#ffc814',go:'#6fdcb0',label:'#9ba7aa',halo:'#0f1315',express:'#8fb3a9'};
  const [ground,street,high,water,green,,edge]=schemes[name][1+light];
  return {ground,block:blend(ground,'#ffffff',.045),green,water,rail:blend(ground,street,.3),casing:blend(ground,'#000000',.25),desert:blend(ground,'#e0a060',.24),
-  streets:[...[.26,.4,.56,.76].map(v=>blend(ground,street,v)),blend(street,high,.35),blend(high,ground,.12),high],
+  streets:[...[.26,.4,.56,.76].map(v=>blend(ground,street,v)),blend(street,high,.3),blend(high,ground,.38),blend(high,ground,.28)],
   edge,go:'#a8f0d2',label:blend('#ffffff',ground,.22),halo:blend(ground,'#000000',.55),express:blend(street,'#ffffff',.3)};
 }
 function pageLook(name,light){

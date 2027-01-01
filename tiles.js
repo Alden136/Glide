@@ -46,9 +46,15 @@ function paintStreets(c,picture,area,left=0,top=0){
  {
    const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
    const edge=rgbOf(mapTone.edge).join();
-   fill(poly,'rgba('+edge+','+(mapTone.ground?.12:.055)+')');
+   if(mapTone.ground){
+     // Ground that is not yours lies in the shade.
+     const rest=new Path2D(poly);rest.rect(-4e6,-4e6,8e6,8e6);
+     if(regionOn(ground))for(const n of ground)if(n.branch)rest.addPath(n.area,new DOMMatrix([1,0,0,1,n.dx,n.dy]));
+     fill(rest,mapTone.halo+'38');
+   }
+   fill(poly,'rgba('+edge+','+(mapTone.ground?.13:.055)+')');
    c.save(); c.clip(poly,'evenodd');
-   for(const j of rough?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba('+edge+',.24)',[1.4,2,2.3,2.6][j]*a);
+   for(const j of rough?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba('+edge+','+(mapTone.ground?.14:.24)+')',[1.4,2,2.3,2.6][j]*a);
    c.restore();
    c.save();
    // Clip traffic highlights to the service districts using those speeds.
@@ -68,7 +74,10 @@ function paintStreets(c,picture,area,left=0,top=0){
    if(border){
      const edge=rgbOf(mapTone.edge).join();
      for(const [w,shine] of borderGlow)line(border,'rgba('+edge+','+shine+')',w*detail);
-     line(border,mapTone.edge,2.6*detail);
+     // On colored ground a dark rim sets the line apart from the streets.
+     const wide=mapTone.ground?Math.max(2.5,4*detail):2.6*detail;
+     if(mapTone.ground)line(border,mapTone.halo+'e0',wide+2.6);
+     line(border,mapTone.edge,wide);
    }
    c.restore();
  }
