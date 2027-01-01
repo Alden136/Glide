@@ -47,6 +47,19 @@ const checks={
    await p.locator('.keys [data-action=garage]').click();await p.keyboard.press('Escape');assert.equal(await ev(()=>sheet.open),false,'Escape closes');
   }
  },
+ async 'buying districts from the tab returns to the updated list'({ev,p}){
+  await ev(()=>{state.paused=true;state.balance=1e6;hud()});
+  await p.locator('.keys [data-action=expand]').click();
+  for(let count=2;count<=3;count++){
+   const row=p.locator('#panel [data-action^=zone-]').first();
+   const action=await row.getAttribute('data-action');
+   await row.click();
+   await p.locator('#panel [data-action=unlock]').click();
+   assert.deepEqual(await ev(()=>[sheet.open,menu,state.zones.length]),[true,'expand',count]);
+   assert.equal(await p.locator('#panel [data-action="'+action+'"]').count(),0);
+   assert.equal(await p.locator('.keys [aria-current=true]').getAttribute('data-action'),'expand');
+  }
+ },
  async 'inner panels lead back to where they came from'({ev,p}){
   await ev(company);
   for(const [from,to] of [['trade-0','garage'],['bulk','garage'],['sale','garage'],['newdepot','depots'],['zone-4','expand'],['district-1','demand'],['transfer','settings'],['reset','settings']]){
