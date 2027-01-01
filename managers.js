@@ -96,9 +96,11 @@ function choosePurchase(b,c){
  if(goal!==2)options.push(...riderOptions(b,c,size,now.income));
  if(goal!==3||thin){
    const n=b.cars-(b.startingCars??1),fleetWith=(t,from)=>outlook({counts:counts.map((n,i)=>n+(i===t)-(i===from))}).income-now.income;
+   const rules=level(47)&&b.automation?.away?b.automation:null;
+   const capped=inboundCars(c.id)||rules&&(rules.limit&&b.cars>=rules.limit||100*meet(now.able,now.most)<=rules.utilization*now.able);
    models.forEach((_,t)=>{
-     if(!modelOpen(t))return;
-     options.push({kind:'car',t,price:freeCar(b,t)?0:vehiclePrice(t,n,b),gain:fleetWith(t)});
+     if(!modelOpen(t)||t<orderModel(0))return;
+     if(!capped&&(!rules||t===orderModel(rules.model)))options.push({kind:'car',t,price:freeCar(b,t)?0:vehiclePrice(t,n,b),gain:fleetWith(t)});
      // A plain car can also be traded in, which takes no space and no more riders.
      if(!thin)for(let from=0;from<Math.min(t,2);from++)if(counts[from])options.push({kind:'swap',from,t,price:swapCost(from,t,n,b),gain:fleetWith(t,from)});
    });
@@ -280,7 +282,7 @@ function managerLine(id){
  return button('manager-'+id,(m?portrait(personIn(m,id)):icon('user-round'))+'<span class="detail"><span data-plan="'+id+'">'+managerText(b,c)+'</span>'+(p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span>':'')+'</span>'+(m&&m.kind==null?'<em>Pick a specialty</em>':m&&skillDue(m)!=null?'<em>Pick a perk</em>':'')+icon('chevron-right'),'staff');
 }
 const fundShare=(b,p)=>Math.min(100,100*b.manager.fund/p.price);
-const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?'Takes over when you leave':(p=>p?planTitle(p,c):b.manager.study?'Researching '+regions[c.id][b.manager.study.region][0]:b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts','Every upgrade is bought'][b.manager.goal])(cityPlan(b,c));
+const managerText=(b,c)=>!b.manager?'Hire a manager':b===state?(b.automation?.enabled?'Managing the open map':'Takes over when you leave'):(p=>p?planTitle(p,c):b.manager.study?'Researching '+regions[c.id][b.manager.study.region][0]:b.dividend<=0?'Waiting for the city to earn':['Nothing worth buying','Every district is open','Enough cars for its districts','Every upgrade is bought'][b.manager.goal])(cityPlan(b,c));
 
 let managed=1,firing=false,newManager={goal:0,share:.5};
 // A round tenth of your cash.
@@ -296,10 +298,10 @@ function managerPanel(){
  const pay=cityPay(b),choices='<h3>Spend on</h3>'+pick('aim',managerGoals.map((name,i)=>[i,name]),draft.goal)+
   '<h3>Share of the city’s income</h3>'+pick('slice',managerShares.map(s=>[100*s,100*s+'%']),100*draft.share)+
   (here||pay<=0?'':'<div class="specs">'+spec('manager-cut',tight(Math.round(m&&!p?0:pay*draft.share)),'a min to the city')+spec('manager-keep',tight(Math.round(m&&!p?pay:pay*(1-draft.share))),'a min to you')+'</div>');
- if(!m)return '<div class="op-card staff-card"><small>'+c.name+'</small><strong>Hire a manager</strong><small>Grows the city while you are elsewhere.</small></div>'+candidateRows(id)+choices+
+ if(!m)return '<div class="op-card staff-card"><small>'+c.name+'</small><strong>Hire a manager</strong><small>Grows your city here or while you are away.</small></div>'+candidateRows(id)+choices+
   '<div class="foot">'+button('hire-'+id,'Hire '+firstName(candidates(id)[candidate])+' for '+money(hirePrice(id)))+'</div>';
  const log=m.log||freshLog(),gift=cashGift();
- return personCard(m,id)+skillRows(m)+'<div class="op-card staff-card"><small>'+c.name+(p?' · Next':'')+'</small><strong data-title="'+id+'">'+managerText(b,c)+'</strong>'+
+ return personCard(m,id)+(here?button('automation','Manage on the open map'+icon('chevron-right'),'plain'):'')+skillRows(m)+'<div class="op-card staff-card"><small>'+c.name+(p?' · Next':'')+'</small><strong data-title="'+id+'">'+managerText(b,c)+'</strong>'+
    (p?'<span class="track"><span data-fund="'+id+'" style="width:'+fundShare(b,p)+'%"></span></span><small data-left="'+id+'">'+planLeft(b,p)+'</small>':'')+'</div>'+choices+
    (here||!p?'':entry('Add cash','Speeds up the next purchases',button('gift-'+gift,short(gift),'cost')))+
    (m.study?entry('Researching '+regions[id][m.study.region][0],'',strong(studyTime(m.study.left))):'')+

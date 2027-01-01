@@ -15,12 +15,15 @@ const parents={ports:'power',branches:'company',history:'stats',composition:'car
 let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){
  if(type===prev)return;
+ if(type==='bulk'&&prev==='regional'){backTo='regional';return}
+ if(type==='manager'&&operationsPage(prev)){backTo=prev;return}
  if(operationsPage(type)){
    resetScroll=true;
-   if(type==='automation'&&!operationsPage(prev))regionDraft=null;
+   if(type!=='regional'&&!operationsPage(prev))regionDraft=null;
    if(!operationsPage(prev))backTo=prev==='company'||prev==='stats'?prev:prev==='upgrades'?(type==='regional'?'pick-48':'pick-47'):null;
    return;
  }
+ if(prev==='policies'&&(type==='company'||type==='history')){backTo=prev;return}
  if(type==='history'){backTo=prev==='settings'?'settings':'stats';return}
  if(type==='goals'){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
@@ -144,8 +147,8 @@ function updateShowroom(){
  setText($('unlock-model'),modelNeeds(selectedModel));
  const buy=sheet.querySelector('[data-action=purchase]');
  if(!buy)return;
- const cost=batchQuote(buying()).cost;
- setText($('run-cost'),'+'+money(models[selectedModel][7]*buyQty)+'/min to run');
+ const {cost,volume}=batchQuote(buying());
+ setText($('run-cost'),'+'+money(models[selectedModel][7]*buyQty)+'/min to run'+(volume?' · '+short(volume)+' volume savings':''));
  setText(buy,cost>state.balance?'You need '+money(cost-state.balance)+' more':'Buy '+(buyQty>1?fmt(buyQty):'')+' for '+(cost?money(cost):'free'));
  if(buyQty===1)setText(buy,buy.textContent.replace('Buy  for','Buy for'));
  buy.disabled=cost>state.balance;

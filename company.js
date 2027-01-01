@@ -141,7 +141,8 @@ function batchQuote(order=batch){
    else cost=qty*swapCost(source,target);
  }
  const discount=buying&&qty>=5&&ownedProject(1)?Math.round(cost*.1):0;
- return {ids:ids.slice(0,qty),ok,cost:cost-discount,discount,free};
+ const volume=buying&&qty>=5?Math.max(0,Math.min(Math.round((cost-discount)*volumeRate()/100),cost-discount-models[target][1]*qty/2)):0;
+ return {ids:ids.slice(0,qty),ok,cost:cost-discount-volume,discount:discount+volume,volume,free};
 }
 function batchPanel(){
  const select=(key,label,list)=>'<label class="op-select">'+label+'<select data-batch="'+key+'">'+list.map(([i,name])=>'<option value="'+i+'" '+(i===batch[key]?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
@@ -152,7 +153,7 @@ function batchPanel(){
  const q=batchQuote(),buy=batch.source===-1;
  return select('source','Action',sources)+select('target','Model',targets)+(q.free>250?'<label class="op-select">How many, up to '+fmt(q.free)+'<input data-batch="qty" type="number" min="1" max="'+q.free+'" value="'+batch.qty+'"></label>':select('qty','How many',Array.from({length:Math.max(1,q.free)},(_,i)=>[i+1,i+1])))+
  '<div class="op-card"><small>'+batch.qty+' × '+models[batch.target][0]+'</small><strong>'+money(Math.abs(q.cost))+'</strong><small>'+
- (q.discount?'Factory savings · '+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small><small>'+short(batch.qty*models[batch.target][7])+'/min to run these cars</small></div>'+
+ (q.discount?(q.volume?'Order savings · ':'Factory savings · ')+money(q.discount):buy?'New cars':q.cost<0?'Back to you':'After trade-in')+'</small><small>'+short(batch.qty*models[batch.target][7])+'/min to run these cars</small></div>'+
  '<div class="foot">'+(!q.free?button('depots','Garage full · Manage depots'):!q.ok?'<p class="lock-note">'+modelNeeds(batch.target)+'</p>':button('applybatch',buy?'Buy '+fmt(batch.qty)+' for '+(q.cost?money(q.cost):'free'):swapText(' '+fmt(batch.qty),q.cost)))+'</div>';
 }
 function applyBatch(){
