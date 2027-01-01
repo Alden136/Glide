@@ -775,3 +775,6 @@ details h3{margin-top:18px}
 .ops-staff .row .face{width:32px;height:32px}
 .ops-tabs button{min-width:0;padding:0 3px}
 [data-menu=policies] .op-select select{min-width:0;max-width:100%}
+.research-switch{margin-bottom:12px}
+.research-progress .track{margin-top:6px}
+.research-queued{max-width:100%;text-align:left;white-space:normal}

@@ -242,7 +242,7 @@ function moveStudy(i,step){
  let valid=true;
  try{
    r.done=structuredClone(done);r.topics=[...topics];r.queue=[];
-   if(r.now)markStudied(r.now);
+   activeStudies().forEach(markStudied);
    for(const s of list){
      if(!studyOffer(s)){valid=false;break}
      markStudied(s);
@@ -254,7 +254,7 @@ function moveStudy(i,step){
 function queueList(){
  const list=linedUp();
  if(!list.length)return '';
- return '<h3>Research queue</h3>'+list.map((s,i)=>'<div class="entry"><div class="detail">'+(i+1)+'. '+studyName(s)+'</div>'+
+ return '<h3>Research queue</h3>'+list.map((s,i)=>'<div class="entry">'+button('study-queued-'+i,studyName(s),'cost research-queued')+
  (i?button('earlier-'+i,'Earlier','cost'):'')+(i<list.length-1?button('later-'+i,'Later','cost'):'')+'</div>').join('');
 }
 const savedUpgrades=()=>Array.isArray(state.display.bookmarks)?state.display.bookmarks:[];

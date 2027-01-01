@@ -1,4 +1,4 @@
-// Research opens areas of districts and a few upgrades, one project at a time.
+// Research opens areas of districts and a few upgrades, on separate tracks.
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/';
 const company=()=>{state.paused=true;state.rides=1200;state.milestone=99;state.balance=1e9;state.zones=[0,1,2,3];state.depots.push({zone:0,tier:4});for(const z of state.zones)state.ports[z]=8;initDemand();planCharging();deployCars(20,1);hud();save()};
@@ -20,14 +20,14 @@ const checks={
   const r=await ev(()=>{const start=regions[0][0][1];return [nextZones().every(z=>start.includes(z)),nextZones().length>0]});assert.deepEqual(r,[true,true]);
   await ev(()=>{state.zones=[...regions[0][0][1]];initDemand();planCharging();act('expand')});
   assert.equal(await ev(()=>nextZones().length),0);assert.ok(Number.isFinite(await ev(()=>zonePrice())));
-  assert.doesNotMatch(await p.locator('#panel').innerText(),/is open/);assert.equal(await p.locator('#panel [data-action=research]').count(),1);
+  assert.doesNotMatch(await p.locator('#panel').innerText(),/is open/);assert.equal(await p.locator('#panel [data-action=research-coverage]').count(),1);
   await ev(()=>act('zone-9'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);assert.equal(await p.locator('[data-action=unlock]').count(),0);
   assert.equal(await ev(()=>{const n=state.zones.length;zoneId=9;act('unlock');return state.zones.length-n}),0);
  },
  async 'selecting research is free until the action button is pressed'({ev,p}){
   await ev(company);
   for(const kind of ['region','topic']){
-   await ev(kind=>{lab().now=null;state.balance=1e9;hud();act('pick-0');act('research');if(kind==='topic'){for(let need;(need=requirements(15)).length;)for(const i of need)state.levels[i]++;act('topic-15')}},kind);
+   await ev(kind=>{lab().now=null;state.balance=1e9;hud();act('pick-0');act('research-coverage');if(kind==='topic'){for(let need;(need=requirements(15)).length;)for(const i of need)state.levels[i]++;act('topic-15')}},kind);
    const box=p.locator('#panel .row.upgrade.chosen');assert.match(await box.getAttribute('data-action'),RegExp('^'+kind));
    const want=await ev(()=>({name:studyName(chosenStudy),price:studyPrice(),levels:state.levels.join(),had:state.balance}));assert.ok(want.price>0);
    await box.click();
@@ -40,13 +40,13 @@ const checks={
    assert.deepEqual(await ev(()=>({name:studyName(lab().now),paid:state.balance,levels:state.levels.join(),menu})),got);
   }
   // Without the money, or out of reach, a tap leaves everything as it was.
-  await ev(()=>{lab().now=null;state.balance=5;hud();act('research')});await p.locator('#panel .row.upgrade.chosen').click();
+  await ev(()=>{lab().now=null;state.balance=5;hud();act('research-coverage')});await p.locator('#panel .row.upgrade.chosen').click();
   assert.deepEqual(await ev(()=>[lab().now,state.balance,menu]),[null,5,'research']);
-  await ev(()=>{state.balance=1e9;hud();act('research')});const far=p.locator('#panel .row.upgrade.locked').first();await far.click();await p.locator('#panel .row.upgrade.chosen').click();
+  await ev(()=>{state.balance=1e9;hud();act('research-coverage')});const far=p.locator('#panel .row.upgrade.locked').first();await far.click();await p.locator('#panel .row.upgrade.chosen').click();
   assert.deepEqual(await ev(()=>[lab().now,state.balance,menu]),[null,1e9,'research']);
  },
  async 'an area is paid for, needs rides and then opens'({ev,p}){
-  await ev(company);await ev(()=>act('research'));await p.locator('[data-action=region-1]').first().click();
+  await ev(company);await ev(()=>act('research-coverage'));await p.locator('[data-action=region-1]').first().click();
   const r=await ev(()=>{const was=state.balance,o=studyOffer({city:0,region:1});act('study');return [was-state.balance===o.price,o.price>0,state.research.now.region,state.research.now.left===o.rides,o.rides,o.seconds]});
   assert.deepEqual(r.slice(0,4),[true,true,1,true]);assert.deepEqual(r.slice(4),[2060,300]);
   // One at a time.
@@ -66,7 +66,7 @@ const checks={
   await p.locator('.keys [data-action=research]').click();assert.equal(await ev(()=>sheet.open),false,'The lit key closes it');
  },
  async 'tapping an area on the small map picks it'({ev,p}){
-  await ev(company);await ev(()=>act('research'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
+  await ev(company);await ev(()=>act('research-coverage'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
   const at=await ev(()=>{const path=sheet.querySelector('.regions [data-action=region-4]'),r=path.getBoundingClientRect();for(let x=r.left;x<r.right;x+=3)for(let y=r.top;y<r.bottom;y+=3)if(document.elementFromPoint(x,y)===path)return [x,y]});
   await p.mouse.click(...at);assert.match(await p.locator('.card').innerText(),/East Denver/);
  },
@@ -93,7 +93,7 @@ const checks={
   // Those in your other cities count, and so do new ones there.
   await ev(second);const both=await need();assert.equal(both,await ev(()=>areaRides(1+state.others[1].zones.length-1)));
   await ev(()=>{state.others[1].zones.push(7)});assert.ok(await need()>both);
-  await ev(()=>{sheet.close();act('research');act('region-1')});assert.ok((await p.locator('#panel').innerText()).includes(await ev(()=>studyRides(studyOffer({city:0,region:1}).rides))));
+  await ev(()=>{sheet.close();act('research-coverage');act('region-1')});assert.ok((await p.locator('#panel').innerText()).includes(await ev(()=>studyRides(studyOffer({city:0,region:1}).rides))));
   await ev(()=>{delete state.others;state.zones=[0];act('close')});
   // One that began with a higher count keeps its share, and what it still needs shrinks with it.
   await ev(company);await ev(()=>{beginStudy({city:0,region:1});Object.assign(state.research.now,{total:40000,done:10000,left:30000,time:30});save()});await reload();
@@ -111,17 +111,17 @@ const checks={
   assert.equal(r[0].left/r[0].total,.25);assert.equal(r[0].total,2230);assert.equal(r[0].most-r[0].time,150);assert.equal(r[0].price,9);assert.ok(r[1].total===600&&r[1].left<=300&&r[1].left>280,JSON.stringify(r[1]));
  },
  async 'research goes on while away and is reported'({ev,reload,p}){
-  await ev(company);await ev(()=>{act('research');act('region-1');act('study');state.paused=false;const s=JSON.parse(saveText(snapshot()));s.saved=Date.now()-3600e3;ready=false;return storeGame(s)});await reload();
+  await ev(company);await ev(()=>{act('research-coverage');act('region-1');act('study');state.paused=false;const s=JSON.parse(saveText(snapshot()));s.saved=Date.now()-3600e3;ready=false;return storeGame(s)});await reload();
   assert.deepEqual(await ev(()=>[state.research.now,nextZones().includes(9)]),[null,true]);
   await ev(()=>act('report'));assert.match(await p.locator('#panel').innerText(),/Northwest Denver/);
  },
  async 'stopping gives the money back'({ev}){
-  await ev(company);assert.deepEqual(await ev(()=>{const was=state.balance;act('research');act('region-1');act('study');act('stopstudy');return [state.balance===was,state.research.now]}),[true,null]);
+  await ev(company);assert.deepEqual(await ev(()=>{const was=state.balance;act('research-coverage');act('region-1');act('study');act('stopstudy');return [state.balance===was,state.research.now]}),[true,null]);
  },
- async 'seven upgrades need research and the rest do not'({ev,p}){
+ async 'first-level technologies and existing gated upgrades require research'({ev,p}){
   await ev(company);
   const r=await ev(()=>{state.levels=upgrades.map(()=>0);const all=upgrades.map((_,i)=>i).filter(i=>missingFor(i).includes('research'));for(const i of [13,15,14])state.levels[i]=i===13?1:0;return [all,cost(15)]});
-  assert.deepEqual(r,[[15,16,23,33,34,47,48],Infinity]);
+  assert.deepEqual(r,[[3,9,15,16,23,33,34,47,48],Infinity]);
   await ev(()=>{act('upgrades');act('tab-2');act('pick-15')});await p.locator('.card [data-action^=lesson]').click();
   assert.match(await p.locator('.card').innerText(),/Ride Sharing/);await p.locator('[data-action=study]').click();
   assert.ok(await ev(()=>{state.paused=false;progressResearch(600);return Number.isFinite(cost(15))&&!missingFor(15).length}));
@@ -133,7 +133,7 @@ const checks={
   assert.deepEqual(await ev(()=>[regions[0].map((_,i)=>i).filter(i=>regionOpen(city(),state,i)),nextZones().includes(13),nextZones().includes(10)]),[[0,1],true,false]);
  },
  async 'research follows you to another city'({ev}){
-  await ev(company);const left=await ev(async()=>{state.rank=1;act('research');act('region-1');act('study');const left=state.research.now.left;await switchCity(1);act('research');state.paused=false;advance(30,false);return left-state.research.now.left});
+  await ev(company);const left=await ev(async()=>{state.rank=1;act('research-coverage');act('region-1');act('study');const left=state.research.now.left;await switchCity(1);act('research-coverage');state.paused=false;advance(30,false);return left-state.research.now.left});
   assert.ok(left>=2000*30/300-1&&left<1000,left);
   assert.ok(await ev(async()=>{progressResearch(600);const o=state.research.done[0].includes(1);await switchCity(0);return o&&nextZones().includes(9)}));
  },
@@ -148,18 +148,18 @@ const checks={
   assert.ok(await ev(()=>{const b=state.others[1];b.manager.study={region:1,left:50,total:100,price:12345};b.manager.fund=0;act('manager-1');act('dismiss-1');const was=state.balance;act('dismiss-1');return state.balance-was===12345&&!b.manager}));
  },
  async 'saved files keep research and refuse nonsense'({ev}){
-  await ev(company);const r=await ev(()=>{act('research');act('region-1');act('study');const file=f=>{const s=JSON.parse(JSON.stringify(snapshot()));f(s);try{return readSave(JSON.stringify({game:'glide',format:1,save:s})).research?.now?.region??'none'}catch(e){return 'refused'}};
+  await ev(company);const r=await ev(()=>{act('research-coverage');act('region-1');act('study');const file=f=>{const s=JSON.parse(JSON.stringify(snapshot()));f(s);try{return readSave(JSON.stringify({game:'glide',format:1,save:s})).research?.now?.region??'none'}catch(e){return 'refused'}};
    return [file(()=>{}),file(s=>delete s.research),file(s=>s.research.now.region=99),file(s=>s.research.now.left='x'),file(s=>s.research.done={0:[77]}),file(s=>s.research.topics=5),file(s=>s.research=3),file(s=>s.research.now.done='x')]});
   assert.deepEqual(r,[1,'none',...Array(6).fill('refused')]);
  },
  async 'Research Queue starts the next project by itself'({ev,p,reload}){
   await ev(company);
   // Without it, nothing can wait behind the running project.
-  await ev(()=>{state.levels[46]=0;act('research');act('region-2');act('study')});
+  await ev(()=>{state.levels[46]=0;act('research-coverage');act('region-2');act('study')});
   const other=await ev(()=>regions[0].findIndex((_,i)=>i>2&&regionNear(city(),state,i)));
   await ev(i=>act('region-'+i),other);assert.equal(await p.locator('[data-action=study]').count(),0);
   assert.ok(await p.locator('#panel .foot [data-action=pick-46]').isVisible());
-  await ev(()=>{state.levels[46]=2;act('research')});
+  await ev(()=>{state.levels[46]=2;act('research-coverage')});
   // An area that only touches the one being researched can wait for it.
   const far=await ev(()=>regions[0].findIndex((_,i)=>i>2&&!regionNear(city(),state,i)&&nextOffer({city:0,region:i})));assert.ok(far>1);
   const had=await ev(()=>state.balance);
@@ -168,7 +168,7 @@ const checks={
   await p.locator('[data-action=study]').click();
   const r=await ev(()=>({list:linedUp().map(s=>s.region),paid:linedUp().reduce((n,s)=>n+s.price,0),left:state.balance,room:queueRoom()}));
   assert.deepEqual(r,{list:[far,other],paid:had-r.left,left:r.left,room:0});assert.ok(r.paid>0);
-  assert.match(await p.locator('#panel').innerText(),/Up next[^]*2nd in line|2nd in line[^]*Up next/);
+  assert.equal(await p.locator('[data-action^=study-queued-]').count(),2);
   // Full: a third one is not sold.
   const third=await ev(()=>{const i=regions[0].findIndex((_,i)=>nextOffer({city:0,region:i}));act('region-'+i);return [i>0,studyPrice(),linedUp().length]});assert.deepEqual(third,[true,0,2]);
   await ev(()=>save());await reload();
@@ -179,7 +179,7 @@ const checks={
  },
  async 'what can no longer be researched gives its money back'({ev}){
   await ev(company);
-  const r=await ev(()=>{state.levels[46]=3;act('research');act('region-2');act('study');
+  const r=await ev(()=>{state.levels[46]=3;act('research-coverage');act('region-2');act('study');
    const far=regions[0].findIndex((_,i)=>i>2&&!regionNear(city(),state,i)&&nextOffer({city:0,region:i})),near=regions[0].findIndex((_,i)=>i>2&&regionNear(city(),state,i));
    const out=[],had=state.balance,first=lab().now.price;
    for(const i of [far,near]){act('region-'+i);act('study')}
@@ -196,16 +196,86 @@ const checks={
  },
  async 'a file with a broken queue is refused'({ev}){
   await ev(company);
-  const r=await ev(()=>{state.levels[46]=3;act('research');act('region-1');act('study');state.research.queue=[{topic:16,price:5}];save();
+  const r=await ev(()=>{state.levels[46]=3;act('research-coverage');act('region-1');act('study');state.research.queue=[{topic:16,price:5}];save();
    const file=edit=>{const s=structuredClone(snapshot());edit(s.research.queue,s.research);try{readSave(JSON.stringify({game:'glide',format:1,save:s}));return 'ok'}catch{return 'refused'}};
    return [file(()=>{}),file(q=>q[0].price='x'),file(q=>q[0].topic=99),file(q=>q.push({city:0,region:88,price:1})),file(q=>q.push(null)),file((q,r)=>r.queue=4),file((q,r)=>r.queue=Array(4).fill(q[0]))]});
   assert.deepEqual(r,['ok',...Array(6).fill('refused')]);
  },
+ async 'technology and coverage run together across a reload'({ev,p,reload}){
+  await ev(company);
+  await ev(()=>{state.levels[0]=state.levels[1]=1;state.levels[46]=1;act('research')});
+  const panel=p.locator('#panel');
+  await panel.locator('[data-action=topic-3]').click();
+  assert.match(await panel.locator('.foot').innerText(),/Cut pickup drive time/);
+  await panel.locator('[data-action=study]').click();
+  await panel.locator('[data-action=topic-9]').click();
+  await panel.locator('[data-action=study]').click();
+  await panel.locator('[data-action=research-coverage]').click();
+  await panel.locator('button[data-action=region-1]').click();
+  await panel.locator('[data-action=study]').click();
+  const check=()=>ev(()=>[activeStudies().map(s=>[studyName(s),s.done,s.price]),linedUp().map(s=>s.price),state.balance]);
+  await ev(()=>{creditResearch(10);return saveNow()});
+  const before=await check();
+  assert.deepEqual(before[0],[['Pickup Prediction',10,1250],['Northwest Denver',10,before[0][1][2]]]);
+  assert.deepEqual(before[1],[1600]);
+  await reload();
+  assert.deepEqual(await check(),before);
+  assert.deepEqual(await ev(()=>{
+   const cash=state.balance;
+   creditResearch(25);const next=activeStudies().find(s=>s.topic===9);
+   const pickup=pickupFactor();
+   creditResearch(35);
+   return [level(3),pickup,level(9),next.done,activeStudies()[0].region,fillTime(fastHub),state.balance===cash];
+  }),[1,.85,1,35,1,27,true]);
+  await ev(()=>{act('research');act('topic-3')});
+  await panel.locator('[data-action=strategy]').click();
+  assert.equal(await ev(()=>menu),'strategy');
+ },
+ async 'legacy active and queued projects keep their price and refund terms'({ev,reload}){
+  await ev(company);
+  await ev(()=>{
+   state.levels[7]=1;state.levels[46]=1;
+   state.research={done:{},topics:[],now:{topic:47,price:7500,left:1400,total:1500,done:100,time:20,most:480},
+     queue:[{topic:48,price:12000}]};
+   return saveNow();
+  });
+  await reload();
+  assert.deepEqual(await ev(()=>{
+   const old=lab().now,had=state.balance;
+   const prior=[old.done,old.time,old.price];
+   creditResearch(1400);
+   const next=lab().now;
+   act('lesson-48');act('stopstudy');
+   return [...prior,level(47),studied(47),cost(47),next.price,state.balance-had];
+  }),[100,20,7500,0,true,25000,12000,12000]);
+ },
+ async 'Fleet Pooling authorizes eligible pairs without changing regional levels'({ev,p}){
+  await ev(company);await ev(second);
+  await ev(()=>{
+   state.levels[48]=1;
+   act('lesson-49');
+  });
+  assert.match(await p.locator('#panel .foot').innerText(),/both sides of a shared border/);
+  await ev(()=>{
+   state.zones=[0,1,3,8,19,44,49];
+   initDemand();planCharging();act('lesson-49');
+  });
+  await p.locator('#panel [data-action=study]').click();
+  await ev(()=>creditResearch(2000));
+  await p.locator('#panel [data-action=policies]').click();
+  await p.locator('[data-policy=reuse]').check();
+  await p.locator('.ops-tabs [data-action=regional]').click();
+  await p.locator('[data-region-field=balance]').check();
+  assert.deepEqual(await ev(()=>{
+   const r=readSave(JSON.stringify({game:'glide',format:1,save:snapshot()})).regional;
+   return [level(48),r.pairs[0].auto,r.policy.reuse,policyAllowed('forecast')];
+  }),[1,true,true,false]);
+ },
  async 'the map shows progress and the pages fit'({ev,p}){
   await ev(company);assert.ok(await p.locator('#research-chip').isHidden());
-  await ev(()=>{act('research');act('region-1');act('study');sheet.close();hud()});assert.ok(await p.locator('#research-chip').isVisible());
+  await ev(()=>{act('research-coverage');act('region-1');act('study');sheet.close();hud()});assert.ok(await p.locator('#research-chip').isVisible());
   await p.locator('#research-chip').click();assert.match(await p.locator('#panel').innerText(),/rides to go/);
-  for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){await p.setViewportSize({width:w,height:h});await ev(()=>act('research'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
+  for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){await p.setViewportSize({width:w,height:h});await ev(()=>act('research-coverage'));await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect?.target?.closest?.('#panel')));
    assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth+1&&[...sheet.querySelectorAll('.tabs button')].every(b=>b.scrollWidth<=b.clientWidth+1)),w+' overflows')}
  }
 };

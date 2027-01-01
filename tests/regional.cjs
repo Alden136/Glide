@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   state.paused=true;state.balance=1e9;state.rides=1200;state.milestone=99;
   if(studyOffer({topic:48}))throw Error('Missing prerequisite');
   state.levels[7]=1;beginStudy({topic:48});creditResearch(2000);
-  act('pick-48');act('level-48');
+  act('regional');
   if(level(48)!==1||menu!=='regional')throw Error('Unlock failed');
   sheet.close();await loadWorld(cityList[1]);
   const b={...initial(1),city:1,clock:0,trips:[{idle:[53,0,1,0,0]}],ports:{0:2},dividend:300,depots:[{zone:0,tier:0}]};

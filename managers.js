@@ -85,7 +85,7 @@ function choosePurchase(b,c){
    // With few districts left to open, look for the next area as well. It is
    // judged by the first district it leads to.
    if(next.size<3&&!b.manager.study)regions[c.id].forEach(([,ids],region)=>{
-     const busy=[state.research?.now,...linedUp()].some(s=>s?.city===c.id&&s.region===region);
+     const busy=[...activeStudies(),...linedUp()].some(s=>s?.city===c.id&&s.region===region);
      if(busy||regionOpen(c,b,region)||!regionNear(c,b,region))return;
      const price=regionPrice(c,b,region),z=ids.reduce((x,y)=>c.demand[y]>c.demand[x]?y:x);
      const gain=outlook({zones:zones+1,demand:demand+extra*c.demand[z]}).income-now.income;
