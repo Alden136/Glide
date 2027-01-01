@@ -107,10 +107,14 @@ function refreshPortQuote(){
 function growSelected(){
  const cost=portQuote();
  if(!portSelection.size||!Number.isFinite(cost)||cost>state.balance)return;
- markChange('ports');state.balance-=cost;
- for(const z of portSelection)state.ports[z]+=2;
+ expandStations(portSelection,cost);
  recordEvent('Expanded '+plural(portSelection.size,'station')+' · '+money(cost));
- portSelection.clear();layerStamp='';planCharging();fillPorts();drawMap();show('power');
+ portSelection.clear();show('power');
+}
+function expandStations(zones,cost){
+ markChange('ports');state.balance-=cost;
+ for(const z of zones)state.ports[z]+=2;
+ layerStamp='';planCharging();fillPorts();drawMap();
 }
 
 // Quick navigation and company totals.
@@ -263,6 +267,7 @@ function techFooter(i){
 }
 function refreshControls(net){
  if(menu==='ports')refreshPortQuote();
+ if(menu==='automation'&&+$('auto-meter').dataset.hour!==Math.floor(state.clock/15))refreshAutomation();
  if(menu==='settings')setText($('last-save'),storeOK?saveLabel():'Autosave unavailable');
  const eta=$('afford-time');
  if(!eta)return;
@@ -273,18 +278,21 @@ function refreshControls(net){
  setText(eta,income<=0?short(gap)+' short':'Affordable in ~'+(seconds<60?seconds+'s':seconds<3600?Math.ceil(seconds/60)+' min':Math.ceil(seconds/3600)+' hr'));
 }
 const extraPanels={
+ automation:()=>['Autonomous Operations',automationPanel()],
  cells:()=>['Charging',chargingCars()],ports:()=>['Expand stations',portPanel()],
  branches:()=>['Your cities',branchPanel()],history:()=>['Activity',activityPanel()],
  composition:()=>['Fleet by model',compositionPanel()],explore:()=>['Map',explorePanel()]
 };
 function changeControl(el){
+ if(menu==='automation'&&el.dataset.rule)return changeAutomation(el);
  if(el.dataset.grow==null||menu!=='ports')return false;
  const z=+el.dataset.grow;
  if(el.checked)portSelection.add(z);else portSelection.delete(z);
  refreshPortQuote();return true;
 }
 function controlAction(a,id){
- if(a==='ports'){portSelection.clear();show('ports')}
+ if(a==='automation'){if(level(47))show('automation')}
+ else if(a==='ports'){portSelection.clear();show('ports')}
  else if(menu==='ports'&&(a==='allports'||a==='noports')){
    portSelection.clear();
    if(a==='allports')for(const z of state.zones)if(canGrow(z))portSelection.add(z);

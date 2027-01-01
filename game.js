@@ -804,7 +804,7 @@ function advance(seconds,live,intermediate=false){
  });
  currentDay();
  if(market)drawMap(false,true);
- if(live&&oldRun&&state.lastPlan?.start===oldPlan?.start&&!state.plan){toast('Priority complete · View strategy recap');playSound('call')}
+ if(live&&oldRun&&!oldPlan.automatic&&state.lastPlan?.start===oldPlan?.start&&!state.plan){toast('Priority complete · View strategy recap');playSound('call')}
  // Model unlocks and rewards always refresh an open purchase screen.
  const unlocked=count&&models.some(m=>state.rides<m[2]&&state.rides+count>=m[2]);
  if(idx&&live&&!market&&!unlocked&&!bonus&&Math.floor(started*4)===Math.floor(state.clock*4)){
@@ -819,7 +819,7 @@ function advance(seconds,live,intermediate=false){
    return;
  }
  state.rides+=count;creditResearch(count);funds(profit);
- if(unlocked&&sheet.open&&['garage','trade','buy','bulk'].includes(menu)){
+ if(unlocked&&sheet.open&&['garage','trade','buy','bulk','automation'].includes(menu)){
    show(menu);
  }
 
@@ -839,6 +839,7 @@ function tick(now){
  }
  if(!state.paused)advance(Math.max(0,now-prev)/1000*state.speed,true);
  prev=now;
+ if(state.automation?.enabled&&level(47))checkAutomation();
 }
 let lastFrame=0,lastDrawn=0,napping=0;
 // A paused map only changes when something is touched. So after a moment it
@@ -1262,6 +1263,7 @@ function act(a){
     if(id===23&&city().airport)toast('DEN express open · 27 mi range needed');
     if(id===19){for(const [,b] of otherCities())for(const z of b.zones)if(b.ports[z]&&kindAt(z,b)===fastHub)b.ports[z]+=2;for(const z of state.zones)if(state.ports[z]&&kindAt(z)===fastHub)state.ports[z]+=2;fillPorts()}
     drawMap();
+    if(id===47){show('automation');hud();save();return}
     if(level(id)>=upgrades[id][2]&&tab<0)picked=null;
     show('upgrades');
  }else if(a==='transfer'){

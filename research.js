@@ -1,6 +1,6 @@
 // Stable numeric IDs keep existing saves compatible. The first three are legacy upgrades.
 const branches=[
- ['Driving','route',[0,3,4,5,6,7,43,35]],['Energy','zap',[1,8,9,10,11,12,36]],
+ ['Driving','route',[0,3,4,5,6,7,43,35,47]],['Energy','zap',[1,8,9,10,11,12,36]],
  ['Revenue','coins',[2,13,14,15,16,17,37,38]],['City','map',[18,19,20,21,22,23,45,39,40]],['Growth','trophy',[24,25,26,27,28,29,46,41]],
  ['Trips','map-pin',[30,31,32,33,34,44,42]]
 ];
@@ -69,7 +69,8 @@ const upgrades=[
  ['Event Shuttles',150000,3,[7,15],null,'Cars go to big places as crowds leave, and fill more seats there.',n=>'Up to '+(2+n)+' riders',4,2],
  ['Border Lanes',3e6,4,[4],n=>borderShare(n)+'% of cars'+(n?', +'+25*n+'% fares':''),'More cars can drive to the next city at once, and those rides pay more.',,3,3],
  ['Airport Fleet',1e7,4,[23],n=>airportMost(n)+' cars'+(n?', +'+10*n+'% fares':''),'More cars on the airport route, and those rides pay more.',,3,4],
- ['Research Queue',10000,3,[3],n=>n?n+' lined up':'None','Line up what to research next.',,6]
+ ['Research Queue',10000,3,[3],n=>n?n+' lined up':'None','Line up what to research next.',,6],
+ ['Autonomous Operations',25000,1,[7],null,'Set spending limits and rules for buying cars, expanding stations, upgrading cars and sending help.']
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
@@ -119,6 +120,7 @@ function upgradeCard(i){
  const value=v=>String(metric?metric(v):effect?effect(v):v?'On':'Off').replace(/^[+-]0%/,'0%');
  let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+detail+'</p>';
  html+='<div class="change"><b>'+value(n)+'</b>'+(done?'':icon('arrow-right')+'<b>'+value(n+1)+'</b>')+(done||missing.length||tab<0?'':'<small>'+estimate(i)+'</small>')+'</div>';
+ if(n&&i===47)html+=button('automation','Manage rules'+icon('chevron-right'),'plain');
  if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing','plain');
  if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
  if(n&&i===34&&intercityOpen())html+=button('colfax',icon('route')+'See the route','plain');
