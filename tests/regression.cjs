@@ -32,6 +32,7 @@ async function run(){
   await page.locator('[data-zone="1"]').tap();
   assert.equal(await page.evaluate(()=>menu),'zone');
   await page.locator('[data-action=unlock]').tap();
+  assert.equal(await page.evaluate(()=>sheet.open),false,'A purchase from the map returns to the map');
   assert.deepEqual(await page.evaluate(()=>[state.balance,state.earned,earned(currentDay()),currentDay().grant]),[500,250,250,250]);
   await page.evaluate(()=>{state.levels[3]=state.levels[7]=1;openStrategy()});
   await page.locator('#auto-moves').uncheck();
