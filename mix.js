@@ -8,7 +8,7 @@ const soundGroups={
  Alerts:{"queue": "Charging queue", "missed": "Missed rides", "full": "Garage full", "manager": "Manager expansion", "event": "Crowd forming", "rank": "Rank available", "call": "Request complete"},
  Weather:{"rain": "Steady rain", "storm": "Thunderstorm", "wind": "High winds", "snow": "Snowfall"},
  Map:{"day": "Day shift", "night": "Night shift", "region": "Regional view", "town": "City view", "block": "District view", "curb": "Street view", "follow": "Follow car"},
- Cities:{"den": "Denver", "slc": "Salt Lake City", "phx": "Phoenix", "sf": "San Francisco", "las": "Las Vegas", "sea": "Seattle", "la": "Los Angeles", "chi": "Chicago", "aur": "Aurora", "bou": "Boulder", "cos": "Colorado Springs", "fco": "Fort Collins", "lak": "Lakewood", "arv": "Arvada", "wes": "Westminster", "tho": "Thornton", "cen": "Centennial", "bro": "Broomfield", "gj": "Grand Junction", "mia": "Miami"},
+ Cities:{"den": "Denver", "slc": "Salt Lake City", "phx": "Phoenix", "sf": "San Francisco", "las": "Las Vegas", "sea": "Seattle", "la": "Los Angeles", "chi": "Chicago", "aur": "Aurora", "bou": "Boulder", "cos": "Colorado Springs", "fco": "Fort Collins", "lak": "Lakewood", "arv": "Arvada", "wes": "Westminster", "tho": "Thornton", "cen": "Centennial", "bro": "Broomfield", "gj": "Grand Junction", "mia": "Miami", "atx": "Austin"},
  Scenes:{"zoom": "From region to road", "fares0": "One car", "fares1": "Growing fleet", "fares2": "Rush hour", "reel": "Dashboard sampler"}
 };
 const soundPresets={
@@ -17,7 +17,7 @@ const soundPresets={
  Minimal:[73,0,0,80,53,0]
 };
 const mixLabels=['Interface','Vehicles','Ambience','Fares','Alerts','Weather'];
-const cityAudio=['den','aur','bou','cos','fco','lak','arv','wes','slc','tho','cen','bro','phx','sf','las','sea','la','gj','chi','mia'];
+const cityAudio=['den','aur','bou','cos','fco','lak','arv','wes','slc','tho','cen','bro','phx','sf','las','sea','la','gj','chi','mia','atx'];
 const clipAliases={fare:'paid',car:'new',fewer:'less',radio:'dispatch',plug:'charge',print:'receipt'};
 function mixLevels(){
  const d=state.display;

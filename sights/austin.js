@@ -254,7 +254,7 @@ const places={
  }},
  // Q2 Stadium: a light roof on all four sides over the seats of Austin FC,
  // on steel columns, with its dark green skin and the field inside.
- q2:{lot:[66,56],ground:'#a5a598',scale:1.6,flood:true,beams:[[12,12,14],[54,12,14]],draw({form,tone,glow,lit,playing}){
+ q2:{lot:[66,56],ground:'#a5a598',scale:1.6,flood:true,beams:[[21,11.5,11.3],[44,11.5,11.3]],draw({form,tone,glow,lit,playing}){
   const on=(hex,by)=>glow?hex:tone(hex,by),green='#3f8a5c',dk='#39443f',white='#e9eae4',dark=glow?'#ffdc98':lit?tone('#4b555a'):tone('#5b6a6c');
   const x=9,y=6,w=47,d=37,H=7.4,r=6,cx=x+w/2,cy=y+d/2;
   const box=(k,z)=>{const pts=[],a=w/2+k,b=d/2+k,c=Math.max(.5,r+k);for(const [sx,sy,f] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<=6;i++){const q=pi/2*(f+i/6);pts.push([cx+sx*(a-c)+c*Math.cos(q),cy+sy*(b-c)+c*Math.sin(q),z])}return [...pts,pts[0]]};
@@ -278,6 +278,8 @@ const places={
   art+=form(wrap(1.6,H+1.4,1.6,H+2,'#c3c8c1',false,fore))+'@';
   // Seen from above, the roof covers the seats but never the field.
   art=art.replace('@',keepRoof)+lines([box(-5.5,H+2.85)],glow?'#fff3cf':tone('#f3f4ef'),glow?.5:.3);
+  // Two banks of floodlights stand on the far edge of the roof.
+  for(const a of [21,44])art+=form(cube(a-3.2,11.1,6.4,.5,H+2.8,1.6,'#8b979b'))+panes(grid(front(11.63),a-3,H+2.95,6,1.3,6,2,.78,.74),glow?'#fffbe0':tone('#dfe6e4'));
   // Oak trees, fans and the train beside it.
   art+=grove([[4,46,1],[3.4,51,1.1],[11,52.4,1.1],[19,53,1.05],[27,52.2,1.1],[35,53,1.1],[43,52.2,1.05],[51,53,1.1],[59,51.6,1.1],[63,44.6,1],[62.6,30,1],[62.8,20,1.05],[62.4,10,1]],tone,'#5f8f52');
   return art+people([[14,46,'#4a9a66'],[18,47.4,'#4a9a66'],[24,45.6,'#39443f'],[30,47,'#4a9a66'],[31.4,46.2,'#e6e4dc'],[38,47.4,'#4a9a66'],[46,46,'#39443f'],[50,47.2,'#4a9a66']],tone,glow)+lamps([[9,49.4],[23,49.4],[39,49.4],[55,49.4]],tone,glow,3.2);
@@ -540,7 +542,7 @@ const places={
  }},
  // Circuit of the Americas: the red tower over the track, painted run-offs in
  // red, white and blue, the main stand and the amphitheater's stage.
- cota:{lot:[82,62],ground:'#93a567',scale:1.55,flood:true,beams:[[62,10,12],[72,10,12]],draw({form,tone,glow,lit,playing}){
+ cota:{lot:[82,62],ground:'#93a567',scale:1.55,flood:true,beams:[[61,11.4,13.9],[70,11.4,13.9]],draw({form,tone,glow,lit,playing}){
   const on=(hex,by)=>glow?hex:tone(hex,by),red='#b8473c',shirts=['#a4574a','#4f7286','#d9d4c8','#c79a48','#5f7d63','#8b86b5'],dark=glow?'#ffdc98':lit?tone('#4b555a'):tone('#5d6b70');
   const track=bend([[6,53],[24,53],[50,53],[70,53],[75.4,48],[73,41],[65,38],[58,42],[50,40],[45,33],[36,31],[29,35],[21,33],[17,25],[9,24],[5,31],[4.6,43]],.06,7),loop=[...track,track[0]];
   const offset=by=>track.map(([x,y],i)=>{const [a,b]=track[(i+track.length-2)%track.length],[c,d]=track[(i+2)%track.length],l=Math.hypot(c-a,d-b);return [x+(d-b)/l*by,y-(c-a)/l*by,.05]});
@@ -558,6 +560,7 @@ const places={
   // The stage of the amphitheater and its bowl of seats behind the tower.
   const sx=57,sy=2.6;
   art+=panes([shade(sx+17,sy,9,12,82)],shadow)+form(cube(sx,sy,17,8,0,1.6,'#3d4549','#5b5148'))+form(cube(sx+1,sy+.3,15,.5,1.6,9,playing?glow?'!#8a4b6a':'#8a4b6a':'#48555b'))+lines([[sx+.5,sy+.4],[sx+16.5,sy+.4],[sx+.5,sy+7.5],[sx+16.5,sy+7.5]].map(([a,b])=>[[a,b,1.6],[a,b,11.6]]),tone('#9aa3a2'),.6)+form(cube(sx-2.3,sy+5.4,1.9,2,0,8,'#2f3639'))+form(cube(sx+17.4,sy+5.4,1.9,2,0,8,'#2f3639'))+form(cube(sx-1,sy-.4,19,9.4,11.6,1.5,'#b8473c','#8d3a33'))+lines(Array.from({length:9},(_,i)=>[[sx+.5+i*2,sy+9.05,11.4],[sx+.5+i*2,sy+9.05,11.35]]),glow?'#fff3cf':tone('#dfe6e4'),.6);
+  for(const a of [61,70])art+=form(cube(a-2.2,11,4.4,.4,13.1,1.5,'#4b5256'))+panes(grid(front(11.43),a-2.05,13.2,4.1,1.3,4,2,.76,.74),glow?'#fffbe0':tone('#dfe6e4'));
   if(playing)art+=people([[sx+5,sy+5,'#d9d4c8',1.6],[sx+8.6,sy+6,'#c79a48',1.6],[sx+12,sy+5.2,'#4f7286',1.6]],tone,glow);
   art+=paint(slab(54,13,24,10,.03),tone('#86a65c'));
   const seats=[];for(let r=0;r<4;r++)seats.push(...cube(54.6+r*.2,15+r*2.3,23,1.6,0,.5+r*.34,'#7f8a8c',r%2?'#b65f4c':'#a8554a'));
