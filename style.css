@@ -754,6 +754,10 @@ details h3{margin-top:18px}
  #operations-key:not([hidden])~:is(#paused,#update-chip){top:calc(118px + var(--top))}
  #operations-key:not([hidden])~#update-chip:not([hidden])~#paused{top:calc(170px + var(--top))}
 }
+/* Both fit in one row, except on the narrowest phones. */
+@media(min-width:370px) and (max-width:580px){
+ #operations-key:not([hidden])~#paused,#operations-key:not([hidden])~#update-chip:not([hidden])~#paused{top:calc(66px + var(--top));left:auto;right:var(--edge);transform:none;height:44px;padding:0 18px}
+}
 @media(max-height:500px){#operations-key{top:calc(60px + var(--top));left:70px}}
 .ops-tabs button{display:flex;align-items:center;justify-content:center;gap:4px}
 .ops-tabs svg{width:15px;height:15px}

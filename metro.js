@@ -124,7 +124,7 @@ function settleNames(list,half,middleOf){
  const busy=state.zones.filter(hubShown).map(z=>{const [x,y]=screen(...stops[chargers[z]].point);return [x-13,y-13,x+13,y+13]});
  const own=Math.max(42,homeWidth()+9),ox=Math.max(own,Math.min(width-own,hx));
  busy.push([ox-own,hy-14,ox+own,hy+14],[0,midY+available*.5-12,width,height+99]);
- for(const e of [$('metro').parentElement,$('paused')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
+ for(const e of [$('metro').parentElement,$('paused'),$('operations-key')]){const r=e.getBoundingClientRect();if(r.width)busy.push([r.left-map.left,r.top-map.top,r.right-map.left,r.bottom-map.top])}
  const home=[districts[0].x,districts[0].y],seat=[ox,hy],wrong=1e5,astray=600;
  // Side by side from west to east, one above the other from north to south,
  // where that is how the cities lie.
@@ -192,7 +192,7 @@ function placeMetroLabels(){
  for(const n of list)n.el.hidden=false;
  // Far out, or where the prices do not fit, only the bare names show.
  const brief=on=>$('districts').classList.toggle('brief',on),far=shared&&view.k<.005;
- const key=[city().id,shared,view.x,view.y,view.k,width,height,$('paused').hidden,...list.map(n=>n.city.id+':'+n.open)].join();
+ const key=[city().id,shared,view.x,view.y,view.k,width,height,$('paused').hidden,$('operations-key').hidden,...list.map(n=>n.city.id+':'+n.open)].join();
  if(view.auto&&key!==nameRest.key){
    nameRest={key,k:view.k,at:new Map(),brief:far};brief(far);
    if(shared&&!settleNames(list,half,middleOf)&&!far){nameRest.brief=true;brief(true);settleNames(list,half,middleOf)}

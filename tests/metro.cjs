@@ -141,6 +141,12 @@ const checks={
   await p.waitForFunction(()=>city().id===1&&metroCities.length);
   assert.match(await p.locator('.city-marker',{hasText:'Denver'}).innerText(),/Denver\s+19 cars/i);
   assert.deepEqual(await ev(seen),{here:true,there:true});
+  // No name lies under Operations, and Resume service keeps clear of it.
+  const under=()=>ev(()=>{
+   const r=$('operations-key').getBoundingClientRect(),hits=e=>{const b=e.getBoundingClientRect();return b.width&&Math.min(b.right,r.right)-Math.max(b.left,r.left)>1&&Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)>1};
+   return [r.width>0,[...document.querySelectorAll('.city-marker'),$('paused')].filter(hits).map(e=>e.textContent.trim())];
+  });
+  assert.deepEqual(await under(),[true,[]]);
  },
  async 'tapping the name of a city goes there'({p,ev,both}){
   await ev(company);await both();
