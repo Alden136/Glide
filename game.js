@@ -976,9 +976,11 @@ function conditionsPanel(){
  for(const id of state.zones)html+=entry(districts[id].name,'','<small id="delay-'+id+'"></small>');
  return html;
 }
+let districtPurchaseFromTab=false;
 function show(type,id=0){
  wakeMap();
  const was=sheet.open?menu:'',wasZone=zoneId,left=panelView();
+ if(type==='zone'&&was!=='zone')districtPurchaseFromTab=keyFor[was]==='expand';
  rememberPanel(was,type);
  prepareRoster(type,was);
  const same=was===type&&(!lowPanel(type)||id===wasZone);
@@ -1256,9 +1258,12 @@ function act(a){
     buyQty=1;show('buy');
  }else if(a==='unlock'){
     if(!nextZones().includes(zoneId)||state.balance<zonePrice(level(28),zoneId))return;
-    sheet.close();
-    const grant=openServiceDistrict(zoneId,true);
-    toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');
+    const district=zoneId;
+    const keepTab=sheet.open&&menu==='zone'&&districtPurchaseFromTab;
+    if(!keepTab)sheet.close();
+    const grant=openServiceDistrict(district,!keepTab);
+    if(keepTab)show('expand');
+    toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[district].name+' is online');
  }else if(a.startsWith('partner-')){
     buyPartner(id);
  }else if(a.startsWith('perk-')){
