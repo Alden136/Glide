@@ -45,17 +45,18 @@ cities={
  'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
  'junction':('junctionzones','junctionroads',39.090,-108.550,(-108.80,38.97,-108.29,39.21)),
  'chicago':('chicagozones','chicagoroads',41.885,-87.655,(-87.83,41.73,-87.48,42.04)),
+ 'austin':('austinzones','austinroads',30.270,-97.740,(-97.90,30.10,-97.56,30.45)),
  'miami':('miamizones','miamiroads',25.790,-80.210,(-80.38,25.64,-80.09,25.95)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
+degrees={'austin':96223,'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'miami','junction','boulder','springs','collins','sf','seattle'}
+main_streets={'austin','miami','junction','boulder','springs','collins','sf','seattle'}
 speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'}}   # but these are not
 # The game numbers up to 65,535 street links. These have more, so dead ends go.
 crowded={'miami'}
@@ -709,7 +710,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -730,13 +731,16 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'austin':(41000,(-98.18,30.03,-97.30,30.51)),'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
+beyond={'austin':24500,'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
 # Breakwaters and docks would show as black lines in these waters.
 walled={'chicago','miami'}
+# The map calls every creek a river here, so only waters with River in their name count,
+# the ones without a name are left out, and so are arms of water under 40 meters wide.
+creeky={'austin'}
 # There are streams everywhere around these, too many to draw far from town.
-wet={'seattle'}
+wet={'seattle','austin'}
 # Its streams are gullies that only fill in a storm.
 dry={'la','junction'}
 def basemap(name,part=None,source=None):
@@ -757,8 +761,13 @@ def basemap(name,part=None,source=None):
             keep=None if not wide and not (beside and kind=='segment') else pc.field('class').isin({'segment':(*main_roads,'tertiary') if beside else main_roads,'land_use':list(greens),'water':['river','lake','reservoir','water','pond','basin']}[kind])
             download(box,cache,*(['theme=transportation/type=segment/',street_columns] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]),keep)
         a,b,c,d=near;at=lambda k:pc.field('bbox',k)
-        yield from pq.read_table(cache,columns=['geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
+        yield from pq.read_table(cache,columns=['id','geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
             filters=(at('xmin')<c)&(at('xmax')>a)&(at('ymin')<d)&(at('ymax')>b)).to_pylist()
+    real=None
+    if name in creeky and not wide:
+        cache=here/f'{source}-rivers.parquet'
+        if not cache.exists():download(box,cache,'theme=base/type=water/',['id','bbox','names','class'],pc.field('class').isin(['river','stream']))
+        named={r['id']:title for r in pq.read_table(cache).to_pylist() if (title:=(r['names'] or {}).get('primary'))};real={i for i,v in named.items() if 'River' in v}
     if wide:
         a,b,c,d=middle;core=rectangle((a-lon)*across,(lat-d)*111100,(c-lon)*across,(lat-b)*111100)
     solid=defaultdict(list)
@@ -786,6 +795,9 @@ def basemap(name,part=None,source=None):
         elif r['subtype']=='road' and r['class'] in drawn:add('4' if r['subclass']=='link' else str(drawn[r['class']]),r,2)
     for r in rows('water'):
         flat=from_wkb(r['geometry']).geom_type.endswith('Polygon')
+        if real is not None and not flat and r['class'] in ('river','stream') and r['id'] not in real:
+            if r['id'] not in named:continue
+            r['class']='stream'
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
         elif beside and name in wet and r['class']!='river':continue
         elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid or name in dry else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)
@@ -795,6 +807,7 @@ def basemap(name,part=None,source=None):
         elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
     for (layer,detail,smallest),shapes in solid.items():
         shape=unary_union(shapes)
+        if layer=='water' and name in creeky and not wide:shape=shape.buffer(-20,quad_segs=2).buffer(20,quad_segs=2)
         if layer=='water' and name in walled:shape=shape.buffer(14,quad_segs=2).buffer(-14,quad_segs=2)
         draw(layer,shape,detail,smallest)
     out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block',*(['desert'] if name in arid else [])]}

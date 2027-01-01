@@ -29,23 +29,40 @@ const crowdKinds={
  outdoors:{open:[6,20],go:{6:.6,7:.9,8:1,9:1,10:.7,11:.4,15:.4,16:.4},leave:{9:.5,10:.9,11:1,12:1,13:.7,14:.5,18:.5,19:.4},days:[.3,.3,.3,.3,.45,1,1]},
  campus:{open:[7,22],go:{7:.6,8:1,9:1,10:.6,11:.4,12:.4,13:.4,17:.7,18:.5},leave:{10:.3,11:.5,12:.9,13:.7,14:.7,15:.9,16:.6,17:.3,20:.5,21:.9},days:[1,1,1,1,.6,.2,.08]},
  // Ships come in at dawn and sail in the afternoon, most of them on weekends.
- cruises:{open:[7,16],go:{9:.3,10:.7,11:1,12:1,13:.8,14:.4,15:.1},leave:{7:.6,8:1,9:1,10:.6,11:.2},days:[.75,.35,.35,.5,.85,1,1]}
+ cruises:{open:[7,16],go:{9:.3,10:.7,11:1,12:1,13:.8,14:.4,15:.1},leave:{7:.6,8:1,9:1,10:.6,11:.2},days:[.75,.35,.35,.5,.85,1,1]},
+ // Bars and stages. Hours past 24 are after midnight, still the same night.
+ nights:{open:[17,26],go:{17:.3,18:.5,19:.7,20:.9,21:1,22:.9,23:.6},leave:{21:.2,22:.4,23:.6,0:.8,1:1,2:.9},days:[.3,.35,.4,.6,1,1,.4]},
+ // Everyone comes to see the same thing at sunset.
+ dusk:{open:[17,22],go:{17:.6,18:1,19:.5},leave:{19:.2,20:1,21:.5},days:[.5,.5,.5,.6,.8,1,1]}
 };
 // A day with hardly anyone there, like Sunday at a college.
 const quietAt=(p,day)=>crowdKinds[p.kind].days[day]<.25;
 // Some stay open longer than most of their kind.
-const openHours=p=>[crowdKinds[p.kind].open[0],p.until||crowdKinds[p.kind].open[1]];
+function openHours(p){
+ const {open:[from,to]}=crowdKinds[p.kind],until=p.until||to;
+ return festivalAt(p)?[Math.min(from,festivalDay.open[0]),Math.max(until,festivalDay.open[1])]:[from,until];
+}
+const openAt=(p,h)=>{const [from,to]=openHours(p);return h>=from&&h<to||h<to-24};
+// Festivals. A city can have some every year, each for a few days at some of
+// its places. They bring their own crowd on top of the usual one. `from` counts
+// days from the first Monday of spring.
+const festivalDay={open:[11,23],go:{11:.5,12:.8,13:1,14:.9,15:.7,16:.5,17:.4,18:.3},leave:{15:.1,17:.2,18:.3,19:.4,20:.6,21:.9,22:1}};
+const yearDay=day=>(day+3)%28;
+const festivalOn=(day=dayAt())=>city().festivals?.find(f=>yearDay(day)>=f.from&&yearDay(day)<f.from+f.days);
+// An average day has none.
+function festivalAt(p){const f=wholeDay?null:festivalOn();return f?.places.includes(p.i)?f:null}
+const festivalFlow=(p,way,day,h)=>day===weekday()?(festivalAt(p)?.crowd||0)*(festivalDay[way][h]||0):0;
 // Hours counted from the start of a game.
 const gameFlow={go:{'-2':.6,'-1':1,0:.4},leave:{2:.25,3:1,4:.4}};
 const gameOn=(p,day)=>p.games?.find(g=>g[0]===day)?.[1];
 function flow(p,way,day,h){
  if(p.games){const start=gameOn(p,day);return start==null?0:gameFlow[way][h-start]||0}
  const kind=crowdKinds[p.kind];
- return (kind[way][h]||0)*kind.days[day];
+ return (kind[way][h]||0)*kind.days[h<kind.open[1]-24?(day+6)%7:day];
 }
 // Riders a minute on their way there, and waiting there for a ride home.
-const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*p.size*flow(p,'go',day,h);
-const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*usualLeaving(p,day,h);
+const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*p.size*(flow(p,'go',day,h)+festivalFlow(p,'go',day,h));
+const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*(usualLeaving(p,day,h)+p.size*festivalFlow(p,'leave',day,h));
 // Before the visitors that a finished goal brings.
 const usualLeaving=(p,day,h)=>p.size*flow(p,'leave',day,h);
 
@@ -116,7 +133,10 @@ function shuttlesTo(p){
  }
  return shuttles.by[p.i]||0;
 }
-const crowdLeaves=(p,later=0)=>flow(p,'leave',weekday(state.clock+later),(9+Math.floor((state.clock+later)/15))%24)>=(p.games?1:.9);
+const crowdLeaves=(p,later=0)=>{
+ const day=weekday(state.clock+later),h=(9+Math.floor((state.clock+later)/15))%24;
+ return flow(p,'leave',day,h)>=(p.games?1:.9)||festivalFlow(p,'leave',day,h)>1;
+};
 function sendShuttle(c,from,idle=false){
  if(!level(43)&&askedPlace()==null||state.autoMoves===false||c.justMoved)return false;
  const home=stops[from].zone;
@@ -157,8 +177,10 @@ function recordVisits(c,d,riders){
    row[0]+=riders;row[1]+=c.fare;
  }
 }
-// While playing: say when a stadium empties.
+// While playing: say when a festival opens and when a stadium empties.
 function announceCrowds(){
+ const fest=festivalOn();
+ if(fest&&hour()===festivalDay.open[0]-1&&fest.places.some(i=>state.zones.includes(spots().list[i]?.zone))){toast(fest.name+' opens at '+hourText(festivalDay.open[0]));playSound('event')}
  for(const p of spots().list)if(p.games&&state.zones.includes(p.zone)&&gameOn(p,weekday())===hour()-3){
    toast((p.show?'Show':'Game')+' over at '+p.name+' · Crowd heading home');playSound('event');celebrate(p);return;
  }
@@ -172,8 +194,10 @@ function placeStatus(p){
    if(start!=null&&h<start+5)return out>=.4?'Crowd heading home':h>=start?game+' on now':into?'Fans arriving':game+' today, '+hourText(start);
    for(let d=1;d<8;d++){const next=gameOn(p,(day+d)%7);if(next!=null)return 'Next '+game.toLowerCase()+' '+(d===1?'tomorrow':dayNames[(day+d)%7])+', '+hourText(next)}
  }
- const {go,leave}=crowdKinds[p.kind],open=openHours(p);
- if(h<open[0]||h>=open[1])return 'Opens '+hourText(open[0]);
+ const {go,leave}=crowdKinds[p.kind],open=openHours(p),fest=festivalAt(p);
+ if(!openAt(p,h))return 'Opens '+hourText(open[0]);
+ if(fest&&h<open[1])return festivalDay.leave[h]>=.9?'Crowd heading home':fest.name+' · Until '+hourText(open[1]);
+ if(p.kind==='dusk'&&playing(p))return 'Bats are flying';
  if(quietAt(p,day))return 'Quiet today';
  return leave[h]>=.9?'Crowd heading home':go[h]>=.9?'Crowd arriving':'Open until '+hourText(open[1]);
 }
@@ -224,15 +248,17 @@ function sendToPlace(i){
  const next=nextCrowd(p);
  openStrategy(p.zone,next>0?(hour()+next)%24:-1,next<0?1:2);
 }
-// A game lasts three hours.
+// A game lasts three hours. The bats come out as it gets dark.
 function playing(p,day=weekday(),h=hour()){
+ if(p.kind==='dusk')return h===19||h===20;
+ if(day===weekday()&&festivalAt(p))return h>=festivalDay.open[0]&&h<festivalDay.open[1];
  const start=p.games&&gameOn(p,day);
  return start!=null&&h>=start&&h<start+3;
 }
 // Its lights are on during its hours, or while a game lasts.
 function placeLit(p,day=weekday(),h=hour()){
  if(p.games){const start=gameOn(p,day);return start!=null&&h>=start-2&&h<start+4}
- const [from,to]=openHours(p);return h>=from&&h<to;
+ return openAt(p,h);
 }
 // How a place looks right now, which is what its model is drawn from.
 const placeLook=p=>({light:garageLight(),open:placeLit(p),yours:placeOpen(p),partner:!!partnerLevel(p.i),playing:playing(p)});
@@ -274,8 +300,18 @@ function placePlacePins(boxes,later){
    p.el.hidden=y==null||x<w*.4||x>width-w*.4||y<h*.4||y>height-h*.4;
    if(p.el.hidden)continue;
    boxes.push([x,y,w/2-2,h/2-2]);
-   p.el.className='place-pin'+(yours?flow(p,'leave',weekday(),hour())>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
+   p.el.className='place-pin'+(yours?flow(p,'leave',weekday(),hour())+festivalFlow(p,'leave',weekday(),hour())>=.4?' busy':'':' closed')+(partnerLevel(p.i)?' partner':'');
    putPin(p.el,x,y,w,h);
    p.el.setAttribute('aria-label',p.name+', '+placeStatus(p));
  }
+}
+
+// The next festival of this city, for the forecast.
+function festivalPanel(){
+ const list=city().festivals,now=dayAt();
+ if(!list)return '';
+ const away=f=>{const on=yearDay(now)-f.from;return on>=0&&on<f.days?-on:(f.from-yearDay(now)+28)%28},f=[...list].sort((a,b)=>away(a)-away(b))[0],first=away(f),last=first+f.days-1;
+ const name=d=>dayNames[(weekday()+d)%7],weeks=Math.floor((now+first+3)/7)-Math.floor((now+3)/7);
+ const when=!last?'Last day':first<=0?'Until '+name(last):first===1?'Tomorrow to '+name(last):weeks<2?(weeks?'Next week, ':'')+name(first)+' to '+name(last):'In '+first+' days';
+ return '<section class="next-sky festival" data-sky="festival"><h3>'+f.name+'</h3><p>'+when+'</p><div class="offers spots">'+f.places.map(i=>spots().list[i]).filter(Boolean).map(p=>button('place-'+p.i,icon(p.icon)+'<b>'+p.name+'</b>','offer')).join('')+'</div></section>';
 }

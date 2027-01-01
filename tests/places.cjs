@@ -8,6 +8,12 @@ const company=([zones,cars=1])=>{
  state.paused=true;state.balance=1e7;state.rides=2e6;state.milestone=99;state.zones=zones==='all'?districts.map((_,i)=>i):zones;
  for(const z of state.zones)state.ports[z]=6;state.depots.push({zone:0,tier:4});initDemand();planCharging();if(cars>1)deployCars(cars-1,1);
 };
+// Move the company to Austin.
+const toAustin=async()=>{
+ state.paused=true;state.balance=1e7;state.rank=5;state.styleTold=true;state.others={20:{...initial(20),cars:1,zones:[0],dividend:0}};
+ for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[20][k];
+ await loadWorld(cityList[20]);await switchCity(20);if(city().id!==20)throw Error('Still in '+cityName());
+};
 const spot=name=>spots().list.find(p=>p.name.includes(name));
 const [MON,WED,FRI,SAT,SUN]=[0,2,4,5,6];
 const checks={
@@ -39,6 +45,45 @@ const checks={
    return {name:p.name,home:top(hours('leave')),board:top(hours('go')),late:hours('go').slice(16).some(Boolean)||hours('leave').slice(12).some(Boolean),open:openHours(p),week:[0,1,2,3,4,5,6].map(sum)}});
   assert.equal(r.name,'PortMiami');assert.ok(r.home>=8&&r.home<=9&&r.board>=11&&r.board<=13,JSON.stringify(r));assert.equal(r.late,false);assert.deepEqual(r.open,[7,16]);
   assert.ok(r.week[5]>2*r.week[1]&&r.week[6]>2*r.week[2],String(r.week));
+ },
+ async 'Sixth Street fills up at night, and its crowd goes home after midnight'({ev}){
+  await ev(toAustin);await ev(company,['all']);
+  const r=await ev(([at,spot])=>{at=eval('('+at+')');spot=eval('('+spot+')');const p=spot('Sixth Street'),read=(d,h)=>{at([d,h]);return {in:arriving(p),out:leaving(p),lit:placeLit(p),text:placeStatus(p)}};
+   return {kind:p.kind,open:openHours(p),noon:read(4,12),eve:read(4,21),late:read(5,1),after:read(5,4),monday:read(0,1),tuesday:read(1,1)}},[String(at),String(spot)]);
+  assert.equal(r.kind,'nights');assert.deepEqual(r.open,[17,26]);
+  assert.deepEqual(r.noon,{in:0,out:0,lit:false,text:'Opens 5 PM'});assert.ok(r.eve.in>r.eve.out&&r.eve.lit,JSON.stringify(r.eve));
+  assert.ok(r.late.out>r.eve.in*.7&&r.late.lit);assert.equal(r.late.text,'Crowd heading home');assert.equal(r.after.lit,false);assert.equal(r.after.out,0);
+  // After midnight it is still the night of the day before.
+  assert.ok(r.monday.out>r.tuesday.out&&r.late.out>2*r.tuesday.out,JSON.stringify(r));
+ },
+ async 'people come to the Congress Avenue Bridge at dusk to see the bats'({ev}){
+  await ev(toAustin);await ev(company,['all']);
+  const r=await ev(([at,spot])=>{at=eval('('+at+')');spot=eval('('+spot+')');const p=spot('Congress Avenue Bridge'),read=h=>{at([5,h]);return [arriving(p),leaving(p),playing(p)]};
+   return {before:read(14),dusk:read(18),bats:read(19),after:read(21),text:(at([5,19]),placeStatus(p))}},[String(at),String(spot)]);
+  assert.deepEqual(r.before,[0,0,false]);assert.ok(r.dusk[0]>0&&r.dusk[1]===0);assert.equal(r.bats[2],true);assert.ok(r.after[1]>0&&r.after[0]===0&&!r.after[2],JSON.stringify(r));assert.equal(r.text,'Bats are flying');
+ },
+ async 'two festivals a year fill their places for three days'({ev,p}){
+  await ev(toAustin);await ev(company,['all']);
+  const r=await ev(()=>{const go=(d,h)=>{state.clock=(d*24+h-9)*15},names=Array.from({length:56},(_,d)=>{go(d,12);return [...new Set(spots().list.map(p=>festivalAt(p)?.name).filter(Boolean))].join()}),zilker=spots().list.find(p=>p.name==='Zilker Park');
+   weatherOn=()=>({kind:'clear',from:0,to:0});
+   const read=(d,h)=>{go(d,h);return [arriving(zilker),leaving(zilker)]},sum=d=>Array.from({length:24},(_,h)=>read(d,h)[1]).reduce((a,b)=>a+b);
+   return {names,days:names.map((n,d)=>n&&shortDay((d+3)%7)),usual:sum(8),festival:sum(15),noon:read(15,13)[0]/read(8,13)[0],end:read(15,22)[1],plainEnd:read(8,22)[1],open:(go(15,21),[openHours(zilker),placeLit(zilker),playing(zilker)]),plain:(go(8,21),[openHours(zilker),placeLit(zilker),playing(zilker)]),
+    stages:[8,15].map(d=>(go(d,13),garageLight()+' '+JSON.stringify(placeModel(zilker)[1]).length)),
+    text:(go(15,12),placeStatus(zilker)),guess:(()=>{const n=d=>{go(d,12);wholeDay=true;try{return marketDemand(zilker.zone)}finally{wholeDay=false}};return [n(8),n(15)]})()}});
+  const on=name=>r.names.map((n,d)=>n===name?d:-1).filter(d=>d>=0);
+  assert.deepEqual(on('South by Southwest'),[1,2,3,29,30,31]);assert.deepEqual(on('Austin City Limits'),[15,16,17,43,44,45]);
+  assert.deepEqual(r.days.filter(Boolean).slice(0,6),['Fri','Sat','Sun','Fri','Sat','Sun']);
+  // The stages and their crowd stand in the park by day too.
+  const [[light,plain],[,busy]]=r.stages.map(v=>v.split(' '));assert.equal(light,'day');assert.notEqual(plain,busy);
+  assert.ok(r.festival>3*r.usual,'Festival '+[r.festival,r.usual]);assert.ok(r.end>0&&!r.plainEnd);
+  assert.deepEqual(r.open,[[6,23],true,true]);assert.deepEqual(r.plain,[[6,20],false,false]);assert.match(r.text,/^Austin City Limits/);
+  assert.ok(Math.abs(r.guess[1]/r.guess[0]-1)<1e-9,'Estimates for a usual day leave festivals out '+r.guess);
+  // The forecast tells when the next one is.
+  await ev(()=>{state.clock=(8*24+3)*15;act('conditions')});
+  assert.match(await p.locator('.festival').innerText(),/Austin City Limits\s+Next week, Friday to Sunday\s+Zilker Park\s+Barton Springs/);
+  await ev(()=>{state.clock=(16*24+3)*15;act('conditions')});
+  assert.match(await p.locator('.festival').innerText(),/Until Sunday/);
+  assert.equal(await ev(()=>{state.clock=(0*24+3)*15;act('conditions');return document.querySelector('.festival').innerText.includes('Tomorrow to Sunday')}),true);
  },
  async 'the Strip and downtown Las Vegas stay awake until 3 AM'({ev}){
   // Everywhere else 1 AM is quieter than noon. The casinos of Las Vegas are busier then.

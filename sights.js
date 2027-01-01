@@ -128,7 +128,7 @@ return function(look,{light='day',open=true,yours=true,partner=false,playing=fal
  };
  // Floodlights, on while there is a game.
  const masts=(list,z)=>list.map(([x,y])=>line([[x,y,0],[x,y,z]],tone('#aab6b8'),.42)+onFront(x-1.3,z-.4,2.6,1.7,y,glow?'#fffbe0':tone('#dfe6e4'))).join('');
- let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,open:open&&yours,pane,glass,tree,pine,figure,giraffe,rock,boat,shop,masts});
+ let art=lot(w,d,ground,partner?'#ffc814':'#8b979b')+draw({...k,lit,tint,glow,playing:glow&&playing||playing&&light==='day',open:open&&yours,pane,glass,tree,pine,figure,giraffe,rock,boat,shop,masts});
  // Beams sweep the sky during a night game.
  if(glow&&playing)for(const [i,at] of (sights[kind].beams||[]).entries()){
   const [bx,by]=solid(...at);

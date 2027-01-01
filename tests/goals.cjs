@@ -41,7 +41,8 @@ const table=[
  ['Los Angeles',['Open 50 districts','5% more riders'],['Beach weekend','Both get 25% more visitors'],['Rush hour','Those rides pay 15% more']],
  ['Grand Junction',['Open 45 districts','5% more riders'],['Canyons and vineyards','Both get 25% more visitors'],['Over the river','Those rides pay 15% more']],
  ['Chicago',['Open 50 districts','5% more riders'],['Both sides of town','Game rides pay 25% more'],['Loop commuters','Those rides pay 15% more']],
- ['Miami',['Open 50 districts','5% more riders'],['Fly and cruise','Both get 25% more visitors'],['Over the bay','Those rides pay 15% more']]
+ ['Miami',['Open 50 districts','5% more riders'],['Fly and cruise','Both get 25% more visitors'],['Over the bay','Those rides pay 15% more']],
+ ['Austin',['Open 50 districts','5% more riders'],['Live music','Both get 25% more visitors'],['Festival season','Those rides pay 50% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -52,7 +53,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -272,6 +273,22 @@ const checks={
   }
   await ev(at,[0,17]);await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[loop,north,{},1999]]);assert.equal(await ev(()=>goalDone(18,2)),false);
   await ev(ride,[[loop,south]]);assert.equal(await ev(()=>goalDone(18,2)),true);
+ },
+ async 'Austin counts late rides to the music and rides to festivals'({ev}){
+  await ev(move,20);await ev(company,[20,'all']);
+  assert.deepEqual(await ev(()=>cityGoals[20][1].places.map(i=>city().places[i].name)),['Sixth Street','South Congress']);
+  await ev(at,[2,19]);await ev(ride,[['4',null,{},5]]);assert.equal(await ev(()=>state.goals.count[1]?.[0]||0),0);
+  await ev(at,[2,21]);await ev(ride,[['4',null,{},75],['8',null,{},74]]);assert.equal(await ev(()=>goalDone(20,1)),false);
+  await ev(at,[3,1]);await ev(ride,[[null,'8']]);assert.equal(await ev(()=>goalDone(20,1)),true);
+  const visitors=()=>ev(()=>[4,8,6].map(i=>visitorGain(i)));
+  await ev(finish,[]);const plain=await visitors();await ev(finish,[1]);const more=await visitors();
+  [1.25,1.25,1].forEach((gain,i)=>close(more[i]/plain[i],gain));
+  // Austin City Limits is at Zilker Park on the days 15 to 17, and nothing is on a week before.
+  await ev(()=>{state.goals={count:{},done:[]};state.clock=(8*24+5)*15});await ev(ride,[['6',null,{},9]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),0);
+  await ev(()=>{state.clock=(15*24+5)*15});await ev(ride,[['4',null,{},9]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),0,'Not every place has the festival');
+  await ev(ride,[['6',null,{},100],[null,'7',{},49]]);assert.equal(await ev(()=>goalDone(20,2)),false);await ev(ride,[['6']]);assert.equal(await ev(()=>goalDone(20,2)),true);
+  const fare=i=>ev(i=>passengerFare({model:1,pickup:spots().list[i].curbs[0],drop:spots().list[2].curbs[0]},4,false,true,3),i);
+  for(const [i,gain] of [[4,1],[6,1.5]]){await ev(finish,[]);const plain=await fare(i);await ev(finish,[2]);close(await fare(i)/plain,gain)}
  },
  async 'Miami counts trips to the planes and ships and rides over the bay'({ev}){
   await ev(move,19);await ev(company,[19,'all']);await ev(at,[5,12]);

@@ -36,6 +36,9 @@ const commuteRide=c=>{
 // Miami Beach, the port, the islands and Key Biscayne lie across the bay.
 const offshore=zone=>zone>=12&&zone<=18||zone>=30&&zone<=33||zone>=58&&zone<=62||zone>=78&&zone<=81||zone>=88&&zone<=95;
 const overBay=c=>offshore(stops[c.pickup]?.zone)!==offshore(stops[c.drop]?.zone);
+// Austin's music plays until late, and its festivals fill a few places.
+const lateRide=()=>hour()>=20||hour()<3;
+const festivalRide=c=>{const {byStop,list}=spots();return [c.pickup,c.drop].some(stop=>{const p=list[byStop.get(stop)];return !!p&&!!festivalAt(p)})};
 // The city at the other end of a ride across the border of a city.
 const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city().id;
 // Finished by districts open (zones), solar roofs, a day with few riders
@@ -132,7 +135,11 @@ const cityGoals=[
  [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
   {name:'Fly and cruise',text:'150 rides to or from each',icon:'ship',need:[150,150],places:[0,3],ride:(c,i)=>goalPlace(c,[0,3][i]),
    gain:'Both get 25% more visitors',crowd:[1.25,[0,3]]},
-  {name:'Over the bay',text:'2,000 rides between the mainland and the beaches or islands',icon:'waves',need:[2000],ride:c=>overBay(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overBay(c)]}]
+  {name:'Over the bay',text:'2,000 rides between the mainland and the beaches or islands',icon:'waves',need:[2000],ride:c=>overBay(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overBay(c)]}],
+ [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
+  {name:'Live music',text:'75 rides to or from each between 8\u00a0PM and 3\u00a0AM',icon:'music',need:[75,75],places:[4,8],ride:(c,i)=>goalPlace(c,[4,8][i])&&lateRide(),
+   gain:'Both get 25% more visitors',crowd:[1.25,[4,8]]},
+  {name:'Festival season',text:'150 rides to or from a festival',icon:'ticket',need:[150],ride:c=>festivalRide(c),gain:'Those rides pay 50% more',pay:[1.5,c=>festivalRide(c)]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -230,7 +237,7 @@ const cityPaints=[
  ['#77899c','#d9e1e5','#455667','#af633d'],['#80864c','#c9cda3','#54592f','#e3c98c'],['#8a5a4a','#e0cbbb','#5b3a31','#8fb0b8'],['#7d4a63','#d6b9c6','#532f42','#d3b48a'],
  ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62'],
  ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86'],['#d39a6a','#f1d6b8','#96623a','#7a3f34'],
- ['#6a93b5','#d5e3ec','#3f6482','#a8483f'],['#86c0b0','#d8ebe3','#4f8174','#d98a7f']
+ ['#6a93b5','#d5e3ec','#3f6482','#a8483f'],['#86c0b0','#d8ebe3','#4f8174','#d98a7f'],['#c98d68','#f0ddcb','#8a5a3f','#8b86b5']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

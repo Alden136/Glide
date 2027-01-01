@@ -73,10 +73,18 @@ const checks={
   await ev(()=>act('conditions'));
   assert.match(await p.locator('.next-sky').innerText(),/Icy wind\s+Until 10 PM\s+\+20%\s+riders\s+\+10%\s+fares\s+−50%\s+visitors outdoors\s+−15%\s+range/);
  },
+ async 'Austin has long hot summers, storms on warm days and mild winters'({ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='hills'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,storms=days.filter(d=>d.kind==='storm');
+   return {name:c.name,other:days.filter(d=>!['clear','rain','hot','heat','storm'].includes(d.kind)).length,first:days[0].kind+days[1].kind,storm:['Spring','Summer','Fall','Winter'].map(s=>n('storm',s)/700),rain:n('rain')/2800,heat:['Summer','Spring','Winter'].map(s=>n('heat',s)/700),hot:n('hot')/2800,hours:storms.every(d=>d.from>=12&&d.to-d.from<=5),year:usualSky(c)}});
+  assert.equal(r.name,'Austin');assert.equal(r.other,0);assert.doesNotMatch(r.first,/rain|storm/);assert.ok(r.hours);
+  assert.ok(r.storm[0]>.12&&r.storm[0]<.35&&r.storm[0]>r.storm[1]&&r.storm[1]>.08&&r.storm[3]===0,'Storms '+r.storm);
+  assert.ok(r.rain>.06&&r.rain<.2,'Rain '+r.rain);assert.ok(r.heat[0]>.15&&r.heat[0]<.45&&!r.heat[1]&&!r.heat[2],'Heat '+r.heat);assert.ok(r.hot>.15&&r.hot<.4,'Hot '+r.hot);
+  assert.ok(r.year.riders>1.02&&r.year.riders<1.12,JSON.stringify(r.year));
+ },
  async 'Miami is warm all year, with summer storms in the afternoon and dry winters'({p,ev}){
   const r=await ev(()=>{const c=cityList.find(c=>c.climate==='tropical'),read=c=>Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),days=read(c),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,storms=days.filter(d=>d.kind==='storm');
    return {name:c.name,other:days.filter(d=>!['clear','rain','hot','storm'].includes(d.kind)).length,first:days[0].kind+days[1].kind,storm:['Summer','Fall','Spring','Winter'].map(s=>n('storm',s)/700),rain:n('rain')/2800,winter:n('rain','Winter')/700,hot:['Summer','Winter'].map(s=>n('hot',s)/700),
-    hours:storms.every(d=>d.from>=12&&d.from<=16&&d.to-d.from>=2&&d.to-d.from<=5),elsewhere:cityList.filter(o=>o!==c&&read(o).some(d=>d.kind==='storm')).length,year:usualSky(c)}});
+    hours:storms.every(d=>d.from>=12&&d.from<=16&&d.to-d.from>=2&&d.to-d.from<=5),elsewhere:cityList.filter(o=>o!==c&&o.climate!=='hills'&&read(o).some(d=>d.kind==='storm')).length,year:usualSky(c)}});
   assert.equal(r.name,'Miami');assert.equal(r.other,0);assert.equal(r.first,'clearclear');assert.equal(r.elsewhere,0);assert.ok(r.hours);
   assert.ok(r.storm[0]>.4&&r.storm[0]<.65&&r.storm[0]>r.storm[1]&&r.storm[1]>r.storm[2]&&r.storm[2]>r.storm[3],'Storms '+r.storm);
   assert.ok(r.rain>.03&&r.rain<.2&&r.winter<.25,'Rain '+[r.rain,r.winter]);assert.ok(r.hot[0]>.25&&r.hot[1]<.02,'Hot '+r.hot);assert.ok(r.year.riders>1.02&&r.year.riders<1.12,JSON.stringify(r.year));
