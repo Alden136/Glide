@@ -120,6 +120,7 @@ function passTime(seconds){
  }
  syncPriority();currentDay();
  state.contracts=contracts;
+ if(state.regional)advanceRegional(seconds,false);
 }
 function passGoals({goals,rides:all},rides){
  for(const id in goals)for(const k in goals[id])for(const i in goals[id][k])if(branchOf(id)&&!goalDone(+id,+k)){

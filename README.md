@@ -64,7 +64,7 @@ With a second city open, each city on the Company page can have a manager. Hirin
 - **Cars** adds cars until there are enough for the city's riders.
 - **Riders** buys district upgrades and partnerships, with cars only when the city has far too few.
 
-Managers compare every model you have unlocked. They count the riders who want a Long Range, a Luxury or a RoboVan, and that each car makes later ones dearer. They also trade Compacts and Standards in for better cars, at the price you would pay. All four also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. The manager buys nothing while you are in the city, and letting one go returns the money not yet spent.
+Managers compare every model you have unlocked. They count the riders who want a Long Range, a Luxury or a RoboVan, and that each car makes later ones dearer. They also trade Compacts and Standards in for better cars, at the price you would pay. All four also build the depots and plugs the cars need. A finished city sends you its whole income. Add cash to speed up the next purchases. While visiting a city, use **Operations → Managers** to let its manager work on the open map. This is off by default. Letting a manager go returns the money not yet spent.
 
 Each city offers three people, each with one of four specialties. It works at all times, also in the city you play.
 
@@ -419,7 +419,7 @@ Buy a partnership on a place's page to become its official ride. Each of its thr
 
 ## Research and vehicles
 
-The Upgrades tabs contain 47 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The Upgrades tabs contain 49 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
 
 ### Marketing campaigns
 
@@ -437,11 +437,58 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 ### Research
 
-The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
+The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation, Intercity Service, Autonomous Operations and Regional Fleet Management need research before you can buy them. No upgrade needs both research and a rank.
 
 One project runs at a time. It is paid for up front, and gives the money back if you stop it. Finished rides do the research, in every city you own, so a bigger fleet is done sooner. An area takes 2,000 rides at first, and 1% more for every district you have opened since, counted over all your cities. The district a city starts with does not count. No project takes more than ten minutes at 1×, however small the fleet, and it goes on while you are away. City managers research areas for their own city, with its money and its rides. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
 
 Research Queue lines up one more project per level, three at most. Each is paid for when it joins the line, at the price it will have once everything ahead of it is done, so an area next to one in the line can join too. The next one starts by itself, also while you are away. Remove one, or stop the running one, and its money comes back. So does the money of an area that can no longer be reached or that a city manager opened first.
+
+### Operations
+
+The Operations shortcut appears under the city name when you own a second city or buy either upgrade. It remembers your last tab during play.
+
+- **Managers** opens the staff list for hiring, assignments and specialties. You can also manage the open city here. A manager can run on the open map before you buy advanced controls. Their focus sets the spending order. Balanced starts with charging, Cars starts with purchases, Districts starts with expansion, and Riders relieves charging queues.
+- **Fleet** moves idle cars between neighboring cities and manages schedules, balancing and parking.
+- **Company** sets purchasing, charging, demand and investment policies across cities. You can also open city projects and the activity log.
+
+### Autonomous Operations
+
+Buy AI Fleet Manager, then research Autonomous Operations for $7,500 and 1,500 rides (up to eight minutes of game time). Buy the $25,000 upgrade in **Upgrades → Driving**. This lets you customize the manager preset and use rules in cities without a hire. Existing rules, limits and purchases carry over. The manager and the rules share one hourly check and budget.
+
+Set a daily spending limit and the minimum cash to keep in the company account. Choose individual rules and a first spending priority, then enable the city switch. New cities start with spending off. Set a fleet cap to limit automatic purchases, or leave it at zero for no cap. Turn on **Keep fleet targets while away** to apply the model, cap and utilization threshold to background manager purchases. A $0 limit blocks purchases and still allows dispatch. Once enabled, these orders run without confirmation. The limit resets with the service day at 9 AM. It covers automation in this city only. Manual spending, running costs and other cities’ managers are separate.
+
+| Rule | Default trigger | Action |
+| --- | --- | --- |
+| Expand charging | Average wait exceeds 15 seconds | Add two plugs or packs to the station with the longest current average wait and room to grow. |
+| Buy cars | Average utilization exceeds 90% | Buy up to five cars of the selected model, limited by garage space. The whole order must fit the budget. |
+| Upgrade cars | A higher model is available | Switch one car from the selected model to a chosen target or the best unlocked model. |
+| Send cars | At least five missed rides in one district | Favor the district with the most new misses for one hour, with up to three cars. Manual, scheduled and repeating shifts take precedence. |
+
+The **Open districts** switch buys the cheapest available adjacent district once per hour using normal research requirements, prices and grants.
+
+Once per game hour on the open map, the manager checks the selected priority first. The remaining spending checks run in order from charging through purchases, refits and expansion. Dispatch runs last. Pausing, opening a panel or leaving the game stops checks. There is no catch-up spending. Switch off dispatch or the main control to end an automatic shift. The panel keeps the last 12 actions with costs and the company activity history also records them.
+
+### Regional Fleet Management
+
+After AI Fleet Manager, research Regional Fleet Management for $12,000 and 2,000 rides (up to ten minutes of game time). Buy levels in **Upgrades → Trips**. Open **Operations → Fleet** to choose a neighboring city. Both districts at a mapped border crossing must be open. The panel shows estimated utilization based on each fleet and its local demand, plus available spaces.
+
+| Level | Price | New controls |
+| --- | ---: | --- |
+| 1 | $30,000 | Send up to 100 idle cars of a chosen model in either direction. Keep at least one car in each city. |
+| 2 | $90,000 | Schedule departures or returns after 1, 3, 6, 12 or 24 game hours. Cancel pending orders from the panel. |
+| 3 | $270,000 | Opt into automatic balancing for each pair. Once an hour, send up to 5% of the quieter fleet (at least one, at most ten) from 75% estimated utilization or less to 90% or more. Scheduled orders and transfers take priority. |
+| 4 | $810,000 | Lend free parking spaces to the other city. Reverse direction to return unused spaces. |
+
+**Company policies** unlock alongside your existing regional levels. Automatic spending and transfers require your opt-in.
+
+- Level 1 gives orders of five or more new cars an extra 1%, 3% or 5% discount at 25, 100 or 500 company cars. Discounts are capped to protect resale value. A minimum model applies to automatic new orders. Manual orders remain flexible.
+- Set an hourly investment budget and cash reserve to fund the background manager purchase with the highest estimated income gain per dollar. Funding stops at the remaining price or the budget, whichever comes first. It respects the larger of the company reserve and the enabled open city's reserve. Set the budget to zero to stop. This runs on the open map.
+- Level 2 adds border charging. Transfers below 80% can recharge to 80% in a receiving district with plugs. The extra stop adds time based on station type and charging speed. The car must have enough range to reach the crossing.
+- Level 3 adds two options for pairs with balancing enabled. Transfer before buying looks for idle cars of the requested model in a connected city at 75% utilization or less during live map play. Scheduled transfers take priority. Plan for demand uses next hour’s weekday peaks, scheduled games and concerts to estimate utilization. The Fleet tab shows that forecast.
+
+The cars follow open streets to the border and use the mapped crossing. The preview shows the first street and maximum distance, travel time and battery use. Cars need at least 3.1 miles of charge left after the drive. A travelling car reserves its destination space and counts toward the company fleet. It earns no fares until it arrives. Arrival preserves model, charge, battery upgrades and service count.
+
+Background cities offer their saved idle cars. A return requests the same number of eligible idle cars with the original model filter. Individual vehicles may differ. Scheduled orders wait for eligible cars and spaces. Trips already on the road progress while away. New departures resume during play on the map or in Fleet.
 
 ### Big upgrades
 

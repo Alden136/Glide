@@ -1,5 +1,5 @@
 // Research. Districts are sold in areas, and an area has to be researched
-// before its districts can be opened. Five upgrades need research as well. You
+// before its districts can be opened. Seven upgrades need research as well. You
 // run one project at a time, and each city manager can run one for its city.
 // Areas are saved by number: add new ones, and new districts, at the end.
 // The first area of a city is open from the start.
@@ -86,7 +86,7 @@ const regions={
    ['Del Valle Area',[130,131,132,133]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
-const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10]};
+const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10]};
 const lab=()=>state.research??={done:{},topics:[],now:null};
 const regionOf=(id,z)=>regions[id].findIndex(([,ids])=>ids.includes(z));
 // Owning a district there counts too, which keeps older games as they were.

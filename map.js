@@ -636,7 +636,8 @@ function drawTraffic(){
  const c=traffic,k=view.k,opts=state.display;
  c.setTransform(pixel,0,0,pixel,0,0);
  c.clearRect(0,0,width,height);
- const nearby=metroOn()?metroTraffic(k):null,icons=visibleCars(k,nearby),markers=[];
+ const nearby=metroOn()?metroTraffic(k):null,transfers=state.regional?.trips.length?visibleTransfers(k):null;
+ const icons=visibleCars(k,transfers?.length?[{seen:transfers},...nearby||[]]:nearby),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
  const key=Math.ceil(size/4)+':'+pixel+':'+(night()||twilight());
@@ -675,6 +676,7 @@ function drawTraffic(){
  }
  c.globalAlpha=1;
  if(nearby)drawMetroCars(c,size,detail,nearby);
+ if(transfers)drawTransfers(c,size,transfers);
  for(const [pt,pickup,seed,boarding] of markers)drawStop(c,pt,pickup,size,detail,seed,boarding);
  for(const {x,y,angle,car} of icons){
    c.save();c.translate(x,y);c.rotate(angle);
