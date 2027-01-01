@@ -116,10 +116,14 @@ function topicNeeds(id){
  }
  return requirements(id).map(i=>button('pick-'+i,'Needs '+upgrades[i][0]+icon('arrow-right'),'plain need')).join('');
 }
-// Finished rides do the research, one percent more for each district opened. The
-// first one of a city comes with it. A small fleet never waits long either: ten
-// minutes at most, and less for the first areas.
-const areaRides=opened=>10*Math.round(200*1.01**opened);
+// Use the early rate until the base target first exceeds 500,000 rides.
+const firstAreaRides=2000,earlyAreaGrowth=1.01;
+const areaGrowthCrossover=Math.floor(Math.log(500000/firstAreaRides)/Math.log(earlyAreaGrowth))+1;
+const roundAreaRides=rides=>10*Math.round(rides/10);
+function areaRides(opened){
+ const early=Math.min(opened,areaGrowthCrossover),late=opened-early;
+ return roundAreaRides(firstAreaRides*earlyAreaGrowth**early*1.009**late);
+}
 const districtsOpened=list=>list.reduce((n,b)=>n+Math.max(0,(b?.zones?.length||0)-1),0);
 function regionWork(b=state){
  const opened=[[city(),state],...otherCities()].reduce((n,[c,b])=>n+openRegions(c,b).length-1,0);
@@ -402,7 +406,10 @@ function updateResearch(){
 }
 // Research used to be timed, up to two hours. What was done of it still counts.
 function convertStudies(s){
- const now=s.research?.now,rides=areaRides(districtsOpened([s,...Object.values(s.others||{})])),part=p=>Math.max(0,Math.min(1,p.left/p.total));
+ const now=s.research?.now,branches=[s,...Object.values(s.others||{})];
+ // Keep the original migration ceiling so changing future targets does not reprice active research.
+ const rides=roundAreaRides(firstAreaRides*earlyAreaGrowth**districtsOpened(branches));
+ const part=p=>Math.max(0,Math.min(1,p.left/p.total));
  if(now&&now.most===undefined&&now.total>0){
   const topic=topics[now.topic],total=topic?topic[0]:rides,most=60*(topic?topic[2]:10),left=part(now);
   Object.assign(now,{total,left:total*left,done:total*(1-left),time:most*(1-left),most});
@@ -412,7 +419,7 @@ function convertStudies(s){
   const less=rides/now.total;
   if(less<1)for(const key of ['total','left','done'])now[key]*=less;
  }
- for(const b of [s,...Object.values(s.others||{})]){const p=b?.manager?.study;if(p?.total>600)Object.assign(p,{left:600*part(p),total:600})}
+ for(const b of branches){const p=b?.manager?.study;if(p?.total>600)Object.assign(p,{left:600*part(p),total:600})}
 }
 // Checks for a loaded file.
 const soundTime=s=>[s.left,s.total,s.price].every(Number.isFinite)&&s.total>0&&s.price>=0;
