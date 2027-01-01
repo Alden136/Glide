@@ -119,7 +119,7 @@ const staffVisitors=b=>hasSkill(b,'crowds')?visitorLift:1;
 const greenPays={nightPower:1.2,dayPower:1.1};
 const greenPay=h=>hasSkill(state,powerPerk(h))&&greenPays[powerPerk(h)]||1;
 const staffRidePay=(c,miles)=>(hour()>=eveningStart&&hasSkill(state,'evening')?ridePay:1)*(miles>longRide&&hasSkill(state,'longPay')?ridePay:1)*
- greenPay(hour())*(hasSkill(state,'vip')&&(spots().byStop.has(c.pickup)||spots().byStop.has(c.drop))?visitorPay:1);
+ greenPay(hour())*(hasSkill(state,'vip')&&placeRide(c)?visitorPay:1);
 
 // The next car costs nothing when it is the tenth of its model, so nobody can
 // buy cheap cars to get a dear one. Prices then stop a little earlier on their

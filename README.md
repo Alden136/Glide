@@ -424,7 +424,7 @@ Buy a partnership on a place's page to become its official ride. Each of its thr
 
 ## Research and vehicles
 
-The Upgrades tabs contain 49 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The Upgrades tabs contain 53 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
 
 ### Marketing campaigns
 
@@ -513,6 +513,10 @@ These unlock with a rank and cost more each level. The last levels are meant to 
 | --- | --- | ---: | ---: | --- |
 | Glide Black | Regional Operator | $5 million | 10 | 8% higher fares |
 | Event Shuttles | City Operator | $150,000 | 3 | One more rider a car at big places |
+| Commuter Plan | City Operator | $60,000 | 3 | 8% more riders from 7 to 9 AM and 4 to 7 PM on weekdays |
+| Family Plan | Regional Operator | $250,000 | 4 | Subscriptions pay 25% more |
+| Night Pass | Metro Network | $2 million | 3 | 10% more riders from 10 PM to 3 AM |
+| Event Pass | Front Range Operator | $4 million | 3 | Rides to and from major places pay 10% more |
 | Border Lanes | Regional Operator | $3 million | 4 | 5% more of the fleet over the border, and 25% higher fares there |
 | Airport Fleet | Metro Network | $10 million | 4 | 3 more airport cars, and 10% higher fares there |
 | Robotaxi Lanes | Metro Network | $20 million | 10 | 4% less drive time |
@@ -520,8 +524,10 @@ These unlock with a rank and cost more each level. The last levels are meant to 
 | Parts Supply | Front Range Operator | $100 million | 5 | Cars cost 5% less |
 | Power Plant | Statewide Operator | $400 million | 4 | Power bill down 15% |
 | Manager Academy | Colorado Leader | $1 billion | 5 | Cities you are not in earn 5% more |
-| Glide Pass | Colorado Giant | $3 billion | 5 | $2,000 a district each midnight |
+| Glide Pass | Colorado Giant | $3 billion | 5 | $10,000 a district each midnight |
 | Distance Rates | Colorado Legend | $3 billion | 10 | $1 more a mile |
+
+The four plans and Glide Pass need Subscription Service. Family Plan also raises what Glide Pass pays. In cities you are not in, Commuter Plan, Night Pass and Event Pass count for as much of the day and of the visits as that city really has: more for rush hours in Chicago, more for nights in Las Vegas.
 
 Event Shuttles needs AI Fleet Manager and Ride Sharing. While a crowd leaves a place, up to 3% of the fleet at a time drives there on its own, and idle cars set off an hour ahead. Cars at the crowd's curb pick up right there, with up to 3 riders on one trip at the first level and 5 at the last. Turning off Move idle cars automatically stops the empty drives. Airport Fleet also shortens the gap between departures and calls in cars from Downtown and the districts next to it.
 

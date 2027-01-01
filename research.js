@@ -1,7 +1,7 @@
 // Stable numeric IDs keep existing saves compatible. The first three are legacy upgrades.
 const branches=[
  ['Driving','route',[0,3,4,5,6,7,43,35,47]],['Energy','zap',[1,8,9,10,11,12,36]],
- ['Revenue','coins',[2,13,14,15,16,17,37,38]],['City','map',[18,19,20,21,22,23,45,39,40]],['Growth','trophy',[24,25,26,27,28,29,46,41]],
+ ['Revenue','coins',[2,13,14,15,16,17,49,50,51,52,37,38]],['City','map',[18,19,20,21,22,23,45,39,40]],['Growth','trophy',[24,25,26,27,28,29,46,41]],
  ['Trips','map-pin',[30,31,32,33,34,44,42,48]]
 ];
 const models=[
@@ -39,7 +39,7 @@ const upgrades=[
  ['In-Car Advertising',1900,5,[2],n=>'+$'+3*n+' per rider','A little extra from every ride.'],
  ['Ride Sharing',5800,1,[13],null,'Pick up a second rider on the way.'],
  ['Corporate Contracts',7200,1,[14],null,'Six bookings a district at 8 AM, at +50% fares.'],
- ['Subscription Service',15500,3,[15,16],n=>money(n*400)+'/zone/day','Paid every midnight.'],
+ ['Subscription Service',15500,3,[15,16],n=>money(n*400*familyPay())+'/zone/day','Paid every midnight.'],
  ['Depot Expansion',900,5,[],n=>'+'+10*n+'% space','More spaces at every depot.'],
  ['Charging Hubs',1800,3,[18],n=>12+4*n+' plugs max','Bigger fast hubs, plus two free plugs at each.'],
  ['Dedicated Pickup Zones',1200,3,[18],n=>'-'+25*n+'% boarding time','Riders get in faster.'],
@@ -61,7 +61,7 @@ const upgrades=[
  ['Robotaxi Lanes',2e7,10,[4],n=>'-'+Math.round(100-100*.96**n)+'% drive time','Lanes of their own, on every street.',,2.1,4],
  ['Power Plant',4e8,4,[10],n=>'-'+15*n+'% power bill','Glide makes its own electricity.',,2.5,6],
  ['Glide Black',5e6,10,[2],n=>'+'+8*n+'% fares','A finer ride at a finer price.',,2.1,3],
- ['Glide Pass',3e9,5,[17],n=>'+'+money(2000*n)+'/zone/day','Members pay every midnight.',,2.2,8],
+ ['Glide Pass',3e9,5,[17],n=>'+'+money(1e4*n*familyPay())+'/zone/day','Members pay every midnight.',,2.2,8],
  ['Parts Supply',1e8,5,[21],n=>'-'+5*n+'% car prices','Every car costs less.',,3.5,5],
  ['Manager Academy',1e9,5,[],n=>'+'+5*n+'% income','Cities you are not in earn more.',,2.3,7],
  ['Statewide Ads',4e7,10,[29],n=>'+'+10*n+'% demand','More riders in every city.',,2.1,5],
@@ -71,14 +71,27 @@ const upgrades=[
  ['Airport Fleet',1e7,4,[23],n=>airportMost(n)+' cars'+(n?', +'+10*n+'% fares':''),'More cars on the airport route, and those rides pay more.',,3,4],
  ['Research Queue',10000,3,[3],n=>n?n+' lined up':'None','Line up what to research next.',,6],
  ['Autonomous Operations',25000,1,[7],null,'Customize manager priorities, fleet targets, district expansion and dispatch. Works in cities without staff too.'],
- ['Regional Fleet Management',30000,4,[7],n=>['Off','Transfers','Schedules','Balancing','Shared space'][n],'Transfer cars, set fleet standards, invest and save on bulk orders. Add charging, forecasts and shared parking at higher levels.',,3]
+ ['Regional Fleet Management',30000,4,[7],n=>['Off','Transfers','Schedules','Balancing','Shared space'][n],'Transfer cars, set fleet standards, invest and save on bulk orders. Add charging, forecasts and shared parking at higher levels.',,3],
+ // Plans for members of Subscription Service.
+ ['Commuter Plan',60000,3,[17],n=>'+'+8*n+'% riders','More riders from 7 to 9 AM and 4 to 7 PM on weekdays.',,4,2],
+ ['Family Plan',250000,4,[17],n=>'+'+25*n+'% subscriptions','Every subscription pays more.',,2.5,3],
+ ['Night Pass',2e6,3,[17],n=>'+'+10*n+'% riders','More riders from 10 PM to 3 AM.',,4,4],
+ ['Event Pass',4e6,3,[17],n=>'+'+10*n+'% fares','Rides to and from major places pay more.',,4,5]
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
 const rankShort=i=>rankIndex()<(upgrades[i][8]||0);
 const finished=i=>level(i)>=upgrades[i][2];
-const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length||rankShort(i)||!studied(i)?Infinity:techPrice(i);
-const passes=()=>400*level(17)+2000*level(38);
+const cost=i=>!upgrades[i]||(i===34&&!linkedCities())||finished(i)||requirements(i).length||rankShort(i)||needsStudy(i)?Infinity:techPrice(i);
+const familyPay=()=>1+.25*level(50);
+const passes=()=>(400*level(17)+1e4*level(38))*familyPay();
+// The hours when Commuter Plan and Night Pass bring riders. For an average day,
+// five in seven are weekdays.
+const commuteHour=(h,day)=>[7,8,16,17,18].includes(h)?day<0?5/7:+!weekendDay(day):0;
+const lateHour=h=>+(h>=22||h<3);
+const planRiders=(h,day)=>(1+.08*level(49)*commuteHour(h,day))*(1+.1*level(51)*lateHour(h));
+const placeRide=c=>spots().byStop.has(c.pickup)||spots().byStop.has(c.drop);
+const eventPay=c=>level(52)&&placeRide(c)?1+.1*level(52):1;
 const dailyPay=()=>passes()*state.zones.length;
 const eventActive=(id,h=hour())=>city().event?.zone===id&&level(27)&&h>=18&&h<22;
 const gameNight=()=>!!city().event&&!!eventActive(city().event.zone);
@@ -92,7 +105,7 @@ function roadSpeed(id){
 const speedFactor=(id,speeds=daySpeeds)=>speeds?speeds[id]??=roadSpeed(id):roadSpeed(id);
 // A tab below zero shows the quickest upgrades from every branch.
 let tab=-1,picked=null,selectedModel=0;
-const missingFor=i=>[...requirements(i),...i===34&&!linkedCities()?['Montclair and Northwest Aurora']:[],...rankShort(i)?[ranks[upgrades[i][8]][0]]:[],...studied(i)?[]:['research']];
+const missingFor=i=>[...requirements(i),...i===34&&!linkedCities()?['Montclair and Northwest Aurora']:[],...rankShort(i)?[ranks[upgrades[i][8]][0]]:[],...needsStudy(i)?['research']:[]];
 function pickUpgrade(id){
  const branch=branches.findIndex(([,,ids])=>ids.includes(id));
  if(finished(id))state.display.hideOwned=false;

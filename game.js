@@ -219,7 +219,7 @@ const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore(
 const appeal=(id,base=cityAppeal(),goals=goalRiders(state,city().id))=>base*perkGain(id,1)*freshRiders(state,id)*goals;
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24,gain=appeal(id)){
  const day=wholeDay?-1:weekday(clock);
- return gain*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
+ return gain*planRiders(h,day)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
 const demand=(id,clock=state.clock,h,gain)=>Math.round(marketDemand(id,clock,h,gain)*(1+adLift(id,clock)));
 // Only the perks and opening bonuses differ across districts at this instant.
@@ -236,7 +236,7 @@ const rawPrice=(miles,busy)=>(5+(10+level(42))*miles+4*state.legacyFare)*network
 const price=(miles,busy)=>Math.round(rawPrice(miles,busy));
 // A zone's own fare upgrades count for rides that start there.
 function passengerFare(c,miles,busy,crossing,zone){
- return Math.round(price(miles,busy)*weatherGain('fares')*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*goalPay(c,miles)*rankMore('here')*(crossing?1.10:1)+3*level(14));
+ return Math.round(price(miles,busy)*weatherGain('fares')*perkGain(zone,0)*model(c)[4]*jobPay(c)*shine(c)*partnerPay(c)*eventPay(c)*goalPay(c,miles)*rankMore('here')*(crossing?1.10:1)+3*level(14));
 }
 // Booked company rides and the Colfax express pay more than a usual ride.
 const contractPay=1.5,expressPay=2;

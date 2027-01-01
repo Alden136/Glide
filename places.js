@@ -11,9 +11,9 @@ const workPeak=/commut|school|office|train riders|class|campus arrivals|high\b|t
 const quietDay=[.96,.96,.98,1,1,1,1];
 // How a district's requests rise and fall through a day. An average day of
 // the week, for estimates, is numbered -1.
-function localDemand(id,h=hour(),day=wholeDay?-1:weekday()){
- if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=localDemand(id,h,d);return sum/7}
- const peak=city().peaks[id],off=weekendDay(day),fun=city().nightlife.includes(id),hub=city().hubs.includes(id);
+function localDemand(id,h=hour(),day=wholeDay?-1:weekday(),c=city()){
+ if(day<0){let sum=0;for(let d=0;d<7;d++)sum+=localDemand(id,h,d,c);return sum/7}
+ const peak=c.peaks[id],off=weekendDay(day),fun=c.nightlife.includes(id),hub=c.hubs.includes(id);
  if(peak&&inHours(h,peak[0])&&!(off&&(peak[3]??=workPeak.test(peak[2]))))return peak[1]*quietDay[day];
  if(h>=20)return day===4||day===5?(fun?1.7:.72):fun?1.38:.55; // Friday and Saturday nights
  if(h<6)return off&&h<3?(fun?1.2:.7):off?.5:.55;

@@ -79,7 +79,7 @@ function payback(id,base=dayBase()){
  let gain;
  const plan=state.charging;
  state.levels[id]++;if(id===10)delete state.charging;
- try{gain=dayIncome(trips,[26,27,29,41].includes(id)?hourlyDemand():base.demands)-base.income+awayIncome(base.away)-base.awayIncome}finally{state.levels[id]--;if(id===10&&plan!=null)state.charging=plan}
+ try{gain=dayIncome(trips,[26,27,29,41,49,51].includes(id)?hourlyDemand():base.demands)-base.income+awayIncome(base.away)-base.awayIncome}finally{state.levels[id]--;if(id===10&&plan!=null)state.charging=plan}
  return gain>.01?Math.ceil(techPrice(id)/gain):null;
 }
 function dayBase(){
@@ -107,7 +107,7 @@ function estimate(id){
  if(minutes)return paysBack(minutes);
  if(!base||unknown.includes(id))return '';
  return id===31?'Trips of 3 miles or more':id===33?'No highway on your routes yet':id===13?'Needs a busy district':
-   [25,26,27,29,41].includes(id)?'Helps once you have spare cars':'Helps when every car is busy';
+   id===52?'Applies to rides at major places':[25,26,27,29,41,49,51].includes(id)?'Helps once you have spare cars':'Helps when every car is busy';
 }
 const paysBack=min=>'Pays back in '+(min<600?fmt(min)+' min':min<2880?Math.round(min/60)+' hours':fmt(Math.round(min/1440))+' days');
 function quickest(){

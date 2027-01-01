@@ -10,8 +10,9 @@ const siteName=(c,z)=>c.sites[z][0];
 
 // What a city earns a minute by its size, fitted to played cities of 3 to 60
 // districts. Trips grow longer with the city. Rides follow the cars while
-// there are riders enough, and level off as those run out. The last five are what
-// upgrades and managers do to fares, charging costs, pace, repairs and power.
+// there are riders enough, and level off as those run out. The next five are what
+// upgrades and managers do to fares, charging costs, pace, repairs and power, and
+// the last is how much of the city the plans for members reach.
 // No rounding here, or a city would be worth more or less by where you are.
 //
 // Some riders want one kind of car and pay it far more, as in jobs.js. `jobPart`
@@ -21,20 +22,20 @@ const jobPart=[.1,.05,.05],moreTrips=[1,1,1,1,1,1.3];
 const cityTrip=zones=>Math.min(4,1.2*zones**.24);
 // Rides a minute, when cars could make so many and riders ask for so many.
 const meet=(able,most)=>able/(1+(able/most)**3)**(1/3);
-function cityOutlook(zones,demand,counts,fares=1,charging=1,pace=1,repairs=1,power=1){
+function cityOutlook(zones,demand,counts,fares=1,charging=1,pace=1,repairs=1,power=1,plans={rush:0,night:0,places:0}){
  const miles=cityTrip(zones),still=2-.25*level(20)-.5*(1-repairs),period=still+(typicalPeriod(miles)-still)/pace;
  let able=0,value=0,running=0;
  const trips=counts.map((n,t)=>.87*n*models[t][5]*moreTrips[t]*60/period);
  counts.forEach((n,t)=>{able+=trips[t];value+=trips[t]*models[t][4];running+=n*models[t][7]});
- const most=1.1*demand*cityAppeal(),rides=meet(able,most);
+ const most=1.1*demand*cityAppeal()*(1+.08*level(49)*plans.rush)*(1+.1*level(51)*plans.night),rides=meet(able,most);
  const extra=jobs.reduce((sum,[,t,pay],j)=>sum+(trips[t]?meet(trips[t],most*jobPart[j])*(pay-1)*models[t][4]:0),0);
- const fare=1.44*rawPrice(miles,false)/network()*network(zones)*fares*(value/able+(rides&&extra/rides));
+ const fare=1.44*rawPrice(miles,false)/network()*network(zones)*fares*(1+.1*level(52)*plans.places)*(value/able+(rides&&extra/rides));
  return {able,most,fare,income:.8*(rides*fare*(1-(overhead(charging,repairs)+charging*power*cityPower())/100)+passes()*zones/6)-running};
 }
 // What perks that work ride by ride come to in all, from played cities.
 function perkEffect(b){
  const has=key=>hasSkill(b,key);
- return {guests:has('crowds')||has('vip'),riders:has('patient')?1.05:1,
+ return {riders:has('patient')?1.05:1,
   fares:(has('evening')?1.07:1)*(has('longPay')?1.05:1)*(has('nightPower')?1.05:1)*(has('dayPower')?1.04:1),
   pace:(has('fullSpeed')?1.12:1)*(has('fastPlugs')?1.05:1)*(has('longRange')?1.03:1)*(has('morePlugs')?1.02:1)};
 }
@@ -56,15 +57,23 @@ function districtSums(b,c){
 }
 // What rides to and from partners add to the fares, as a share of them.
 const partnerShare=(b,c)=>Math.min(.5,Object.entries(b.partners||{}).reduce((n,[i,level])=>n+level*partnerGain*2*weekVisitors(c.places[i])/168,0)/b.zones.reduce((n,z)=>n+c.demand[z],0));
+// The riders of each district in a week, then those in the hours of Commuter
+// Plan and of Night Pass.
+const cityWeeks=[];
+const cityWeek=c=>cityWeeks[c.id]??=c.demand.map((n,z)=>{
+ const sum=[0,0,0];
+ for(let d=0;d<7;d++)for(let h=0;h<24;h++){const r=n*localDemand(z,h,d,c);sum[0]+=r;sum[1]+=r*commuteHour(h,d);sum[2]+=r*lateHour(h)}
+ return sum;
+});
 function citySize(b,c,counts=countModels(b)){
- const all=b.zones.reduce((n,z)=>n+c.demand[z],0);
+ const all=b.zones.reduce((n,z)=>n+c.demand[z],0),[week,rush,night]=[0,1,2].map(k=>b.zones.reduce((n,z)=>n+cityWeek(c)[z][k],0));
  let guests=0;
  const {riders,fares,pace}=districtSums(b,c);
  const add=perkEffect(b);
- if(add.guests)(c.places||[]).forEach((p,i)=>{if(b.zones.includes(placeZone(c,i)))guests+=2*weekVisitors(p)/168});
+ (c.places||[]).forEach((p,i)=>{if(b.zones.includes(placeZone(c,i)))guests+=2*weekVisitors(p)/168});
  const share=Math.min(.5,guests/all);
  return {zones:b.zones.length,demand:goalRiders(b,c.id)*riders*add.riders*(1+(staffVisitors(b)-1)*share/2),counts,fares:staffFares(b)*add.fares*(1+(hasSkill(b,'vip')?visitorPay-1:0)*share)*(fares/riders+partnerShare(b,c)),
-  charging:chargingFor(b,c.id),pace:pace/riders*staffSpeed(b)*add.pace,repairs:repairShare(b),power:powerLeft(b)};
+  charging:chargingFor(b,c.id),pace:pace/riders*staffSpeed(b)*add.pace,repairs:repairShare(b),power:powerLeft(b),members:{rush:rush/week,night:night/week,places:share}};
 }
 const depotRoom=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i,b),0);
 const citySpaces=b=>depotRoom(b)+regionalRoom(b);

@@ -109,6 +109,8 @@ const regionNear=(c,b,i)=>regions[c.id][i][1].some(z=>c.neighbors[z].some(n=>dis
 const openRegions=(c,b)=>regions[c.id].filter((_,i)=>regionOpen(c,b,i));
 const studied=i=>!topics[i]||(i===fleetPoolingTopic?usesFleetPooling():level(i)>0||!!state.research?.topics?.includes(i));
 const sharedBorderOpen=()=>ownedCities().some(([c])=>c.crossings?.some(x=>regionGates(c.id,x.to).length));
+// Fleet Pooling is a topic only. The upgrade with its number needs no research.
+const needsStudy=i=>i!==fleetPoolingTopic&&!studied(i);
 function topicNeeds(id){
  if(id===fleetPoolingTopic){
    if(!level(48))return button('lesson-48','Research Regional Fleet Management','plain need');

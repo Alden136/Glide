@@ -478,5 +478,5 @@ function forecastLoad(id){
    else if(!weekendDay(day)&&[7,8,16,17,18].includes(next))peak+=n*(c.hubs.includes(z) ? .48 : .22);
  }
  for(const [i,p] of (c.places||[]).entries())if(p.games&&b.zones.includes(placeZone(c,i)))peak+=usualLeaving(p,day,next)+p.size*flow(p,'go',day,next);
- return regionalLoad(id,1+peak/Math.max(1,demand));
+ return regionalLoad(id,(1+peak/Math.max(1,demand))*planRiders(next,day));
 }
