@@ -67,6 +67,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(result.count,4);assert.equal(result.focused,1);assert.equal(result.layers,0);
   assert.deepEqual(result.heard,['motor3','coast','unlock','handle','boarding','shut','motor3','arrive']);
   console.log('Zoom, pause, 1,000 visible cars and curb transitions passed');
+  // A menu over the map leaves the background sound playing; pausing does not.
+  const menus=await ev(()=>{
+   const layers=()=>[...soundLayers].map(([slot,l])=>slot+':'+l.id).sort();
+   state.paused=false;resetSoundscape();updateSoundscape(1000);const map=layers();
+   const seen=['upgrades','settings'].map((m,i)=>{show(m);updateSoundscape(2000+i*500);return {open:sheet.open,layers:layers(),cars:heardCars.size}});
+   sheet.close();state.paused=true;updateSoundscape(5000);
+   return {map,seen,paused:layers()};
+  });
+  assert.ok(menus.map.length>=3);
+  for(const m of menus.seen){assert.ok(m.open);assert.deepEqual(m.layers,menus.map);assert.equal(m.cars,0)}
+  assert.deepEqual(menus.paused,[]);
+  console.log('Background sound stays on under menus');
   const cues=await ev(()=>{
    const real=playSound,heard=[];window.playSound=id=>heard.push(id);
    const ride=n=>{lastFare=performance.now()-n;fareSound({fare:10,miles:1})};

@@ -290,12 +290,13 @@ function updateSoundscape(t){
  try{
    if(example){if(!$('play-example'))stopExample();return}
    if(t>=nextReport){reportSounds(t);nextReport=t+1000}
-   const active=!state.paused&&!sheet.open;
+   // The background carries on under a menu; the cars on the map go quiet.
+   const active=!state.paused;
    const k=view.k,zoom=following?'follow':k<.025?'region':k<.065?'town':k<.15?'block':'curb';
    setLayer('map',active&&zoom,.29);
    setLayer('clock',active&&(night()?'night':'day'),.16);
    setLayer('city',active&&cityAudio[city().id],.24);
    setLayer('weather',active&&state.display.weather&&skyClip(skyAt()),.4,5);
-   if(active)nearbySounds(t);else stopCars();
+   if(active&&!sheet.open)nearbySounds(t);else stopCars();
  }catch{nextMix=t+1000}
 }
