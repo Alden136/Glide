@@ -27,7 +27,7 @@ Leave a default only when the real city gives a reason to, and say so in the rep
 | Ground covered | 85–160 square miles | 70–110 square miles |
 | Typical district | About 1 square mile, downtown 0.2–0.6 | 1–1.3 square miles |
 | Research areas | 18–22 | 14–17 |
-| Major places with a 3D model | 13–14 | 12–13 |
+| Major places, each with a 3D model | **5** | **3** |
 | Landmarks | 400–600, at least one in every district | 180–340, at least one in every district |
 | Price (`permit`) | $200 million more than the last large city. Austin is $4.7 billion, so the next is **$4.9 billion** | $100 million more than the last small city. Pueblo is $1.3 billion, so the next is **$1.4 billion** |
 | Base price (`basePrice`) | $2,000 more than the last large city. Next: **$54,000** | $500 more than the last small city. Next: **$29,500** |
@@ -112,7 +112,7 @@ Every city needs **one thing no other city has**, and it has to change how you p
 - **Weather:** use one in `climates` in `weather.js` if it fits. In Colorado, give degrees warmer or colder than Denver instead. Add a new kind only when none is close, and test it. A new state also needs a number in `stateDice`.
 - **Three goals** in `goals.js`:
   1. Open about 40% of the districts, rounded to 5 and never over 50. Reward: 5% more riders.
-  2. Visit its famous places. Reward: 20–25% more visitors there.
+  2. Visit two or three of its major places. Reward: 20–25% more visitors there.
   3. Rides that belong to this city. Reward: those rides pay 15–50% more. The rarer they are, the more.
 - **A paint** in `cityPaints`: four muted colors that no other city has. **No neon.**
 - **Its own background sound:** a quiet 8-second loop that repeats without a seam, in `assets/audio/`, about 97 KB. Mix what you would hear there with a few soft notes. List it in `soundGroups.Cities` and `cityAudio` in `mix.js`.
@@ -120,7 +120,7 @@ Every city needs **one thing no other city has**, and it has to change how you p
 
 ### 5. Model the major places
 
-**Choose** a mix: the airport, one or two stadiums, a college, shopping, something outdoors, and sights people would recognize. Set `kind` from `crowdKinds` in `places.js`. Sizes run from 14 to about 60. Downtown sights and stadiums are the largest.
+**Choose** only the places the city is best known for: 5 in a large city, 3 in a small one. Older cities have up to 14, so don't copy their number. Pick different kinds, such as a famous sight, a stadium and something outdoors, and take an airport or a college only if it is one of the best known. Every other spot people know becomes a landmark, which needs no model. Set `kind` from `crowdKinds` in `places.js`. Sizes run from 14 to about 60. Downtown sights and stadiums are the largest.
 
 **Get photos first.** Use Wikimedia Commons:
 
@@ -195,7 +195,7 @@ End by asking to merge into main. After a yes:
 - [ ] Every district has demand, a peak and a landmark
 - [ ] Research areas, with the first one around downtown
 - [ ] Weather, three goals, paint and sound
-- [ ] 12–14 places, each with its own model, checked three times by day and night
+- [ ] 5 places in a large city or 3 in a small one, each with its own model, checked three times by day and night
 - [ ] Both scripts in `index.html`, fingerprints updated
 - [ ] README, tests and this page updated
 - [ ] Every test passed
