@@ -50,6 +50,8 @@ const checks={
   await ev(()=>act('marketing'));assert.deepEqual(await press('launchad'),['radio']);
   await ev(()=>act('district-1'));assert.deepEqual(await press('port-1'),['plug']);
   await ev(()=>act('zone-4'));assert.deepEqual(await press('unlock'),['district']);
+  // Coming from the Districts tab, it opens again after the purchase and covers the speed key.
+  assert.equal(await ev(()=>menu),'expand');await ev(()=>act('close'));await ev(heard);
   assert.deepEqual(await press('speed'),['speed']);
   assert.deepEqual(await press('pause'),['resume']);assert.deepEqual(await press('pause'),['pause']);
   await press('expand');assert.deepEqual(await press('close'),['close']);

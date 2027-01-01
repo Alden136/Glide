@@ -184,7 +184,9 @@ const checks={
   assert.deepEqual(await ev(m=>{state.manager=m;return [3,8,18,22].map(greenPay)},staff(2,90000,[0,1])),[1.2,1,1,1.2]);
  },
  async 'every perk helps a city without you as well'({ev}){
-  const r=await ev(()=>{const c=cityList[1],zones=[...Array(12).keys()],b={...initial(1),cars:150,zones,ports:{},depots:[{zone:0,tier:3}],dividend:9e3,trips:[]};state.others={1:b};state.levels=upgrades.map(()=>2);
+  const r=await ev(()=>{const c=cityList[1],zones=[...Array(12).keys()],b={...initial(1),cars:150,zones,ports:{},depots:[{zone:0,tier:3}],dividend:9e3,trips:[]};state.others={1:b};
+   // Without the plans for members, which would bring more riders than these cars can take.
+   state.levels=upgrades.map((_,i)=>i<49?2:0);
    const income=m=>{b.manager=m;return cityOutlook(...Object.values(citySize(b,c))).income},out={};
    staffKinds.forEach((k,kind)=>{const own=income({kind,rides:90000,picks:[]});k.perks.forEach(([key],i)=>{const picks=[];picks[i>>1]=i%2;out[key]=income({kind,rides:90000,picks})/own});out[k.top[0]]=income({kind,rides:5e6,picks:[]})/income({kind,rides:4999999,picks:[]})});return out});
   for(const k of ['headStart','scout','builder','freeDistrict','opening','tenthCar','roomy','luxury'])assert.ok(Math.abs(r[k]-1)<1e-9,k+' '+r[k]);
