@@ -442,11 +442,21 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 ### Research
 
-The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation, Intercity Service, Autonomous Operations and Regional Fleet Management need research before you can buy them. No upgrade needs both research and a rank.
+The Research key has two tabs. **Technology** shows company-wide projects. **Coverage** shows areas in the current city's map. Research an area next to one you have, then buy its districts. The first area starts open. Owning a district in an area also keeps it open in older saves.
 
-One project runs at a time. It is paid for up front, and gives the money back if you stop it. Finished rides do the research, in every city you own, so a bigger fleet is done sooner. An area takes 2,000 rides at first, and 1% more for every district you have opened since, counted over all your cities. The district a city starts with does not count. No project takes more than ten minutes at 1×, however small the fleet, and it goes on while you are away. City managers research areas for their own city, with its money and its rides. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
+One technology and one manual coverage project can run together. Each is paid up front and receives credit for completed rides in every city. Both continue while you're away and have a time limit of ten minutes or less at 1×. Each extra district opened across the company raises the ride target for future coverage projects by 1%. The starting district in each city is exempt. Managers also research areas independently with their own funds and city rides. Areas already under research or in the queue are reserved.
 
-Research Queue lines up one more project per level, three at most. Each is paid for when it joins the line, at the price it will have once everything ahead of it is done, so an area next to one in the line can join too. The next one starts by itself, also while you are away. Remove one, or stop the running one, and its money comes back. So does the money of an area that can no longer be reached or that a city manager opened first.
+Research Queue adds one shared waiting slot per level, up to three. A queued project starts when its track is free and its prerequisites are met. Prices are prepaid. Stopping, removing, or invalidating a project refunds what you paid. Active and queued projects from before this update keep their original payment terms.
+
+| Project | Unlock |
+| --- | --- |
+| Pickup Prediction | Predictive Dispatch level 1 after Smart Routing |
+| Charging Planner | Fast Charging level 1 after Battery Density |
+| Fleet Rules | Autonomous Operations after AI Fleet Manager |
+| Regional Fleet Management | The first regional fleet level after AI Fleet Manager |
+| Fleet Pooling | Transfer before buying after Regional Fleet Management and an open border crossing. Regional Fleet Management level 3 already includes this. |
+
+These projects grant their capability on completion. Further levels of Fast Charging and Regional Fleet Management remain in Upgrades. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service still use their existing research and upgrade purchase steps.
 
 ### Operations
 
@@ -458,7 +468,7 @@ The Operations shortcut appears under the city name when you own a second city o
 
 ### Autonomous Operations
 
-Buy AI Fleet Manager, then research Autonomous Operations for $7,500 and 1,500 rides (up to eight minutes of game time). Buy the $25,000 upgrade in **Upgrades → Driving**. This lets you customize the manager preset and use rules in cities without a hire. Existing rules, limits and purchases carry over. The manager and the rules share one hourly check and budget.
+Buy AI Fleet Manager, then research **Fleet Rules** for $32,500 and up to 1,500 rides (at most eight minutes at 1×). Open **Operations → Managers** to use it. This lets you customize the manager preset and use rules in cities without a hire. Existing rules, limits and purchases carry over. The manager and the rules share one hourly check and budget.
 
 Set a daily spending limit and the minimum cash to keep in the company account. Choose individual rules and a first spending priority, then enable the city switch. New cities start with spending off. Set a fleet cap to limit automatic purchases, or leave it at zero for no cap. Turn on **Keep fleet targets while away** to apply the model, cap and utilization threshold to background manager purchases. A $0 limit blocks purchases and still allows dispatch. Once enabled, these orders run without confirmation. The limit resets with the service day at 9 AM. It covers automation in this city only. Manual spending, running costs and other cities’ managers are separate.
 
@@ -475,11 +485,11 @@ Once per game hour on the open map, the manager checks the selected priority fir
 
 ### Regional Fleet Management
 
-After AI Fleet Manager, research Regional Fleet Management for $12,000 and 2,000 rides (up to ten minutes of game time). Buy levels in **Upgrades → Trips**. Open **Operations → Fleet** to choose a neighboring city. Both districts at a mapped border crossing must be open. The panel shows estimated utilization based on each fleet and its local demand, plus available spaces.
+After AI Fleet Manager, research Regional Fleet Management for $42,000 and up to 2,000 rides (at most ten minutes at 1×). Buy further levels in **Upgrades → Trips**. Open **Operations → Fleet** to choose a neighboring city. Both districts at a mapped border crossing must be open. The panel shows estimated utilization based on each fleet and its local demand, plus available spaces.
 
 | Level | Price | New controls |
 | --- | ---: | --- |
-| 1 | $30,000 | Send up to 100 idle cars of a chosen model in either direction. Keep at least one car in each city. |
+| 1 | $42,000 research | Send up to 100 idle cars of a chosen model in either direction. Keep at least one car in each city. |
 | 2 | $90,000 | Schedule departures or returns after 1, 3, 6, 12 or 24 game hours. Cancel pending orders from the panel. |
 | 3 | $270,000 | Opt into automatic balancing for each pair. Once an hour, send up to 5% of the quieter fleet (at least one, at most ten) from 75% estimated utilization or less to 90% or more. Scheduled orders and transfers take priority. |
 | 4 | $810,000 | Lend free parking spaces to the other city. Reverse direction to return unused spaces. |
@@ -489,7 +499,7 @@ After AI Fleet Manager, research Regional Fleet Management for $12,000 and 2,000
 - Level 1 gives orders of five or more new cars an extra 1%, 3% or 5% discount at 25, 100 or 500 company cars. Discounts are capped to protect resale value. A minimum model applies to automatic new orders. Manual orders remain flexible.
 - Set an hourly investment budget and cash reserve to fund the background manager purchase with the highest estimated income gain per dollar. Funding stops at the remaining price or the budget, whichever comes first. It respects the larger of the company reserve and the enabled open city's reserve. Set the budget to zero to stop. This runs on the open map.
 - Level 2 adds border charging. Transfers below 80% can recharge to 80% in a receiving district with plugs. The extra stop adds time based on station type and charging speed. The car must have enough range to reach the crossing.
-- Level 3 adds two options for pairs with balancing enabled. Transfer before buying looks for idle cars of the requested model in a connected city at 75% utilization or less during live map play. Scheduled transfers take priority. Plan for demand uses next hour’s weekday peaks, scheduled games and concerts to estimate utilization. The Fleet tab shows that forecast.
+- Fleet Pooling or level 3 unlocks **Transfer before buying**. It looks for idle cars of the requested model in an approved connected city at 75% utilization or less during live map play. Scheduled transfers take priority. Level 3 adds **Plan for demand**, which uses next hour’s weekday peaks, scheduled games and concerts to estimate utilization. The Fleet tab shows that forecast.
 
 The cars follow open streets to the border and use the mapped crossing. The preview shows the first street and maximum distance, travel time and battery use. Cars need at least 3.1 miles of charge left after the drive. A travelling car reserves its destination space and counts toward the company fleet. It earns no fares until it arrives. Arrival preserves model, charge, battery upgrades and service count.
 

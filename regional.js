@@ -277,7 +277,7 @@ function regionChange(el){
  const key=el.dataset.regionField,n=+el.value;
  if(!level(48)||!regionDraft)return false;
  if(key==='balance'){
-   if(level(48)<3)return false;
+   if(!usesFleetPooling())return false;
    const {from,to}=regionOrder();
    regionPair(from,to).auto=el.checked;
  }else if(key==='qty'){
@@ -316,7 +316,10 @@ function regionalPanel(){
    select('model','Idle cars',[[-1,'Any model'],...models.map(([name],i)=>[i,name])])+
    (n>=2?select('delay','Depart in',[[0,'Now'],...hours])+select('stay','Return after',[[0,'No return'],...hours])+
      (d.stay?'<small>Return the same number of eligible idle cars after arrival. Cars may differ.</small>':''):'')+
-   (n>=3?'<label class="map-option"><span class="detail"><b>Balance this pair</b><small>Move spare cars from ≤75% to ≥90% utilization.</small></span><input type="checkbox" role="switch" data-region-field="balance" '+(pair?.auto?'checked':'')+'></label>':'')+
+   (usesFleetPooling()?'<label class="map-option"><span class="detail"><b>'+(n>=3?'Balance this pair':'Allow fleet pooling')+'</b><small>'+
+     (n>=3?'Move spare cars from ≤75% to ≥90% utilization.':'Allow this pair to transfer spare cars before buying.')+
+     '</small></span><input type="checkbox" role="switch" data-region-field="balance" '+(pair?.auto?'checked':'')+'></label>':
+     button('lesson-'+fleetPoolingTopic,'Research Fleet Pooling','plain'))+
    (n>=4?'<small id="region-shared"></small>'+button('regional-share','Share spaces','plain'):'')+upgrade+
    '<div class="foot"><small id="region-quote"></small>'+button('regional-send','Send cars')+'</div>';
 }
@@ -365,15 +368,16 @@ function soundRegional(s){
  const pair=p=>p&&whole(p.from)&&whole(p.to)&&branch(p.from)&&branch(p.to)&&regionWays(p.from,p.to).some(x=>branch(p.from).zones.includes(x.zone)&&branch(p.to).zones.includes(x.farZone));
  const positive=v=>Number.isFinite(v)&&v>0;
  return soundPolicy(r.policy)&&(r.policyAt==null||Number.isFinite(r.policyAt))&&s.levels?.[48]>0&&Number.isFinite(r.time)&&r.time>=0&&Number.isFinite(r.next)&&(r.serial==null||whole(r.serial))&&(r.balanceAt==null||Number.isFinite(r.balanceAt))&&
-  Array.isArray(r.pairs)&&r.pairs.every(p=>pair(p)&&Number.isSafeInteger(p.spaces)&&typeof p.auto==='boolean'&&(!p.auto||s.levels[48]>=3)&&(!p.spaces||s.levels[48]>=4))&&
+  Array.isArray(r.pairs)&&r.pairs.every(p=>pair(p)&&Number.isSafeInteger(p.spaces)&&typeof p.auto==='boolean'&&(!p.auto||usesFleetPooling(s))&&(!p.spaces||s.levels[48]>=4))&&
   Array.isArray(r.orders)&&(!r.orders.length||s.levels[48]>=2)&&r.orders.every(o=>pair(o)&&whole(o.id)&&o.id<=r.serial&&whole(o.qty)&&o.qty>0&&o.qty<=100&&Number.isFinite(o.due)&&whole(o.stay)&&o.stay<=24&&(o.model===-1||whole(o.model)&&!!models[o.model]))&&
   Array.isArray(r.trips)&&r.trips.every(t=>pair(t)&&whole(t.gate)&&regionWays(t.to,t.from)[t.gate]&&branch(t.to).zones.includes(regionWays(t.to,t.from)[t.gate].zone)&&branch(t.from).zones.includes(regionWays(t.from,t.to)[t.gate].zone)&&whole(t.model)&&models[t.model]&&whole(t.start)&&whole(t.done)&&Number.isFinite(t.pack)&&positive(t.left)&&positive(t.duration)&&(t.stopTime==null||positive(t.stopTime)&&t.stopTime<t.duration)&&t.left<=t.duration&&positive(t.battery)&&t.battery<=1);
 }
 
 // Policies travel with the company manifest. Missing fields in old saves are off.
 const inboundCars=id=>state.regional?.trips.reduce((n,t)=>n+(t.to===id),0)||0;
-const policyLevel={standard:1,charging:2,reuse:3,forecast:3,invest:1,floor:1};
-const policyValue=k=>level(48)>=policyLevel[k]?state.regional?.policy?.[k]||0:0;
+const policyLevel={standard:1,charging:2,reuse:1,forecast:3,invest:1,floor:1};
+const policyAllowed=k=>k==='reuse'?usesFleetPooling():level(48)>=policyLevel[k];
+const policyValue=k=>policyAllowed(k)?state.regional?.policy?.[k]||0:0;
 function soundPolicy(p){
  return p==null||typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([key,v])=>
    Object.hasOwn(policyLevel,key)&&(key==='standard'?whole(v)&&v<models.length:
@@ -400,15 +404,16 @@ function policyPanel(){
    (policyValue('standard')===i?'selected ':'')+(modelOpen(i)?'':'disabled')+'>'+(i?name:'No minimum')+'</option>').join('')+'</select></label>'+
    '<small>For automatic orders in every city. Manual orders stay flexible.</small>'+
    (n>=2?toggle('charging','Border charging','Recharge transfers to 80% at a receiving district with plugs. Adds charging time.'):'')+
-   (n>=3?toggle('reuse','Transfer before buying','Look for matching idle cars on balanced routes first.')+
-     toggle('forecast','Plan for demand','Balance one hour ahead for rush hours, games and concerts.'):'')+
-   (n<3?button('pick-48',n===1?'Level 2 · Border charging':'Level 3 · Forecast & reuse','plain'):'')+
+   (usesFleetPooling()?toggle('reuse','Transfer before buying','Look for matching idle cars on approved routes first.'):
+     button('lesson-'+fleetPoolingTopic,'Research Fleet Pooling','plain'))+
+   (n>=3?toggle('forecast','Plan for demand','Balance one hour ahead for rush hours, games and concerts.'):'')+
+   (n<3?button('pick-48',n===1?'Level 2 · Border charging':'Level 3 · Forecast & balancing','plain'):'')+
    '<h3>Capital allocation</h3>'+amount('invest','Hourly budget ($)')+amount('floor','Keep in cash ($)')+
    '<small>Fund the best estimated return among other managers’ next purchases on the open map. $0 stops funding.</small>'+links;
 }
 function changePolicy(el){
  const key=el.dataset.policy;
- if(!Object.hasOwn(policyLevel,key)||level(48)<policyLevel[key])return false;
+ if(!Object.hasOwn(policyLevel,key)||!policyAllowed(key))return false;
  const value=el.type==='checkbox'?el.checked:Math.max(0,Math.min(1e15,Math.trunc(+el.value)||0));
  if(!soundPolicy({[key]:value})||key==='standard'&&!modelOpen(value))return false;
  (regionBook().policy??={})[key]=value;
