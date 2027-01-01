@@ -118,7 +118,7 @@ function leaveFor(to){
  const {others,...branch}=state,rest={...others,[city().id]:branch};
  delete rest[to];
  const shared={};
- for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay','activity']){
+ for(const k of ['balance','earned','rides','milestone','levels','legacyFare','speed','paused','display','projects','rank','rewarded','styles','styleTold','calm','unlocked','gameId','gameName','research','saved','fractionalPay','activity','regional']){
    shared[k]=branch[k];delete branch[k];
  }
  const size=sizeNow(),now=cityOutlook(...Object.values(size)).income,visit=state.visit;

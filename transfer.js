@@ -32,7 +32,7 @@ function readSave(text){
  if(file.format>saveFormat||s.version>4||branches.some(([id,b])=>!cityList[id]||b?.roadVersion>cityList[id].roadVersion))
    throw Error('This save comes from a newer version of Glide. Reload the page to update, then try again.');
  const sound=plainData(s)&&branches.every(([id,b])=>soundBranch(b,id))&&others.every(([id])=>+id!==here)&&
-  [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&soundResearch(s)&&Array.isArray(s.levels)&&s.levels.every(whole);
+  [s.balance,s.earned,s.saved].every(Number.isFinite)&&whole(s.rides)&&soundResearch(s)&&soundRegional(s)&&Array.isArray(s.levels)&&s.levels.every(whole);
  if(!sound)throw Error('This save file is damaged and cannot be loaded.');
  return s;
 }

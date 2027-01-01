@@ -9,7 +9,7 @@ const depotSpaces=(t,b=state)=>Math.floor((facilities[t][1]+Math.max(1,Math.floo
 const depotPrice=(t,from=0,b=state)=>Math.round((facilities[t][2]-facilities[from][2])*(ownedProject(2)?.75:1)*staffPrice(b,fleetCare)/50)*50;
 const siteSpaces=(site,i,b=state)=>depotSpaces(site.tier,b)+(site.annex||0)+(i===0?(ownedProject(2)?25:0)+(ownedProject(12)?500:0)+rankSum('spaces'):0);
 // Cars that came while there was more room can stay.
-const capacity=()=>Math.max(fleet.length,state.depots.reduce((total,site,i)=>total+siteSpaces(site,i),0));
+const capacity=()=>Math.max(fleet.length,citySpaces(state));
 const sitePorts=z=>state.depots.reduce((sum,s)=>sum+(s.zone===z?facilities[s.tier][3]:0),0);
 const hubLimit=z=>kindRoom(kindAt(z))+sitePorts(z);
 const maintenanceBays=()=>Math.max(1,Math.ceil(capacity()/25))*(1+level(21));
