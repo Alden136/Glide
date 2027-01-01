@@ -190,7 +190,7 @@ function planStatus(){
  if(!p)return '';
  const n=assigned(p),z=byName(p.z);
  const reason=!p.run||n?'':level(7)&&state.queue[p.z]<1&&!state.contracts[p.z]?'Requests are low, so cars are free to go elsewhere.':fleet.every(c=>c.power)?'Every car is charging or in service.':'Waiting for a free car.';
- return '<div class="op-card"><small>'+(p.run?'Sending cars to':'Scheduled')+(p.repeat?' · Daily':'')+'</small><strong>'+z+'</strong>'+
+ return '<div class="op-card"><small>'+(p.automatic?'Automatic dispatch':p.run?'Sending cars to':'Scheduled')+(p.repeat?' · Daily':'')+'</small><strong>'+z+'</strong>'+
  '<b>'+clockLabel(p.start)+' – '+clockLabel(p.end)+'</b><small>'+n+' of '+p.cap+' cars'+(reason?' · '+reason:'')+'</small></div>';
 }
 function strategyPanel(){
@@ -225,7 +225,7 @@ function refreshOperations(){
  el.hidden=!p&&!state.recapReady;
  if(!p&&state.recapReady)el.textContent='View shift recap';
  if(p){
-   const line=byName(p.z)+' · '+(p.run?assigned(p)+' assigned':'Starts '+clockLabel(p.start));
+   const line=(p.automatic?'Auto · ':'')+byName(p.z)+' · '+(p.run?assigned(p)+' assigned':'Starts '+clockLabel(p.start));
    if(el.textContent!==line)el.textContent=line;
  }
  updateResearch();updateRequests();
@@ -249,8 +249,11 @@ function openStrategy(z,when=-1,length=1){
 function startPriority(){
  if(state.plan||!state.zones.includes(draft.z)||!Number.isInteger(draft.cap)||draft.cap<1||draft.cap>fleet.length)return;
  const start=planStart();
- state.recapReady=false;
- state.plan={...draft,start,end:start+15*draft.length,repeat:draft.repeat&&!!level(7)};
- syncPriority();
+ beginPriority(draft,start);
  sheet.close();
+}
+function beginPriority(order,start){
+ state.recapReady=false;
+ state.plan={...order,start,end:start+15*order.length,repeat:order.repeat&&!!level(7)};
+ syncPriority();
 }

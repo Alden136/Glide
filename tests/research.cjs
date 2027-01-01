@@ -118,10 +118,10 @@ const checks={
  async 'stopping gives the money back'({ev}){
   await ev(company);assert.deepEqual(await ev(()=>{const was=state.balance;act('research');act('region-1');act('study');act('stopstudy');return [state.balance===was,state.research.now]}),[true,null]);
  },
- async 'five upgrades need research and the rest do not'({ev,p}){
+ async 'six upgrades need research and the rest do not'({ev,p}){
   await ev(company);
   const r=await ev(()=>{state.levels=upgrades.map(()=>0);const all=upgrades.map((_,i)=>i).filter(i=>missingFor(i).includes('research'));for(const i of [13,15,14])state.levels[i]=i===13?1:0;return [all,cost(15)]});
-  assert.deepEqual(r,[[15,16,23,33,34],Infinity]);
+  assert.deepEqual(r,[[15,16,23,33,34,47],Infinity]);
   await ev(()=>{act('upgrades');act('tab-2');act('pick-15')});await p.locator('.card [data-action^=lesson]').click();
   assert.match(await p.locator('.card').innerText(),/Ride Sharing/);await p.locator('[data-action=study]').click();
   assert.ok(await ev(()=>{state.paused=false;progressResearch(600);return Number.isFinite(cost(15))&&!missingFor(15).length}));

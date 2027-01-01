@@ -409,7 +409,7 @@ Buy a partnership on a place's page to become its official ride. Each of its thr
 
 ## Research and vehicles
 
-The Upgrades tabs contain 47 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
+The Upgrades tabs contain 48 technologies. Quickest lists the ones expected to pay for themselves soonest. Payback times price recent trips through a whole day, at the average of a week, so they do not change with the hour or the day. Existing research IDs and levels carry over. Unlock each prerequisite at level one. Regional Dispatch Centers allow one active district. Each Local Marketing level allows one more campaign at once. Cars need five seconds of service after every tenth trip. Each city gets one service bay per 25 vehicle spaces, rounded up. Cars wait in order of arrival when bays are occupied. Each Maintenance Centers level adds another set of bays and cuts 30% of the base service time. It also lowers company costs by one percentage point. Shared riders board at an intermediate point on the original route and share a destination. Gray routes represent empty cars moving to another neighborhood. Daily subscriptions arrive at midnight and corporate contracts at 8 AM. Contract riders pay 50% more. Event Partnerships increase requests and favor stadium destinations in Denver from 6 to 10 PM. Regional Dispatch Centers speed up the portion of a route in the selected district, including through trips. Payback estimates sample active city bookings.
 
 ### Marketing campaigns
 
@@ -427,11 +427,26 @@ Results count riders the company would not have had otherwise. The game keeps a 
 
 ### Research
 
-The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation and Intercity Service need research before you can buy them. No upgrade needs both research and a rank.
+The Research key opens areas of districts. Every city is split into areas of about eight districts, listed in `lab.js`. The first one is open from the start. Research an area next to one you have, then open its districts with cash. Ride Sharing, Corporate Contracts, Airport Permit, Highway Navigation, Intercity Service and Autonomous Operations need research before you can buy them. No upgrade needs both research and a rank.
 
 One project runs at a time. It is paid for up front, and gives the money back if you stop it. Finished rides do the research, in every city you own, so a bigger fleet is done sooner. An area takes 2,000 rides at first, and 1% more for every district you have opened since, counted over all your cities. The district a city starts with does not count. No project takes more than ten minutes at 1×, however small the fleet, and it goes on while you are away. City managers research areas for their own city, with its money and its rides. Areas where you already own a district count as researched. New areas, and new districts within them, go at the end of their lists, because saves store area numbers.
 
 Research Queue lines up one more project per level, three at most. Each is paid for when it joins the line, at the price it will have once everything ahead of it is done, so an area next to one in the line can join too. The next one starts by itself, also while you are away. Remove one, or stop the running one, and its money comes back. So does the money of an area that can no longer be reached or that a city manager opened first.
+
+### Autonomous Operations
+
+Buy AI Fleet Manager, then research Autonomous Operations for $7,500 and 1,500 rides (up to eight minutes of game time). Buy the $25,000 upgrade in **Upgrades → Driving**. It unlocks every city’s controls. Tap the balance and choose **Autonomous Operations** to return to them.
+
+Set a daily spending limit and the minimum cash to keep in the company account. Choose individual rules, then turn on **Run rules**. All switches start off. A $0 limit blocks purchases and still allows dispatch. Once enabled, these orders run without confirmation. The limit resets with the service day at 9 AM. It covers automation in this city only. Manual spending, running costs and other cities’ managers are separate.
+
+| Rule | Default trigger | Action |
+| --- | --- | --- |
+| Expand charging | Average wait exceeds 15 seconds | Add two plugs or packs to the station with the longest current average wait and room to grow. |
+| Buy cars | Average utilization exceeds 90% | Buy up to five cars of the selected model, limited by garage space. The whole order must fit the budget. |
+| Upgrade cars | A higher model is available | Switch one car from the selected model to a chosen target or the best unlocked model. |
+| Send cars | At least five missed rides in one district | Favor the district with the most new misses for one hour, with up to three cars. Manual, scheduled and repeating shifts take precedence. |
+
+The game checks the rules in this order once per game hour on the active city’s open map. Pausing, opening a panel or leaving the game stops checks. There is no catch-up spending. Switch off dispatch or the main control to end an automatic shift. The panel keeps the last 12 actions with costs and the company activity history also records them.
 
 ### Big upgrades
 

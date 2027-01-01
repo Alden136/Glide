@@ -158,15 +158,18 @@ function batchPanel(){
 function applyBatch(){
  const q=batchQuote();
  if(!q.ok||(q.cost>0&&q.cost>state.balance))return;
+ fulfillOrder(batch,q);
+ sheet.close();toast(batch.qty+' × '+models[batch.target][0]+' online');
+}
+function fulfillOrder({source,target,qty},q){
  state.balance-=q.cost;
- if(batch.source===-1){
+ if(source===-1){
    markChange('fleet size');
-   countBought(state,batch.target,batch.qty);deployCars(batch.qty,batch.target);
+   countBought(state,target,qty);deployCars(qty,target);
  }else{
    markChange('models');
-   for(const i of q.ids)convertCar(fleet[i],batch.target);
+   for(const i of q.ids)convertCar(fleet[i],target);
  }
- sheet.close();toast(batch.qty+' × '+models[batch.target][0]+' online');
 }
 function convertCar(c,t){
  c.packBase=Math.max(c.packBase||0,model(c)[3],models[t][3]);c.model=t;

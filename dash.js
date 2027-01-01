@@ -15,6 +15,7 @@ const parents={ports:'power',branches:'company',history:'stats',composition:'car
 let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){
  if(type===prev)return;
+ if(type==='automation'){backTo=prev==='stats'?'stats':'pick-47';return}
  if(type==='history'){backTo=prev==='settings'?'settings':'stats';return}
  if(type==='goals'){
    if(prev!=='place')goalsFrom=prev==='company'||zoneId!==city().id?'company':'stats';
@@ -266,7 +267,7 @@ const fold=(name,html)=>'<details data-fold="'+name+'"'+(openFolds.has(name)?' o
 function overviewPanel(){
  const tile=(action,ic,name)=>button(action,icon(ic)+name,'tile');
  return '<div id="reward"></div><div class="tiles">'+tile('dispatch','radio','Live rides')+tile('strategy','navigation','Send cars')+tile('power','plug-zap','Charging')+tile('marketing','megaphone','Marketing')+
- tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+activityLink()+requestsRow()+goalCard(city().id)+
+ tile('conditions','cloud-sun','Weather')+tile('company','trophy','Company')+'</div>'+automationLink()+activityLink()+requestsRow()+goalCard(city().id)+
  summaryRow('Income','<span id="projection"></span>')+(level(17)?summaryRow('Subscriptions',money(dailyPay())+' a day'):'')+summaryRow('Fleet',fmt(fleet.length)+' of '+fmt(capacity())+' spaces')+
  summaryRow('Coverage',coverage().toFixed(1)+' '+areaUnit())+summaryRow('Rides','<span id="rides"></span>')+summaryRow('Lifetime earnings','<span id="total"></span>');
 }
