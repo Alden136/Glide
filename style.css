@@ -41,8 +41,8 @@ b,strong{font-weight:700}
 #world:after{content:'';position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--ground));pointer-events:none;z-index:1}
 
 /* Floating parts are tinted glass. Blurring a map that moves would slow phones down. */
-.cluster,.nav button,.readout,.keys,#research-chip,#request-chip,#layer-key{background:var(--ground);box-shadow:inset 0 0 0 1px #ffffff26,0 6px 20px #00000038}
-@supports (color:color-mix(in srgb,red,blue)){.cluster,.nav button,.readout,.keys,#research-chip,#request-chip,#layer-key{background:color-mix(in srgb,var(--ground) 91%,transparent)}}
+#operations-key,.cluster,.nav button,.readout,.keys,#research-chip,#request-chip,#layer-key{background:var(--ground);box-shadow:inset 0 0 0 1px #ffffff26,0 6px 20px #00000038}
+@supports (color:color-mix(in srgb,red,blue)){#operations-key,.cluster,.nav button,.readout,.keys,#research-chip,#request-chip,#layer-key{background:color-mix(in srgb,var(--ground) 91%,transparent)}}
 
 /* Top bar */
 .topbar{position:absolute;z-index:2;top:calc(12px + var(--top));left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;gap:8px;pointer-events:none}
@@ -748,7 +748,16 @@ details h3{margin-top:18px}
 .rule-fields select,.rule-fields input{background:var(--ground);width:54%}
 .rule-fields .op-select{padding:0}
 [data-menu=automation] .entry strong{max-width:48%;overflow-wrap:anywhere;text-align:right;font-size:15px}
-[data-menu=automation] .head h2{white-space:normal;font-size:clamp(20px,5vw,26px);text-wrap:balance}
+#operations-key{position:absolute;z-index:2;top:calc(var(--top) + 66px);left:var(--edge);display:flex;align-items:center;gap:8px;padding:0 15px;height:44px;border-radius:22px;font-size:15px;font-weight:700;color:var(--text)}
+#operations-key :is(i,svg){width:19px;height:19px;color:var(--sun)}
+@media(max-width:580px){
+ #operations-key:not([hidden])~:is(#paused,#update-chip){top:calc(118px + var(--top))}
+ #operations-key:not([hidden])~#update-chip:not([hidden])~#paused{top:calc(170px + var(--top))}
+}
+@media(max-height:500px){#operations-key{top:calc(60px + var(--top));left:70px}}
+.ops-tabs button{display:flex;align-items:center;justify-content:center;gap:4px}
+.ops-tabs svg{width:15px;height:15px}
+@media(max-width:359px){.ops-tabs button{font-size:13px}}
 
 #region-load{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:center;gap:9px;font-size:15px}
 #region-load span{color:var(--soft)}

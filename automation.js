@@ -114,11 +114,28 @@ function checkAutomation(){
  }
 }
 
-function automationLink(){
- if(!level(47))return '';
+let lastOperations='automation';
+const operationsPage=a=>a==='automation'||a==='regional';
+function operationsTarget(preferred){
+ if(level(47)&&level(48))return preferred;
+ return level(47)?'automation':level(48)?'regional':'';
+}
+function operationsLink(preferred){
+ const target=operationsTarget(preferred);
+ if(!target)return '';
  const a=state.automation,n=a?.enabled?ruleKeys.filter(k=>a[k]).length:0;
- return button('automation',icon('settings')+'<span class="detail">Autonomous Operations<small>'+
-   (n?plural(n,'rule')+' on · '+short(spentToday(a))+' spent today':'Off · Set up rules')+'</small></span>'+icon('chevron-right'),'row quiet');
+ const detail=target==='regional'?'Regional fleet':n?plural(n,'rule')+' on · '+short(spentToday(a))+' spent today':'Automation off · Set up rules';
+ return button(target,icon('route')+'<span class="detail">Operations<small>'+detail+'</small></span>'+icon('chevron-right'),'row quiet');
+}
+function operationsTabs(active){
+ lastOperations=active;
+ function tab(key,id,label){
+   const owned=level(id);
+   return '<button data-action="'+(owned?key:'pick-'+id)+'" class="'+(active===key?'chosen':'')+
+     '" aria-pressed="'+(active===key)+'" aria-label="'+label+(owned?'':' · View locked upgrade')+'">'+
+     (owned?'':icon('lock-keyhole'))+label+'</button>';
+ }
+ return '<div class="switch ops-tabs">'+tab('automation',47,'Automation')+tab('regional',48,'Regional fleet')+'</div>';
 }
 function automationPanel(){
  const a=state.automation??=newAutomation();

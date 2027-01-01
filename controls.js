@@ -279,8 +279,8 @@ function refreshControls(net){
  setText(eta,income<=0?short(gap)+' short':'Affordable in ~'+(seconds<60?seconds+'s':seconds<3600?Math.ceil(seconds/60)+' min':Math.ceil(seconds/3600)+' hr'));
 }
 const extraPanels={
- regional:()=>['Regional fleet',regionalPanel()],
- automation:()=>['Autonomous Operations',automationPanel()],
+ regional:()=>['Operations',operationsTabs('regional')+regionalPanel()],
+ automation:()=>['Operations',operationsTabs('automation')+automationPanel()],
  cells:()=>['Charging',chargingCars()],ports:()=>['Expand stations',portPanel()],
  branches:()=>['Your cities',branchPanel()],history:()=>['Activity',activityPanel()],
  composition:()=>['Fleet by model',compositionPanel()],explore:()=>['Map',explorePanel()]
@@ -294,9 +294,18 @@ function changeControl(el){
  refreshPortQuote();return true;
 }
 function controlAction(a,id){
- if(a==='regional'||a.startsWith('regional-')){if(level(48))regionAction(a);return true}
- if(a==='automation'){if(level(47))show('automation')}
- else if(a==='ports'){portSelection.clear();show('ports')}
+ if(a==='operations')a=operationsTarget(lastOperations);
+ if(operationsPage(a)){
+   if(sheet.open&&menu===a)return true;
+   if(a==='automation'&&level(47))show(a);
+   if(a==='regional'&&level(48)){
+     if(sheet.open&&menu==='automation'&&regionDraft)show(a);
+     else regionAction(a);
+   }
+   return true;
+ }
+ if(a.startsWith('regional-')){if(level(48))regionAction(a);return true}
+ if(a==='ports'){portSelection.clear();show('ports')}
  else if(menu==='ports'&&(a==='allports'||a==='noports')){
    portSelection.clear();
    if(a==='allports')for(const z of state.zones)if(canGrow(z))portSelection.add(z);

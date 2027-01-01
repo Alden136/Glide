@@ -308,6 +308,7 @@ function refreshIncome(){
 }
 function hud(){
  checkRank();checkGoals();nextNews();
+ $('operations-key').hidden=!level(47)&&!level(48);
  $('quick-city').hidden=totalCities()<2;
  trafficDirty=true;
  refreshClock(true);
