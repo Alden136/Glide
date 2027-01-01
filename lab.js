@@ -91,7 +91,15 @@ const regions={
    ['Platteville Area',[70,71,72,73,74]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
-const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10]};
+const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10],49:[2000,15000,10]};
+// Research topic IDs are saved independently from upgrade IDs.
+Object.assign(topics,{3:[35,1250,3],9:[35,1600,3]});
+const fleetPoolingTopic=49;
+const directTopics=[3,9,47,48];
+const topicTitles={3:"Pickup Prediction",9:"Charging Planner",47:"Fleet Rules",49:"Fleet Pooling"};
+const topicTitle=i=>topicTitles[i]||upgrades[i][0];
+const topicDetails={3:"Cut pickup drive time by 15% and move idle cars toward demand.",9:"Help cars spend less time charging. Plugs and spare packs fill 10% faster at level 1.",47:"Set fleet caps, spending priorities and automation rules for your city.",48:"Transfer cars across open border streets and set company policies.",49:"Send eligible spare cars across a border before buying more."};
+const usesFleetPooling=(s=state)=>s.levels?.[48]>=3||s.levels?.[48]>0&&s.research?.topics?.includes(fleetPoolingTopic);
 const lab=()=>state.research??={done:{},topics:[],now:null};
 const regionOf=(id,z)=>regions[id].findIndex(([,ids])=>ids.includes(z));
 // Owning a district there counts too, which keeps older games as they were.
@@ -99,7 +107,15 @@ const regionOpen=(c,b,i)=>i===0||!!state.research?.done[c.id]?.includes(i)||regi
 const districtOpen=(c,b,z)=>regionOpen(c,b,regionOf(c.id,z));
 const regionNear=(c,b,i)=>regions[c.id][i][1].some(z=>c.neighbors[z].some(n=>districtOpen(c,b,n)));
 const openRegions=(c,b)=>regions[c.id].filter((_,i)=>regionOpen(c,b,i));
-const studied=i=>!topics[i]||level(i)>0||!!state.research?.topics.includes(i);
+const studied=i=>!topics[i]||(i===fleetPoolingTopic?usesFleetPooling():level(i)>0||!!state.research?.topics?.includes(i));
+const sharedBorderOpen=()=>ownedCities().some(([c])=>c.crossings?.some(x=>regionGates(c.id,x.to).length));
+function topicNeeds(id){
+ if(id===fleetPoolingTopic){
+   if(!level(48))return button('lesson-48','Research Regional Fleet Management','plain need');
+   return sharedBorderOpen()?'':'<small>Open districts on both sides of a shared border street.</small>';
+ }
+ return requirements(id).map(i=>button('pick-'+i,'Needs '+upgrades[i][0]+icon('arrow-right'),'plain need')).join('');
+}
 // Finished rides do the research, one percent more for each district opened. The
 // first one of a city comes with it. A small fleet never waits long either: ten
 // minutes at most, and less for the first areas.
@@ -130,12 +146,19 @@ function regionPrice(c,b,i){
 const sameStudy=(a,b)=>!!a&&!!b&&a.topic===b.topic&&a.region===b.region&&a.city===b.city;
 // The price, rides and longest time of a project, or null when it cannot be started.
 function studyOffer(s){
- if(s.topic!=null)return !topics[s.topic]||studied(s.topic)||requirements(s.topic).length?null:{price:topics[s.topic][1],rides:topics[s.topic][0],seconds:60*topics[s.topic][2]};
+ if(s.topic!=null){
+   if(!topics[s.topic]||studied(s.topic))return null;
+   if(s.topic===fleetPoolingTopic?(!level(48)||!sharedBorderOpen()):requirements(s.topic).length)return null;
+   const [rides,base,minutes]=topics[s.topic];
+   const price=base+(s.topic===47||s.topic===48?techPrice(s.topic):0);
+   const pace=directTopics.includes(s.topic)||s.topic===fleetPoolingTopic?researchPace(state):1;
+   return {price,rides:Math.max(1,Math.round(rides*pace)),seconds:60*minutes*pace};
+ }
  const c=cityList[s.city],b=branchOf(s.city);
  if(!b||!regions[s.city][s.region]||regionOpen(c,b,s.region)||!regionNear(c,b,s.region)||b.manager?.study?.region===s.region)return null;
  return {price:regionPrice(c,b,s.region),...regionWork(b)};
 }
-const studyName=s=>s.topic!=null?upgrades[s.topic][0]:regions[s.city][s.region][0];
+const studyName=s=>s.topic!=null?topicTitle(s.topic):regions[s.city][s.region][0];
 // Research Queue lines up what to do next. It is paid for when it joins, and
 // offered as if everything ahead of it were already finished.
 const linedUp=()=>state.research?.queue||[],queueRoom=()=>level(46)-linedUp().length;
@@ -145,67 +168,101 @@ function markStudied(s){
  if(s.topic!=null){if(!r.topics.includes(s.topic))r.topics.push(s.topic)}
  else{const done=r.done[s.city]??=[];if(!done.includes(s.region))done.push(s.region)}
 }
+// Keep the original slot for existing saves. The second slot can only hold
+// a project from the other track. The queue is shared across both.
+const activeStudies=(r=state.research)=>[r?.now,r?.parallel].filter(Boolean);
+const sameTrack=(a,b)=>(a.topic==null)===(b.topic==null);
+const activeInTrack=s=>activeStudies().find(p=>sameTrack(p,s));
+const canBook=s=>!activeInTrack(s)||queueRoom()>0;
 function nextOffer(s){
- const r=lab(),{now,done,topics:known}=r;
- if(!now||!level(46))return studyOffer(s);
- const ahead=[now,...linedUp()];
+ const r=lab(),{done,topics:known}=r;
+ const ahead=[...activeStudies(),...linedUp()];
  if(ahead.some(q=>sameStudy(q,s)))return null;
+ if(!activeInTrack(s)||!level(46))return studyOffer(s);
  r.done=structuredClone(done);r.topics=[...known];ahead.forEach(markStudied);
  try{return studyOffer(s)}finally{r.done=done;r.topics=known}
 }
-const runStudy=(s,o)=>{lab().now={...s,left:o.rides,total:o.rides,done:0,time:0,most:o.seconds}};
-// Take the next one. What can no longer be done gives its money back.
+function runStudy(s,o){
+ const r=lab();
+ r[r.now?'parallel':'now']={...s,left:o.rides,total:o.rides,done:0,time:0,most:o.seconds};
+}
+function removeRunning(s){
+ const r=lab();
+ if(r.now===s){
+   r.now=r.parallel??null;
+   delete r.parallel;
+ }else if(r.parallel===s)delete r.parallel;
+}
 function continueQueue(){
  const r=lab(),list=linedUp();
  if(!list.length)return;
  r.queue=[];
  for(const s of list){
-  const o=nextOffer(s);
-  if(!o)state.balance+=s.price;else if(r.now)r.queue.push(s);else runStudy(s,o);
+   const offer=nextOffer(s);
+   if(!offer)state.balance+=s.price;
+   else if(activeInTrack(s))r.queue.push(s);
+   else runStudy(s,offer);
  }
 }
-const studyPrice=()=>{const o=chosenStudy&&(!lab().now||queueRoom()>0)&&nextOffer(chosenStudy);return o?o.price:0};
+const studyPrice=()=>chosenStudy&&canBook(chosenStudy)?nextOffer(chosenStudy)?.price??0:0;
 function beginStudy(s){
- const r=lab(),o=nextOffer(s);
- if(!o||r.now&&queueRoom()<1||state.balance<o.price)return;
+ const o=nextOffer(s);
+ if(!o||!canBook(s)||state.balance<o.price)return;
  markChange('research');state.balance-=o.price;
  const paid={...s,price:o.price};
- if(r.now)(r.queue??=[]).push(paid);else runStudy(paid,o);
+ if(directTopics.includes(s.topic))paid.grant=true;
+ if(activeInTrack(s))(lab().queue??=[]).push(paid);else runStudy(paid,o);
  plans=new WeakMap();
 }
 // Finished while nobody watched, for the report.
 let researched=[];
 function finishStudy(s){
  markStudied(s);researched.push(studyName(s));
+ if(s.grant&&!level(s.topic)){
+   improveCities(()=>state.levels[s.topic]=1);
+   if(s.topic===47)promoteManagerRules();
+ }
  recordEvent('Researched · '+studyName(s),s.city??city().id);
 }
-// Runs with the service clock, so it is quicker at 4× and waits when paused.
-// Rides in this city are counted as they finish, by creditResearch.
+const studyDestination=s=>({3:['strategy','Open Dispatch'],9:['power','Open Charging'],47:['automation','Open Managers'],
+ 48:['regional','Open Fleet'],49:['policies','Open Company']})[s.topic];
+// Apply a batch to the projects that were running when the rides came in.
 function progressResearch(seconds){
- const now=state.research?.now,m=state.manager;
+ const active=activeStudies(),m=state.manager;
  if(m?.study&&(m.study.left-=seconds)<=1e-6){finishStudy({city:city().id,region:m.study.region});m.study=null}
- if(!now)return;
- now.time+=seconds;
+ if(!active.length)return;
+ for(const s of active)s.time+=seconds;
  creditResearch(seconds*otherCities().reduce((n,[c,b])=>n+cityRides(b,c),0));
 }
 function creditResearch(rides){
- const now=state.research?.now;
- if(!now)return;
- now.done+=rides;now.left=Math.max(0,now.total*(1-Math.max(now.done/now.total,now.time/now.most)));
- if(now.left>1e-6)return;
- lab().now=null;finishStudy(now);continueQueue();plans=new WeakMap();
+ const completed=[];
+ for(const s of activeStudies()){
+   s.done+=rides;
+   s.left=Math.max(0,s.total*(1-Math.max(s.done/s.total,s.time/s.most)));
+   if(s.left>1e-6)continue;
+   removeRunning(s);finishStudy(s);completed.push(s);
+ }
+ if(!completed.length)return;
+ continueQueue();plans=new WeakMap();
  if(!ready)return;
- toast(studyName(now)+' is researched');playSound('research');
+ const last=completed.at(-1);
+ toast(studyName(last)+' is researched');playSound('research');
+ for(const s of completed){
+   const destination=studyDestination(s);
+   if(destination&&(s.grant||s.topic===fleetPoolingTopic)){
+     waitingNews.push({badge:icon('flask-conical'),title:studyName(s)+' researched',text:destination[1],action:destination[0]});
+   }
+ }
  if(sheet.open&&['research','expand','zone','upgrades'].includes(menu))refresh();
 }
-
-let chosenStudy=null;
+let chosenStudy=null,researchTab='technology',allTopics=false;
+const selectedCoverage=()=>activeStudies().find(s=>s.topic==null&&s.city===city().id);
 const studyTime=seconds=>{const m=Math.max(1,Math.ceil(seconds/60/state.speed));return m<100?m+' min':(m/60).toFixed(1).replace('.0','')+' hours'};
 const studyRides=n=>fmt(Math.max(1,Math.ceil(n)))+' rides',studyLeft=s=>studyRides(s.left)+' to go';
 const studyBar=s=>100*(1-Math.max(0,s.left)/s.total)+'%';
 // The city by area. Lines between districts of one area are left out.
 function regionMap(){
- const box=[1/0,1/0,-1/0,-1/0],now=lab().now,theirs=state.manager?.study;
+ const box=[1/0,1/0,-1/0,-1/0],now=selectedCoverage(),theirs=state.manager?.study;
  for(const d of districts)for(const [x,y] of d.shape){box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y)}
  const w=box[2]-box[0],h=box[3]-box[1],pad=.02*Math.max(w,h);
  const shapes=regions[city().id].map(([,ids],i)=>{
@@ -219,68 +276,129 @@ function regionMap(){
 }
 const upgradeTabs=at=>'<div class="tabs">'+[['Quickest','best'],...branches.map(([label],i)=>[label,'tab-'+i])].map(([label,action],i)=>button(action,label,i===at?'chosen':'')).join('')+'</div>';
 function researchPanel(){
- const c=city(),now=lab().now,theirs=state.manager?.study;
+ const c=city(),technology=researchTab==='technology',theirs=state.manager?.study;
+ const active=activeStudies();
  const near=s=>regionNear(c,state,s.region)||isLinedUp(s)||!!nextOffer(s);
  const areas=regions[c.id].map((_,i)=>({city:c.id,region:i})).filter(s=>!regionOpen(c,state,s.region));
- const list=[...areas.filter(near),...Object.keys(topics).map(i=>({topic:+i})).filter(s=>!studied(s.topic)),...areas.filter(s=>!near(s))];
- if(chosenStudy&&(chosenStudy.topic!=null?studied(chosenStudy.topic):chosenStudy.city!==c.id||regionOpen(c,state,chosenStudy.region)))chosenStudy=null;
- chosenStudy??=now&&list.find(s=>sameStudy(s,now))||list.find(s=>studyOffer(s))||list[0]||null;
+ const order=[3,9,47,48,fleetPoolingTopic,15,16,23,33,34];
+ const projects=order.map(topic=>({topic}));
+ const unfinished=projects.filter(s=>!studied(s.topic));
+ const suggestions=unfinished.filter(s=>sameStudy(s,chosenStudy)||nextOffer(s)).slice(0,3);
+ for(const s of unfinished)if(suggestions.length<3&&!suggestions.includes(s))suggestions.push(s);
+ if(chosenStudy?.topic!=null&&!suggestions.some(s=>sameStudy(s,chosenStudy)))suggestions.push(chosenStudy);
+ const list=technology?(allTopics?projects:suggestions):[...areas.filter(near),...areas.filter(s=>!near(s))];
+ if(!technology&&chosenStudy?.region!=null&&chosenStudy.city!==c.id)list.unshift(chosenStudy);
+ const selected=list.find(s=>sameStudy(s,chosenStudy));
+ if(!selected)chosenStudy=list.find(s=>active.some(p=>sameStudy(s,p)))||list.find(s=>nextOffer(s))||list[0]||null;
  const row=s=>{
-  const o=nextOffer(s),spot=linedUp().findIndex(q=>sameStudy(q,s)),running=sameStudy(s,now)?now:s.region!=null&&theirs?.region===s.region?theirs:null,on=sameStudy(s,chosenStudy);
-  return '<button data-action="'+(s.topic!=null?'topic-'+s.topic:'region-'+s.region)+'" class="row upgrade'+(on?' chosen':'')+(o||running||spot>=0?'':' locked')+'" aria-pressed="'+on+'"><span class="detail"><b>'+studyName(s)+'</b><small>'+
-   (running?(running===theirs?'Your manager is on it':'Researching'):spot>=0?['Up next','2nd in line','3rd in line'][spot]:s.topic!=null?'Upgrade':regions[c.id][s.region][1].length+' districts')+(o&&!running?' · '+studyRides(o.rides):'')+'</small></span>'+
-   (running?'':spot>=0?icon('clock-3'):o?'<span class="price" data-price="'+o.price+'">'+money(o.price)+'</span>':icon('lock-keyhole'))+
-   (running?'<span class="segments"><i><span data-study="'+(running===theirs?'theirs':'now')+'" style="width:'+studyBar(running)+'"></span></i></span>':'')+'</button>';
+   const running=active.find(p=>sameStudy(p,s))||(s.region!=null&&s.city===c.id&&theirs?.region===s.region?theirs:null);
+   const queued=isLinedUp(s),on=sameStudy(s,chosenStudy),done=s.topic!=null&&studied(s.topic);
+   const offer=nextOffer(s),action=s.topic!=null?'topic-'+s.topic:'region-'+s.region;
+   const label=running?(running===theirs?'Your manager is on it':'Researching'):queued?'Queued':done?'Complete':
+     technology?'':plural(regions[s.city][s.region][1].length,'district');
+   const detail=technology&&!running&&!queued&&!done?topicDetails[s.topic]||upgrades[s.topic][5]:label;
+   const status=running||queued?icon('clock-3'):done?icon('check'):offer?'<span class="price" data-price="'+offer.price+'">'+money(offer.price)+'</span>':icon('lock-keyhole');
+   return '<button data-action="'+action+'" class="row upgrade'+(on?' chosen':'')+(done?' done':offer||running||queued?'':' locked')+'" aria-pressed="'+on+'"><span class="detail"><b>'+studyName(s)+'</b><small>'+detail+'</small></span>'+status+'</button>';
  };
- return queueList()+regionMap()+(list.length?list.map(row).join(''):'<div class="empty">'+icon('trophy')+'<b>All of '+c.name+' is researched</b></div>')+studyCard(now);
+ const tabs='<div class="switch research-switch">'+['technology','coverage'].map(key=>
+   '<button data-action="research-'+key+'" aria-pressed="'+(researchTab===key)+'" class="'+(researchTab===key?'chosen':'')+'">'+
+   (key==='technology'?'Technology':'Coverage')+'</button>').join('')+'</div>';
+ const progress=active.map((s,index)=>{
+   const action='study-active-'+index;
+   const name=s.topic!=null?studyName(s):cityList[s.city].name+' · '+studyName(s);
+   return button(action,'<span class="detail"><b>'+name+'</b><small data-study-left="'+studyKey(s)+'">'+studyLeft(s)+
+     '</small><span class="track"><span data-study="'+studyKey(s)+'" style="width:'+studyBar(s)+'"></span></span></span>'+icon('chevron-right'),'row quiet research-progress');
+ }).join('');
+ return tabs+progress+(technology?'':regionMap())+list.map(row).join('')+
+   (technology?button('research-catalog',allTopics?'Show next projects':'All technologies','plain'):
+     list.length?'':'<p>All of '+c.name+' is researched.</p>')+queueList()+studyCard();
 }
-function studyCard(now){
- const s=chosenStudy,o=s&&nextOffer(s),waiting=linedUp().find(q=>sameStudy(q,s));
- if(waiting)return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>Lined up</span></div>'+button('dropstudy','Remove and get '+short(waiting.price)+' back','plain')+'</section>';
- if(now&&(!s||sameStudy(s,now)||o&&queueRoom()<1))return '<section class="foot card"><div class="card-top"><h3>'+studyName(now)+'</h3><span id="study-left">'+studyLeft(now)+'</span></div><span class="track"><span data-study="now" style="width:'+studyBar(now)+'"></span></span>'+
-  button('stopstudy','Stop and get '+short(now.price)+' back','plain')+(queueRoom()<1&&!finished(46)?button('pick-46','Line up '+(level(46)?'one more':'what comes next')+icon('chevron-right'),'plain'):'')+'</section>';
+const studyKey=s=>s.topic!=null?'topic-'+s.topic:'area-'+s.city+'-'+s.region;
+function studyCard(){
+ const s=chosenStudy;
  if(!s)return '';
- const names=s.topic==null?regions[s.city][s.region][1].map(z=>districts[z].name):[];
- return '<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3><span>'+(o?studyRides(o.rides):'')+'</span></div><p>'+(s.topic!=null?upgrades[s.topic][5]:names.slice(0,3).join(', ')+' and '+(names.length-3)+' more')+'</p>'+
-  (o?button('study',(now?'Line up':'Research')+' for '+money(o.price)):s.topic!=null?'<div class="needs">'+requirements(s.topic).map(j=>button('pick-'+j,'Needs '+upgrades[j][0]+icon('arrow-right'),'plain need')).join('')+'</div>':
-   '<div class="needs"><small>'+(state.manager?.study?.region===s.region?'Your manager is on it':'Research an area next to it first')+'</small></div>')+'</section>';
+ const active=activeInTrack(s),waiting=linedUp().find(q=>sameStudy(q,s));
+ const card=content=>'<section class="foot card"><div class="card-top"><h3>'+studyName(s)+'</h3></div>'+content+'</section>';
+ if(waiting)return card(button('dropstudy','Remove and get '+short(waiting.price)+' back','plain'));
+ if(sameStudy(s,active))return card(button('stopstudy','Stop and get '+short(active.price)+' back','plain'));
+ if(s.topic!=null&&studied(s.topic)){
+   const destination=studyDestination(s);
+   const pendingPurchase=s.topic!==fleetPoolingTopic&&!level(s.topic);
+   return card('<p>Research complete</p>'+(pendingPurchase?button('pick-'+s.topic,'View upgrade','plain'):
+     destination?button(destination[0],destination[1],'plain'):''));
+ }
+ const offer=nextOffer(s);
+ const names=s.topic==null?regions[s.city][s.region][1].map(z=>siteName(cityList[s.city],z)):[];
+ const detail=s.topic!=null?topicDetails[s.topic]||upgrades[s.topic][5]:
+   names.slice(0,3).join(', ')+(names.length>3?' and '+(names.length-3)+' more':'');
+ const start=offer&&canBook(s)?'<small>'+studyRides(offer.rides)+' · Up to '+studyTime(offer.seconds)+'</small>'+
+   button('study',(active?'Line up':'Research')+' for '+money(offer.price)):
+   offer?'<small>Research already running in this track.</small>'+(!finished(46)?button('pick-46','Research Queue'+icon('chevron-right'),'plain'):''):
+   s.topic!=null?'<div class="needs">'+topicNeeds(s.topic)+'</div>':
+   '<small>'+(state.manager?.study?.region===s.region?'Your manager is on it':'Research an area next to it first')+'</small>';
+ return card('<p>'+detail+'</p>'+start);
 }
 // What stands between a closed district and its price.
 function researchNeeded(z){
- const i=regionOf(city().id,z),now=lab().now,name=regions[city().id][i][0];
+ const i=regionOf(city().id,z),now=selectedCoverage(),name=regions[city().id][i][0];
  return '<p>'+(now?.city===city().id&&now.region===i?name+' is being researched. '+studyLeft(now)+'.':isLinedUp({city:city().id,region:i})?name+' is lined up.':'Part of '+name+'. Research it to open districts here.')+'</p><div class="foot">'+button('research-'+i,'Go to Research')+'</div>';
 }
 function researchRow(){
- const now=lab().now,left=regions[city().id].some((_,i)=>!regionOpen(city(),state,i));
- return left?button('research',icon('flask-conical')+'<span class="detail">'+(now?'Researching '+studyName(now):'Research more areas')+'</span>'+icon('chevron-right'),'row quiet'):'';
+ const now=selectedCoverage(),left=regions[city().id].some((_,i)=>!regionOpen(city(),state,i));
+ return left?button('research-coverage',icon('flask-conical')+'<span class="detail">'+(now?'Researching '+studyName(now):'Research more areas')+'</span>'+icon('chevron-right'),'row quiet'):'';
 }
 function openResearchAction(a,id){
- if(a==='research'){chosenStudy=null;show('research')}
- else if(a.startsWith('research-')&&regions[city().id][id]){chosenStudy={city:city().id,region:id};show('research')}
- else if(a.startsWith('lesson-')&&topics[id]){chosenStudy={topic:id};show('research')}
- else if(a.startsWith('region-')&&regions[city().id][id]){if(!regionOpen(city(),state,id)){chosenStudy={city:city().id,region:id};show('research')}}
- else if(a.startsWith('topic-')&&topics[id]){chosenStudy={topic:id};show('research')}
- else if(a==='study'&&chosenStudy){beginStudy(chosenStudy);show('research')}
- else if(a==='stopstudy'&&lab().now){state.balance+=lab().now.price;lab().now=null;continueQueue();plans=new WeakMap();show('research')}
- else if(a==='dropstudy'&&isLinedUp(chosenStudy)){
-  const r=lab(),i=linedUp().findIndex(q=>sameStudy(q,chosenStudy));
-  state.balance+=r.queue.splice(i,1)[0].price;continueQueue();plans=new WeakMap();show('research');
- }
- else return false;
+ if(a==='research'||a==='research-technology'||a==='research-coverage'){
+   chosenStudy=null;
+   allTopics=false;
+   researchTab=a==='research-coverage'?'coverage':'technology';
+   show('research');
+ }else if(a==='research-running'){
+   const s=lab().now;
+   chosenStudy=s?.topic!=null||s?.city===city().id?s:null;
+   researchTab=s?.topic!=null?'technology':'coverage';
+   show('research');
+ }else if(a.startsWith('study-active-')||a.startsWith('study-queued-')){
+   const list=a.startsWith('study-active-')?activeStudies():linedUp();
+   const s=list[Number(a.split('-')[2])];
+   if(s){
+     chosenStudy=s;researchTab=s.topic!=null?'technology':'coverage';show('research');
+   }
+ }else if(a==='research-catalog'){
+   allTopics=!allTopics;show('research');
+ }else if((a.startsWith('research-')||a.startsWith('region-'))&&regions[city().id][id]){
+   if(!regionOpen(city(),state,id)){
+     chosenStudy={city:city().id,region:id};researchTab='coverage';show('research');
+   }
+ }else if((a.startsWith('lesson-')||a.startsWith('topic-'))&&topics[id]){
+   chosenStudy={topic:id};researchTab='technology';show('research');
+ }else if(a==='study'&&chosenStudy){beginStudy(chosenStudy);show('research')}
+ else if(a==='stopstudy'){
+   const running=activeStudies().find(s=>sameStudy(s,chosenStudy));
+   if(!running)return true;
+   state.balance+=running.price;removeRunning(running);continueQueue();plans=new WeakMap();show('research');
+ }else if(a==='dropstudy'&&isLinedUp(chosenStudy)){
+   const r=lab(),i=linedUp().findIndex(q=>sameStudy(q,chosenStudy));
+   state.balance+=r.queue.splice(i,1)[0].price;continueQueue();plans=new WeakMap();show('research');
+ }else return false;
  return true;
 }
 let shownStudy='';
 function updateResearch(){
- const now=state.research?.now,chip=$('research-chip');
+ const active=activeStudies(),now=active[0],chip=$('research-chip');
  chip.hidden=!now;
  if(now){
-  const line=studyName(now)+' · '+studyRides(now.left);
-  if(line!==shownStudy){shownStudy=line;chip.querySelector('b').textContent=line}
-  chip.querySelector('.track span').style.width=studyBar(now);
+   const line=studyName(now)+' · '+studyRides(now.left);
+   if(line!==shownStudy){shownStudy=line;chip.querySelector('b').textContent=line}
+   chip.querySelector('.track span').style.width=studyBar(now);
  }
  if(!sheet.open||menu!=='research')return;
- if(now)setText($('study-left'),studyLeft(now));
- for(const [key,s] of [['now',now],['theirs',state.manager?.study]])if(s)sheet.querySelectorAll('[data-study='+key+']').forEach(el=>{el.style.width=studyBar(s)});
+ for(const s of active){
+   const key=studyKey(s);
+   setText(sheet.querySelector('[data-study-left='+key+']'),studyLeft(s));
+   const bar=sheet.querySelector('[data-study='+key+']');
+   if(bar)bar.style.width=studyBar(s);
+ }
 }
 // Research used to be timed, up to two hours. What was done of it still counts.
 function convertStudies(s){
@@ -301,7 +419,10 @@ const soundTime=s=>[s.left,s.total,s.price].every(Number.isFinite)&&s.total>0&&s
 const soundStudy=(s,id)=>s==null||typeof s==='object'&&whole(s.region)&&!!regions[id]?.[s.region]&&soundTime(s);
 function soundResearch(s){
  const r=s.research;
+ const grant=p=>p.grant===undefined||p.grant===true&&directTopics.includes(p.topic);
+ const running=p=>!!p&&grant(p)&&[p.done,p.time,p.most].every(n=>Number.isFinite(n)&&n>=0)&&p.most>0&&
+   (p.topic!=null?!!topics[p.topic]&&soundTime(p):soundStudy(p,p.city));
  return r===undefined||!!r&&typeof r==='object'&&!!r.done&&typeof r.done==='object'&&Object.entries(r.done).every(([id,list])=>regions[id]&&Array.isArray(list)&&list.every(i=>whole(i)&&regions[id][i]))&&
-  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.queue===undefined||Array.isArray(r.queue)&&r.queue.length<=upgrades[46][2]&&r.queue.every(q=>!!q&&Number.isFinite(q.price)&&q.price>=0&&(q.topic!=null?!!topics[q.topic]:whole(q.region)&&!!regions[q.city]?.[q.region])))&&
-  (r.now==null||[r.now.done,r.now.time,r.now.most].every(n=>Number.isFinite(n)&&n>=0)&&r.now.most>0&&(r.now.topic!=null?!!topics[r.now.topic]&&soundTime(r.now):soundStudy(r.now,r.now.city)));
+  Array.isArray(r.topics)&&r.topics.every(i=>topics[i])&&(r.queue===undefined||Array.isArray(r.queue)&&r.queue.length<=upgrades[46][2]&&r.queue.every(q=>!!q&&grant(q)&&Number.isFinite(q.price)&&q.price>=0&&(q.topic!=null?!!topics[q.topic]:whole(q.region)&&!!regions[q.city]?.[q.region])))&&
+  (r.now==null||running(r.now))&&(r.parallel===undefined||running(r.parallel)&&r.now!=null&&!sameTrack(r.now,r.parallel));
 }

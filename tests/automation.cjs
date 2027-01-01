@@ -19,10 +19,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }),[null,true,false,Infinity]);
   await click('lesson-47');await click('study');
   assert.deepEqual(await ev(()=>{
-   const n=lab().now.total;creditResearch(n);act('pick-47');
-   return [n,cost(47),state.balance];
-  }),[1500,25000,992500]);
-  await click('level-47');
+   const n=lab().now.total;creditResearch(n);
+   return [n,level(47),cost(47),state.balance];
+  }),[1500,1,Infinity,967500]);
+  await click('automation');
   assert.deepEqual(await ev(()=>[menu,state.balance,state.automation.enabled,state.automation.budget]),['automation',967500,false,0]);
   for(const key of ['buy','refit','send','charge','enabled'])await field(key).check();
   await field('budget').fill('100000');await field('budget').blur();
