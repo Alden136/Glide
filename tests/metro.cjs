@@ -55,6 +55,18 @@ const checks={
   assert.equal(await p.locator('.city-marker:visible').count(),0);
   assert.equal(await p.locator('#metro').getAttribute('aria-pressed'),'false');
  },
+ async 'a wide map keeps its western ground to itself too'({ev}){
+  // Pueblo is the first city on a shared map whose own map reaches far west.
+  const r=await ev(()=>{
+   const was={...city()},wide={north:24500,south:24500,west:41000,east:41000},c=document.createElement('canvas').getContext('2d'),clips=[],at=[[-38000,0],[38000,0],[0,-20000],[-44000,0]];
+   c.clip=(path,rule)=>clips.push(at.map(([x,y])=>c.isPointInPath(path,x,y,rule)));
+   drawStreetLayers=()=>1;Object.assign(city(),wide);
+   drawMetro([{dx:0,dy:0,layers:[],city:wide,area:new Path2D(),open:[],districts:[]}],c,.01,()=>{},()=>{},1,[-1e5,-1e5,1e5,1e5]);
+   Object.assign(city(),{north:was.north,south:was.south,west:was.west,east:was.east});
+   return {lamps:at.map(([x,y])=>framesHold([[0,0,wide]],x,y)),open:at.map((_,i)=>clips.every(v=>v[i]))};
+  });
+  assert.deepEqual(r,{lamps:[true,true,true,false],open:[false,false,false,true]});
+ },
  async 'city names stay on their cities'({p,ev,both}){
   await ev(company);await ev(async()=>{for(const c of cityList)await loadWorld(c);state.zones=[0,1,2,3,8,19,44,49];initDemand();planCharging();save()});
   // Dragging carries each name with the ground, and close up it is on the first district.
@@ -198,8 +210,8 @@ const checks={
    for(const [x,y] of [[-1e6,0],[1e6,0],[0,-1e6],[0,1e6]]){view.auto=false;view.k=.05;view.x=x;view.y=y;drawMap();out.push([view.x-width/2/view.k,view.x+width/2/view.k].map(Math.round))}
    return out;
   });
-  // Boulder reaches furthest west, Banning Lewis Ranch in Colorado Springs furthest east.
-  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>29800&&edge[1][1]<=30500,'Edges '+edge);
+  // Boulder reaches furthest west, the airport of Pueblo furthest east.
+  assert.ok(edge[0][0]>=-34500&&edge[0][0]<-22000&&edge[1][1]>44000&&edge[1][1]<=45000,'Edges '+edge);
  },
  async 'the streets have no blank patch between the cities'({p,ev,both}){
   await ev(company);await p.setViewportSize({width:1280,height:800});await both();
@@ -249,8 +261,8 @@ const checks={
  },
  async 'every open city keeps its name and the sides stay filled'({p,ev}){
   await ev(company);
-  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5,6,7,9,10,11])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
-  for(const id of [0,1,2,3,4,5,6,7,9,10,11])for(const [w,h] of [[390,844],[1280,800]]){
+  await ev(async()=>{const b=structuredClone(state.others[1]);for(const id of [2,3,4,5,6,7,9,10,11,21])state.others[id]={...structuredClone(b),city:id,zones:[0,1,2]};await showMetro(true);for(let i=0;i<100&&!region;i++)await new Promise(r=>setTimeout(r,50))});
+  for(const id of [0,1,2,3,4,5,6,7,9,10,11,21])for(const [w,h] of [[390,844],[1280,800]]){
    await p.setViewportSize({width:w,height:h});await p.waitForFunction(()=>width===$('map').clientWidth);
    const got=await ev(async id=>{
     if(city().id!==id)await switchCity(id);recenter();
@@ -264,7 +276,7 @@ const checks={
     const upside=lie.flatMap(([n,x,y,a])=>lie.filter(([,u,v,b])=>v-y>Math.abs(u-x)&&a.top>=b.bottom-1).map(([m])=>n+' below '+m));
     return {swapped,upside,names:rows.map(r=>r[0]).filter(Boolean).sort(),hit,sides,pause:$('pause').getBoundingClientRect().right<=innerWidth,out:rows.filter(([n,r])=>r.left<0||r.right>innerWidth||n&&r.bottom>$('map').getBoundingClientRect().top+midY+available*.5).map(r=>r[0])};
    },id);
-   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Arvada','Aurora','Boulder','Broomfield','Centennial','Colorado Springs','Denver','Fort Collins','Lakewood','Thornton','Westminster'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
+   assert.deepEqual({names:got.names,hit:got.hit,out:got.out,pause:got.pause},{names:['Arvada','Aurora','Boulder','Broomfield','Centennial','Colorado Springs','Denver','Fort Collins','Lakewood','Pueblo','Thornton','Westminster'],hit:[],out:[],pause:true},'From city '+id+' at '+w);
    assert.deepEqual(got.swapped,[],'Names on the wrong side from city '+id);assert.deepEqual(got.upside,[],'Names upside down from city '+id);
    assert.ok(got.sides.every(n=>n>12),'City '+id+' at '+w+': '+got.sides+' colors at the sides');
   }
@@ -323,7 +335,7 @@ const checks={
   assert.equal(await p.locator('#panel .state').first().locator('b').first().innerText(),'California');
   assert.equal(await p.locator('#panel [data-action=metro]').count(),0);
   // Colorado's cities along the mountains all fit, from any of them. Grand Junction lies 180 miles west of them.
-  assert.deepEqual(await ev(()=>cityList.filter(c=>c.stateCode==='CO').map(c=>{const was=state.city;state.city=c.id;const n=neighboringCities().length;state.city=was;return n})),[...Array(11).fill(10),0]);
+  assert.deepEqual(await ev(()=>cityList.filter(c=>c.stateCode==='CO').map(c=>{const was=state.city;state.city=c.id;const n=neighboringCities().length;state.city=was;return n})),[...Array(11).fill(11),0,11]);
  },
  async 'the button fits on small and wide screens'({p,ev,both}){
   await ev(company);await both();

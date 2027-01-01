@@ -83,7 +83,12 @@ const regions={
    ['Airport Area',[52,53,54,55]],['Burnet Road Area',[56,57,58,59,60,61,62,63]],['St. Elmo Area',[64,65,66,67,68,69,70,71]],['East End',[72,73,74]],['Northeast Austin',[75,76,77,78,79]],
    ['The Domain Area',[80,81,82,83,84,85,86]],['Mount Bonnell Area',[87,88,89,90,91,92,93,94]],['North Lamar Area',[95,96,97,98,99,100,101,102]],['St. Johns Area',[103,104,105,106,107]],
    ['Westlake Area',[108,109,110,111,112,113,114,115,116]],['Southeast Austin',[117,118,119]],['Far South Austin',[120,121,122,123,124,125,126]],['Oak Hill Area',[127,128,129]],
-   ['Del Valle Area',[130,131,132,133]]]
+   ['Del Valle Area',[130,131,132,133]]],
+ 21:[['Downtown Area',[0,1,2,3]],['Mesa Junction Area',[4,5,6,7]],['Bessemer Area',[8,9,10,11,12]],['West Side Area',[13,14,15]],
+   ['East Side Area',[16,17,18,19]],['North Pueblo',[21,22,23,24,25,26,50]],['Belmont Area',[20,27,28,29,30,31]],['South Pueblo',[32,33,34,35,36]],
+   ['Southwest Pueblo',[37,38,39]],['Steel Mill Area',[40,41,42]],['St. Charles Mesa',[43,44,45,46,47]],['Airport Area',[48,49]],
+   ['Central Pueblo West',[51,52,53,54,55,56,57]],['North Pueblo West',[58,59,60,61]],['West McCulloch',[62,63,64,65]],['Lake Side',[66,67,68,69]],
+   ['Platteville Area',[70,71,72,73,74]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10]};

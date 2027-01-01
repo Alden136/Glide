@@ -62,6 +62,10 @@ const checks={
    return {before:read(14),dusk:read(18),bats:read(19),after:read(21),text:(at([5,19]),placeStatus(p))}},[String(at),String(spot)]);
   assert.deepEqual(r.before,[0,0,false]);assert.ok(r.dusk[0]>0&&r.dusk[1]===0);assert.equal(r.bats[2],true);assert.ok(r.after[1]>0&&r.after[0]===0&&!r.after[2],JSON.stringify(r));assert.equal(r.text,'Bats are flying');
  },
+ async 'a movie plays at the Mesa Drive-In after dark'({ev}){
+  const r=await ev(at=>{at=eval('('+at+')');const c=cityList[21],p=c.places.find(p=>p.kind==='dusk');return [p.name,...[19,23].map(h=>(at([5,h]),placeStatus(p)))]},String(at));
+  assert.equal(r[0],'Mesa Drive-In');assert.equal(r[1],'A movie is on');assert.match(r[2],/^Opens/);
+ },
  async 'two festivals a year fill their places for three days'({ev,p}){
   await ev(toAustin);await ev(company,['all']);
   const r=await ev(()=>{const go=(d,h)=>{state.clock=(d*24+h-9)*15},names=Array.from({length:56},(_,d)=>{go(d,12);return [...new Set(spots().list.map(p=>festivalAt(p)?.name).filter(Boolean))].join()}),zilker=spots().list.find(p=>p.name==='Zilker Park');

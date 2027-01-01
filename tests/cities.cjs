@@ -26,7 +26,8 @@ const published={
  17:[[85,1968,'667bb62bfa07']],
  18:[[123,4123,'d1787fbc8c27']],
  19:[[136,4167,'52eeeff753a8']],
- 20:[[134,3735,'b850616fc9e8']]
+ 20:[[134,3735,'b850616fc9e8']],
+ 21:[[75,2071,'9d579459251d']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
@@ -108,7 +109,7 @@ const checks={
   const look=()=>ev(()=>[...sheet.querySelectorAll('.state')].map(s=>{const head=s.querySelector('.state-head');
    return [head.querySelector('b').textContent,head.querySelector('small').textContent,head.getAttribute('aria-expanded'),[...s.querySelectorAll('[data-action^=switchcity],[data-action^=goals]')].map(b=>+b.dataset.action.split('-')[1])]}));
   // The state being played comes first, then the rest by name. States with a city of yours start open.
-  assert.deepEqual(await look(),[['Colorado','1 of 12 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17]],['Arizona','Phoenix','false',[]],['California','0 of 2 cities open','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
+  assert.deepEqual(await look(),[['Colorado','1 of 13 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17,21]],['Arizona','Phoenix','false',[]],['California','0 of 2 cities open','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
   const tap=code=>p.locator('#panel [data-action=cities-'+code+']').click();
   await tap('CO');await tap('NV');
   const after=await look();assert.deepEqual([after[0][2],after[0][3],after[5][2],after[5][3]],['false',[],'true',[14]]);

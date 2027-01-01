@@ -77,8 +77,8 @@ function lampsOf(set){
  source.work??=buildLamps(source).then(tiles=>{source.tiles=tiles;source.data=null;lampsReady++});
  return source.tiles;
 }
-const framesHold=(frames,x,y)=>frames.some(([fx,fy,{north,east,south}])=>cityFrames.some(([w,h],i)=>
- x>fx-w&&x<fx+(i&&east||w)&&y>fy-(i&&north||h)&&y<fy+(i&&south||h)));
+const framesHold=(frames,x,y)=>frames.some(([fx,fy,{north,east,south,west}])=>cityFrames.some(([w,h],i)=>
+ x>fx-(i&&west||w)&&x<fx+(i&&east||w)&&y>fy-(i&&north||h)&&y<fy+(i&&south||h)));
 const lampColors=['#ffc78a','#ffdca3','#f6efe2','#9fd4ff'];
 let lampGlow;
 function glowSprite(){

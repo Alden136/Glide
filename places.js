@@ -197,7 +197,7 @@ function placeStatus(p){
  const {go,leave}=crowdKinds[p.kind],open=openHours(p),fest=festivalAt(p);
  if(!openAt(p,h))return 'Opens '+hourText(open[0]);
  if(fest&&h<open[1])return festivalDay.leave[h]>=.9?'Crowd heading home':fest.name+' · Until '+hourText(open[1]);
- if(p.kind==='dusk'&&playing(p))return 'Bats are flying';
+ if(p.kind==='dusk'&&playing(p))return p.on||'Bats are flying';
  if(quietAt(p,day))return 'Quiet today';
  return leave[h]>=.9?'Crowd heading home':go[h]>=.9?'Crowd arriving':'Open until '+hourText(open[1]);
 }
