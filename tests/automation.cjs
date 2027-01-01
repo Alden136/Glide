@@ -45,7 +45,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    Object.assign(a,{refit:false,send:false,charge:false});
    const qty=capacity()-fleet.length,price=batchQuote({source:-1,target:0,qty}).cost;
    state.balance=price+9000;
-   state.paused=false;checkAutomation();
+   // A whole second, as rounding can make an hour a hair too short.
+   state.clock=Math.ceil(state.clock);state.paused=false;checkAutomation();
    const interval=busy=>{state.clock+=15;d.trip+=15*fleet.length*busy;checkAutomation()};
    a.budget=0;interval(1);out.push(fleet.length);
    a.budget=price-1;interval(1);out.push(fleet.length);
