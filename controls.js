@@ -268,7 +268,7 @@ function techFooter(i){
 function refreshControls(net){
  if(menu==='regional')regionalStatus();
  if(menu==='ports')refreshPortQuote();
- if(menu==='automation'&&+$('auto-meter').dataset.hour!==Math.floor(state.clock/15))refreshAutomation();
+ if(menu==='automation'&&$('auto-meter')&&+$('auto-meter').dataset.hour!==Math.floor(state.clock/15))refreshAutomation();
  if(menu==='settings')setText($('last-save'),storeOK?saveLabel():'Autosave unavailable');
  const eta=$('afford-time');
  if(!eta)return;
@@ -279,13 +279,15 @@ function refreshControls(net){
  setText(eta,income<=0?short(gap)+' short':'Affordable in ~'+(seconds<60?seconds+'s':seconds<3600?Math.ceil(seconds/60)+' min':Math.ceil(seconds/3600)+' hr'));
 }
 const extraPanels={
- regional:()=>['Operations',operationsTabs('regional')+regionalPanel()],
+ policies:()=>['Operations',operationsTabs('policies')+policyPanel()],
+ regional:()=>['Operations',operationsTabs('regional')+button('bulk','Buy or switch cars · '+cityName()+icon('chevron-right'),'plain')+regionalPanel()],
  automation:()=>['Operations',operationsTabs('automation')+automationPanel()],
  cells:()=>['Charging',chargingCars()],ports:()=>['Expand stations',portPanel()],
  branches:()=>['Your cities',branchPanel()],history:()=>['Activity',activityPanel()],
  composition:()=>['Fleet by model',compositionPanel()],explore:()=>['Map',explorePanel()]
 };
 function changeControl(el){
+ if(menu==='policies'&&el.dataset.policy)return changePolicy(el);
  if(menu==='regional'&&el.dataset.regionField)return regionChange(el);
  if(menu==='automation'&&el.dataset.rule)return changeAutomation(el);
  if(el.dataset.grow==null||menu!=='ports')return false;
@@ -297,9 +299,9 @@ function controlAction(a,id){
  if(a==='operations')a=operationsTarget(lastOperations);
  if(operationsPage(a)){
    if(sheet.open&&menu===a)return true;
-   if(a==='automation'&&level(47))show(a);
+   if(a==='automation'&&managersOpen()||a==='policies'&&hasOperations())show(a);
    if(a==='regional'&&level(48)){
-     if(sheet.open&&menu==='automation'&&regionDraft)show(a);
+     if(sheet.open&&(operationsPage(menu)||menu==='bulk'&&backTo==='regional')&&regionDraft)show(a);
      else regionAction(a);
    }
    return true;

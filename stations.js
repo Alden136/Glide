@@ -13,7 +13,7 @@ const kindAt=(z,b=state)=>b.stations?.[z]??fastHub;
 const usesPacks=z=>kindAt(z)===swapStation;
 const kindRoom=kind=>stationKinds[kind].size[1]+(kind===fastHub?4*level(19):0);
 const kindStart=kind=>stationKinds[kind].size[0]+(kind===fastHub?2*level(19):0);
-const fillTime=(kind,fast=level(9))=>stationKinds[kind].seconds*(kind===swapStation?1:1-.1*fast)/fillPace(state);
+const fillTime=(kind,fast=level(9),branch=state)=>stationKinds[kind].seconds*(kind===swapStation?1:1-.1*fast)/fillPace(branch);
 // What a station really has, with what a manager adds.
 const plugsAt=z=>state.ports[z]?state.ports[z]+extraPlugs(state):0;
 // The same at one district, where a depot may have fast chargers.

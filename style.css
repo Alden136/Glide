@@ -767,3 +767,7 @@ details h3{margin-top:18px}
 #region-trips:empty{display:none}
 [data-menu=regional] .foot small{text-align:center}
 [data-menu=regional] .primary{white-space:normal;line-height:1.15}
+.ops-staff>div{margin:0 0 8px}
+.ops-staff .row .face{width:32px;height:32px}
+.ops-tabs button{min-width:0;padding:0 3px}
+[data-menu=policies] .op-select select{min-width:0;max-width:100%}

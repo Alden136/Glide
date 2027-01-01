@@ -308,7 +308,7 @@ function refreshIncome(){
 }
 function hud(){
  checkRank();checkGoals();nextNews();
- $('operations-key').hidden=!level(47)&&!level(48);
+ $('operations-key').hidden=!hasOperations();
  $('quick-city').hidden=totalCities()<2;
  trafficDirty=true;
  refreshClock(true);
@@ -581,6 +581,7 @@ function turnHour(d,index,live){
  dailyEvents();
 }
 function advance(seconds,live,intermediate=false){
+ if(live&&seconds>0&&state.regional?.policy?.reuse)checkRegionalOrders(seconds);
  driveFleet(seconds,live,intermediate);
  if(seconds>0&&state.regional)advanceRegional(seconds,live);
 }
@@ -844,7 +845,7 @@ function tick(now){
  }
  if(!state.paused)advance(Math.max(0,now-prev)/1000*state.speed,true);
  prev=now;
- if(state.automation?.enabled&&level(47))checkAutomation();
+ if(state.automation?.enabled&&(state.manager||level(47)))checkAutomation();
 }
 let lastFrame=0,lastDrawn=0,napping=0;
 // A paused map only changes when something is touched. So after a moment it
@@ -1134,6 +1135,15 @@ function updatePanel(net){
    if(a!=='growports'&&!a.startsWith('port-')&&!a.startsWith('plug-')&&a!=='purchase')btn.disabled=price>0&&price>state.balance;
  });
 }
+function openServiceDistrict(z,focus=false){
+    const grant=expansionGrant();
+    markChange('districts');state.balance-=zonePrice(level(28),z);state.zones.push(z);openWeek(state,z);
+    if(hasSkill(state,'headStart')){giveCars(state,capacity()-fleet.length);deployCars(startCars,0)}
+    initDemand();planCharging();
+    if(grant){funds(grant);currentDay().grant=grant}
+    if(focus)keepView(z);else drawMap();
+    return grant;
+}
 function act(a){
  if(!ready)return;
  tick(Date.now());
@@ -1246,13 +1256,8 @@ function act(a){
     buyQty=1;show('buy');
  }else if(a==='unlock'){
     if(!nextZones().includes(zoneId)||state.balance<zonePrice(level(28),zoneId))return;
-    const grant=expansionGrant();
-    sheet.close(); // first, so the map is back where the player left it
-    markChange('districts');state.balance-=zonePrice(level(28),zoneId);state.zones.push(zoneId);openWeek(state,zoneId);
-    if(hasSkill(state,'headStart')){giveCars(state,capacity()-fleet.length);deployCars(startCars,0)}
-    initDemand();planCharging();
-    if(grant){funds(grant);currentDay().grant=grant}
-    keepView(zoneId);
+    sheet.close();
+    const grant=openServiceDistrict(zoneId,true);
     toast(grant?'First expansion grant  +'+money(grant):state.zones.length===districts.length?cityName()+' complete!':districts[zoneId].name+' is online');
  }else if(a.startsWith('partner-')){
     buyPartner(id);
@@ -1261,6 +1266,7 @@ function act(a){
  }else if(a.startsWith('level-')){
     if(state.balance<cost(id))return;
     markChange('research');state.balance-=cost(id);improveCities(()=>state.levels[id]++);
+    if(id===47)promoteManagerRules();
     if(id===18||id===21)fillWorkshops(fleet);
     if(id===10)for(const b of [state,...Object.values(state.others||{})])delete b.charging;
     if(id===33)planStreets();

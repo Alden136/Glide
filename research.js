@@ -70,8 +70,8 @@ const upgrades=[
  ['Border Lanes',3e6,4,[4],n=>borderShare(n)+'% of cars'+(n?', +'+25*n+'% fares':''),'More cars can drive to the next city at once, and those rides pay more.',,3,3],
  ['Airport Fleet',1e7,4,[23],n=>airportMost(n)+' cars'+(n?', +'+10*n+'% fares':''),'More cars on the airport route, and those rides pay more.',,3,4],
  ['Research Queue',10000,3,[3],n=>n?n+' lined up':'None','Line up what to research next.',,6],
- ['Autonomous Operations',25000,1,[7],null,'Set spending limits and rules for buying cars, expanding stations, upgrading cars and sending help.'],
- ['Regional Fleet Management',30000,4,[7],n=>['Off','Transfers','Schedules','Balancing','Shared space'][n],'Move idle cars over open border streets. Later levels add schedules, automatic balancing and shared depot spaces.',,3]
+ ['Autonomous Operations',25000,1,[7],null,'Customize manager priorities, fleet targets, district expansion and dispatch. Works in cities without staff too.'],
+ ['Regional Fleet Management',30000,4,[7],n=>['Off','Transfers','Schedules','Balancing','Shared space'][n],'Transfer cars, set fleet standards, invest and save on bulk orders. Add charging, forecasts and shared parking at higher levels.',,3]
 ];
 const requirements=id=>upgrades[id][3].filter(i=>!level(i));
 const techPrice=i=>Math.round(upgrades[i][1]*(upgrades[i][7]||1.85)**level(i));
@@ -122,7 +122,7 @@ function upgradeCard(i){
  let html='<section class="foot card"><div class="card-top"><h3>'+label+'</h3><span>'+(max>1?'Level '+n+' of '+max:done?'Owned':'')+'</span></div><p>'+detail+'</p>';
  html+='<div class="change"><b>'+value(n)+'</b>'+(done?'':icon('arrow-right')+'<b>'+value(n+1)+'</b>')+(done||missing.length||tab<0?'':'<small>'+estimate(i)+'</small>')+'</div>';
  if(n&&i===48)html+=button('regional','Regional fleet'+icon('chevron-right'),'plain');
- if(n&&i===47)html+=button('automation','Manage rules'+icon('chevron-right'),'plain');
+ if(n&&i===47)html+=button('automation','Manager controls'+icon('chevron-right'),'plain');
  if(n&&i===24)html+=button('marketing',icon('megaphone')+'Open Marketing','plain');
  if(n&&i===22)html+='<select aria-label="'+label+' district" data-district="centerZone">'+state.zones.map(z=>'<option value="'+z+'" '+(state.centerZone===z?'selected':'')+'>'+districts[z].name+'</option>').join('')+'</select>';
  if(n&&i===34&&intercityOpen())html+=button('colfax',icon('route')+'See the route','plain');
