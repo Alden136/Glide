@@ -125,10 +125,16 @@ const places={
   // Trees, umbrellas at the cafes and a plaza with flags on the near bank.
   art+=grove([[3,20,.95],[9,20.6,1],[20,21,1],[26,23,1],[49,22.4,1],[61,18.8,.95],[67,18.4,1],[72,18.6,.9]],tone,'#5f8f52');
   art+=paint(slab(27,46.4,20,7,.05),tone(pave))+form([...ring(37,49.6,[3.2,2.2],0,[3.2,2.2],.7,stone,{n:22}),disc(37,49.6,3.2,2.2,.7,stone,22)])+paint(oval(37,49.6,2.7,1.8,.73,22),on('#7fb4ba'))+lines([-1.4,0,1.4].map(a=>[[37+a*.3,49.6,.8],[37+a*.7,49.6,3-Math.abs(a)*.5],[37+a,49.6,1]]),on('#e6f3f3'),.26);
-  art+=form([...cube(3,41.4,15,7.6,0,4.6,'#c69a6a','#8d8a80'),...cube(2.7,41.1,15.6,8.2,4.6,.5,'#e0d2b2','#9a968a')])+panes([...grid(front(49.04),3.6,.3,13.8,3.4,6,1,.8,.95),...grid(right(18.04),42,.3,6.4,3.4,3,1,.8,.95)],glass)+form([[[[3,49,3.9],[18,49,3.9],[18,50.6,3.1],[3,50.6,3.1]],'#a4574a',[0,1,1]]]);
+  art+=grove([[2,38,1]],tone,'#5f8f52')+people([[4,34.4,'#4f7286'],[8,35.2,'#d9d4c8']],tone,glow)+lamps([[10.4,35.6]],tone,glow,3);
+  // The old station of tan brick, with dark bands between its windows and a
+  // stepped top floor.
+  const tan='#c6a173',tan2='#d2b184',band='#5d534c';
+  const bands=(x,w,y,h,n)=>panes(Array.from({length:n},(_,i)=>patch(front(y+.04),x+(i+.25)*w/n,.5,w/n*.5,h-1)),tone(band))+panes(Array.from({length:n},(_,i)=>[.9,3.5,6.1].filter(z=>z+1.5<h).map(z=>patch(front(y+.07),x+(i+.25)*w/n,z,w/n*.5,1.5))).flat(),glow?'#ffdc98':tone('#6f97a8'));
+  art+=panes([shade(18.4,41.6,7.4,7)],shadow)+form([...cube(3,41.4,15.4,7.4,0,7.2,tan,'#a39a8a'),...cube(5.6,42,10.2,5,7.2,2.6,tan2,'#a39a8a'),...cube(9,42,3.4,3.4,9.8,1.1,tan,'#a39a8a')])+bands(3.2,4.6,48.8,7.2,2)+bands(13.6,4.6,48.8,7.2,2)+panes(Array.from({length:3},(_,i)=>[.9,3.5].map(z=>patch(right(18.44),42.4+i*2.2,z,1.2,1.5))).flat(),glow?'#ffdc98':tone('#6f97a8'))+panes(Array.from({length:3},(_,i)=>patch(right(18.42),42.4+i*2.2,5.2,1.2,1.6)),tone(band))+panes(grid(front(47.04),6,7.7,9.4,1.5,6,1,.5,1),tone(band));
+  art+=form([...cube(7.6,48.6,6,1.2,0,8,tan2,'#b0a694'),...cube(8.6,49.8,4,1.5,3.1,.4,'#4f4640')])+panes([patch(front(49.84),9.4,.1,2.4,2.9)],tone('#4f4640'))+panes([patch(front(49.84),8.2,4.3,1,1.5),patch(front(49.84),10.1,4.3,1,1.5),patch(front(49.84),12,4.3,1,1.5)],glow?'#ffdc98':tone('#6f97a8'))+onSign('STATION',8.1,49.86,6.5,.5,.42,on('#5d8a80'),.17)+lines([[[5.8,47,10.6],[15.6,47,10.6]],...[5.8,8.2,10.7,13.1,15.6].map(x=>[[x,47,9.8],[x,47,10.7]])],tone('#3f4b4a'),.12);
   art+=umbrellas([[21,43,'#a4574a'],[24,45.4,'#d8cba9'],[21.4,47.6,'#5d7f6a'],[51,42.6,'#4f7286'],[54.6,44.4,'#d8cba9'],[58.6,42,'#a4574a']],tone,glow);
-  art+=grove([[24.6,40.6,1],[30,43.4,1.05],[44.6,43.6,1.05],[48.6,47.6,1.1],[54,49.4,1.15],[61,46.6,1.15],[67,42.4,1.15],[70.6,48.4,1.1],[64,37.6,1],[71,35.6,1],[2,38,1]],tone,'#5f8f52');
-  return art+people([[4,34.4,'#4f7286'],[8,35.2,'#d9d4c8'],[20,37.4,'#a4574a'],[30,40,'#c79a48'],[38.6,42,'#5f7d63'],[40,41.6,'#d9d4c8'],[49,39.6,'#4f7286'],[60,34.6,'#a4574a'],[67,31.8,'#d9d4c8'],[32,48,'#a4574a'],[43,48.6,'#4f7286'],[41.6,51,'#c79a48'],[30,24.6,'#d9d4c8'],[7,20.6,'#c79a48']],tone,glow)+lamps([[10.4,35.6],[21,38.6],[34.6,41.6],[46,40.6],[58,35.6],[69.6,32.4]],tone,glow,3);
+  art+=grove([[24.6,40.6,1],[30,43.4,1.05],[44.6,43.6,1.05],[48.6,47.6,1.1],[54,49.4,1.15],[61,46.6,1.15],[67,42.4,1.15],[70.6,48.4,1.1],[64,37.6,1],[71,35.6,1]],tone,'#5f8f52');
+  return art+people([[20,37.4,'#a4574a'],[30,40,'#c79a48'],[38.6,42,'#5f7d63'],[40,41.6,'#d9d4c8'],[49,39.6,'#4f7286'],[60,34.6,'#a4574a'],[67,31.8,'#d9d4c8'],[32,48,'#a4574a'],[43,48.6,'#4f7286'],[41.6,51,'#c79a48'],[30,24.6,'#d9d4c8'],[7,20.6,'#c79a48']],tone,glow)+lamps([[21,38.6],[34.6,41.6],[46,40.6],[58,35.6],[69.6,32.4]],tone,glow,3);
  }},
  // Rosemount: a pink stone mansion from 1893 with 37 rooms, its round tower,
  // porches, tall chimneys and a carriage house in the garden.
@@ -241,7 +247,7 @@ const places={
  pbzoo:{lot:[66,50],ground:'#7f9d5a',scale:1.5,draw({form,tone,glow,lit,rock,figure}){
   const stone='#cdb183',stone2='#b39467',roof='#7a5f4e',dark=glow?'#ffdc98':lit?tone('#4b4546'):tone('#566066'),path=tone('#d3c4a2');
   const wander=(list,w)=>line(bend(list,.03).slice(0,-5),path,w);
-  let art=paint(slab(0,44.6,66,5.4,.03),tone('#c9c0ac'))+wander([[33,45],[33,38],[22,33],[9,31],[7,20],[16,15],[30,17],[38,22],[50,20],[60,24],[59,34],[47,37],[36,37],[33,45]],2.2)+wander([[30,17],[33,24],[33,38],[33,45],[30,17]],2);
+  let art=paint(slab(0,44.6,66,5.4,.03),tone('#c9c0ac'))+wander([[37.1,45],[35,38],[22,33],[9,31],[7,20],[16,15],[30,17],[38,22],[50,20],[60,24],[59,34],[47,37],[39,37],[37.1,45]],2.2)+wander([[30,17],[33,24],[35,38],[37.1,45],[30,17]],2);
   // The stone house with its tower.
   const course=(x,y,w,d,h)=>lines(Array.from({length:Math.floor(h/1.05)},(_,k)=>.9+k*1.05).flatMap(z=>[[[x,y+d+.02,z],[x+w,y+d+.02,z]],[[x+w+.02,y,z],[x+w+.02,y+d,z]]]),tone(stone2,.95),.1);
   const house=(x,y,w,d,h,rise)=>panes([shade(x+w,y,d,h+1,66)],shadow)+form(cube(x,y,w,d,0,h,stone))+course(x,y,w,d,h)+form(pitched(flat,x-.6,y+d+.6,w+1.2,d+1.2,h,rise,roof,stone));
@@ -261,37 +267,64 @@ const places={
   art+=zebra(44.4,28.2,1)+zebra(53.6,30,-1)+lines([.8,1.5].map(z=>Array.from({length:24},(_,i)=>[49+9*Math.cos(-.1+i*.145),29.4+5*Math.sin(-.1+i*.145),z])),tone('#8a6a4a'),.2)+lines(Array.from({length:12},(_,i)=>[[49+9*Math.cos(-.1+i*.303),29.4+5*Math.sin(-.1+i*.303),0],[49+9*Math.cos(-.1+i*.303),29.4+5*Math.sin(-.1+i*.303),1.7]]),tone('#7a5a3e'),.28);
   // A barn for the farm animals, with goats outside.
   art+=panes([shade(12,35,6,5,66)],shadow)+form([...cube(4,35,8,6,0,3.8,'#a4574a'),...pitched(flat,3.6,41.4,8.8,6.8,3.8,3,'#8d8a80','#a4574a',{across:true})])+panes([patch(front(41.04),6.4,.1,3.2,2.9)],tone('#4a3b34'))+lines([[[3.6,41.45,3.8],[8,41.45,6.8],[12.4,41.45,3.8]],[[6.4,41.08,.1],[6.4,41.08,3],[9.6,41.08,3],[9.6,41.08,.1]]],tone('#eae3d2'),.26)+[[15,38.6,1],[18,40.4,-1],[15.6,41.6,1]].map(([x,y,f])=>figure([[0,0],[0,1],[.2,1.3],[1.2,1.25],[1.6,1.8],[2,1.7],[1.9,1.4],[1.5,.9],[1.4,0],[1.15,0],[1.1,.7],[.4,.7],[.25,0]],x,y,'#e6e0d0',{size:.9,depth:.4,flip:f})).join('');
-  // The stone gate with its sign, ticket booth and fence.
-  const pillar=x=>form([...cube(x,42.6,2,2,0,4.6,stone,'#e0cba0'),...cube(x-.2,42.4,2.4,2.4,4.6,.5,'#e0cba0')])+course(x,42.6,2,2,4.6);
-  art+=pillar(25.6)+pillar(38.6)+form(cube(27.4,43.2,11.4,.7,4.4,2.5,'#4f6f58','#6b8a72'))+onSign('PUEBLO ZOO',28.3,43.94,4.96,.66,.68,glow?'#ffe7b4':tone('#f0e7cf'),.24)+lines([[[1,43.6,1.5],[25.4,43.6,1.5]],[[40.8,43.6,1.5],[65,43.6,1.5]],...Array.from({length:25},(_,i)=>[[1+i,43.6,0],[1+i,43.6,1.8]]),...Array.from({length:25},(_,i)=>[[41+i,43.6,0],[41+i,43.6,1.8]])],tone('#3c4a42'),.12);
+  // The entrance: a low building with a shingled roof, and in front of it the
+  // sandstone tower with a zebra under its flared roof. Black gates beside it.
+  const shingle='#806a5c',tan='#c99f68';
+  art+=panes([shade(31,40.6,4,3)],shadow)+form(cube(13,40.4,18,4,0,3,'#c9a877'))+panes([...grid(front(44.44),13.6,.4,11,2,5,1,.8,.95),...grid(right(31.04),41,.4,2.8,2,2,1,.8,.95)],dark)+form(pitched(flat,12,45.2,20,5.6,3,1.9,shingle,'#c9a877',{hip:2.4}));
+  const tx=25.6,ty=43.2;
+  art+=panes([[[tx+4,ty+4,.05],[tx+4,ty,.05],[tx+8.6,ty-1.8,.05],[tx+8.6,ty+2.2,.05]]],shadow)+form(cube(tx,ty,4.4,4.2,0,9.4,tan))+form(ring(tx+2.2,ty+2.1,[4.4,4.3],9.2,[2.1,2],11.2,shingle,{n:4,from:pi/4,to:pi/4+2*pi}))+form(ring(tx+2.2,ty+2.1,[1.7,1.6],11.2,[1.7,1.6],11.8,'#5d4c42',{n:4,from:pi/4,to:pi/4+2*pi}))+form(ring(tx+2.2,ty+2.1,[2.5,2.4],11.7,[.05,.05],13.1,shingle,{n:4,from:pi/4,to:pi/4+2*pi}));
+  const Z=(a,z)=>[tx+1.05+a,ty+4.26,5+z],ink=glow?'#ffe7b4':tone('#3a342e');
+  art+=paint([[.1,0],[0,1.2],[.3,2.2],[.75,2.8],[.85,3.3],[1.1,2.9],[1.5,2.6],[2.2,1.8],[2.15,1.4],[1.75,1.35],[1.25,1.6],[1.15,.9],[1.4,0]].map(p=>Z(...p)),ink)+lines([[[.1,.7],[1,.5]],[[.15,1.3],[.95,1.2]],[[.45,2],[1,1.8]],[[.9,2.5],[1.2,2.1]]].map(l=>l.map(p=>Z(...p))),tone(tan),.18)+onSign('ZOO',tx+.75,ty+4.26,2.5,.68,.78,ink,.3)+onSign('PUEBLO',tx+.72,ty+4.26,1.55,.33,.3,ink,.13);
+  const gate=tone('#2f3634');
+  art+=lines([[32,45.2],[35.4,45.2],[38.8,45.2],[42.2,45.2]].flatMap(([x,y],i,l)=>[[[x,y,0],[x,y,3]],...(l[i+1]&&i!==1?[[[x,y,2.9],[l[i+1][0],y,2.9]],...Array.from({length:7},(_,k)=>[[x,y,.4+k*.38],[l[i+1][0],y,.4+k*.38]])]:[])]),gate,.14)+lines([[32,45.2],[35.4,45.2],[38.8,45.2],[42.2,45.2]].map(([x,y])=>[[x,y,0],[x,y,3.05]]),gate,.3);
+  art+=lines([[[1,43.6,1.5],[13,43.6,1.5]],[[42.2,43.6,1.5],[65,43.6,1.5]],...Array.from({length:13},(_,i)=>[[1+i,43.6,0],[1+i,43.6,1.8]]),...Array.from({length:24},(_,i)=>[[42.2+i,43.6,0],[42.2+i,43.6,1.8]])],tone('#3c4a42'),.12);
   art+=umbrellas([[38,31,'#a4574a'],[41.4,33.4,'#d8cba9'],[37.6,34.2,'#4f7286']],tone,glow);
-  return art+grove([[3.4,26,1.2],[3,14,1.2],[30,29,1.05],[26,37,1.1],[62.6,18,1.15],[63,30,1.2],[61.4,40,1.2],[53,40.4,1.15],[46.6,41,1.1],[21.6,41.6,1.05],[36,13.4,1.05]],tone,'#4f8549')+people([[35.4,47.6,'#4f7286'],[38,46.6,'#a4574a'],[33,46.4,'#d9d4c8'],[29,46.8,'#c79a48'],[22.6,31.6,'#5f7d63'],[17,31.4,'#a4574a'],[44,19.6,'#d9d4c8'],[48,20.4,'#4f7286'],[52,20.2,'#c79a48'],[35.6,26,'#8a6f9a'],[57.4,35,'#a4574a'],[13.6,34,'#4f7286']],tone,glow)+lamps([[22.6,40.4],[38.6,38.6],[9.4,28.6],[43,23.4]],tone,glow,2.9);
+  return art+grove([[3.4,26,1.2],[3,14,1.2],[30,29,1.05],[62.6,18,1.15],[63,30,1.2],[61.4,40,1.2],[53,40.4,1.15],[47.6,41.4,1.1],[36,13.4,1.05]],tone,'#4f8549')+people([[36.4,47.4,'#4f7286'],[39,46.8,'#a4574a'],[34,48.2,'#d9d4c8'],[20,46.8,'#c79a48'],[22.6,31.6,'#5f7d63'],[17,31.4,'#a4574a'],[44,19.6,'#d9d4c8'],[48,20.4,'#4f7286'],[52,20.2,'#c79a48'],[35.6,26,'#8a6f9a'],[57.4,35,'#a4574a'],[14,33.4,'#4f7286']],tone,glow)+lamps([[30,37],[42,38.6],[9.4,28.6],[43,23.4]],tone,glow,2.9);
  }},
- // CSU Pueblo on its hill: pale concrete buildings from the 1960s with deep
- // windows, the library tower, and the round fountain in the middle.
+ // CSU Pueblo on its hill: the library, wide and pale with bays of blue glass
+ // and a block on top, the white colonnade on its brick plaza, and the visitor
+ // center with its giant dish.
  csup:{lot:[72,54],ground:'#93a063',scale:1.6,draw({form,tone,glow,lit}){
   const con='#cfc3ab',con2='#b7a98f',roof='#a39c8e',dark=glow?'#ffdc98':lit?tone('#4b4546'):tone('#55656c'),pave=tone('#cdbfa0'),red='#9a4640',blue='#3f6590';
-  let art=paint(oval(36,31,15,9,.03,36),pave)+lines([[[36,31,.04],[36,48.6,.04]],[[36,31,.04],[4,27,.04]],[[36,31,.04],[70,27,.04]],[[36,31,.04],[20,50,.04]],[[36,31,.04],[56,50,.04]]],pave,2)+lines([12.4,9].map(r=>{const l=oval(36,31,r,r*.6,.05,36);return [...l,l[0]]}),tone('#b3a482'),.16);
+  let art=paint(oval(36,31,15,9,.03,36),pave)+paint(oval(36,31,12.4,7.44,.045,36),tone('#a9705e'))+lines([[[36,38,.04],[36,48.6,.04]],[[24,29.5,.04],[4,27,.04]],[[48,29.5,.04],[70,27,.04]],[[27,37.5,.04],[20,48.6,.04]],[[44,37.5,.04],[51,48.6,.04]]],pave,2)+lines([10.4,8.2].map(r=>{const l=oval(36,31,r,r*.6,.05,36);return [...l,l[0]]}),tone('#b3a482'),.16);
   const ribs=(x,y,w,d,z,h,step=1.5,c=con)=>lines([...Array.from({length:Math.round(w/step)+1},(_,i)=>[[x+i*w/Math.round(w/step),y+d+.12,z],[x+i*w/Math.round(w/step),y+d+.12,z+h]]),...Array.from({length:Math.round(d/step)+1},(_,i)=>[[x+w+.12,y+i*d/Math.round(d/step),z],[x+w+.12,y+i*d/Math.round(d/step),z+h]])],tone(c,.98),.36);
   const slabs=(x,y,w,d,h,floors,step)=>{const fl=h/floors;return panes([shade(x+w,y,d,h*.8,72)],shadow)+form(cube(x,y,w,d,0,h,con2))+Array.from({length:floors},(_,k)=>panes([patch(front(y+d+.05),x+.4,k*fl+.9,w-.8,fl-1.5),patch(right(x+w+.05),y+.4,k*fl+.9,d-.8,fl-1.5)],dark)).join('')+ribs(x,y,w,d,.3,h-.3,step)+form([...cube(x-.4,y-.4,w+.8,d+.8,h-.1,1,con,roof),...cube(x+w*.3,y+d*.3,w*.3,d*.35,h+.9,1.2,con2,roof)])};
   art+=grove([[3,4,1.2],[4,14,1.2],[22.4,6,1.15],[50,5,1.15],[69,4,1.2],[25.6,13.6,1]],tone,'#64884d');
-  // Left: a hall for science. Middle: the library. Right: the student center.
-  art+=slabs(6,6,15,9,8,2);
-  const lx=28,ly=5,lw=18,ld=13;
-  art+=panes([shade(lx+lw,ly,ld,12,72)],shadow)+form(cube(lx+2,ly+2,lw-4,ld-4,0,4,'#8f8674'))+panes([...grid(front(ly+ld-1.95),lx+2.4,.3,lw-4.8,3.3,7,1,.86,.96),...grid(right(lx+lw-1.95),ly+2.4,.3,ld-4.8,3.3,5,1,.86,.96)],dark)+form([...[0,1,2,3,4].map(i=>cube(lx+.3+i*4.1,ly+ld-1.3,1,1,0,4,con)),...[0,1,2].map(i=>cube(lx+lw-1.3,ly+.3+i*4,1,1,0,4,con))].flat())+form(cube(lx,ly,lw,ld,4,11,con2))+
-   [0,1,2].map(k=>panes([patch(front(ly+ld+.05),lx+.5,4.9+k*3.4,lw-1,2.2),patch(right(lx+lw+.05),ly+.5,4.9+k*3.4,ld-1,2.2)],dark)).join('')+ribs(lx,ly,lw,ld,4,11,1.8)+form([...cube(lx-.5,ly-.5,lw+1,ld+1,14.9,1.3,con,roof),...cube(lx+5,ly+3.6,7,4.6,16.2,2,con2,roof)])+onSign('CSU PUEBLO',lx+2.2,ly+ld+.56,15.16,.92,.4,glow?'#ffe7b4':tone(blue),.2);
+  // The science hall: a pale box that hangs over a darker ground floor.
+  const overhang=(x,y,w,d,h)=>panes([shade(x+w,y,d,h*.8)],shadow)+form(cube(x+1,y+1,w-2.4,d-1.6,0,3,'#9a8a74'))+panes([patch(front(y+d-.56),x+2,.3,2.2,2.1),patch(front(y+d-.56),x+9,.3,3.4,2.1),patch(right(x+w-1.36),y+2,.3,4,2.1)],dark)+form([...cube(x,y,w,d,2.8,h-2.8,'#d8d2c2',roof),...cube(x-.15,y-.15,w+.3,d+.3,h-.3,.5,'#e4dfd1',roof),...cube(x+4,y+2.6,4,3,h+.2,1,con2,roof)])+panes([patch(front(y+d+.05),x+1.2,h-3.4,6.4,2)],tone('#a79c88'))+panes(grid(front(y+d+.08),x+1.4,h-2.9,6,1.1,6,1,.86,.96),dark)+lines([[[x+1.2,y+d+.1,h-3.4],[x+7.6,y+d+.1,h-3.4]]],tone('#ece7da'),.34)+lines([x+8.8,x+12].map(u=>[[u,y+d+.05,3],[u,y+d+.05,h-.4]]),tone('#bdb5a3'),.1)+form([0,1,2].flatMap(i=>cube(x+w,y+1.4+i*2.6,.5,.9,h-3.6,2.4,'#b9ae9a')))+panes([0,1,2].map(i=>patch(right(x+w+.54),y+1.6+i*2.6,h-3.3,.5,1.9)),dark);
+  art+=overhang(5,5.6,17,10,8);
+  const lx=25,ly=5,lw=25,ld=11,sky=glow?'#ffdc98':lit?tone('#4b4f58'):tone('#55809c');
+  // A bay of glass that stands out from the front wall, with its white bars.
+  const bay=(x,w,y,z,h,d=.8)=>form(cube(x,y,w,d,z,h,'#4f7690','#dcd5c4'))+panes([patch(front(y+d+.04),x+.15,z+.2,w-.3,h-.5),patch(right(x+w+.04),y+.1,z+.2,d-.15,h-.5)],sky)+lines([...Array.from({length:Math.round(w/.9)-1},(_,i)=>[[x+(i+1)*w/Math.round(w/.9),y+d+.08,z+.2],[x+(i+1)*w/Math.round(w/.9),y+d+.08,z+h-.3]]),...Array.from({length:Math.floor(h/1.3)-1},(_,i)=>[[x+.1,y+d+.08,z+1.3*(i+1)],[x+w-.1,y+d+.08,z+1.3*(i+1)]])],tone('#dfe3e2'),.11);
+  const slits=(list,y,z,h)=>panes(list.map(x=>patch(front(y+.04),x,z,.5,h)),dark);
+  art+=panes([shade(lx+lw,ly,ld,7.4,72)],shadow)+form(cube(lx,ly,lw,ld,0,7.4,con,roof))+form(cube(lx-.2,ly-.2,lw+.4,ld+.4,7.2,.5,'#dcd1bb',roof));
+  art+=panes([shade(lx+18.4,ly+1.6,6,6,lx+lw).map(([a,b])=>[a,b,7.75])],shadow)+form([...cube(lx+8,ly+1.6,10.4,6.4,7.7,7,con,roof),...cube(lx+7.8,ly+1.4,10.8,6.8,14.5,.5,'#dcd1bb',roof)])+form([...cube(lx+9,ly+2.4,2.6,2.6,15,1.2,'#9a7a64','#8a7462'),...cube(lx+14.6,ly+2.4,2.6,2.6,15,1.2,'#9a7a64','#8a7462')])+lines([[[lx+9.6,ly+3.4,16.2],[lx+9.6,ly+3.4,18.6]],[[lx+10.8,ly+3.4,16.2],[lx+10.8,ly+3.4,17.8]]],tone('#8b979b'),.13);
+  art+=bay(lx+12,3.4,ly+8,8.2,6,.3)+slits([lx+10,lx+17],ly+8,9,1.5)+slits([lx+10,lx+17],ly+8,12,1.5)+panes([0,1,2].map(i=>patch(right(lx+18.44),ly+2.6+i*1.8,9.6,.5,3.6)),dark);
+  art+=panes([patch(front(ly+ld+.04),lx+.5,2.7,lw-1,.8),patch(right(lx+lw+.04),ly+.5,2.7,ld-1,.8)],dark)+slits([lx+7.4,lx+8.6,lx+11.4,lx+12.8,lx+20.4,lx+21.6],ly+ld,4.4,1.8)+panes([0,1,2,3].map(i=>patch(right(lx+lw+.04),ly+1.6+i*2.3,4.4,.5,1.8)),dark);
+  art+=bay(lx+1.6,4.6,ly+ld,0,7.9)+bay(lx+14.4,4.2,ly+ld,.4,6.6,.5)+bay(lx+22.6,2,ly+ld,0,6.4)+onSign('CSU PUEBLO',lx+7,ly+ld+.06,.6,.47,.62,glow?'#ffe7b4':tone(blue),.2);
   art+=slabs(53,7,15,10,6.6,2)+form([...cube(52.4,16.6,16.2,3.2,3.4,.5,blue,'#5a7ea5')])+lines([53,58,63,68].map(x=>[[x,19.4,0],[x,19.4,3.4]]),tone(con),.4);
-  // The fountain and the clock.
-  art+=form([...ring(36,31,[5,3.2],0,[5,3.2],.9,con,{n:26}),disc(36,31,5,3.2,.9,'#d9cdb4',26)])+paint(oval(36,31,4.4,2.7,.93,26),glow?'#8cc0c8':tone('#5f9fab'))+lines([-2.4,-1.2,0,1.2,2.4].map(a=>[[36+a*.5,31,1],[36+a*.8,31,4.4-Math.abs(a)*.8],[36+a*1.2,31,1.1]]),tone('#e6f3f3',glow?1.3:1),.28);
+  // The white colonnade on its plaza of brick.
+  const col=a=>[36+3.9*Math.cos(a),31.4+2.9*Math.sin(a)],posts=list=>form(list.flatMap(a=>{const [x,y]=col(a);return [...ring(x,y,[.42,.42],.6,[.34,.34],4.9,'#ece6d8',{n:10}),...ring(x,y,[.6,.6],4.7,[.6,.6],5.1,'#f4efe2',{n:10})]}));
+  const around=[0,1,2,3,4,5,6,7].map(i=>pi/8+i*pi/4).sort((a,b)=>near(col(a))-near(col(b)));
+  art+=panes([oval(38.2,30,5.8,4.1,.06,28)],shadow)+form([...ring(36,31.4,[5.2,4],0,[5.2,4],.3,'#d8d0be',{n:30}),disc(36,31.4,5.2,4,.3,'#d8d0be',30),...ring(36,31.4,[4.6,3.5],.3,[4.6,3.5],.6,'#ece6d8',{n:30}),disc(36,31.4,4.6,3.5,.6,'#c9bfa8',30)])+posts(around.slice(0,4))+form(ring(36,31.4,[1.4,1.1],.6,[1.4,1.1],1.1,'#b7a98f',{n:16}))+form([disc(36,31.4,1.4,1.1,1.1,'#cfc3ab',16)])+posts(around.slice(4));
+  // Its flat round roof is open in the middle.
+  art+=form([...ring(36,31.4,[4.7,3.6],5.1,[4.7,3.6],5.9,'#ece6d8',{n:32}),...ring(36,31.4,[5,3.9],5.9,[5,3.9],6.2,'#f4efe2',{n:32}),disc(36,31.4,5,3.9,6.2,'#e2dccd',32)])+paint(oval(36,31.4,2.7,2.05,6.23,24),tone('#a99c86'))+paint(oval(36.1,31.7,2.45,1.75,6.24,24),tone('#8f7f6c'));
   const kx=25.6,ky=33.6;
   art+=panes([shade(kx+1.4,ky,1.4,6)],shadow)+form([...cube(kx,ky,1.4,1.4,0,9,con),...cube(kx-.5,ky-.5,2.4,2.4,7.4,2.6,red,con)])+[front(ky+1.95),right(kx+1.95)].map((p,i)=>paint(Array.from({length:16},(_,k)=>p((i?ky:kx)+.7+.9*Math.cos(k*pi/8),8.7+.9*Math.sin(k*pi/8))),glow?'#fff3d2':tone('#f1ecdc'))+lines([[p((i?ky:kx)+.7,8.7),p((i?ky:kx)+.7,9.4)],[p((i?ky:kx)+.7,8.7),p((i?ky:kx)+1.15,8.6)]],tone('#3b3a38'),.14)).join('');
   // Low halls in front, one with a round lecture room.
   art+=slabs(4,37,14,8,5,1,1.4);
-  art+=panes([oval(62,40.6,8.4,5.4,.04,24)],shadow)+form([...ring(60.4,41.6,[7.4,5],0,[7.4,5],4.6,con2,{n:30}),...ring(60.4,41.6,[7.9,5.4],4.6,[7.9,5.4],5.6,con,{n:30}),disc(60.4,41.6,7.9,5.4,5.6,roof,30),...ring(60.4,41.6,[3.4,2.2],5.6,[3.4,2.2],6.8,con2,{n:20}),disc(60.4,41.6,3.4,2.2,6.8,roof,20)])+panes(Array.from({length:15},(_,i)=>{const a=-.75+i*.215,p=(b,z)=>[60.4+7.44*Math.cos(b),41.6+5.04*Math.sin(b),z];return [p(a-.055,.7),p(a+.055,.7),p(a+.055,3.9),p(a-.055,3.9)]}),dark);
+  // The visitor center: gray walls, a white band and a tower of red brick, with
+  // the dish on its lattice beside it.
+  const dish=(x,y,z,r)=>{const t=.62,n=[Math.cos(t)*.5,Math.cos(t)*.62,Math.sin(t)],u=[.78,-.63,0],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+   const at=(a,q,h)=>[0,1,2].map(k=>[x,y,z][k]+r*q*(Math.cos(a)*u[k]+Math.sin(a)*v[k])+h*n[k]),rim=q=>Array.from({length:26},(_,i)=>at(i*pi/13,q,.9*q*q));
+   return panes([oval(x+2,y-1,r*1.1,r*.7,.05,20)],shadow)+lines([[-1.5,1.3],[1.5,1.3],[1.5,-1.3],[-1.5,-1.3]].flatMap(([a,b],i)=>[[[x+a*1.3,y+b*1.3,0],[x+a*.5,y+b*.5,z]],[[x+a*1.3,y+b*1.3,0],[x+[b,-a][0]*.6,y-a*.6,z*.7]]]),tone('#565c5e'),.24)+paint(rim(1),tone('#e6e3da'))+paint(rim(.72),tone('#d6d4cb'))+paint(rim(.4),tone('#c6c5bd'))+lines([0,1,2,3,4,5].map(i=>[at(i*pi/6,1,.9),at(i*pi/6,.5,.25),at(0,0,0),at(i*pi/6+pi,.5,.25),at(i*pi/6+pi,1,.9)]),tone('#a9aaa4'),.1)+lines([[...rim(1),rim(1)[0]]],tone('#9a9c97'),.18)+lines([0,2,4].map(i=>[at(i*pi/3,.8,.6),at(0,0,2.6)]),tone('#6b7073'),.14)+line([at(0,0,2.4),at(0,0,2.9)],tone('#565c5e'),.5)};
+  const vx=55.4,vy=37.4;
+  art+=dish(vx+.6,vy+.6,6.6,4.5);
+  art+=panes([shade(vx+15,vy+3,6,4)],shadow)+form(cube(vx,vy+4,5.4,5.4,0,2.8,'#b9b0a0','#a39c8e'))+form([...cube(vx+5,vy+3,8,6.4,0,5,'#c9c2b2',roof),...cube(vx+4.8,vy+2.8,8.4,6.8,3.9,1.5,'#ece8dd','#b5b0a4')])+panes([patch(front(vy+9.64),vx+5.4,4.1,7.2,.7),patch(front(vy+9.44),vx+5.6,1,2.6,1.9),patch(front(vy+9.44),vx+10.8,.1,1.8,2.9),patch(right(vx+13.24),vy+3.4,4.1,5.6,.7),patch(right(vx+13.04),vy+4,1,4.4,1.9)],dark)+form(cube(vx+8.6,vy+8.8,1.9,1.5,0,7,'#a4634e','#8a5443'))+form([...cube(vx+13,vy+5,3,4.4,0,2.9,'#b9b0a0','#a39c8e')]);
   // A wolf on a stone, for the ThunderWolves.
   art+=form(cube(43.4,39.4,4.4,2,0,1.3,con2,con))+paint([[0,0],[.15,1],[-.5,1.4],[-.7,1.05],[-.4,1.7],[1.5,1.8],[2.1,2.6],[2.15,3.2],[2.4,2.9],[3.2,2.75],[3.15,2.4],[2.6,2.2],[2.3,1.3],[2.25,0],[1.95,0],[1.85,1],[.6,.95],[.4,0]].map(([a,b])=>[44.2+a,40.9,1.3+b]),tone('#4c565c'));
   art+=paint(slab(0,49.8,72,4.2,.05),tone('#5f6467'))+lines(Array.from({length:12},(_,i)=>[[1+i*5.7,51.9,.07],[4+i*5.7,51.9,.07]]),tone('#d9c58a'),.17)+form([...cab(10,50.3,'#d9d4c8'),...cab(40,52.3,red),...cab(60,50.3,blue)]);
-  return art+grove([[24.6,22,1.1],[49,22,1.1],[6,31,1.1],[13,32,1.15],[66,32,1.15],[23,40,1.05],[22,46.4,1.1],[30,44,1.1],[41,46,1.1],[50.6,45.6,1.1],[51,34,1.05],[69,47.6,1.1],[2.6,47.6,1.1]],tone,'#64884d')+people([[30,27,red],[33,25.6,blue],[40.4,26,'#d9d4c8'],[44,29,'#c79a48'],[28.6,32.4,blue],[33.4,36.6,'#5f7d63'],[38,37,red],[36.4,42,'#d9d4c8'],[35,46.4,blue],[16,29,'#c79a48'],[56,29.4,red],[20,35,'#d9d4c8']],tone,glow)+lamps([[31,38.4],[41.6,38.2],[14,26.4],[48.4,28]],tone,glow,3.2);
+  return art+grove([[24.6,22,1.1],[49,22,1.1],[6,31,1.1],[13,32,1.15],[67,30.4,1.1],[23,40,1.05],[22,46.4,1.1],[30,44,1.1],[41,46,1.1],[50.2,46.4,1],[2.6,47.6,1.1]],tone,'#64884d')+people([[24.6,27.4,red],[26.2,26.6,blue],[43.4,27,'#d9d4c8'],[45.4,30.6,'#c79a48'],[28.6,32.6,blue],[32.6,37.4,'#5f7d63'],[39.4,37.4,red],[36.4,42,'#d9d4c8'],[35,46.4,blue],[16,29,'#c79a48'],[56,29.4,red],[20,35,'#d9d4c8']],tone,glow)+lamps([[31,38.4],[41.6,38.2],[14,26.4],[48.4,28]],tone,glow,3.2);
  }},
  // The ThunderBowl at CSU Pueblo: stands on both sides of a bright field on
  // the edge of the prairie, with the press box and red and blue seats.
@@ -352,24 +385,29 @@ const places={
   art+=paint(slab(0,48.4,72,3.6,.05),tone('#5f6467'))+lines(Array.from({length:12},(_,i)=>[[1+i*5.7,50.2,.07],[4+i*5.7,50.2,.07]]),tone('#d9c58a'),.17)+form([...cab(12,48.8,'#d9d4c8'),...cab(50,50.5,'#4f7286')]);
   return art+grove([[3,25.3,.8],[15.6,25.3,.85],[22,25.3,.8],[25.6,25.5,.8],[46.4,25.3,.85],[50,25.3,.8],[57,25.3,.85],[68,25.3,.85],[36,29.4,.85],[36,37.4,.85],[36,45.6,.85],[3,46.6,1],[18,46.8,1],[31,46.8,1],[45,46.8,1],[57,46.8,1]],tone,'#5f8f52')+people([[31,26,'#a4574a'],[35.4,26.2,'#4f7286'],[41.6,25.6,'#d9d4c8'],[9,25.4,'#c79a48'],[62,25.4,'#8a6f9a'],[25,24.8,'#5f7d63'],[47,24.8,'#a4574a'],[35.4,33,'#d9d4c8'],[36.6,41,'#4f7286']],tone,glow)+lamps([[18,37],[54,37],[8,37],[64,37]],tone,glow,4.6)+form([...cube(65,45.2,.8,.8,0,8,sand),...cube(69,45.2,.8,.8,0,8,sand),...cube(64,45,6.8,1.1,5.4,4,teal,sand)])+onSign('MALL',64.7,46.14,6.2,.98,1.1,on('#f3ead6'),.32);
  }},
- // Lake Pueblo: blue water between shale bluffs, the marina with its rows of
- // sailboats, a boat ramp and a beach.
+ // Lake Pueblo: blue water below bluffs of sandstone over dark shale, the marina
+ // with rows of white boats, a boat ramp and a beach.
  lakepueblo:{lot:[74,54],ground:'#c2ab78',scale:1.65,draw({form,tone,glow,rock,boat,glass}){
   const water=tone('#3f7f96'),deep=tone('#367189'),sand=tone('#d9c594');
   const shore=[[0,17],[8,15.6],[14,18],[20,16],[30,17],[40,14],[52,15],[60,12.6],[74,13]],near=[[74,40],[66,41.6],[58,39.6],[49,42],[40,40],[31,43.4],[22,41.4],[13,45],[6,43],[0,45]];
   let art=paint([...shore.map(([x,y])=>[x,y-1.3,.02]),...near.map(([x,y])=>[x,y+1.5,.02])],sand)+paint([...shore,...near].map(p=>[...p,.04]),water)+paint([[0,24],[16,22.4],[34,23],[52,20.6],[74,20],[74,31],[56,32],[40,34],[22,33.6],[0,37]].map(p=>[...p,.05]),deep);
   art+=crests([[5,21,3],[13,26,2.6],[6,31,3],[17,35,2.4],[28,20,2.6],[61,17,3],[68,24,2.6],[57,35,3],[69,34,2.6],[8,39,2.4],[50,37,2.6]],tone('#8fbccb'));
-  // Bluffs of pale shale on the far shore, in layers.
-  const cliff=(a,top,h)=>rock(a,top.map(([x,y],i)=>[x,y,h+(i%3)*.5]),['#cdb587','#b99e70','#d6c095'],{step:1.5,seam:'#a08657',width:.14});
-  art+=cliff([[0,2],[13,1],[19,4],[17,10],[8,12],[0,12]],[[0,2.4],[12,1.6],[16,4.4],[14.6,8],[7,9.6],[0,9.4]],6.6)+cliff([[22,2],[36,1],[42,4],[39,9.4],[28,11.4],[21,8]],[[23.6,2.6],[35,1.8],[39,4.4],[36.4,7.4],[28,8.8],[23,6.8]],5)+cliff([[46,1],[62,.8],[74,1],[74,8.6],[62,8.4],[51,9.6],[45,6]],[[47.6,1.6],[62,1.4],[74,1.6],[74,6.2],[62,6],[52,7],[47.4,5]],8);
-  art+=[[7,[[4,5,.7],[9,4.6,.65]]],[5.4,[[29,4.6,.65],[34,4.4,.6]]],[8.4,[[54,4,.7],[60,3.6,.65],[67,4,.7],[71,3.4,.6]]]].map(([z,l])=>lift(grove(l,tone,'#66804a'),z)).join('');
+  // Bluffs on the far shore: grassy slopes, a band of dark shale and a cap of
+  // tan sandstone on top.
+  const bluff=(foot,high,tx=.5,ty=.42)=>{const cx=foot.reduce((s,p)=>s+p[0],0)/foot.length,cy=Math.min(...foot.map(p=>p[1])),pull=(k,z)=>foot.map(([x,y],i)=>[x<1?x:x>73?x:x+(cx-x)*k*tx,y+(cy-y)*k*ty,z+(z>1?(i%3)*.22:0)]);
+   return rock(pull(0,0),pull(.55,high*.5),['#a3a06a','#948f5e','#aca873'])+rock(pull(.55,high*.48),pull(.66,high*.72),['#77786c','#6a6b62','#808074'],{step:.6,seam:'#5f6058',width:.1})+rock(pull(.56,high*.7),pull(.62,high),['#cdb27c','#b99a66','#d6be8c'],{step:.9,seam:'#9a7d50',width:.14})};
+  art+=bluff([[0,1],[13,.6],[20,4],[18.6,11],[9,14],[0,13.4]],6.4)+bluff([[20,1],[36,.6],[45,4],[41,10.6],[29,13],[20,9]],5)+bluff([[45,1],[62,.6],[74,.8],[74,10],[62,10.4],[50,11.4],[43,6]],7.2);
+  const shrubs=[[3,13.6],[6.4,12.4],[12,13.6],[16.4,11.6],[20.4,12.6],[24.6,12.6],[30,13.8],[35.4,12.4],[41,11.2],[46,11.6],[54,12],[58.6,11],[64,11],[70,11]];
+  art+=grove(shrubs.map(([x,y],i)=>[x,y,.5+(i%3)*.1]),tone,'#55703f')+[[6.4,[[5,4.6,.5],[9.6,5.4,.6],[12,3.6,.5]]],[5,[[27,4.4,.55],[33,3.6,.5]]],[7.2,[[52,3.4,.55],[59,4.4,.6],[65,2.8,.5],[70,4.2,.55]]]].map(([z,l])=>lift(grove(l,tone,'#55703f'),z+.2)).join('')+lines([[5,10.6],[9.6,11.4],[14.4,9],[27,11],[33,11],[39,8.6],[52,9.6],[58,8.8],[66,8.8],[71,8.4]].map(([x,y],i)=>[[x,y,.9+(i%2)*.3],[x+.02,y,.95+(i%2)*.3]]),tone('#5f7546'),.9);
   // The marina: a floating pier with slips on both sides.
   const px=33,wood='#b79a70';
   const dock=(x,y,w,d)=>paint([[x+.6,y+d,.07],[x+w+.6,y+d-.3,.07],[x+w+.6,y-.3,.07],[x+.6,y-.3,.07]],shadow)+form(cube(x,y,w,d,.12,.36,wood,'#cbb288'));
   const sail=(x,y,c,flip=1)=>{const hull=[[-2.1,-.55],[1.1,-.6],[2.5,0],[1.1,.6],[-2.1,.55]].map(([u,v])=>[x+u*flip,y+v]);return panes([hull.map(([a,b])=>[a+.6,b-.25,.08])],shadow)+form(prism(hull,.1,.65,'#ece8dc','#d8cba9'))+form(cube(x-.9,y-.3,1.6,.6,.75,.4,'#5d7f8a','#ece8dc'))+lines([[[x+.3*flip,y,.8],[x+.3*flip,y,7]],[[x+.3*flip,y,1.9],[x-1.9*flip,y,1.9]]],tone('#e6e4dc'),.18)+line([[x+.2*flip,y,2.08],[x-1.8*flip,y,2.08]],tone(c),.36)+lines([[[x+.3*flip,y,6.9],[x+2.4*flip,y,.8]],[[x+.3*flip,y,6.9],[x-2*flip,y,.8]]],tone('#cfd2cc'),.07)};
   const motor=(x,y,c)=>{const hull=[[-1.8,-.65],[1,-.65],[2.2,0],[1,.65],[-1.8,.65]].map(([u,v])=>[x+u,y+v]);return panes([hull.map(([a,b])=>[a+.5,b-.2,.08])],shadow)+form(prism(hull,.1,.75,c,'#ece8dc'))+form(cube(x-.6,y-.45,1.1,.9,.85,.6,'#33464f','#ece8dc'))};
+  // Cabin cruisers, white with a stripe and dark glass.
+  const cruiser=(x,y,c,flip=1)=>{const hull=[[-2.2,-.7],[.9,-.72],[2.4,0],[.9,.72],[-2.2,.7]].map(([u,v])=>[x+u*flip,y+v]);return panes([hull.map(([a,b])=>[a+.6,b-.25,.08])],shadow)+form(prism(hull,.1,.9,'#e9e6dc','#f1eee4'))+lines([[[x-2.1*flip,y+.72,.62],[x+.9*flip,y+.74,.62]]],tone(c),.17)+form([...cube(x-1,y-.5,1.9,1,1,.75,'#3c4f58','#f1eee4'),...cube(x-.8,y-.4,1.1,.8,1.75,.14,c)])+line([[x-.9,y,1.8],[x-.9,y,3]],tone('#cfd2cc'),.09)};
   // Piers run out from the near shore, the farthest boats first.
-  const pier=(x,seed)=>{let out=dock(x,19,1.5,23);for(let i=0;i<6;i++){const y=20.2+i*3.4,c=['#4f7286','#a4574a','#5f7d63','#c79a48'][(i+seed)%4];out+=dock(x-5,y+1.5,5,.45)+dock(x+1.5,y+1.5,5,.45)+((i+seed)%4===1?motor(x-2.5,y+.5,c):sail(x-2.7,y+.5,c))+((i+seed)%5===2?motor(x+4,y+.5,c):sail(x+4,y+.5,c,-1))}return out};
+  const pier=(x,seed)=>{let out=dock(x,19,1.5,23);for(let i=0;i<6;i++){const y=20.2+i*3.4,c=['#4f7286','#a4574a','#5f7d63','#c79a48'][(i+seed)%4];out+=dock(x-5,y+1.5,5,.45)+dock(x+1.5,y+1.5,5,.45)+((i+seed)%4===1?sail(x-2.7,y+.5,c):cruiser(x-2.6,y+.5,c))+((i+seed)%5===2?sail(x+4,y+.5,c,-1):cruiser(x+4,y+.5,c,-1))}return out};
   art+=pier(px,0)+pier(px+15,2);
   // Out on the water, under sail.
   art+=boat(10,24.4,'#a4574a',{sail:'#f1ece0',size:1.25})+boat(20,29.6,'#4f7286',{sail:'#d8b26a',size:-1.1})+boat(65,28.4,'#5f7d63',{sail:'#f1ece0',size:1.2})+motor(66,20,'#a4574a')+lines([[[63.8,20,.07],[59,19,.07]],[[63.8,20.2,.07],[59,21.4,.07]]],tone('#cfe3e8'),.24);
@@ -455,18 +493,21 @@ const places={
   art+=lines([[68,48],[72,46.8],[76,49],[70,51.6],[75,52.2],[2,46],[66,37],[70,35.4],[76,33]].map(([x,y])=>[[x,y,.3],[x+.02,y,.34]]),tone('#8f9a62'),1.2);
   return art+grove([[3.4,37,.95],[10,37.2,.9],[16,37,.95],[50,37,.95],[56,37.2,.9],[72,38,1],[77,45.6,1.05],[66,46,1]],tone,'#6f8c50')+people([[28,37.6,'#4f7286'],[31,38.2,'#a4574a'],[36,37.7,'#d9d4c8'],[40,38.4,'#5f7d63'],[46,37.8,'#c79a48'],[19,38.2,'#8a6f9a']],tone,glow)+lamps([[13,38.9],[47.6,38.9],[62,38.9],[20,49.7],[48,49.7]],tone,glow,4.4);
  }},
- // The Weisbrod Aircraft Museum: two big hangars, one open with a silver
+ // The Weisbrod Aircraft Museum: two blue metal hangars with a yellow
+ // stripe, one open with a silver
  // bomber inside, and old airplanes parked on the apron.
  weisbrod:{lot:[74,54],ground:'#b3a06e',scale:1.55,draw({form,tone,glow,lit}){
-  const on=(hex,by)=>glow?hex:tone(hex,by),tin='#c9c5b6',blue='#47677f',dark=glow?'#ffdc98':lit?tone('#4b4546'):tone('#566066'),silver='#cfd3d2';
+  const on=(hex,by)=>glow?hex:tone(hex,by),metal='#64839d',blue='#e9e6da',dark=glow?'#ffdc98':lit?tone('#4b4546'):tone('#566066'),silver='#cfd3d2';
   let art=paint(slab(0,20,74,27.4,.03),tone('#a2a29a'))+lines([...[1,2,3,4,5,6].map(i=>[[i*10.6,20,.05],[i*10.6,47.4,.05]]),[[0,29,.05],[74,29,.05]],[[0,38,.05],[74,38,.05]]],tone('#8e8f86'),.1);
-  // A round-topped hangar: w wide across the front, its roof a low arch.
+  // A metal hangar: w wide across the front, under a low gable.
+  const peak=t=>1-Math.abs(2*t-1),stripe='#dcc26c',sand='#c9b48a',white=on('#f2efe4');
   const hangar=(x,y,w,d,h,rise,c,open)=>{
-   const top=Array.from({length:15},(_,i)=>{const t=i/14;return [x+w*t,h+rise*Math.sin(pi*t)]}),out=[];
-   top.slice(1).forEach(([a,z],i)=>{const [b,q]=top[i];out.push([[[b,y+d+.5,q],[a,y+d+.5,z],[a,y-.3,z],[b,y-.3,q]],'#a7afae',[-(z-q),0,a-b]])});
-   return panes([shade(x+w,y,d,h+1)],shadow)+form([...cube(x,y,w,d,0,h,c).filter(f=>!(f[2]&&f[2][2]>.5)),[[[x,y+d,0],[x+w,y+d,0],...[...top].reverse().map(([a,z])=>[a,y+d,z])],c,[0,1,0]],...out])+lines([...top].filter((_,i)=>i%2===1).map(([a,z])=>[[a,y+d+.5,z],[a,y-.3,z]]),tone('#8d9695'),.12)+line(top.map(([a,z])=>[a,y+d+.52,z]),tone(blue),.5)+
-    (open?paint(patch(front(y+d+.05),x+2,0,w-4,h-.3),glow?'#8a7650':tone('#3c4448')):panes(Array.from({length:6},(_,i)=>patch(front(y+d+.05),x+2+i*(w-4)/6+.08,0,(w-4)/6-.16,h-.3)),tone('#9fa9a8'))+panes(Array.from({length:6},(_,i)=>patch(front(y+d+.08),x+2.5+i*(w-4)/6,h-2,(w-4)/6-1,1.1)),dark))+
-    panes(grid(right(x+w+.05),y+1,h-2.8,d-2,1.3,6,1,.7,.9),dark);
+   const top=Array.from({length:15},(_,i)=>{const t=i/14;return [x+w*t,h+rise*peak(t)]}),out=[];
+   top.slice(1).forEach(([a,z],i)=>{const [b,q]=top[i];out.push([[[b,y+d+.5,q],[a,y+d+.5,z],[a,y-.3,z],[b,y-.3,q]],'#c3c8c5',[-(z-q),0,a-b]])});
+   return panes([shade(x+w,y,d,h+1)],shadow)+form([...cube(x,y,w,d,0,h,c).filter(f=>!(f[2]&&f[2][2]>.5)),[[[x,y+d,0],[x+w,y+d,0],...[...top].reverse().map(([a,z])=>[a,y+d,z])],c,[0,1,0]],...out])+lines([...top].filter((_,i)=>i%2===1).map(([a,z])=>[[a,y+d+.5,z],[a,y-.3,z]]),tone('#a4aba8'),.12)+line(top.map(([a,z])=>[a,y+d+.52,z]),tone(blue),.5)+
+    lines([...Array.from({length:Math.round(w/1.1)},(_,i)=>[[x+.5+i*1.1,y+d+.04,1.3],[x+.5+i*1.1,y+d+.04,h+rise*peak((.5+i*1.1)/w)-.75]]),...Array.from({length:Math.round(d/1.1)},(_,i)=>[[x+w+.04,y+.5+i*1.1,1.3],[x+w+.04,y+.5+i*1.1,h]])],tone('#54718b'),.1)+panes([patch(front(y+d+.06),x,h-1.5,w,1.2),patch(right(x+w+.06),y,h-1.5,d,1.2)],tone(stripe))+panes([patch(front(y+d+.06),x,0,w,1.3),patch(right(x+w+.06),y,0,d,1.3)],tone(sand))+
+    (open?paint(patch(front(y+d+.07),x+2,0,w-4,h-3),glow?'#8a7650':tone('#3c4448')):panes([patch(front(y+d+.08),x+2,.1,1.5,2.5)],tone('#e6e1d3')))+
+    panes(grid(right(x+w+.07),y+1,h-4.4,d-2,1.2,6,1,.6,.9),dark);
   };
   // An old airplane seen from above, nose toward the front.
   const star=(p,r)=>panes([Array.from({length:10},(_,i)=>{const a=-pi/2+i*pi/5,q=i%2?r*.42:r;return p(q*Math.cos(a),q*Math.sin(a))})],tone('#f0ede2'));
@@ -476,12 +517,14 @@ const places={
    return panes([wing.map(low),small.map(low)],shadow)+line([at(back,0),at(nose,0)].map(low),'#05090b55',.9*s)+paint(small,tone(tail))+paint(wing,tone(c,.96))+[1,-1].map(d=>paint(Array.from({length:12},(_,i)=>at(-.2-sweep*.6+.62*Math.cos(i*pi/6),d*span*.68+.62*Math.sin(i*pi/6),.34)),tone('#3f5a78'))+star((a,b)=>at(-.2-sweep*.6-b*.9,d*span*.68+a*.9,.36),.6)).join('')+
     lines(engines.filter(Boolean).map(v=>[at(-.7,v,.15),at(1.9,v,.15)]),tone(c,.86),.74*s)+line([at(back,0,.3),at(nose,0,.1)],tone(c),.98*s)+line([at(back+.6,0,.56),at(nose-.5,0,.42)],tone(c,1.12),.34*s)+(jet?line([at(nose,0,.1),at(nose+1.6,0,.05)],tone(c,.9),.4*s):'')+(glass?line([at(nose*.45,0,.62),at(nose*.72,0,.5)],on('#7fa6ad'),.46*s):'')+paint([at(back+1,0,.5),at(back+.1,0,2.2),at(back-.6,0,2.2),at(back-.3,0,.4)],tone(tail,1.06))+
     (jet?'':lines(engines.map(v=>{const u=v?2.1:nose+.2;return [at(u,v-1.05,.2),at(u,v+1.05,.2)]}),tone('#3b4244'),.14*s)+lines(engines.map(v=>{const u=v?2:nose+.1;return [at(u,v,.16),at(u+.2,v,.16)]}),tone('#c79a48'),.34*s))};
-  art+=hangar(3,3,32,16,8,3.4,tin,true);
+  art+=hangar(3,3,32,16,9.4,2.2,metal,true);
   // The silver bomber, nose out of the open hangar.
   art+=warbird(19,19,silver,{s:1.5,engines:[-5,-2.6,2.6,5],span:7.4,nose:5.2,z:2.3,tail:silver});
   // The roof covers what is still inside.
-  art+=form(Array.from({length:14},(_,i)=>{const p=t=>[3+32*t,8+3.4*Math.sin(pi*t)],[a,z]=p(i/14),[b,q]=p((i+1)/14);return [[[a,19.5,z],[b,19.5,q],[b,2.7,q],[a,2.7,z]],'#a7afae',[-(q-z),0,b-a]]}))+lines([1,3,5,7,9,11,13].map(i=>{const t=i/14;return [[3+32*t,19.5,8+3.4*Math.sin(pi*t)],[3+32*t,2.7,8+3.4*Math.sin(pi*t)]]}),tone('#8d9695'),.12)+paint([...Array.from({length:15},(_,i)=>[3+32*i/14,19.52,8+3.4*Math.sin(pi*i/14)]),[35,19.52,7.7],[3,19.52,7.7]],tone(tin,.98))+line(Array.from({length:15},(_,i)=>[3+32*i/14,19.54,8+3.4*Math.sin(pi*i/14)]),tone(blue),.5)+onSign('WEISBROD',11.8,19.6,8.1,1.5,.66,on('#47677f'),.24);
-  art+=hangar(41,3,26,15,7,3,'#bcb6a3',false);
+  art+=form(Array.from({length:14},(_,i)=>{const p=t=>[3+32*t,9.4+2.2*peak(t)],[a,z]=p(i/14),[b,q]=p((i+1)/14);return [[[a,19.5,z],[b,19.5,q],[b,2.7,q],[a,2.7,z]],'#c3c8c5',[-(q-z),0,b-a]]}))+lines([1,3,5,7,9,11,13].map(i=>{const t=i/14;return [[3+32*t,19.5,9.4+2.2*peak(t)],[3+32*t,2.7,9.4+2.2*peak(t)]]}),tone('#a4aba8'),.12)+paint([...Array.from({length:15},(_,i)=>[3+32*i/14,19.52,9.4+2.2*peak(i/14)]),[35,19.52,6.4],[3,19.52,6.4]],tone(metal))+lines(Array.from({length:29},(_,i)=>[[3.5+i*1.1,19.53,6.5],[3.5+i*1.1,19.53,9.2+2.2*peak((.5+i*1.1)/32)]]),tone('#54718b'),.1)+panes([patch(front(19.54),3,7.9,32,1.2)],tone(stripe))+line(Array.from({length:15},(_,i)=>[3+32*i/14,19.56,9.4+2.2*peak(i/14)]),tone(blue),.42);
+  art+=hangar(41,3,26,15,9,2,metal,false)+onSign('AIR MUSEUM',44.6,18.1,4.9,1.28,.8,white,.4);
+  const wing=s=>[[0,.5],[1.2,.9],[3.4,1],[4.2,.5],[3.5,.35],[3.2,0],[2.4,0],[2.1,-.3],[1.3,-.3],[0,-.5]].map(([a,z])=>[54+s*a*.8,18.12,2.9+z*.8]);
+  art+=panes([wing(1),wing(-1)],on('#d2aa5e'))+paint(Array.from({length:14},(_,i)=>[54+.6*Math.cos(i*pi/7),18.14,2.9+.6*Math.sin(i*pi/7)]),tone('#8a5a3c'));
   // Parked outside: a navy fighter, a transport, jets and a helicopter.
   art+=warbird(10,35,'#5f7186',{s:1.1,span:5.4,nose:3.9})+warbird(29.4,36,'#7c8a62',{s:1.2,engines:[-2.5,2.5],span:7.2,nose:4.8})+warbird(48,29,silver,{s:1.15,span:4,nose:4.4,jet:true,sweep:2,tail:'#a4574a'})+warbird(62,30.4,'#a9a58f',{s:1.15,span:3.8,nose:4.4,jet:true,sweep:2.2,tail:'#47677f'})+warbird(49,41,'#c9a24e',{s:1,span:5.2,nose:3.4,tail:'#47677f'});
   const hx=62.6,hy=41.4;
