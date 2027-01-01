@@ -118,7 +118,7 @@ const checks={
   await ev(company);await ev(()=>act('metro'));await p.waitForFunction(()=>metroCities.length);
   for(const [to,other] of [[1,'Denver'],[0,'Aurora'],[1,'Denver']]){
    await go(to);await p.waitForFunction(()=>metroCities.length);
-   assert.equal(await p.locator('.city-marker').count(),10);
+   assert.equal(await p.locator('.city-marker').count(),11);
    assert.match(await p.locator('.city-marker.open').innerText(),new RegExp(other));
    assert.ok(await ev(()=>metroCities[0].cars.length>0&&metroOn()));
   }
@@ -130,8 +130,8 @@ const checks={
  async 'turning the map on while leaving keeps the right neighbor'({p,ev}){
   await ev(company);await ev(()=>{act('metro');return switchCity(1)});
   await p.waitForFunction(()=>city().id===1&&metroCities.length);await p.waitForTimeout(300);
-  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood','Arvada','Westminster','Thornton','Centennial','Broomfield']);
-  assert.equal(await p.locator('.city-marker').count(),10);
+  assert.deepEqual(await ev(()=>metroCities.map(n=>n.city.name)),['Denver','Boulder','Colorado Springs','Fort Collins','Lakewood','Arvada','Westminster','Thornton','Centennial','Broomfield','Pueblo']);
+  assert.equal(await p.locator('.city-marker').count(),11);
  },
  async 'play goes on after many moves'({ev,go}){
   await ev(company);

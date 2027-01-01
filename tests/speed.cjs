@@ -202,7 +202,8 @@ const checks={
    await p.goto(url);await p.waitForSelector('#loading',{state:'detached'});
    await run({p,ev:(f,a)=>p.evaluate(f,a),reload:async()=>{await p.reload();await p.waitForSelector('#loading',{state:'detached'})}});assert.deepEqual(errors,[])}
   catch(e){failed++;console.log('FAIL',name,'\n ',e.message.slice(0,500))}
-  await p.close();
+  // A script still on its way when the page closes is no failure.
+  await p.unrouteAll({behavior:'ignoreErrors'});await p.close();
  };
  const list=Object.entries(checks).filter(([n])=>!only||n.includes(only));
  for(let i=0;i<list.length;i+=2)await Promise.all(list.slice(i,i+2).map(check));

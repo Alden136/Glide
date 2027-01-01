@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   // The airport cars work here too, and the zoo is at its busiest on a weekend day.
   assert.equal(await ev(()=>!!spots().list.find(p=>p.kind==='flights'&&p.zone===37)),true);
   await ev(async()=>{act('close');await switchCity(0);await showMetro(true)});
-  assert.deepEqual(await ev(()=>[city().id,metroCities.length,metroCities.every(n=>n.city.id!==8),state.others[8].cars]),[0,10,true,56]);
+  assert.deepEqual(await ev(()=>[city().id,metroCities.length,metroCities.every(n=>n.city.id!==8),state.others[8].cars]),[0,11,true,56]);
   await ev(async()=>{await switchCity(8);save()});await p.reload();await load();
   assert.deepEqual(await ev(()=>[city().id,fleet.length,state.zones.length,metroOn(),$('metro').hidden]),[8,56,64,false,true]);
   assert.deepEqual(errors,[]);
