@@ -435,7 +435,7 @@ Research Queue lines up one more project per level, three at most. Each is paid 
 
 ### Autonomous Operations
 
-Buy AI Fleet Manager, then research Autonomous Operations for $7,500 and 1,500 rides (up to eight minutes of game time). Buy the $25,000 upgrade in **Upgrades → Driving**. It unlocks every city’s controls. Tap the balance and choose **Autonomous Operations** to return to them.
+Buy AI Fleet Manager, then research Autonomous Operations for $7,500 and 1,500 rides (up to eight minutes of game time). Buy the $25,000 upgrade in **Upgrades → Driving**. It unlocks every city’s controls. Tap **Operations → Automation** under the city name on the map. Operations appears after either upgrade is purchased and remembers the last tab used during play. You can also reach it from the balance or Company.
 
 Set a daily spending limit and the minimum cash to keep in the company account. Choose individual rules, then turn on **Run rules**. All switches start off. A $0 limit blocks purchases and still allows dispatch. Once enabled, these orders run without confirmation. The limit resets with the service day at 9 AM. It covers automation in this city only. Manual spending, running costs and other cities’ managers are separate.
 
@@ -450,7 +450,7 @@ The game checks the rules in this order once per game hour on the active city’
 
 ### Regional Fleet Management
 
-After AI Fleet Manager, research Regional Fleet Management for $12,000 and 2,000 rides (up to ten minutes of game time). Buy levels in **Upgrades → Trips**. Open **Company → Regional fleet** to choose a neighboring city. Both districts at a mapped border crossing must be open. The panel shows estimated utilization based on each fleet and its local demand, plus available spaces.
+After AI Fleet Manager, research Regional Fleet Management for $12,000 and 2,000 rides (up to ten minutes of game time). Buy levels in **Upgrades → Trips**. Open **Operations → Regional fleet** to choose a neighboring city. Both districts at a mapped border crossing must be open. The panel shows estimated utilization based on each fleet and its local demand, plus available spaces.
 
 | Level | Price | New controls |
 | --- | ---: | --- |
