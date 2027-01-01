@@ -25,7 +25,7 @@ const trainsAt=(line,clock)=>trainRuns(line,clock).map(t=>t[0]);
 function drawTrains(c,k){
  const lines=trainLines();
  if(!lines.length||k<=trackFrom)return;
- const [x,y]=screen(0,0),dark=darkMap(),wide=Math.min(9.5,Math.max(2.6,47*k));
+ const [x,y]=screen(0,0),dark=night(),wide=Math.min(9.5,Math.max(2.6,47*k));
  c.save();c.globalAlpha=Math.min(1,(k-trackFrom)/(trackFull-trackFrom));
  c.save();c.lineJoin='round';
  for(const [color,width,shift] of [['rgba(4,8,10,.34)',1.15,.32],[dark?'#4b5357':'#8b9294',1,0],[dark?'#2a3033':'#5f676a',.72,0]]){

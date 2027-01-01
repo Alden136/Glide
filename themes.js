@@ -1,23 +1,13 @@
-// The colors of the map and of everything on top of it. A scheme has a look for
-// the day, one for dusk and one for the night, and both change with the light.
-// Seven colors make a look: the ground, streets, highways, water, parks, the
-// color of buttons and prices, and the edge of your service area.
+// The colors of the map and of everything on top of it. A scheme is dark, and
+// the same in every city and at every hour. Seven colors make one: the ground,
+// streets, highways, water, parks, the color of buttons and prices, and the
+// edge of your service area.
 const schemes={
- sky:['Sky',['#4a5a9c','#98aad9','#ffb680','#55b4ee','#3f9488','#ffd0ae','#ffdf70'],
-  ['#33265e','#9c6bb0','#f5a58c','#3f78c9','#2f5570','#ffab8c','#ffd76a'],
-  ['#17296b','#6a80c4','#d29adb','#2b78dc','#1f6a72','#b3c8ff','#9beaff']],
- ocean:['Ocean',['#1f6278','#85c0ca','#f0a860','#35a0e2','#2f8f62','#a9e6da','#ffe07a'],
-  ['#1a4763','#6fa3b8','#f09a8a','#3b86cc','#2b7a68','#ffbba6','#ffd873'],
-  ['#0f3350','#5688a6','#7fd0cc','#2a7cc0','#1f6a5c','#97dfd9','#ffd08a']],
- forest:['Forest',['#2f6a4c','#93c4a0','#f0c27c','#3f9cc4','#55a660','#c9e8c4','#ffec80'],
-  ['#35503f','#8aa586','#eda27c','#4a86a8','#3f7d4c','#f7bf9f','#ffe27a'],
-  ['#16392f','#5c8a76','#a8c49a','#2a6f94','#27603f','#aeddba','#ffe38a']],
- berry:['Berry',['#7a3560','#c583ab','#ffb48c','#5a8fd6','#4f8a74','#ffc4d6','#ffe27c'],
-  ['#5a2450','#b86f9c','#ff9f8c','#5573c4','#3f6a6a','#ffb3a6','#ffd873'],
-  ['#3a1640','#8a5a96','#e58ab4','#4262b8','#2f5560','#f3b3d0','#ffd98c']],
- canyon:['Canyon',['#8a4a35','#c08868','#ffc78c','#3f93b4','#6f8f4a','#ffd2b0','#fff3a6'],
-  ['#6b3038','#c07c74','#ffb07a','#4a78a8','#5a7050','#ffb99a','#ffe68a'],
-  ['#43232c','#9a6a66','#f09a78','#35638f','#44593f','#ffbfa6','#ffe08c']],
+ sky:['Sky','#17296b','#6a80c4','#d29adb','#2b78dc','#1f6a72','#b3c8ff','#9beaff'],
+ ocean:['Ocean','#0f3350','#5688a6','#7fd0cc','#2a7cc0','#1f6a5c','#97dfd9','#ffd08a'],
+ forest:['Forest','#16392f','#5c8a76','#a8c49a','#2a6f94','#27603f','#aeddba','#ffe38a'],
+ berry:['Berry','#3a1640','#8a5a96','#e58ab4','#4262b8','#2f5560','#f3b3d0','#ffd98c'],
+ canyon:['Canyon','#43232c','#9a6a66','#f09a78','#35638f','#44593f','#ffbfa6','#ffe08c'],
  taxi:['Taxi']
 };
 // The phone's own lettering, or Inter where that is not at hand.
@@ -47,26 +37,25 @@ function surfaces(ground,accent,glow){
 }
 const taxiPage={ground:'#1b2225',row:'#2b3538',deep:'#0f1315',ink:'#14191b',sun:'#ffc814',text:'#f3f1e6',soft:'#c5cdcf',mute:'#566368',mint:'#6fdcb0',alert:'#ff8a5c',paper:'#ffe9a6',glow:'#2b3538'};
 const schemeName=()=>Object.hasOwn(schemes,state.display?.scheme)?state.display.scheme:'sky';
-const lightNow=()=>darkMap()?2:duskMap()?1:0;
 // Colors for the map. Taxi keeps the plain streets that map.js draws itself.
-function mapLook(name,light){
+function mapLook(name){
  if(name==='taxi')return {edge:'#ffc814',go:'#6fdcb0',label:'#9ba7aa',halo:'#0f1315',express:'#8fb3a9'};
- const [ground,street,high,water,green,,edge]=schemes[name][1+light];
+ const [ground,street,high,water,green,,edge]=schemes[name].slice(1);
  return {ground,block:blend(ground,'#ffffff',.045),green,water,rail:blend(ground,street,.3),casing:blend(ground,'#000000',.25),desert:blend(ground,'#e0a060',.24),
   streets:[...[.26,.4,.56,.76].map(v=>blend(ground,street,v)),blend(street,high,.3),blend(high,ground,.38),blend(high,ground,.28)],
   edge,go:'#a8f0d2',label:blend('#ffffff',ground,.22),halo:blend(ground,'#000000',.55),express:blend(street,'#ffffff',.3)};
 }
-function pageLook(name,light){
+function pageLook(name){
  if(name==='taxi')return taxiPage;
- const [ground,street,,,,accent]=schemes[name][1+light],page=darkened(ground,7.4);
+ const [ground,street,,,,accent]=schemes[name].slice(1),page=darkened(ground,7.4);
  return surfaces(page,accent,blend(page,street,.55));
 }
-let shownLook='',mapTone=mapLook('sky',1);
+let shownLook='',mapTone=mapLook('sky');
 function paintScheme(){
- const name=schemeName(),light=lightNow(),key=name+light;
- if(key===shownLook)return;
- shownLook=key;mapTone=mapLook(name,light);
- const page=pageLook(name,light),root=document.documentElement;
+ const name=schemeName();
+ if(name===shownLook)return;
+ shownLook=name;mapTone=mapLook(name);
+ const page=pageLook(name),root=document.documentElement;
  wear(root,page);root.dataset.scheme=name;
  document.querySelector('meta[name=theme-color]').content=mapTone.ground||page.ground;
 }
@@ -90,11 +79,11 @@ function dressPanel(){
  wear($('dash'),{page:look?look.ground:''});
  document.body.classList.toggle('car-page',!!look);
 }
-// The choice in the settings: each scheme as it looks by day, at dusk and at night.
+// The choice in the settings: each scheme as a bit of map with its border.
 function schemePicker(){
  const now=schemeName();
  return '<div class="schemes" role="group" aria-label="Color scheme">'+Object.entries(schemes).map(([id,[name]])=>{
-   const bands=[0,1,2].map(light=>{const page=pageLook(id,light),map=mapLook(id,light);return '<i style="background:'+(map.ground||['#2c3539','#3e3a37','#13181a'][light])+'"><u style="background:'+(map.streets?.[6]||'#ffc814')+'"></u><u style="background:'+page.sun+'"></u></i>'}).join('');
-   return '<button data-action="scheme-'+id+'" class="scheme'+(id===now?' chosen':'')+'" aria-pressed="'+(id===now)+'"><span class="bands">'+bands+'</span>'+name+'</button>';
+   const page=pageLook(id),map=mapLook(id),tone=map.ground?map:plainStreets;
+   return '<button data-action="scheme-'+id+'" class="scheme'+(id===now?' chosen':'')+'" aria-pressed="'+(id===now)+'"><svg viewBox="0 0 92 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="'+tone.ground+'" d="M0 0h92v58H0z"/><path fill="'+tone.green+'" d="M8 34h20v16H8z"/><g fill="none"><path stroke="'+tone.streets[2]+'" stroke-width="1.6" d="M0 12h92M0 27h92M0 54h92M33 0v58M62 0v58M80 0v58"/><path stroke="'+tone.water+'" stroke-width="5" d="M-3 22C20 16 22 46 48 42S76 50 95 44"/><path stroke="'+tone.streets[6]+'" stroke-width="3" d="M20-3C24 24 54 22 58 61"/><path stroke="'+map.edge+'" stroke-width="2.4" stroke-linejoin="round" d="M44 8h32v11h9v19H44z"/></g><circle cx="65" cy="24" r="6" fill="'+page.sun+'"/></svg>'+name+'</button>';
  }).join('')+'</div>';
 }

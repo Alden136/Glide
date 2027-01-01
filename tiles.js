@@ -100,7 +100,7 @@ function paintPart(c,picture,left,top,x,y,w,h){
 }
 // What the colors of a tile depend on. Heavy traffic in one district only
 // changes the tiles that show it.
-const mapTones=()=>[schemeName(),darkMap(),duskMap(),snowCover()].join();
+const mapTones=()=>[schemeName(),snowCover()].join();
 let tonesNow='';
 function lookOf(picture,i,j){
  const key=i+','+j,{tx,ty,k}=picture;

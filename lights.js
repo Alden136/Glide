@@ -6,8 +6,7 @@ const lampSources=new WeakMap(),lampTile=800,firstOff=9.4;
 let lampsShown='',lampsReady=0;
 // Hours since noon, in steps, or null by day.
 function lightTime(){
- if(!darkMap()&&!duskMap())return null;
- if(mapColors()==='Always night')return 9;
+ if(!night()&&!twilight())return null;
  const time=(21+state.clock/15)%24,steps=state.display.performance?2:time<firstOff?6:2;
  return Math.floor(time*steps)/steps;
 }
@@ -95,7 +94,7 @@ function paintLights(){
  const el=$('lights'),time=lightTime();
  if(time==null){
    // Work out the first evening's lights in the afternoon.
-   if(ready&&hour()>=15&&mapColors()!=='Always day')lampsOf(layers);
+   if(ready&&hour()>=15)lampsOf(layers);
    if(!el.hidden){
      el.hidden=true;lampsShown='';
      for(const picture of [painted,nextPicture])for(const t of picture?.tiles.values()||[]){dropTile({lamps:t.lamps});t.lamps=t.lit=null}

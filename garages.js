@@ -192,7 +192,7 @@ function swapModel(size,light='day'){
 }
 // The biggest garage of a district stands for all of them there.
 const garageWidth=(tier,k)=>Math.max(24,Math.min(86,20+k*180))*(.84+tier*.09);
-const garageLight=()=>darkMap()?'night':duskMap()?'dusk':'day';
+const garageLight=()=>night()?'night':twilight()?'dusk':'day';
 const modelCache=new Map(),garageKey=(tier,addons,light)=>[tier,[...addons].sort().join('+'),light].join();
 function garageLook(tier,addons,light){
  const key=garageKey(tier,addons,light);

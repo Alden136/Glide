@@ -27,16 +27,6 @@ const checks={
   await ev(company);await pick(p,'labels','Off');await ev(()=>showMetro(true));await ev(()=>{recenter();drawMap()});
   const r=await ev(()=>[!districts[0].el.hidden,metroCities.filter(n=>!n.el.hidden).length]);assert.ok(r[0]&&r[1]>0,String(r));
  },
- async 'map colors follow the clock or stay put'({p,ev}){
-  await ev(company);
-  const ground=h=>ev(h=>{state.clock=((h-9+24)%24)*15+1;drawMap();return [hour(),groundColor(),$('time').innerHTML]},h);
-  const day=await ground(12),dusk=await ground(18),dark=await ground(23);
-  assert.deepEqual([day[0],dusk[0],dark[0]],[12,18,23]);assert.equal(new Set([day[1],dusk[1],dark[1]]).size,3);
-  await pick(p,'colors','Always day');for(const h of [12,18,23])assert.equal((await ground(h))[1],day[1]);
-  await pick(p,'colors','Always night');for(const h of [12,18,23])assert.equal((await ground(h))[1],dark[1]);
-  // Only the look changes. Riders still keep to the clock.
-  assert.deepEqual(await ev(()=>{const at=c=>{state.display.colors=c;return districts.map((_,z)=>demand(z)).join()};return at('Always day')===at('Always night')}),true);
- },
  async 'reduce motion stops the movement and keeps the sharp map'({p,ev}){
   await ev(company);assert.equal(await ev(()=>calm()),false);const sharp=await ev(()=>pixel);
   await pick(p,'motion',true);
@@ -94,14 +84,14 @@ const checks={
   assert.deepEqual(await p.locator('#panel h3').allInnerTexts(),['Look','Map','Sound and feel','Your game']);
   const wide=await ev(()=>[...document.querySelectorAll('.map-option select')].filter(s=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(s).font;return [...s.options].some(o=>c.measureText(o.text).width>s.clientWidth-40)}).map(s=>s.dataset.display));
   assert.deepEqual(wide,[],'Every choice fits its box');assert.ok(await ev(()=>sheet.scrollWidth<=sheet.clientWidth));
-  await pick(p,'labels','Fewer');await pick(p,'colors','Always night');await pick(p,'confirm','Always');
+  await pick(p,'labels','Fewer');await pick(p,'traffic','High');await pick(p,'confirm','Always');
   await p.reload();await p.waitForSelector('#loading',{state:'detached'});
-  assert.deepEqual(await ev(()=>[state.display.labels,state.display.colors,state.display.confirm]),['Fewer','Always night','Always']);
+  assert.deepEqual(await ev(()=>[state.display.labels,state.display.traffic,state.display.confirm]),['Fewer','High','Always']);
  },
  async 'an older save gets the new settings'({p,ev}){
-  await ev(company);await ev(()=>{const s=JSON.parse(saveText(snapshot()));for(const k of ['labels','colors','motion','confirm','vibrate'])delete s.display[k];s.display.limit='20';ready=false;return storeGame(s)});
+  await ev(company);await ev(()=>{const s=JSON.parse(saveText(snapshot()));for(const k of ['labels','motion','confirm','vibrate'])delete s.display[k];s.display.limit='20';s.display.colors='Always day';ready=false;return storeGame(s)});
   await p.reload();await p.waitForSelector('#loading',{state:'detached'});
-  assert.deepEqual(await ev(()=>['limit','labels','colors','motion','confirm','vibrate'].map(k=>state.display[k])),['20','All','Follow the clock',false,'Off',true]);
+  assert.deepEqual(await ev(()=>['limit','labels','colors','motion','confirm','vibrate'].map(k=>state.display[k])),['20','All',undefined,false,'Off',true]);
  }
 };
 (async()=>{

@@ -77,12 +77,12 @@ const checks={
    const poly=serviceArea(),shape=districts[3].shape;view.auto=false;view.k=.14;const z=districts[3].bounds;view.x=(z[0]+z[2])/2;view.y=(z[1]+z[3])/2;const d=freshMap();Object.defineProperty(own,'shadowBlur',at);const line=rgbOf(mapTone.edge),ground=rgbOf(groundColor());let bright=0,soft=0;for(let i=0;i<d.length;i+=4){const off=line.reduce((n,v,j)=>n+Math.abs(v-d[i+j]),0);if(off<24)bright++;else if(line.every((v,j)=>d[i+j]>ground[j]+25)&&off<260)soft++}return {blurs,bright,soft}});
   assert.equal(r.blurs,0);assert.ok(r.bright>500&&r.soft>r.bright,JSON.stringify(r));
  },
- async 'new traffic and daylight colors are painted in pieces and then shown at once'({p,ev}){
+ async 'new traffic and a new scheme are painted in pieces and then shown at once'({p,ev}){
   await ev(company);
   const r=await ev(async()=>{ready=false;state.paused=true;const frame=()=>new Promise(requestAnimationFrame),at=h=>{state.clock=360*8+(h-9)*15+1};
    const out=[],paint=paintPart;let pieces=0,most=0;paintPart=(...a)=>{pieces++;return paint(...a)};
-   for(const [k,x,y,from,to] of [[.05,800,900,12,17],[.14,0,0,17,18],[.35,-1300,-300,18,22]]){
-    Object.assign(view,{k,x,y,auto:false});at(from);const old=freshMap();finishMap();at(to);pieces=most=0;let half=0,made=0;
+   for(const [k,x,y,from,to,scheme] of [[.05,800,900,12,17,'sky'],[.14,0,0,18,18,'berry'],[.35,-1300,-300,22,22,'taxi']]){
+    Object.assign(view,{k,x,y,auto:false});at(from);const old=freshMap();finishMap();at(to);state.display.scheme=scheme;pieces=most=0;let half=0,made=0;
     drawMap(false,true);
     while(nextPicture){const was=pieces;await frame();most=Math.max(most,pieces-was);made+=pieces-was;if(nextPicture&&made%9<3&&differ(old,seeMap()))half++}
     const slow=seeMap();while(painting)await frame();const later=seeMap(),now=freshMap();
@@ -153,7 +153,7 @@ const checks={
    drawMap=(...a)=>{draw(...a);if(bareMap())blanks++};window.first=mapTones()});
   for(let s=0;s<3;s++){
    await p.mouse.move(320,300);await p.mouse.down();
-   for(let i=1;i<=13;i++){await p.mouse.move(320-20*i,300+4*i);await p.waitForTimeout(10);if(s===0&&i===3)await ev(()=>{state.clock=360*8+140;hud()})}
+   for(let i=1;i<=13;i++){await p.mouse.move(320-20*i,300+4*i);await p.waitForTimeout(10);if(s===0&&i===3)await ev(()=>{state.display.scheme='berry';hud()})}
    await p.mouse.up();await p.waitForTimeout(30)}
   await p.waitForFunction(()=>mapDone());
   const r=await ev(()=>{const a=seeMap(),out={blanks,early,changed:first!==mapTones()};out.same=differ(a,freshMap(true));return out});
@@ -263,11 +263,11 @@ const checks={
    send('pointerup',11,0,0);send('pointerup',12,0,0);drawMap=map;drawTraffic=cars;return {maps:maps/frames,cars:draws/frames,grew:view.k/k}});
   assert.ok(r.maps<1.4&&r.cars<1.4,JSON.stringify(r));assert.ok(r.grew>1.7&&r.grew<2.1,JSON.stringify(r));
  },
- async 'the hour changes the map in pieces while the game runs'({ev}){
+ async 'fresh snow changes the map in pieces while the game runs'({ev}){
   await ev(company);
-  const r=await ev(async()=>{const paint=paintNow,part=paintPart;let pieces=0,big=0;state.paused=false;state.clock=360*8+134.7;painted=null;drawMap();finishMap();const was=mapTones();paintNow=(...a)=>{big+=tilesIn(a[0]).filter(([i,j])=>!tileOf(a[0],i,j)).length;return paint(...a)};paintPart=(...a)=>{pieces++;return part(...a)};
-   const fits=()=>tilesIn(painted).every(([i,j])=>painted.tiles.get(i+','+j)?.look===lookOf(painted,i,j));for(let i=0;i<160&&(mapTones()===was||nextPicture||!fits());i++)await new Promise(d=>setTimeout(d,50));paintNow=paint;paintPart=part;return {at:Math.floor(state.clock%360/45),pieces:pieces>8,big,done:mapTones()!==was&&fits()}});
-  assert.deepEqual(r,{at:3,pieces:true,big:0,done:true});
+  const r=await ev(async()=>{const paint=paintNow,part=paintPart;let pieces=0,big=0;state.paused=false;let c=15;for(;;c+=15){state.clock=c;const before=snowCover();state.clock=c+15;if(!before&&snowCover())break}state.clock=c+14.7;painted=null;drawMap();finishMap();const was=mapTones();paintNow=(...a)=>{big+=tilesIn(a[0]).filter(([i,j])=>!tileOf(a[0],i,j)).length;return paint(...a)};paintPart=(...a)=>{pieces++;return part(...a)};
+   const fits=()=>tilesIn(painted).every(([i,j])=>painted.tiles.get(i+','+j)?.look===lookOf(painted,i,j));for(let i=0;i<160&&(mapTones()===was||nextPicture||!fits());i++)await new Promise(d=>setTimeout(d,50));paintNow=paint;paintPart=part;return {pieces:pieces>8,big,done:mapTones()!==was&&fits()}});
+  assert.deepEqual(r,{pieces:true,big:0,done:true});
  },
  async 'a paused map stops asking for frames, and a running one does not'({p,ev}){
   await ev(company);await ev(()=>{state.paused=false;hud()});assert.ok(await ev(frames,700)>8,'Running');

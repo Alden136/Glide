@@ -219,18 +219,10 @@ function drawStreetLayers(k,line,fill,ground,set=layers){
    return a;
 }
 const borderGlow=[[22,.016],[17,.019],[13,.028],[10.4,.046],[8.4,.069],[6.8,.091],[5.4,.1],[4.2,.09],[3.5,.4]];
-// Pale dust instead of cool gray, by day.
-const sunBaked=()=>['desert','valley'].includes(city().climate);
 // The plain streets of the Taxi scheme, or those of the chosen one.
-const plainStreets=()=>({ground:darkMap()?'#0e1315':duskMap()?'#191617':sunBaked()?'#1b1714':'#13181a',water:darkMap()?'#1a3645':'#24495a',
- block:darkMap()?'#141a1d':duskMap()?'#211f20':sunBaked()?'#241f1b':'#1a2022',desert:darkMap()?'#231e18':duskMap()?'#35281e':'#3a2d21',
- green:darkMap()?'#172622':'#1e3029',rail:'#232a2c',casing:'#0d1112',
- streets:darkMap()?['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']:duskMap()?['#322f2d','#3e3a37','#4e4843','#59524c','#675e56','#8a7d70','#9c8e7f']:sunBaked()?['#36302b','#433b34','#544a41','#60554a','#6e6257','#8f806f','#a2927f']:['#2b3335','#353f41','#434e51','#4c585b','#58656a','#77868b','#8a999e']});
-function streetTone(){
- if(!mapTone.ground)return plainStreets();
- // Warm dust lies over a desert city by day.
- return sunBaked()&&!darkMap()&&!duskMap()?{...mapTone,ground:blend(mapTone.ground,'#b0683a',.2),block:blend(mapTone.block,'#b0683a',.2)}:mapTone;
-}
+const plainStreets={ground:'#0e1315',water:'#1a3645',block:'#141a1d',desert:'#231e18',green:'#172622',rail:'#232a2c',casing:'#0d1112',
+ streets:['#232b2f','#2c3539','#384347','#414c50','#4a565b','#626f74','#717f85']};
+const streetTone=()=>mapTone.ground?mapTone:plainStreets;
 const groundColor=()=>frost(streetTone().ground,.25);
 // Streets end somewhere. Let the last stretch fade instead of stopping short.
 function fadeEdges(c,k,half,vertical,{north,east,south,west}){
@@ -518,7 +510,7 @@ function drawCommuters(c,k){
  const density=state.display.traffic;
  if(density==='Off'||k<.058)return;
  const counts=density==='Low'?[1,3,6]:density==='Medium'?[2,6,13]:[4,10,22];
- const dark=darkMap()||duskMap(),scale=Math.min(1.5,k/.15+.14);
+ const dark=night()||twilight(),scale=Math.min(1.5,k/.15+.14);
  const seen=[view.x-width/(2*k)-1,view.y-midY/k-1,view.x+width/(2*k)+1,view.y+(height-midY)/k+1];
  for(let i=0;i<commuters.length;i+=commutersPerZone){
    const {id,box}=commuters[i];
@@ -556,7 +548,7 @@ function carSprite(type,size,id=city().id){
  img.width=img.height=Math.ceil(2*size*pixel);
  const c=img.getContext('2d'),scale=img.width/(2*size);
  c.setTransform(scale,0,0,scale,img.width/2,img.height/2);
-   const dark=darkMap()||duskMap();
+   const dark=night()||twilight();
    if(dark){
      for(const y of [-.12,.12])carBeam(c,size*.4,size,size*y,size*.05,size*.2);
      for(const y of [-.13,.13]){
@@ -647,7 +639,7 @@ function drawTraffic(){
  const nearby=metroOn()?metroTraffic(k):null,icons=visibleCars(k,nearby),markers=[];
  const detail=Math.min(1,Math.max(.43,k/.107));
  const size=Math.max(12,Math.min(46,36*(k/.16)**.38))*(icons.length>16?.84:1);
- const key=Math.ceil(size/4)+':'+pixel+':'+(darkMap()||duskMap());
+ const key=Math.ceil(size/4)+':'+pixel+':'+(night()||twilight());
  if(key!==spriteKey){spriteKey=key;sprites=[]}
  const fade=Math.min(1,18/Math.max(1,icons.length)+.1);
  mapHits=icons;

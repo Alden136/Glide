@@ -265,7 +265,7 @@ function rate(n=state.cars){
 }
 function initDemand(){
  initDepots(state);
- state.display={...mapDefaults,...state.display};showMotion();
+ state.display={...mapDefaults,...state.display};delete state.display.colors;showMotion();
  state.clock??=0;state.reserve??=.3;state.ports??={0:2};initStations();
  state.queue??={};state.contracts??={};currentDay();
  state.centerZone??=0;delete state.promoZone;

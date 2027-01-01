@@ -1,6 +1,6 @@
 // Settings live in state.display and are saved with the game. They change how
 // it looks and feels, never what it earns.
-const mapDefaults={labels:'All',scheme:'sky',colors:'Follow the clock',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
+const mapDefaults={labels:'All',scheme:'sky',limit:'Auto',traffic:'Medium',routes:'All visible',markers:true,weather:true,both:false,
  metric:'Income',sound:'Normal',soundPreset:'Balanced',soundLevels:null,fares:true,vibrate:true,motion:false,confirm:'Off',area:'Square miles',performance:false};
 const stillPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canBuzz=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
@@ -9,8 +9,7 @@ function mapSettings(){
    values.map(v=>'<option'+(state.display[key]===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
  const toggle=(key,label,forced)=>'<label class="map-option">'+label+'<input type="checkbox" role="switch" data-display="'+key+'" '+(forced?'checked disabled':state.display[key]?'checked':'')+'></label>';
  const group=(name,...rows)=>'<section class="map-prefs"><h3>'+name+'</h3>'+rows.join('')+'</section>';
- return group('Look',schemePicker(),
-   select('colors','Day and night',['Follow the clock','Always day','Always night']))+
+ return group('Look',schemePicker())+
   group('Map',
    select('labels','Labels',['All','Fewer','Off']),
    select('limit','Cars shown',['Auto','5','10','20','40','All']),
@@ -55,11 +54,6 @@ function showMotion(){
  document.body.classList.toggle('calm',!!state.display.performance);
  document.body.classList.toggle('still',!!state.display.motion);
 }
-
-// The map's colors can stay put while the clock, riders and traffic go on.
-const mapColors=()=>state.display?.colors;
-const darkMap=()=>mapColors()==='Always night'||mapColors()!=='Always day'&&night();
-const duskMap=()=>!['Always day','Always night'].includes(mapColors())&&twilight();
 // Fewer labels: no charging or garage pins, no street names, and district
 // names only from close by. Off leaves city names on the map of every city.
 const fewLabels=()=>['Fewer','Off'].includes(state.display?.labels);

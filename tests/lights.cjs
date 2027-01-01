@@ -49,11 +49,9 @@ const checks={
   const a=await ev(read);assert.ok(a.all>60000&&a.all<200000,'Lights '+a.all);assert.ok(a.near>.8,'Near '+a.near);assert.ok(a.home>a.far*2,JSON.stringify(a));
   await p.reload();await p.waitForSelector('#loading',{state:'detached'});assert.deepEqual(await ev(read),a);
  },
- async 'the color setting and Save battery decide too'({ev}){
+ async 'Save battery shows fewer'({ev}){
   const full=await ev(at,21);
-  await ev(()=>changeSetting('colors','Always day'));assert.equal(await ev(at,21),0);
-  await ev(()=>changeSetting('colors','Always night'));assert.ok(await ev(at,12)>full*.8);
-  await ev(()=>{changeSetting('colors','Follow the clock');changeSetting('performance',true)});
+  await ev(()=>changeSetting('performance',true));
   const r=await ev(()=>lampPx);assert.ok(r>0);assert.ok(await ev(at,21)<full*.6);
  },
  async 'they move with the streets while the map is dragged'({ev,p}){

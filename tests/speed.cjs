@@ -144,7 +144,7 @@ const checks={
  },
  async 'lights look only where a city has some'({ev,p}){
   await ev(open,[1,2,3,4,8]);
-  await ev(async()=>{state.paused=true;changeSetting('colors','Always night');await showMetro(true)});
+  await ev(async()=>{state.paused=true;state.clock=181;await showMetro(true)});
   await p.waitForFunction(()=>region&&lampSources.get(region).tiles&&metroCities.every(n=>lampSources.get(n.layers).tiles),null,{timeout:60000});
   const r=await ev(()=>{
    // Every square with lights is looked at once for a tile, however many the screen has.
@@ -177,7 +177,7 @@ const checks={
   // Rides over the border load the cities they are in before the game opens.
   await ev(async()=>{for(const id of [1,5,10])await loadWorld(cityList[id]);drawMap();
    for(const c of fleet.slice(0,60))for(let n=0;n<300&&c.far==null;n++){for(const z of state.zones)state.queue[z]=15;c.battery=1;requestRide(c,crossings[1+n%(crossings.length-1)].gateway)}
-   state.display.colors='Always day';save()});
+   save()});
   await reload();
   const was=await ev(()=>({first:pictures[0],over:fleet.filter(c=>c.far!=null&&c.farIds).length}));
   assert.ok(was.over>30,'Only '+was.over+' cars over the border');assert.equal(was.first,0,'The first picture has '+was.first+' neighbors');
