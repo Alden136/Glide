@@ -15,6 +15,7 @@ const parents={ports:'power',branches:'company',history:'stats',composition:'car
 let backTo=null,goalsFrom='stats';
 function setBack(type,prev,prevZone){
  if(type===prev)return;
+ if(type==='regional'){backTo=prev==='company'?'company':'pick-48';return}
  if(type==='automation'){backTo=prev==='stats'?'stats':'pick-47';return}
  if(type==='history'){backTo=prev==='settings'?'settings':'stats';return}
  if(type==='goals'){

@@ -72,7 +72,7 @@ function highwayTrips(trips){
  }finally{state.levels[33]--;[links,trees,markets,hops,streetKey]=own}
 }
 // Minutes to pay back, or null when it cannot be told or would never happen.
-const unknown=[12,18,19,23,24,28,34,39,43,44,45,46,47];
+const unknown=[12,18,19,23,24,28,34,39,43,44,45,46,47,48];
 function payback(id,base=dayBase()){
  if(!base||unknown.includes(id)||(id===27&&!city().event)||(id===30&&state.zones.length<2))return null;
  const trips=tripsWith(id,base.trips);

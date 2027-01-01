@@ -749,3 +749,12 @@ details h3{margin-top:18px}
 .rule-fields .op-select{padding:0}
 [data-menu=automation] .entry strong{max-width:48%;overflow-wrap:anywhere;text-align:right;font-size:15px}
 [data-menu=automation] .head h2{white-space:normal;font-size:clamp(20px,5vw,26px);text-wrap:balance}
+
+#region-load{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:center;gap:9px;font-size:15px}
+#region-load span{color:var(--soft)}
+#region-load b{text-align:right;overflow-wrap:anywhere}
+#region-load b:nth-child(3){color:var(--mint)}
+.regional-card .plain{width:100%;margin-top:12px;background:var(--ground);border-radius:14px}
+#region-trips:empty{display:none}
+[data-menu=regional] .foot small{text-align:center}
+[data-menu=regional] .primary{white-space:normal;line-height:1.15}

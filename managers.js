@@ -66,7 +66,8 @@ function citySize(b,c,counts=countModels(b)){
  return {zones:b.zones.length,demand:goalRiders(b,c.id)*riders*add.riders*(1+(staffVisitors(b)-1)*share/2),counts,fares:staffFares(b)*add.fares*(1+(hasSkill(b,'vip')?visitorPay-1:0)*share)*(fares/riders+partnerShare(b,c)),
   charging:chargingFor(b,c.id),pace:pace/riders*staffSpeed(b)*add.pace,repairs:repairShare(b),power:powerLeft(b)};
 }
-const citySpaces=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i,b),0);
+const depotRoom=b=>b.depots.reduce((n,s,i)=>n+siteSpaces(s,i,b),0);
+const citySpaces=b=>depotRoom(b)+regionalRoom(b);
 
 // What one more car adds to the price of the cars after it, in Compacts.
 const nextCost=10;

@@ -580,6 +580,10 @@ function turnHour(d,index,live){
  dailyEvents();
 }
 function advance(seconds,live,intermediate=false){
+ driveFleet(seconds,live,intermediate);
+ if(seconds>0&&state.regional)advanceRegional(seconds,live);
+}
+function driveFleet(seconds,live,intermediate){
  if(seconds<=0)return;
  const idx=indexFleet(),cars=idx?.active||fleet;
  const coarse=idx&&!live&&seconds>1;
@@ -1263,7 +1267,10 @@ function act(a){
     if(id===23&&city().airport)toast('DEN express open · 27 mi range needed');
     if(id===19){for(const [,b] of otherCities())for(const z of b.zones)if(b.ports[z]&&kindAt(z,b)===fastHub)b.ports[z]+=2;for(const z of state.zones)if(state.ports[z]&&kindAt(z)===fastHub)state.ports[z]+=2;fillPorts()}
     drawMap();
-    if(id===47){show('automation');hud();save();return}
+    if(id===47||id===48){
+      if(id===48)regionAction('regional');else show('automation');
+      hud();save();return;
+    }
     if(level(id)>=upgrades[id][2]&&tab<0)picked=null;
     show('upgrades');
  }else if(a==='transfer'){

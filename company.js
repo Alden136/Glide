@@ -1,7 +1,7 @@
 // One active street simulation. Each other branch holds a local snapshot and
 // earns a statistical dividend while its detailed trips and plans are suspended.
 const airportOpen=()=>city().airport?level(23):0;
-const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars);
+const totalCars=()=>otherCities().reduce((n,[,b])=>n+b.cars,state.cars+(state.regional?.trips.length||0));
 // Costs grow with the company up to 33 cars. Every estimate of a city's income
 // asks for this, so it stops counting there.
 function costlyCars(){
@@ -122,7 +122,7 @@ function companyPanel(){
  };
  // The state being played comes first, then the rest by name.
  const codes=[...new Set(cityList.map(c=>c.stateCode))].sort((a,b)=>(b===city().stateCode)-(a===city().stateCode)||stateNames[a].localeCompare(stateNames[b]));
- return rankCard()+button('branches','Compare cities','plain')+'<h3>Cities</h3>'+codes.map(group).join('')+
+ return rankCard()+(level(48)?button('regional',icon('route')+'Regional fleet'+icon('chevron-right'),'row quiet'):'')+button('branches','Compare cities','plain')+'<h3>Cities</h3>'+codes.map(group).join('')+
   '<h3>Projects</h3>'+projectList();
 }
 // Every car in the garage adds 12% to all prices, so the models stay as far
