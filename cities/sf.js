@@ -207,7 +207,8 @@ addCity({
   {name:'Conservatory of Flowers',kind:'trip',icon:'flower-2',look:['conservatory'],at:[-2200,-6960],stop:681,size:22},
   {name:'Painted Ladies',kind:'outdoors',icon:'house',look:['paintedladies'],at:[240,-7450],stop:396,size:20},
   {name:'Transamerica Pyramid',kind:'trip',icon:'building-2',look:['pyramid'],at:[2800,-9530],stop:9,size:16},
-  {name:'San Francisco International Airport',kind:'flights',icon:'plane',look:['sfo'],at:[4450,10420],stop:2442,size:54}
+  {name:'San Francisco International Airport',kind:'flights',icon:'plane',look:['sfo'],at:[4450,10420],stop:2442,size:54},
+  {name:'UC Berkeley',kind:'campus',icon:'graduation-cap',look:['berkeley'],at:[15600,-17990],stop:3538,size:42}
  ],
  landmarks:[
   [649,'Legion of Honor','l'],[651,'Lincoln Park Golf Course','l'],[658,'VA Hospital','w'],[613,'Balboa Theater','en'],

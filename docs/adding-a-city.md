@@ -73,11 +73,15 @@ Set these in `tools/buildmap.py` first:
 - `main_streets`, if trunk roads there are ordinary streets with lights.
 - `dry`, `wet`, `creeky`, `walled` or `arid`, if the picture shows a tangle of creeks, bands of false water, black lines in the water, or desert drawn as green parks.
 - `crowded`, if the city has more than 65,535 street links.
+- `bridges`, if the only way between two districts is a highway bridge. Cars keep off highways at first, so name the two districts and the bridge opens to them from the start.
+- `piped`, if creeks in underground pipes show as blue lines across the blocks.
 
 Then check:
 
 - Every district can be reached by road from the first one. Water and open country are where this breaks.
 - The map is clean both close up and zoomed all the way out.
+
+**If an older city grows,** keep its old border lines as they are and add new ones after them. Check that every old stop is still in the same place, raise `roadVersion` in its city file, and add a line to `published` in `tests/cities.cjs`. Look for goals in `goals.js` that list districts by number, such as the ones north of a canal.
 
 **If it touches another city,** run `python tools/buildmap.py <city> <other>` and list the crossings it prints in both city files.
 

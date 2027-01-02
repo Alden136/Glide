@@ -527,5 +527,57 @@ return {
   art+=form(cube(4,48.6,11.6,.7,0,2.5,'#2f5666','#4f7686'))+onSign('SEA TAC',4.9,49.34,.62,.98,.66,on('#eef0ea'),.3);
   return art+firs([[2.6,40.4,1.2],[7,42.6,1.05],[12,41,1.15],[62,41.6,1.15],[67,43.4,1.05],[72.6,41,1.2],[65,48.6,1.1],[71.6,49.4,1.15],[2,46.4,1]],tone)+lamps([[1.6,51],[18.4,51.4],[33,51.4],[62.6,51.6],[74,51.6]],tone,glow,3.6);
  }},
+ // Bellevue Downtown Park: a round lawn inside a canal, a walk under two rows
+ // of plane trees around it, and the wide waterfall that fills the pond.
+ bellevuepark:{lot:[60,57],ground:'#739a57',scale:1.5,draw({form,tone,glow}){
+  const pi=Math.PI,dice=i=>{const v=Math.sin(i*127.1+3.7)*43758.5453;return v-Math.floor(v)},cx=30,cy=27,at=(a,r,z=0)=>[cx+r*Math.cos(a),cy+r*Math.sin(a),z],arc=(a0,a1,r,z,n=60)=>Array.from({length:n+1},(_,i)=>at(a0+(a1-a0)*i/n,r,z)),band=(r0,r1,z,c,a0=0,a1=2*pi,n=72)=>paint([...arc(a0,a1,r0,z,n),...arc(a1,a0,r1,z,n)],c);
+  const gravel=tone('#c2b292'),rim=tone('#b9b6aa'),water=tone('#3f7684',glow?1.12:1),foam=tone('#eef5f4',glow?1.35:1),spark=tone('#8fb9c0',glow?1.3:1);
+  // Lighter and darker grass, the walks that lead in, and the garden at the gate.
+  let art=paint(slab(0,0,60,57,.01),tone('#739a57'))+panes([slab(28,0,4,5),[[46.4,7,.02],[52.6,0,.02],[56.8,0,.02],[49,9.4,.02]],slab(0,25.6,6,2.8),[[50,39.4,.02],[60,45.4,.02],[60,48.8,.02],[48.4,42,.02]]],gravel);
+  art+=band(22.7,25.2,.03,gravel)+paint(oval(cx,cy,21.4,21.4,.03,72),tone('#7cab5e'));
+  for(let i=-4;i<5;i+=2){const w=q=>Math.sqrt(Math.max(0,20.9**2-q*q)),a=i*4.2,b=a+4.2;art+=paint([...Array.from({length:9},(_,k)=>[cx+a+(b-a)*k/8,cy-w(a+(b-a)*k/8),.035]),...Array.from({length:9},(_,k)=>[cx+b-(b-a)*k/8,cy+w(b-(b-a)*k/8),.035])],tone('#73a257'))}
+  // The canal steps down on its way around.
+  art+=band(21.2,22.8,.04,rim)+band(21.5,22.5,.05,water)+lines(Array.from({length:30},(_,i)=>{const a=i*pi/15+.1;return [at(a,21.55,.07),at(a,22.45,.07)]}),foam,.2)+lines([arc(-.3,-2.9,21.85,.07,40),arc(.2,1.1,22.15,.07,20)],spark,.1);
+  // The pond lies lower than the lawn. Its far side is the waterfall.
+  const yf=32.6,xl=cx-Math.sqrt(21.2**2-(yf-cy)**2),xr=26.2,drop=2.5,a0=Math.atan2(yf-cy,xl-cx),bank=Array.from({length:25},(_,i)=>{const k=i/24;return [xr-1.6*Math.sin(k*pi)+.75*Math.sin(k*pi*5)+1.3*k,yf+15.45*k]}),edge=[...arc(a0,1.685,21.2,.06,26)],hole=[[xl,yf,.06],[xr,yf,.06],...bank.slice(1).map(p=>[...p,.06]),...edge.slice().reverse()];
+  // How deep one sees at each part of the fall before the bank is in the way.
+  const shore=bank.map(([x,y])=>solid(x,y,.06)),deep=x=>{const [sx,sy]=solid(x,yf,0),unit=solid(x,yf,-1)[1]-sy,i=shore.findIndex(([a],i)=>i&&(a-sx)*(shore[i-1][0]-sx)<=0);if(i<0)return -drop;const [a,b]=[shore[i-1],shore[i]];return -Math.min(drop,Math.max(0,(b[1]+(a[1]-b[1])*(sx-b[0])/((a[0]-b[0])||1)-sy)/unit))};
+  let xf=xr;while(deep(xf)>-drop+.01&&xf>xl)xf-=.1;
+  // The lawn steps down to a beach of pale stone at the side of the pond.
+  const ledge=(k,c)=>lines([Array.from({length:15},(_,i)=>{const q=i/14;return [30.4+k*.5+q*(14.6-k*1.5),yf-1.6+k*1.7+2.6*q*q,.05]})],tone(c),.34),beach=bank.slice(6).map(p=>[...p,.045]);
+  art+=[0,1,2,3].map(k=>ledge(k,'#c9c6ba')).join('')+paint([...beach,...arc(1.685,1.02,21.2,.045,14),[38.4,42.6,.045],[32.6,39.4,.045],[28.6,36.2,.045]],tone('#cbc7ba'))+panes([0,1,2,3].map(k=>slab(xr+.3+k*1.05,yf-1.5+k*.15,.8,4.4,.05)),tone('#cbc7ba'));
+  art+=paint(hole,tone('#4b828d',glow?1.15:1))+paint([...arc(a0,2.59,21.2,.06,12),...arc(2.59,a0,21.2,-drop,12)],tone('#8b8a80'));
+  art+=paint([[xl,yf,.06],[xr,yf,.06],...Array.from({length:9},(_,i)=>{const x=xr-(xr-xf)*i/8;return [x,yf,deep(x)]}),[xl+.4,yf,-drop]],tone('#6d7a79',glow?1.3:1));
+  const streaks=(from,step,c,w)=>lines(Array.from({length:Math.floor((xr-xl-.8)/step)},(_,i)=>{const x=xl+.5+from+i*step,k=dice(i+from*9);return [[x,yf,.02-.5*k],[x,yf,Math.min(-.1-.5*k,deep(x)+.1+.3*dice(i*3+from))]]}),c,w);
+  art+=streaks(0,.5,tone('#b4cccf',glow?1.3:1),.2)+streaks(.2,.72,foam,.1)+lines([[[xl+.5,yf+.3,-drop],[xf-.5,yf+.3,-drop]]],foam,.34)+lines(Array.from({length:Math.floor((xf-xl-3)/1.22)},(_,i)=>[[xl+1.2+i*1.22,yf+1+.5*dice(i),-drop],[xl+1.8+i*1.22,yf+1+.5*dice(i),-drop]]),foam,.16);
+  art+=lines([[[13.4,38,-drop],[17,38,-drop]],[[19,40.6,-drop],[22,40.6,-drop]],[[16.6,43,-drop],[19,43,-drop]],[[21.4,45,-drop],[24,45,-drop]]],spark,.13);
+  // A shallow basin feeds the fall, and a stone edge runs around the water.
+  art+=paint([[xl-.2,yf-2,.06],[xr,yf-2,.06],[xr,yf,.06],[xl,yf,.06]],rim)+paint([[xl+.3,yf-1.7,.08],[xr-.3,yf-1.7,.08],[xr-.3,yf-.15,.08],[xl+.4,yf-.15,.08]],water)+lines([[[xl+.3,yf-.05,.1],[xr-.3,yf-.05,.1]]],foam,.22)+lines([edge],rim,.5)+lines([bank.map(p=>[...p,.06])],tone('#a8a598'),.4);
+  const reeds=[2,4].map(i=>bank[i]);
+  art+=lines(reeds.flatMap(([x,y],i)=>Array.from({length:6},(_,k)=>[[x+.5*dice(i*7+k),y+.7*dice(i*5+k+.4),0],[x+.5*dice(i*7+k)+.25,y+.7*dice(i*5+k+.4),1+.5*dice(i+k)]])),tone('#55813f'),.15);
+  art+=lines([[[xl+.4,yf-2.2,1.25],[xr,yf-2.2,1.25]]],tone('#7d7a70'),.16)+lines(Array.from({length:9},(_,i)=>[[xl+.4+i*1.93,yf-2.2,.05],[xl+.4+i*1.93,yf-2.2,1.25]]),tone('#7d7a70'),.14)+lines(Array.from({length:6},(_,i)=>[[xl+.4+i*.72,yf-2.2,.1],[xl+.4+i*.72,yf-2.2,1.1]]),tone('#b08f80'),.5)+lines([[[xl+.2,yf-2.2,1.3],[xl+4.4,yf-2.2,1.3]]],tone('#c9b0a0'),.36);
+  // Small bridges over the canal.
+  const over2=(a)=>paint([at(a-.05,20.9,.1),at(a+.05,20.9,.1),at(a+.05,23.1,.1),at(a-.05,23.1,.1)],tone('#a79f8c'))+lines([[at(a-.05,20.9,.7),at(a-.05,23.1,.7)],[at(a+.05,20.9,.7),at(a+.05,23.1,.7)]],tone('#59646a'),.14);
+  art+=[-pi/2,-.55,.42,pi,-2.5].map(over2).join('');
+  // Picnics and games on the lawn.
+  const mat=(x,y,c)=>paint(slab(x,y,2,1.3,.05),tone(c)),sit=(x,y,c)=>line([[x,y,.1],[x+.7,y+.25,.14]],tone('#3d4a52',glow?1.4:1),.36)+line([[x,y,.2],[x,y,.85]],tone(c,glow?1.35:1),.54)+line([[x,y,1.25],[x,y,1.3]],tone('#d9b08c',glow?1.3:1),.44);
+  const plane=(from,to,n,r,s,skip=()=>false)=>Array.from({length:n},(_,i)=>at(from+(to-from)*(i+.5)/n,r)).filter(([x,y])=>!skip(x,y)).map(([x,y],i)=>[x,y,s,i%3?'#6f9f4f':'#7fae58']);
+  const gate=(x,y)=>y>40&&x<20||Math.abs(x-30)<2.4&&y<8||x<6&&Math.abs(y-27)<2||x>45&&x<53&&y<9||x>47&&y>38&&y<44||x<13&&y>40&&y<47;
+  const list=[...plane(0,2*pi,46,26.9,.8,gate),...plane(0,2*pi,38,23.7,.72,(x,y)=>gate(x,y)||y>42&&x<30)],back=list.filter(([x,y])=>y<cy&&!(x>50&&y>20)),fore=list.filter(p=>!back.includes(p));
+  art+=grove(back,tone)+firs([[27.4,11.4,1.5]],tone)+grove([[24.6,13.6,1.75,'#55813f'],[29.8,13.4,1.85,'#5d8a45'],[27.2,16,1.9,'#658f4a']],tone);
+  art+=mat(34,20,'#a4574a')+mat(40,29,'#c79a48')+mat(20,21,'#4f7286')+mat(42,35,'#d9d4c8')+[[34.7,20.6,'#d9d4c8'],[35.6,20.9,'#4f7286'],[40.8,29.6,'#a4574a'],[20.7,21.6,'#c79a48'],[21.6,21.9,'#d9d4c8'],[42.7,35.6,'#5f7d63'],[43.6,35.9,'#a4574a'],[33.6,34.6,'#4f7286'],[36,31,'#c79a48']].map(p=>sit(...p)).join('');
+  art+=people([[17,19,'#4f7286'],[38,13.6,'#c79a48'],[39.2,14,'#a4574a'],[44,23,'#d9d4c8'],[46,26.6,'#4f7286'],[30,24.6,'#8d6a9a'],[31.2,25,'#5f7d63'],[30.6,40.6,'#a4574a'],[32,41.4,'#c79a48'],[30,2.6,'#4f7286'],[3.6,27,'#c79a48'],[49.6,6,'#a4574a']],tone,glow);
+  // The playground: a wooden tower with a slide, swings and a climbing net.
+  art+=paint(oval(8.2,48.4,6.8,5.2,.03,30),tone('#3f7f9a'))+paint(oval(10.4,50.4,3,2,.04,20),tone('#5b9a72'))+paint(oval(4.8,50,1.7,1.3,.04,16),tone('#cbb994'));
+  const post=(x,y,h)=>[[x,y,0],[x,y,h]];
+  art+=panes([shade(5.8,45.2,2.2,2.4,20)],shadow)+lines([post(4,45.2,2.4),post(6,45.2,2.4),post(4,47,2.4),post(6,47,2.4)],tone('#7a5a3c'),.3)+form([...cube(3.8,45,2.4,2.2,2.2,.3,'#a87f55'),...pitched(flat,3.7,47.3,2.6,2.4,4.1,1.3,'#4f8f70','#4f8f70',{hip:1.2})])+lines([[[4,47,2.4],[4,47,4.2]],[[6,47,2.4],[6,47,4.2]],[[6,45.2,2.4],[6,45.2,4.2]],[[4,47.05,3.2],[6,47.05,3.2]]],tone('#7a5a3c'),.24)+paint([[6.1,45.6,2.5],[6.1,46.8,2.5],[10.2,46.8,.25],[10.2,45.6,.25]],tone('#d3a43f'))+lines([[[6.1,46.85,2.75],[10.2,46.85,.45]],[[6.1,45.6,2.75],[10.2,45.6,.45]]],tone('#b98a2f'),.2);
+  art+=lines([[[9,51,0],[9.6,50.6,2.9],[10,50,0]],[[13,51,0],[12.6,50.6,2.9],[13.4,50,0]],[[9.6,50.6,2.9],[12.6,50.6,2.9]]],tone('#59646a'),.24)+lines([[[10.4,50.6,2.9],[10.3,50.9,.8]],[[11.7,50.6,2.9],[11.8,50.3,.8]]],tone('#8b979b'),.1)+lines([[[10,50.95,.75],[10.6,50.85,.75]],[[11.5,50.35,.75],[12.1,50.25,.75]]],tone('#3a4246'),.24);
+  const net=[3.2,50.4],top=[...net,3];
+  art+=lines(Array.from({length:6},(_,i)=>[[net[0]+1.5*Math.cos(i*pi/3),net[1]+1.1*Math.sin(i*pi/3),0],top]),tone('#a4574a'),.14)+lines([.35,.65].map(k=>Array.from({length:7},(_,i)=>[net[0]+1.5*(1-k)*Math.cos(i*pi/3),net[1]+1.1*(1-k)*Math.sin(i*pi/3),3*k])),tone('#a4574a'),.12);
+  art+=people([[7.6,49.6,'#c79a48'],[12.6,48,'#4f7286'],[6.4,51.6,'#a4574a'],[14,47,'#d9d4c8']],tone,glow);
+  const posts=[.35,1,1.75,2.5,3.5,4.1,4.9,5.6].map(a=>at(a,25.5));
+  art+=lamps(posts.filter(p=>p[1]<cy),tone,glow,3.4)+people([[55.2,44.4,'#4f7286'],[56.3,45,'#c79a48'],[34,44.6,'#8d6a9a'],[9.6,40,'#4f7286']],tone,glow);
+  return art+grove(fore,tone)+lamps(posts.filter(p=>p[1]>=cy),tone,glow,3.4);
+ }},
 };
 });

@@ -742,7 +742,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'sf':(18000,18500),'seattle':(17000,19500),'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'sf':(18000,19900),'seattle':(17000,19500),'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,

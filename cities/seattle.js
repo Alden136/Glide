@@ -220,7 +220,8 @@ addCity({
   {name:'Museum of Flight',kind:'trip',icon:'plane-takeoff',look:['museumofflight'],at:[2905,5222],stop:1566,size:34},
   {name:'University of Washington',kind:'campus',icon:'graduation-cap',look:['uw'],at:[1980,-10060],stop:1234,size:40},
   {name:'Gas Works Park',kind:'outdoors',icon:'factory',look:['gasworks'],at:[20,-9010],stop:883,size:26},
-  {name:'Ballard Locks',kind:'outdoors',icon:'ship',look:['locks'],at:[-4680,-11180],stop:971,size:24}
+  {name:'Ballard Locks',kind:'outdoors',icon:'ship',look:['locks'],at:[-4680,-11180],stop:971,size:24},
+  {name:'Bellevue Downtown Park',kind:'outdoors',icon:'trees',look:['bellevuepark'],at:[9842,-5277],stop:3631,size:42}
  ],
  landmarks:[
   [17,'Pike Place Market','le'],[39,'Great Wheel Pier','le'],[91,'Lumen Field','en'],[80,'T-Mobile Park','en'],

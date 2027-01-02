@@ -381,8 +381,8 @@ const checks={
   await ev(move,15);await ev(company,[15,'all']);await ev(at,[2,12]);
   // The canal and Lake Union part the city: Ballard to the university lie north.
   const sides=await ev(()=>{const y=i=>cityList[15].sites[i][2],n=canalNorth,all=districts.map((_,i)=>i);return {north:all.filter(n).map(byName),low:Math.max(...all.filter(n).map(y)),south:all.filter(i=>!n(i)&&y(i)<-9000).map(byName)}});
-  assert.equal(sides.north.length,27);for(const name of ['Fremont','Ballard','UW Campus','Magnuson Park'])assert.ok(sides.north.includes(name),name);
-  assert.ok(sides.low<-9000,'Reaches '+sides.low);assert.deepEqual(sides.south.sort(),['Discovery Park','Lawton Park','North Queen Anne']);
+  assert.equal(sides.north.length,42);for(const name of ['Fremont','Ballard','UW Campus','Magnuson Park','Blue Ridge','Northgate','Lake City'])assert.ok(sides.north.includes(name),name);
+  assert.ok(sides.low<-9000,'Reaches '+sides.low);assert.deepEqual(sides.south.sort(),['Discovery Park','Downtown Kirkland','Houghton','Lawton Park','North Queen Anne']);
   const curb=name=>ev(name=>stops.findIndex(s=>s?.zone===districts.findIndex((_,i)=>byName(i)===name)),name),north=await curb('Fremont'),far=await curb('Ballard'),south=await curb('Belltown');
   await ev(ride,[[north,far],[south,south]]);assert.equal(await ev(()=>state.goals.count[1]?.[0]||0),0);
   await ev(ride,[[north,south,{},1000],[south,far,{},999]]);assert.equal(await ev(()=>goalDone(15,1)),false);await ev(ride,[[far,south]]);assert.equal(await ev(()=>goalDone(15,1)),true);

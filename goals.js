@@ -19,7 +19,7 @@ const foggyRide=()=>skyAt()===skies.fog;
 const smallHours=()=>hour()<5;
 const wetRide=()=>[skies.rain,skies.drizzle].includes(skyAt());
 // Seattle north of the ship canal and Lake Union, and rides that cross it.
-const canalNorth=zone=>zone>=34&&zone<=60;
+const canalNorth=zone=>zone>=34&&zone<=60||zone>=105&&zone<=119;
 const overCanal=c=>canalNorth(stops[c.pickup]?.zone)!==canalNorth(stops[c.drop]?.zone);
 // Orchard Mesa, the Redlands and the canyons lie south of the Colorado River.
 const southBank=zone=>zone>=31&&zone<=38||zone>=60&&zone<=69||zone>=83;

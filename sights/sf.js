@@ -456,5 +456,61 @@ return {
   art+=form([...cube(25,52.3,4.6,1.3,.2,1.6,'#d9d4c8'),...cube(25,52.3,4.6,1.3,1.8,.1,'#e6e3d9'),...cube(38,52.4,2.6,1.1,.2,.6,'#a4574a'),...cube(38.6,52.45,1.4,1,.8,.5,'#2f3b40','#a4574a'),...cube(43,52.4,2.6,1.1,.2,.6,'#d9d4c8'),...cube(43.6,52.45,1.4,1,.8,.5,'#2f3b40','#d9d4c8')])+panes(grid(front(53.63),25.2,1,4.2,.6,5,1,.8,1),dark);
   return art+people([[23.4,51.7,'#a4574a'],[31.6,51.7,'#4f7286'],[33.2,51.7,'#d8a94e'],[36,51.7,'#5f7d63'],[41.6,51.7,'#a4574a']],tone,glow)+palms([[12,49.6,.8],[7,48.6,.75],[53,48.4,.8],[58,49.6,.75],[63.6,47.6,.75]],tone);
  }},
+ // UC Berkeley from Memorial Glade: Doe Library with its tall windows between
+ // columns, and the Campanile with its clocks and bells behind it.
+ berkeley:{lot:[60,50],ground:'#739a57',scale:1.5,draw({form,tone,glow}){
+  const pi=Math.PI,stone='#d8d3c6',pale='#e7e3d8',low='#c3beb1',tile='#b5664a',copper='#7fa08d',dark=glow?'#ffdc98':tone('#46535a'),trim=tone(pale,glow?1.12:1);
+  let art=paint(slab(0,1.6,60,24.4),tone('#b9b4a6'))+lines([...Array.from({length:9},(_,i)=>[[1+i*7.2,20.6,.03],[1+i*7.2,25.8,.03]]),[[.4,23.2,.03],[59.6,23.2,.03]]],tone('#a29d90'),.12);
+  art+=paint(slab(0,1.6,11.4,8),tone('#6d9452'))+grove([[2.6,3,1.05],[7,2.4,1],[24,2.6,1],[29,2,1.05]],tone,'#4c7a55')+pines([[10.4,2.2,1.15]],tone,'#3f6f4c');
+  const shadeOn=(x,y,d,h)=>panes([shade(x,y,d,h,60)],shadow);
+  // Rows of windows on the two walls one sees.
+  const rows=(x,y,w,d,z,h,n,m,tall)=>panes([...grid(front(y+d+.03),x+.3,z,w-.6,h,n,1,.5,tall),...grid(right(x+w+.03),y+.3,z,d-.6,h,m,1,.5,tall)],dark);
+  // A low hall behind the trees, with a tiled roof.
+  art+=shadeOn(9.6,11.6,7,5.4)+form([...cube(.8,11.6,8.8,7,0,5.4,stone,tile),...pitched(flat,.4,19,9.6,7.8,5.4,1.9,tile,stone,{hip:3})])+rows(.8,11.6,8.8,7,.5,2.2,6,5,.66)+rows(.8,11.6,8.8,7,2.9,2.2,6,5,.66)+line([[.8,18.65,2.85],[9.65,18.65,2.85],[9.65,11.6,2.85]],trim,.16);
+  // The Campanile: a slim shaft, a clock on each side and the open belfry.
+  const tx=15.2,ty=7.6,sq=(r,z0,q,z1,c)=>ring(tx,ty,[r*Math.SQRT2,r*Math.SQRT2],z0,[q*Math.SQRT2,q*Math.SQRT2],z1,c,{n:4,from:pi/4,to:pi/4+2*pi}),top=(r,z,c)=>[[[tx-r,ty-r,z],[tx+r,ty-r,z],[tx+r,ty+r,z],[tx-r,ty+r,z]],c,up];
+  art+=panes([shade(tx+2.1,ty-2.1,4.2,26,60)],shadow)+form([...cube(tx-2.9,ty-2.9,5.8,5.8,0,.5,low,pale),...sq(2.3,.5,2.3,2.2,low),top(2.3,2.2,pale),...sq(2.1,2.2,1.98,21.4,stone)]);
+  const F=(a,z,o=0)=>[tx+a,ty+2.1-.12*(z-2.2)/19.2+.03+o,z],R=(a,z,o=0)=>[tx+2.1-.12*(z-2.2)/19.2+.03+o,ty-a,z];
+  art+=[[F,'#bdb8ab'],[R,'#9a958a']].map(([f,c])=>lines([-1.35,1.35].map(a=>[f(a,2.6),f(a*.95,21)]),tone(c),.2)).join('')+[[F,'#c6c1b4'],[R,'#9a958a']].map(([f,c])=>lines(Array.from({length:14},(_,i)=>[f(-1.9,3.4+i*1.26),f(1.9,3.4+i*1.26)]),tone(c),.07)).join('')+panes([F,R].flatMap(f=>[4,7.4,10.8,14.2].map(z=>patch(f,-.16,z,.32,1.5))),tone('#5d666a'))+paint(patch(F,-.55,.5,1.1,1.7),dark);
+  for(const f of [F,R]){const face=(r,n=20)=>Array.from({length:n},(_,i)=>f(r*Math.cos(2*pi*i/n),18.6+r*Math.sin(2*pi*i/n)));art+=paint(face(1.34),tone('#aeb0a6'))+paint(face(1.14),glow?'#fff0c2':tone('#efece2'))+lines([[f(0,18.6),f(.52,19.06)],[f(0,18.6),f(-.34,17.78)]],tone('#3a4246'),.2)}
+  art+=form([...sq(2.3,21.4,2.3,22,pale),top(2.3,22,pale),...sq(2.02,22,2.02,25.6,stone)]);
+  for(const f of [(a,z)=>[tx+a,ty+2.05,z],(a,z)=>[tx+2.05,ty-a,z]])art+=panes([-1,0,1].map(i=>arch(f,i*1.08-.4,22.5,.8,2.6)),glow?'#ffcf7d':tone('#3f4a50'))+lines([[f(-1.6,22.55),f(1.6,22.55)]],trim,.2);
+  art+=form([...sq(2.42,25.6,2.42,26.3,pale),top(2.42,26.3,low),...sq(1.55,26.3,1.5,27.6,stone),top(1.5,27.6,low)]);
+  const spike=([a,b])=>form([...cube(tx+a-.32,ty+b-.32,.64,.64,26.3,.9,pale),...ring(tx+a,ty+b,[.4,.4],27.2,[.02,.02],29,pale,{n:4,from:pi/4,to:pi/4+2*pi})]);
+  art+=[[-2,-2],[2,-2],[-2,2]].map(spike).join('')+form([...sq(1.42,27.6,.34,32.6,'#a9b9ad'),...sq(.42,32.6,.38,33.5,pale),...ring(tx,ty,[.5,.5],33.5,[.02,.02],35,'#a9b9ad',{n:6})])+spike([2,2]);
+  // The annex behind the library, with a row of small windows under its roof.
+  art+=shadeOn(25,12,6,8)+form([...cube(18.6,11.4,8,8,0,8,stone,tile),...pitched(flat,18.2,19.8,9,8.8,8,2.1,tile,stone)])+rows(18.6,11.4,8,8,.6,2.2,5,4,.7)+rows(18.6,11.4,8,8,3.2,2.2,5,4,.7)+rows(18.6,11.4,8,8,5.9,1.5,6,4,.7)+line([[18.6,19.45,5.7],[26.6,19.45,5.7]],trim,.2)+line([[18.5,19.5,7.95],[26.6,19.5,7.95]],trim,.3);
+  // Doe Library: a plain foot, tall windows between columns, and a heavy
+  // cornice under a roof of tiles with copper along its edges.
+  const L=26.4,W=31,Y0=7,D=13.4,y=Y0+D,x1=L+W,n=8,bay=(W-3.4)/n,Fr=front(y+.03),Ri=right(x1+.03);
+  art+=shadeOn(x1,Y0,D,12)+form([...cube(L-.3,Y0,W+.6,D+.3,0,3.9,low,pale),...cube(L,Y0,W,D,3.9,10,stone,pale)]);
+  art+=panes(Array.from({length:n},(_,i)=>patch(front(y+.33),L+1.7+i*bay+bay*.27,.9,bay*.46,2.1)).concat(Array.from({length:3},(_,i)=>patch(right(x1+.33),Y0+1.4+i*3.9,.9,1.7,2.1))),dark);
+  art+=panes(Array.from({length:n},(_,i)=>patch(Fr,L+1.7+i*bay+.72,4.8,bay-1.44,6.4)).concat(Array.from({length:3},(_,i)=>patch(Ri,Y0+1.3+i*3.9,4.8,2.2,6.4))),dark)+lines([...Array.from({length:n},(_,i)=>{const a=L+1.7+i*bay+.72,w=bay-1.44;return [[Fr(a+w/2,4.8),Fr(a+w/2,11.2)],[Fr(a,7),Fr(a+w,7)],[Fr(a,9.2),Fr(a+w,9.2)]]}).flat(),...Array.from({length:3},(_,i)=>{const a=Y0+1.3+i*3.9;return [[Ri(a+1.1,4.8),Ri(a+1.1,11.2)],[Ri(a,7),Ri(a+2.2,7)],[Ri(a,9.2),Ri(a+2.2,9.2)]]}).flat()],tone('#6f7c7c',glow?1.5:1),.1);
+  art+=lines(Array.from({length:n+1},(_,i)=>[[L+1.7+i*bay,y+.42,4.3],[L+1.7+i*bay,y+.42,11.9]]),tone(pale),.86)+lines(Array.from({length:n+1},(_,i)=>[[L+1.98+i*bay,y+.42,4.3],[L+1.98+i*bay,y+.42,11.9]]),tone(low),.26)+lines(Array.from({length:n+1},(_,i)=>[[L+1.7+i*bay-.32,y+.42,11.9],[L+1.7+i*bay+.32,y+.42,11.9]]),trim,.6)+lines(Array.from({length:4},(_,i)=>[[x1+.3,Y0+.62+i*3.9,4.3],[x1+.3,Y0+.62+i*3.9,11.9]]),tone(low),.8);
+  art+=form([...cube(L-.2,Y0-.1,W+.4,D+.9,12.3,1.9,pale),...cube(L-.7,Y0-.5,W+1.4,D+1.8,14.2,.5,copper,tile)])+lines([[[L+.1,y+.83,12.75],[x1,y+.83,12.75]]],tone(low),.1)+lines([Array.from({length:32},(_,i)=>[L+.1+i,y+.84,13.95])].flatMap(a=>a.map(([p,q,r])=>[[p,q,r],[p+.4,q,r]])),tone(low),.26);
+  art+=onSign('THE UNIVERSITY LIBRARY',L+5.4,y+.85,12.98,.6,.34,tone('#6b675d',glow?1.3:1),.12);
+  art+=form(pitched(flat,L-.5,y+1.1,W+1,D+1.6,14.7,3,tile,stone,{hip:6}))+line([[L+5.4,Y0+D/2+.3,17.8],[x1-5.4,Y0+D/2+.3,17.8]],tone(copper),.5)+lines([[[L-.5,y+1.1,14.75],[L+5.5,Y0+D/2+.3,17.75]],[[x1+.5,y+1.1,14.75],[x1-5.5,Y0+D/2+.3,17.75]]],tone(copper),.34)+lines(Array.from({length:21},(_,i)=>{const a=L+5.5+i;return [[a,y+.9,14.84],[a,Y0+D/2+.6,17.6]]}),tone('#9d563d'),.1);
+  // The skylight of the reading room.
+  art+=form([[[[L+10,y-.6,15.5],[x1-10,y-.6,15.5],[x1-10,y-4.6,17.15],[L+10,y-4.6,17.15]],glow?'!#f1d596':'#a5bcb4',[0,.4,1]]])+lines(Array.from({length:12},(_,i)=>[[L+10+i,y-.6,15.55],[L+10+i,y-4.6,17.2]]),tone(copper),.12);
+  // The doors and wide steps, and the terrace with its railing.
+  const dx=L+W/2;
+  art+=form([...cube(dx-4,y+.3,8,1.3,0,3.9,pale)])+panes([0,1,2].map(i=>patch(front(y+1.63),dx-3.2+i*2.3,.3,1.6,2.9)),glow?'#ffdc98':tone('#4f5a5c'))+form([...cube(dx-4.6,y+1.6,9.2,.8,0,.46,pale),...cube(dx-5.1,y+2.4,10.2,.8,0,.23,pale)]);
+  const rail=(a,b,yy)=>form(cube(a,yy,b-a,.45,0,1.2,stone,pale))+lines(Array.from({length:Math.floor((b-a)/.55)},(_,i)=>[[a+.3+i*.55,yy+.47,.25],[a+.3+i*.55,yy+.47,.9]]),tone('#a29d90'),.16);
+  const crowd=[[31,24,'#3f5f8a'],[32.2,24.4,'#c79a48'],[47,24.2,'#a4574a'],[43.6,25,'#d9d4c8'],[12,23.4,'#3f5f8a'],[13.2,23,'#8d6a9a'],[22,23.6,'#5f7d63'],[53,24.4,'#c79a48'],[14,20.6,'#a4574a']];
+  art+=people(crowd,tone,glow)+rail(3,16,25.6)+rail(20,37.2,25.6)+rail(46.6,59.4,25.6);
+  // Two small stone pavilions light the rooms under the glade.
+  const hut=(x,w)=>panes([shade(x+w,27,3.8,2.4,60)],shadow)+form([...cube(x,27,w,3.8,0,2.2,stone,pale),...cube(x-.3,26.7,w+.6,4.4,2.2,.3,pale),...pitched(flat,x-.1,30.9,w+.2,4.2,2.5,1.1,'#a9b0ab','#a9b0ab',{hip:w/2})])+panes([patch(front(30.83),x+.7,.4,w-1.4,1.2)],tone('#c6c1b4'));
+  art+=paint(slab(0,26.1,60,.9,.04),tone('#55793f'))+hut(8.4,6.4)+hut(25.4,8);
+  // The glade: its curving path, oaks on the left and students on the grass.
+  const way=[[40.6,26,0],[40.4,29,0],[38,33,0],[33,37.6,0],[28.4,42.4,0],[26.4,49.7,0]],wide=3.6;
+  art+=paint([...way.map(([a,b])=>[a,b,.03]),...[...way].reverse().map(([a,b])=>[a+wide+(b-26)*.05,Math.min(49.7,b+(b>27?1.2:0)),.03])],tone('#b7b0a0'));
+  art+=paint(oval(49.4,38.4,8.6,6.6,.025,26),tone('#7ba65d'))+paint(oval(15,40.6,10.4,6.6,.025,26),tone('#7ba65d'));
+  const mat=(x,y,c)=>paint(slab(x,y,2,1.3,.05),tone(c));
+  art+=mat(47,36,'#c79a48')+mat(50.6,39.6,'#3f5f8a')+mat(17.6,40.6,'#a4574a')+mat(42.6,41.4,'#d9d4c8');
+  const sit=(x,y,c)=>line([[x,y,.1],[x+.7,y+.25,.14]],tone('#3d4a52',glow?1.4:1),.36)+line([[x,y,.2],[x,y,.85]],tone(c,glow?1.35:1),.54)+line([[x,y,1.25],[x,y,1.3]],tone('#d9b08c',glow?1.3:1),.44);
+  art+=sit(47.7,36.6,'#3f5f8a')+sit(48.6,36.9,'#d9d4c8')+sit(51.3,40.2,'#c79a48')+sit(18.3,41.2,'#d9d4c8')+sit(19.2,41.5,'#3f5f8a')+sit(43.4,42,'#8d6a9a')+sit(56.6,35.4,'#a4574a');
+  art+=lamps([[38.4,31],[47.4,30.4],[27,39.6],[35.4,45]],tone,glow,4.2)+people([[38,35.6,'#3f5f8a'],[39.2,36,'#c79a48'],[30.6,43.4,'#a4574a'],[41.8,30.4,'#d9d4c8'],[31.4,47.6,'#5f7d63']],tone,glow);
+  return art+grove([[3,30,1.15],[3.6,36.6,1.1],[2.8,43.4,1.05],[9.4,34.6,1.1],[19.6,34.2,1]],tone,'#4f7a4d')+grove([[56.6,45.6,1.05],[7.4,47.4,1]],tone,'#4f7a4d')+pines([[57,31.4,1.05]],tone,'#3f6f4c');
+ }},
 };
 });
