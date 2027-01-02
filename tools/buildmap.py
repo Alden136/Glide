@@ -40,9 +40,9 @@ cities={
  'centennial':('centennialzones','centennialroads',39.600,-104.945,(-105.10,39.45,-104.69,39.75)),
  'broomfield':('broomfieldzones','broomfieldroads',39.965,-105.080,(-105.25,39.81,-104.92,40.13)),
  'phoenix':('phoenixzones','phoenixroads',33.462,-112.000,(-112.17,33.30,-111.83,33.62)),
- 'sf':('sfzones','sfroads',37.710,-122.435,(-122.60,37.555,-122.27,37.865)),
+ 'sf':('sfzones','sfroads',37.710,-122.435,(-122.66,37.53,-122.21,37.89)),
  'vegas':('vegaszones','vegasroads',36.125,-115.155,(-115.33,35.965,-114.98,36.285)),
- 'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.50,47.41,-122.17,47.72)),
+ 'seattle':('seattlezones','seattleroads',47.565,-122.335,(-122.58,47.37,-122.09,47.76)),
  'junction':('junctionzones','junctionroads',39.090,-108.550,(-108.80,38.97,-108.29,39.21)),
  'chicago':('chicagozones','chicagoroads',41.885,-87.655,(-87.83,41.73,-87.48,42.04)),
  'austin':('austinzones','austinroads',30.270,-97.740,(-97.90,30.10,-97.56,30.45)),
@@ -62,7 +62,7 @@ kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
 main_streets={'dc','pueblo','austin','miami','junction','boulder','springs','collins','sf','seattle'}
 speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'}}   # but these are not
 # The game numbers up to 65,535 street links. These have more, so dead ends go.
-crowded={'miami'}
+crowded={'miami','seattle'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
@@ -168,6 +168,32 @@ def coverage_rule(line,polys,tree):
     # A clause that holds whenever another does adds nothing.
     return tuple(sorted(c for c in clauses if not any(set(o)<set(c) for o in clauses)))
 
+# The only ways over the water are highways, so their ramps and decks count as streets: cars may cross
+# before Highway Navigation. Each is the two districts at its ends, then any third it passes on the way.
+bridges={'sf':[('South Beach','Treasure Island'),('Treasure Island','Port of Oakland'),('Crissy Field','Fort Baker')],
+ 'seattle':[('Madison Park','Hunts Point','Montlake'),('Mount Baker','Mercer Island'),('Mercer Island','Enatai')]}
+over={}         # the street pieces of each bridge, with the two districts that open it
+def open_bridges(name,streets,zones):
+    """Find the shortest way over each bridge, both ways, and turn it into a street."""
+    over.clear();number={z['name']:i for i,z in enumerate(zones)};net=Network(streets,[z['shape'] for z in zones]);found={}
+    length=lambda line:round(sum(math.dist(net.xy[i],net.xy[j]) for i,j in zip(line,line[1:])))
+    for ends in bridges.get(name,()):
+        if not all(n in number for n in ends):continue
+        ok=[number[n] for n in ends];a,b=ok[:2];here,there=(main_component(net.within({z})) for z in (a,b));graph=defaultdict(list)
+        for (i,j),(_,rule) in net.edges.items():
+            if all(any(z in ok for z in part) for part in rule):graph[i].append((j,math.dist(net.xy[i],net.xy[j])))
+        def path(starts,goals):
+            graph['']=[(i,0) for i in starts];dist,parent=walk(graph,'');goals=[i for i in goals if i in dist];del graph['']
+            if not goals:return []
+            line=[min(goals,key=lambda i:(dist[i],i))]
+            while parent[line[-1]]!='':line.append(parent[line[-1]])
+            return line[::-1]
+        out,back=path(sorted(here),sorted(there)),path(sorted(there),sorted(here));assert out or back,ends
+        # Where one way has no ramp of its own, cars come back along the other.
+        for line in (out or back[::-1],back or out[::-1]):found.update({(i,j):(a,b) for i,j in zip(line,line[1:])})
+        print('bridge',*ends[:2],length(out) or 'no ramp',length(back) or 'no ramp')
+    over.update(found)
+
 class Network:
     """Every street piece that at least one district covers."""
     def __init__(self,streets,shapes):
@@ -183,6 +209,8 @@ class Network:
                 self.xy[i]=a;self.xy[j]=b
                 if ahead:self.edges[i,j]=(kind,rule)
                 if back:self.edges[j,i]=(kind,rule)
+                for way in ((i,j),(j,i)):
+                    if way in over:self.edges[way]=(0,tuple(sorted({part if set(part)&set(over[way]) else tuple(sorted({*part,*over[way]})) for part in rule})))
                 self.near[i].add(j);self.near[j].add(i)
                 if not kind and name:self.name[i].add(name);self.name[j].add(name)
         self.at=defaultdict(list)
@@ -615,6 +643,7 @@ def main(name):
     outlines=[o for o in drawn_by_hand.get(name,[]) if o[0] not in have]
     taken=next_door(name,streets,lat,lon,box)
     if outlines:zones+=add_shapes(zones,outlines,streets,taken,drawn_by_hand.get(name+' edges',[]))
+    open_bridges(name,streets,zones)
     zones,moved,net=tidy(zones,streets,taken,first if outlines else 0)
     refresh_links(zones,moved,net)
     if outlines:
@@ -713,7 +742,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'sf':(18000,18500),'seattle':(17000,19500),'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -731,15 +760,15 @@ middle=(-105.75,37.95,-104.10,40.72)
 # The same around the cities of other states, on the grid of their first one.
 around={'region':('denver',far,middle),'arizona':('phoenix',(-112.90,32.72,-110.90,34.18),(-112.50,33.12,-111.35,33.78))}
 # Cities whose wide map runs further south, as in their city file.
-south={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
+south={'phoenix':15500,'vegas':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
-north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
+north={'phoenix':15500,'vegas':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'dc':(41000,(-77.53,38.65,-76.55,39.13)),'pueblo':(41000,(-105.14,38.06,-104.16,38.51)),'austin':(41000,(-98.18,30.03,-97.30,30.51)),'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62),11500),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'dc':(41000,(-77.53,38.65,-76.55,39.13)),'pueblo':(41000,(-105.14,38.06,-104.16,38.51)),'austin':(41000,(-98.18,30.03,-97.30,30.51)),'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62),11500),'sf':(41000,(-122.93,37.47,-121.94,37.95)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A third value ends the east side there, where the next city begins.
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'dc':24500,'pueblo':24500,'austin':24500,'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
+beyond={'dc':24500,'pueblo':24500,'austin':24500,'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500,'sf':24500}
 # Breakwaters and docks would show as black lines in these waters.
 walled={'chicago','miami'}
 # The map calls every creek a river here, so only waters with River in their name count,
@@ -749,6 +778,8 @@ creeky={'austin'}
 wet={'seattle','austin','dc'}
 # Their streams are gullies that only fill in a storm.
 dry={'la','junction','pueblo'}
+# Their old creeks run in pipes under the blocks. Long buried stretches are left out.
+piped={'sf','seattle'}
 def basemap(name,part=None,source=None):
     wide=name in around;_,_,lat,lon,box=cities[around[name][0] if wide else name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -774,6 +805,11 @@ def basemap(name,part=None,source=None):
         cache=here/f'{source}-rivers.parquet'
         if not cache.exists():download(box,cache,'theme=base/type=water/',['id','bbox','names','class'],pc.field('class').isin(['river','stream']))
         named={r['id']:title for r in pq.read_table(cache).to_pylist() if (title:=(r['names'] or {}).get('primary'))};real={i for i,v in named.items() if 'River' in v}
+    buried=set()
+    if name in piped and not wide:
+        cache=here/f'{source}-pipes.parquet'
+        if not cache.exists():download(box,cache,'theme=base/type=water/',['id','bbox','class','source_tags'],pc.field('class').isin(['river','stream','canal']))
+        buried={r['id'] for r in pq.read_table(cache).to_pylist() if dict(r['source_tags'] or []).get('tunnel','no')!='no'}
     if wide:
         a,b,c,d=around[name][2];core=rectangle((a-lon)*across,(lat-d)*111100,(c-lon)*across,(lat-b)*111100)
     solid=defaultdict(list)
@@ -804,6 +840,7 @@ def basemap(name,part=None,source=None):
         if real is not None and not flat and r['class'] in ('river','stream') and r['id'] not in real:
             if r['id'] not in named:continue
             r['class']='stream'
+        if r['id'] in buried and transform(from_wkb(r['geometry']),lambda p:p*[across,111100]).length>80:continue
         if flat and r['class']!='swimming_pool':add('water',r,4,1500)
         elif beside and name in wet and r['class']!='river':continue
         elif not flat and r['class'] in (('river',) if wide else ('river','canal') if name in arid or name in dry else ('river','stream','canal')):add('river' if r['class']=='river' else 'creek',r,5)

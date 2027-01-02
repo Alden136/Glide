@@ -29,7 +29,7 @@ for(const {id,origin:[lat,lon],files:[,file]} of cities){
  const all=districts.map((_,i)=>i);
  state.zones=all;
  // The causeways of Miami shut three parts of the bay in between them.
- const size=ring=>Math.abs(ring.slice(1).reduce((sum,[x,y],i)=>sum+ring[i][0]*y-x*ring[i][1],0)/2),rings=outline().rings.sort((a,b)=>size(b)-size(a)),bays=id===19?3:0;
+ const size=ring=>Math.abs(ring.slice(1).reduce((sum,[x,y],i)=>sum+ring[i][0]*y-x*ring[i][1],0)/2),rings=outline().rings.sort((a,b)=>size(b)-size(a)),bays={15:1,19:3}[id]||0;
  assert.equal(rings.length,1+bays,'Complete service must have a single outer loop');
  for(const ring of rings.slice(1))assert.ok(size(ring)>2e6,'Only open water may stay inside: '+Math.round(size(ring)));
  // A gap that a short straight line would close looks like a mistake on the map.
