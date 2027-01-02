@@ -234,7 +234,7 @@ const checks={
   const crowd=()=>ev(()=>spots().list.map((_,i)=>visitorGain(i))),was=await crowd();
   for(const [k,n] of [['0',75],['4',75],['5',74]])await ev(ride,Array(n).fill([k,300]));
   assert.deepEqual(await ev(()=>[state.goals.count[1],goalDone(13,1)]),[[75,75,74],false]);await ev(ride,[[300,'5']]);assert.equal(await ev(()=>goalDone(13,1)),true);
-  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.2,1,1,1,1.2,1.2,1,1,1,1,1]);
+  assert.deepEqual((await crowd()).map((n,i)=>+(n/was[i]).toFixed(2)),[1.2,1,1,1,1.2,1.2,1,1,1,1,1,1]);
   const go=n=>ev(n=>countGoals({pickup:300,drop:301,miles:3},n),n);
   await go(50);await ev(()=>sky('rain'));await go(50);assert.equal(await ev(()=>state.goals.count[2]),undefined);
   await ev(()=>sky('fog'));await go(1999);assert.equal(await ev(()=>goalDone(13,2)),false);await go(1);assert.equal(await ev(()=>goalDone(13,2)),true);
