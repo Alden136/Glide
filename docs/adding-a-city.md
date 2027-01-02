@@ -86,7 +86,7 @@ Then check:
 **If it is a whole region** instead of a city, as Long Island is:
 
 - Districts are whole towns of 2–19 square miles, up to about 150 of them in up to 27 research areas.
-- Add it to `vast` in `tools/buildmap.py`. Districts get up to 30 stops, and only streets that trips use are kept, so the roads fit in the file.
+- Add it to `vast` in `tools/buildmap.py`. Districts get up to 30 stops, and only streets that trips use are kept, so the roads fit in the file. `tests/streets.cjs` shows whether every pair of neighbors still connects.
 - Car ferries go in `ferries`.
 - Every straight edge in `outlines.json` ends exactly on a corner or a street. A gap of a meter lets a district leak away, so compare each district's area with its outline after the build.
 - Zoomed out below `.011` a city over 100 km wide shows only main roads, and its name sits in the middle of the open districts (`sprawls` in `metro.js`).

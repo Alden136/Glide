@@ -28,8 +28,9 @@ for(const {id,origin:[lat,lon],files:[,file]} of cities){
  const outline=new Function('districts','state','Path2D',src.slice(src.indexOf('let coverageKey'),src.indexOf('async function prepareMap'))+';return serviceArea')(districts,state,Path2D);
  const all=districts.map((_,i)=>i);
  state.zones=all;
- // The causeways of Miami shut three parts of the bay in between them.
- const size=ring=>Math.abs(ring.slice(1).reduce((sum,[x,y],i)=>sum+ring[i][0]*y-x*ring[i][1],0)/2),rings=outline().rings.sort((a,b)=>size(b)-size(a)),bays={15:1,19:3}[id]||0;
+ // The causeways of Miami shut three parts of the bay in between them. Long Island has the
+ // Peconic Bays between its forks and the bay behind Jones Beach.
+ const size=ring=>Math.abs(ring.slice(1).reduce((sum,[x,y],i)=>sum+ring[i][0]*y-x*ring[i][1],0)/2),rings=outline().rings.sort((a,b)=>size(b)-size(a)),bays={15:1,19:3,24:2}[id]||0;
  assert.equal(rings.length,1+bays,'Complete service must have a single outer loop');
  for(const ring of rings.slice(1))assert.ok(size(ring)>2e6,'Only open water may stay inside: '+Math.round(size(ring)));
  // A gap that a short straight line would close looks like a mistake on the map.

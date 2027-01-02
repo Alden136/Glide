@@ -678,29 +678,42 @@ def next_door(name,streets,lat,lon,box,only=None):
     w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*degree(name),(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
 
 def trips(job):
-    """The street pieces on the way between some stops, when only these districts are open."""
-    graph,starts,goals=job;back=defaultdict(list);used=set()
-    for i,links in graph.items():
-        for j,d in links:back[j].append((i,d))
-    for ahead,g in ((True,graph),(False,back)):
-        for s in starts:
-            parent=walk(g,s)[1]
+    """The street pieces on the way between some stops, when only these districts are open.
+    Streets that other trips use already seem a third shorter, so that trips share them."""
+    graph,starts,goals=job;used=set();known=set(shared)
+    for s in starts:
+        for ahead in (True,False):
+            g=defaultdict(list)
+            for i,links in graph.items():
+                for j,d in links:
+                    if (i,j) in known or (j,i) in known:d*=.67
+                    if ahead:g[i].append((j,d))
+                    else:g[j].append((i,d))
+            parent=walk(g,s)[1];done={s}
             for at in goals:
-                while at in parent:
-                    to=parent[at];piece=(to,at) if ahead else (at,to)
-                    if piece in used:break
-                    used.add(piece);at=to
+                # The rest of the way is known once this tree of trips was here.
+                while at not in done and at in parent:
+                    done.add(at);to=parent[at];used.add((to,at) if ahead else (at,to));at=to
+            known|=used
     return used
+shared=set()
 def lean(net,zones):
     """Leave out the streets that no trip inside a district or to the next one would take. Highways on the land of the districts stay."""
     from multiprocessing import Pool
-    nodes=[[net.node(s[0]) for s in z['stops']] for z in zones];shapes=[Polygon(z['shape']) for z in zones];jobs=[]
+    nodes=[[net.node(s[0]) for s in z['stops']] for z in zones];shapes=[Polygon(z['shape']) for z in zones];jobs=[];pairs=[]
+    home=[z for z,d in enumerate(zones) for _ in d['stops']];joined={tuple(sorted((z,home[to]),reverse=True)) for z,d in enumerate(zones) for s in d['stops'] for to,*_ in s[2]}
     for a,p in enumerate(shapes):
-        jobs.append((dict(net.within({a})),nodes[a][::4],nodes[a]))
+        jobs.append((dict(net.within({a})),nodes[a][::3],nodes[a]))
         for b in range(a):
-            if p.buffer(2).intersection(shapes[b].exterior).length<30:continue
-            pair=nodes[a]+nodes[b];jobs.append((dict(net.within({a,b})),nodes[a][::12]+nodes[b][::12],pair))
-    with Pool() as pool:used=set().union(*pool.imap_unordered(trips,jobs,4))
+            # A bridge can join two districts whose borders hardly touch.
+            if (a,b) not in joined:continue
+            pair=nodes[a]+nodes[b];pairs.append((dict(net.within({a,b})),nodes[a][::10]+nodes[b][::10],pair))
+    # Trips between two districts come second and follow the streets of those at home.
+    global shared
+    shared=set()
+    for work in (jobs,pairs):
+        with Pool() as pool:shared=shared.union(*pool.imap_unordered(trips,work,4))
+    used=shared
     before=len(net.edges);land=unary_union(shapes).buffer(300);prepare(land);net.edges={e:v for e,v in net.edges.items() if e in used or v[0] and all(land.contains(Point(net.xy[i])) for i in e)};net.near=defaultdict(set)
     for i,j in net.edges:net.near[i].add(j);net.near[j].add(i)
     print('streets kept',len(net.edges),'of',before)
@@ -942,6 +955,9 @@ def basemap(name,part=None,source=None):
         draw(layer,shape,detail,smallest)
     out={k:''.join(layers[k]) for k in ['6','0','1','4','rail','2','5','3','river','creek','green','water','block',*(['desert'] if name in arid else [])]}
     if part:return out
+    if name in coastal:
+        # Only sea lies south of here. A tall phone sees more of it than the map has.
+        y=max(re.findall(r',(-?\d+)',out['water']),key=int);out['water']=re.sub(f',{y}(?!\\d)',',420000',out['water'])
     (assets/f'{name}.json').write_text(json.dumps(out,separators=(',',':')))
     print({k:len(v) for k,v in out.items()})
 def stretch(name):

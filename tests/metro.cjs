@@ -345,6 +345,12 @@ const checks={
    return out});
   assert.equal(r.length,8);assert.ok(r.every(v=>v<3),String(r));
  },
+ async 'the ocean reaches the bottom of a tall phone with all of Long Island in view'({ev,p}){
+  await p.setViewportSize({width:375,height:932});
+  const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[24]);await switchCity(24);state.paused=true;state.zones=districts.map((_,i)=>i);
+   await loadRegion();resize();recenter();finishMap();const at=y=>[...seeMap(200,y,1,1)].slice(0,3)+'';return [height,at(midY+available/2),at(height-4)]});
+  assert.equal(r[0],932);assert.equal(r[1],r[2]);
+ },
  async 'Phoenix and Mesa meet on a map of Arizona'({ev,both,p}){
   const asked=[];p.on('request',r=>{const m=r.url().match(/assets\/(region|arizona)\.json/);if(m)asked.push(m[1])});
   await ev(async()=>{state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[12]);await switchCity(12);state.paused=true});
