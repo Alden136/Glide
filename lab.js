@@ -119,16 +119,19 @@ function topicNeeds(id){
  return requirements(id).map(i=>button('pick-'+i,'Needs '+upgrades[i][0]+icon('arrow-right'),'plain need')).join('');
 }
 // Each tier takes effect on the next district after the base target crosses its threshold.
-const firstAreaRides=2000,earlyAreaGrowth=1.01,middleAreaGrowth=1.009;
+const firstAreaRides=2000,earlyAreaGrowth=1.01,middleAreaGrowth=1.009,lateAreaGrowth=1.007;
 const earlyAreaDistricts=Math.floor(Math.log(500000/firstAreaRides)/Math.log(earlyAreaGrowth))+1;
 const middleAreaStart=firstAreaRides*earlyAreaGrowth**earlyAreaDistricts;
 const middleAreaDistricts=Math.ceil(Math.log(1000000/middleAreaStart)/Math.log(middleAreaGrowth));
+const lateAreaStart=middleAreaStart*middleAreaGrowth**middleAreaDistricts;
+const lateAreaDistricts=Math.ceil(Math.log(2000000/lateAreaStart)/Math.log(lateAreaGrowth));
 const roundAreaRides=rides=>10*Math.round(rides/10);
 function areaRides(opened){
  const early=Math.min(opened,earlyAreaDistricts);
  const middle=Math.min(opened-early,middleAreaDistricts);
- const late=opened-early-middle;
- return roundAreaRides(firstAreaRides*earlyAreaGrowth**early*middleAreaGrowth**middle*1.007**late);
+ const late=Math.min(opened-early-middle,lateAreaDistricts);
+ const final=opened-early-middle-late;
+ return roundAreaRides(firstAreaRides*earlyAreaGrowth**early*middleAreaGrowth**middle*lateAreaGrowth**late*1.005**final);
 }
 const districtsOpened=list=>list.reduce((n,b)=>n+Math.max(0,(b?.zones?.length||0)-1),0);
 function regionWork(b=state){

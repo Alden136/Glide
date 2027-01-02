@@ -85,9 +85,9 @@ const checks={
    beginStudy({city:0,region:1});const now=state.research.now;progressResearch(now.most-1);o.push(!!state.research.now);progressResearch(1.01);o.push(!!state.research.now,Math.max(...Object.values(topics).map(t=>t[2])));return o});
   assert.deepEqual(r[0],[2060,300]);assert.ok(r[1][0]>2000&&r[1][1]===600,r.join(' | '));assert.deepEqual(r.slice(2),[true,false,10]);
  },
- async 'coverage ride targets use all three growth tiers'({ev,p,reload}){
-  assert.deepEqual(await ev(()=>[0,1,2,10,50,100,554,555,556,565,632,633,634,643].map(areaRides)),
-   [2000,2020,2040,2210,3290,5410,495530,500490,504990,547400,997730,1006710,1013750,1079440]);
+ async 'coverage ride targets use all four growth tiers'({ev,p,reload}){
+  assert.deepEqual(await ev(()=>[0,1,2,10,50,100,554,555,556,565,632,633,634,643,731,732,733,742].map(areaRides)),
+   [2000,2020,2040,2210,3290,5410,495530,500490,504990,547400,997730,1006710,1013750,1079440,1994300,2008260,2018310,2110970]);
   await ev(company);const need=()=>ev(()=>studyOffer({city:0,region:1}).rides);
   await ev(()=>{state.zones=[0]});assert.equal(await need(),2000,'The first district came with the city');
   await ev(()=>{act('zone-'+nextZones()[0]);act('unlock')});assert.deepEqual(await ev(()=>state.zones.length),2);assert.equal(await need(),2020);
