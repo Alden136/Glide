@@ -37,8 +37,14 @@ function globeFrame(list=cityList){
  const all=list.map(globePlace),xs=all.map(p=>p.x),ys=all.map(p=>p.y),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
  const nav=document.querySelector('.nav').getBoundingClientRect(),low=height<=500,beside=nav.left<width/2&&!low;
  const some=list.length<cityList.length,left=beside?nav.right+24:some?36:28,right=beside?130:low?80:width-nav.left+(some?86:14);
- const k=Math.min((width-left-right)/(r-l),(available-(low?70:110))/(b-t),some?globeMost:60);
- return {k,x:(l+r)/2+(right-left)/2/k,y:(t+b)/2};
+ let k=Math.min((width-left-right)/(r-l),(available-(low?70:110))/(b-t),some?globeMost:60),x=(l+r)/2+(right-left)/2/k;const y=(t+b)/2;
+ // On a phone only the cities next to the buttons have to keep clear of them.
+ if(!some&&!beside&&!low){
+   const top=$('world-view').getBoundingClientRect().top,fits=k=>all.every(p=>{const over=left+(p.x-l)*k;return over<width-left&&(over<nav.left-14||(p.y-y)*k+midY<top-14)});
+   let more=k;while(more<k*1.3&&fits(more*1.01)&&(b-t)*more*1.01<available-110)more*=1.01;
+   if(more>k){k=more;x=l+(width/2-left)/k}
+ }
+ return {k,x,y};
 }
 // Keep the edge of the world out of the screen, or the world in the middle.
 function holdGlobe(){
@@ -80,30 +86,49 @@ function writeMark({lead,all}){
  m.el.hidden=false;m.el.style.setProperty('--size',many?'24px':b||here?Math.min(20,11+Math.sqrt(here?state.cars:b.cars)*.6)+'px':'11px');
  m.r=m.dot.offsetWidth/2;
  m.full=[m.words.offsetWidth,m.words.offsetHeight];m.brief=[m.name.offsetWidth+4,m.name.offsetHeight+2];
+ m.long=name;m.short=many?null:shortNames[name];
+ if(m.short){m.name.textContent=m.short;m.tiny=[m.name.offsetWidth+4,m.brief[1]];m.name.textContent=name}
  return m;
 }
+// What people call these cities, for when the whole name does not fit.
+const shortNames={'San Francisco':'SF','Los Angeles':'LA','Salt Lake City':'SLC','Grand Junction':'GJ','Washington, D.C.':'D.C.'};
 // Where a name can stand: right or left of its dot, over it or under it.
 const globeSides=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1],[0,-1,1],[0,1,1],[0,-1,-1],[0,1,-1],[0,-1,-.3],[0,1,-.3],[0,-1,.3],[0,1,.3]];
 // Names go where they cover nothing, with what the city earns if that fits too.
 function nameGlobe(groups,marks){
  const boxes=groups.map((g,i)=>{const x=g.p.x*globe.k,y=g.p.y*globe.k,r=marks[i].r+1;return {i,l:x-r,r:x+r,t:y-r,b:y+r}});
- const nav=document.querySelector('.nav').getBoundingClientRect(),wide=globe.k<globeFrame().k*1.02,ox=width/2-globe.x*globe.k,oy=midY-globe.y*globe.k;
+ const nav=document.querySelector('.nav').getBoundingClientRect(),navTop=$('world-view').getBoundingClientRect().top,wide=globe.k<globeFrame().k*1.02,ox=width/2-globe.x*globe.k,oy=midY-globe.y*globe.k;
  const clear=(box,i)=>boxes.every(b=>b.i===i||box.r<=b.l||b.r<=box.l||box.b<=b.t||b.b<=box.t)&&
   // While every city is in sight, so are the names.
-  !(wide&&(box.l+ox<4||box.r+ox>width-4||box.r+ox>nav.left-2&&box.l+ox<nav.right+2&&box.b+oy>nav.top));
+  !(wide&&(box.l+ox<4||box.r+ox>width-4||box.r+ox>nav.left-2&&box.l+ox<nav.right+2&&box.b+oy>navTop-2));
  const boxFor=(i,side,[w,h])=>{
    const x=groups[i].p.x*globe.k,y=groups[i].p.y*globe.k,out=marks[i].r+4;
-   const [u,v]=globeSides[side],l=u>0?x+out:u<0?x-out-w:x-w/2+(globeSides[side][2]||0)*(w/2-9),t=v<0?y-(u?-5:out-3)-h:v>0?y+(u?-5:out-3):y-h/2;
+   const [u,v]=globeSides[side];let l=u>0?x+out:u<0?x-out-w:x-w/2+(globeSides[side][2]||0)*(w/2-9);const t=v<0?y-(u?-5:out-3)-h:v>0?y+(u?-5:out-3):y-h/2;
+   // Over or under a dot by the edge of the screen, a name moves over to fit.
+   if(wide&&!u)l=Math.min(Math.max(l,4-ox,x+9-w),width-4-ox-w,x-9);
    return {i,l,t,r:l+w,b:t+h};
  };
- const placed=groups.map((g,i)=>{
-   const m=marks[i],side=[m.side,...globeSides.keys()].find(s=>clear(boxFor(i,s,m.brief),i));
-   if(side===undefined)return null;
-   m.side=side;const box=boxFor(i,side,m.brief);boxes.push(box);return box;
- });
+ // Name by name. While every city is in sight, a city that finds no room gets to
+ // choose first in the next try, and after that goes by its short name.
+ const dots=boxes.length,tiny=new Set(),tried=new Set();let order=groups.map((_,i)=>i),best=null;
+ for(let tries=wide?16:1;tries--;){
+   const got=[];boxes.length=dots;
+   for(const i of order){
+     const size=tiny.has(i)?marks[i].tiny:marks[i].brief,side=[marks[i].side,...globeSides.keys()].find(s=>clear(boxFor(i,s,size),i));
+     if(side!==undefined){const box=boxFor(i,side,size);got[i]={box,side,short:tiny.has(i)};boxes.push(box)}
+   }
+   const lost=order.filter(i=>!got[i]);
+   if(!best||lost.length<best.lost)best={got,lost:lost.length,boxes:[...boxes]};
+   if(!lost.length)break;
+   const i=lost[0];if(tried.has(i)&&marks[i].tiny)tiny.add(i);
+   tried.add(i);order=[i,...order.filter(k=>k!==i)];
+ }
+ boxes.splice(0,boxes.length,...best.boxes);
  groups.forEach((g,i)=>{
-   const m=marks[i];let box=placed[i],all=false;
-   if(box){const big=boxFor(i,m.side,m.full);if(clear(big,i)){Object.assign(box,big);all=true}}
+   const m=marks[i],put=best.got[i],short=!!put?.short,box=put?.box;let all=false;
+   if(put)m.side=put.side;
+   const says=short?m.short:m.long;if(m.name.textContent!==says)m.name.textContent=says;
+   if(box&&!short){const big=boxFor(i,m.side,m.full);if(clear(big,i)){Object.assign(box,big);all=true}}
    m.el.classList.toggle('mute',!box);m.el.classList.toggle('brief',!all);
    if(box)m.words.style.translate=Math.round(box.l-g.p.x*globe.k)+'px '+Math.round(box.t-g.p.y*globe.k)+'px';
  });

@@ -52,7 +52,7 @@ const checks={
  },
  async 'dots and names never lie on top of each other'({p,ev,enter}){
   await ev(company);
-  for(const [w,h] of [[320,640],[390,844],[844,390],[1440,900]]){
+  for(const [w,h] of [[320,640],[360,740],[375,667],[390,844],[412,915],[430,932],[844,390],[1440,900]]){
    await p.setViewportSize({width:w,height:h});await enter();
    for(const zoom of [0,1.6,3,8,25,90]){
     if(zoom)await ev(z=>{const c=cityList[0];Object.assign(globe,{...globePlace(c),k:globeFrame().k*z,auto:false});drawGlobe()},zoom);
@@ -61,9 +61,9 @@ const checks={
      assert.ok(x.r<=y.l+1||y.r<=x.l+1||x.b<=y.t+1||y.b<=x.t+1,a+' covers '+b+' at '+[w,h,zoom])}
     if(!zoom)for(const c of list)if(c.words)assert.ok(c.words.l>=0&&c.words.r<=w,c.name+' runs off the screen at '+w);
    }
-   // With every city in sight, all but the most crowded have their name.
+   // With every city in sight, each has its name. In a crowd that may be a short one.
    await ev(()=>{globe.auto=true;Object.assign(globe,globeFrame());drawGlobe()});const bare=(await ev(seen)).filter(c=>!c.words).map(c=>c.name);
-   assert.ok(bare.length<=(w<390?2:0),bare+' without a name at '+w);
+   assert.ok(!bare.length,bare+' without a name at '+w);
    await ev(()=>showGlobe(false));await p.waitForFunction(()=>$('globe').hidden);
   }
  },

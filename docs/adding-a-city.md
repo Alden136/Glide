@@ -166,6 +166,7 @@ Look at a phone-sized screen, by day and at night:
 - city and district names: none overlap or sit in odd places
 - borders are easy to see
 - every place is where it should be and opens its page
+- in the world view every city has its name on a 375 px phone. If a name people shorten is long, add it to `shortNames` in `globe.js`
 - moving and zooming stays smooth
 
 Then run `tools/prints.py` once more and **every** test in `tests/`. If one fails, find out why before changing it. Push to the working branch.
