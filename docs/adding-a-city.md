@@ -62,6 +62,7 @@ python tools/buildmap.py <city>            districts, stops and roads
 python tools/buildmap.py <city> --base     the drawn map
 python tools/buildmap.py <city> --sides    the ground far to both sides, once
 python tools/sites.py                      fills areas and sites, needs the city file
+python tools/globe.py                      adds the city's highways to the world view, needs the city file
 python tools/prints.py                     fingerprints, after every change to assets/*.json
 ```
 

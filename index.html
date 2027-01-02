@@ -90,6 +90,7 @@
 <script defer src="transfer.js"></script>
 <script defer src="games.js"></script>
 <script defer src="worlds.js"></script>
+<script defer src="globe.js"></script>
 <script defer src="sound.js"></script>
 <script defer src="mix.js"></script>
 <script defer src="settings.js"></script>
@@ -105,6 +106,7 @@
    <div id="weather" aria-hidden="true"><i></i><i></i></div>
    <div id="districts"></div><div id="receipts" aria-hidden="true"></div>
   </div>
+  <div id="globe" hidden aria-label="World map. Drag to move, pinch or scroll to zoom."><canvas></canvas><div id="globe-cities"></div><div id="globe-card" hidden></div></div>
   <button id="operations-key" hidden data-action="operations"><i data-i="route"></i>Operations</button>
   <button id="layer-key" data-action="explore" hidden></button>
   <button hidden id="update-chip">New version · Tap to load</button>
@@ -115,6 +117,7 @@
    <button id="quick-city" aria-label="Switch city" data-action="branches" hidden><i data-i="map-pin"></i></button>
    <button id="map-tools" aria-label="Map layers and district search" data-action="explore"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg></button>
    <button id="metro" data-action="metro"><i data-i="map"></i></button>
+   <button id="world-view" aria-label="World view" aria-pressed="false" data-action="globe"><i data-i="globe"></i></button>
    <button class="zoom" aria-label="Zoom in" data-action="in"><i data-i="plus"></i></button>
    <button class="zoom" aria-label="Zoom out" data-action="out"><i data-i="minus"></i></button>
    <button aria-label="Recenter map" data-action="center"><i data-i="locate-fixed"></i></button>

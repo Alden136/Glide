@@ -862,7 +862,7 @@ function animate(t=0){
    tick(Date.now());paintLights();moveScenes(t);
    if(!state.paused||trafficDirty||held||focusZone()!==shownFocus){
      // A map on the move draws its cars itself.
-     if(!mapQueued&&trafficAt!==t)renderTraffic();
+     if(!globeOn()&&!mapQueued&&trafficAt!==t)renderTraffic();
      lastDrawn=t;
    }
    if(desk)updateSoundscape(t);
@@ -1081,7 +1081,7 @@ function show(type,id=0){
  if(type==='zone')drawDistrictPreview($('district-preview'),districts[id]);
  updatePanel();
  const opening=!sheet.open;
- if(opening)sheet.show();
+ if(opening){sheet.show();showGlobe(false)}
  lightKey();
  if(opening&&view.auto&&!lowPanel(type)&&besidePanel())recenter();
  if(lowPanel(type)&&!same)lookAt(type==='place'?spots().list[id].zone:id);else if(lowPanel(was)&&!lowPanel(type))leaveDistrict();
@@ -1151,6 +1151,7 @@ function act(a){
  tick(Date.now());
  const id=+a.split('-')[1];
  if(lens)layerStamp='';
+ if(globeAction(a,id))return;
  if(controlAction(a,id)){hud();save();return}
  if(a==='sale'){openSale();return}
  if(a==='sell'&&menu==='sale'){sellParked();hud();save();return}
@@ -1311,7 +1312,7 @@ async function boot(){
  // With the lettering at hand, the map is drawn only once.
  const letters=document.fonts.load('600 12px '+lettering).catch(()=>{});
  const [world]=await Promise.all([loadWorld(city()).catch(e=>{mapMissing=true;throw e}),loadFarSides(city(),state),Promise.race([letters,pause(1500)])]);
- initDemand();enterWorld(world);bindMap();resize();resetFleet();
+ initDemand();enterWorld(world);bindMap();bindGlobe();resize();resetFleet();
  if(!document.fonts.check('600 12px '+lettering))document.fonts.ready.then(repaintMap);
  away(state.saved);
  if(oldSave&&totalCities()>1){
@@ -1400,7 +1401,7 @@ async function boot(){
  // the last save is settled like any other absence.
  setInterval(()=>{if(!document.hidden)save()},15000);
  animate();settleLoad();
- setTimeout(warmOwned,1500);
+ setTimeout(warmOwned,1500);setTimeout(()=>{if(!navigator.connection?.saveData)loadGlobe().catch(()=>{})},5000);
  setTimeout(()=>keepGame().catch(()=>{}),4000);watchUpdates();
 }
 boot().catch(async e=>{

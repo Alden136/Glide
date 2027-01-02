@@ -297,6 +297,6 @@ function updateSoundscape(t){
    setLayer('clock',active&&(night()?'night':'day'),.16);
    setLayer('city',active&&cityAudio[city().id],.24);
    setLayer('weather',active&&state.display.weather&&skyClip(skyAt()),.4,5);
-   if(active&&!sheet.open)nearbySounds(t);else stopCars();
+   if(active&&!sheet.open&&!globeOn())nearbySounds(t);else stopCars();
  }catch{nextMix=t+1000}
 }

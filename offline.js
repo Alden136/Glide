@@ -69,6 +69,7 @@ const mapPrints={
  westminster:'51e317449cb0d568',
  westminsterroads:'d5f978e74230b3a9',
  westminsterzones:'89e20370d1c579ee',
+ world:'46d6d1364de5c3db',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);
