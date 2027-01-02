@@ -61,7 +61,7 @@ Money, rides, milestone progress, technology, company projects and display setti
 
 ### City managers
 
-With a second city open, each city on the Company page can have a manager. Hiring costs twice the city's base price once, from $2,000 in Denver to $108,000 in Washington, D.C.. While you are elsewhere, also with the game closed, the manager spends 25, 50, 75 or 100% of what the city earns, at the prices you would pay, and the rest goes to you.
+With a second city open, each city on the Company page can have a manager. Hiring costs twice the city's base price once, from $2,000 in Denver to $108,000 in Washington, D.C. While you are elsewhere, also with the game closed, the manager spends 25, 50, 75 or 100% of what the city earns, at the prices you would pay, and the rest goes to you.
 
 - **Balanced** buys whatever pays for itself soonest, district upgrades and partnerships included, and stops when nothing would within a week.
 - **Districts** opens the cheapest district next. It buys a car or an upgrade first when that brings the next few districts closer.

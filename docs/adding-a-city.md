@@ -49,7 +49,7 @@ Commit to the working branch as you go. Work in a scratch folder, and keep only 
 1. Add the city to `cities` in `tools/buildmap.py`: file names, the origin downtown, and the area to download. Check that the Overture `release` there still exists. Old ones are taken down, so move to the newest if needed.
 2. Outside Colorado, also add the meters in a degree of longitude to `degrees`, and the same number as `degree` in the city file. Without it, distances are wrong. Colorado cities on the shared map leave it out. Grand Junction has a map of its own, so it has one.
 3. Get the real neighborhoods, streets, parks, water and places from Overture. Use real district names. Skip a name that another city already uses.
-4. Draw the districts in `tools/outlines.json`. Borders follow real streets, rivers, rails and freeways, and are **straight and clean**. Use a straight edge only where no street runs, and list it under `"<city> edges"`.
+4. Draw the districts in `tools/outlines.json`. Borders follow real streets, rivers, rails and freeways, and are **straight and clean**. Use a straight edge only where no street runs, and list it under `"<city> edges"`. Cut straight past traffic circles and other bumps along the city line.
 5. Check for overlaps, holes between districts, invalid shapes, and very small or very large districts. Look at a picture of the whole plan and fix every jagged border before going on.
 6. Put the districts in research order, downtown first. Their numbers are fixed once the city is published.
 
