@@ -3,6 +3,7 @@
 // browser has no room or no such storage, the game downloads as usual.
 // Fingerprints of the map files. tools/prints.py updates them.
 const mapPrints={
+ arizona:'06c6c1902ae696fe',
  arvada:'40ebec4ef2bc8daf',
  arvadaroads:'e2391898b31e9fc1',
  arvadazones:'8385ef4b1529adbf',
@@ -41,11 +42,14 @@ const mapPrints={
  lakewoodzones:'62a47d8905b6b750',
  laroads:'a6acbe2c6f76b9c9',
  lazones:'10127e5fce90d1b4',
+ mesa:'d8b1aa1aadd46a95',
+ mesaroads:'6cc4a77c7be7791d',
+ mesazones:'3ab12bca2fa740d1',
  miami:'ce11735d7be4944d',
  miamiroads:'23945225d6f789db',
  miamizones:'7a3809eafe926e55',
- phoenix:'c333e77f7a80d04e',
- phoenixroads:'9e33bf4f5620ae2b',
+ phoenix:'950cb98acb875a0e',
+ phoenixroads:'b5392583dc729dc9',
  phoenixzones:'e0a026a6e6497051',
  pueblo:'e472c32a6ab685ba',
  puebloroads:'1e3b75ed61c03daf',
@@ -72,7 +76,7 @@ const mapPrints={
  westminster:'51e317449cb0d568',
  westminsterroads:'d5f978e74230b3a9',
  westminsterzones:'89e20370d1c579ee',
- world:'c4ad37739c4c86a4',
+ world:'a33d84f340c9ec34',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);

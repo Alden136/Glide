@@ -16,10 +16,19 @@ const data={
    assert.deepEqual([back.to,back.zone,back.farZone],[c.id,x.farZone,x.zone]);assert.equal(x.farName,names[x.farZone]);
    const here=places(c)[x.gateway],there=places(far)[back.gateway];
    assert.equal(here.zone,x.zone);assert.equal(x.street,there.street);
-   const [out,home]=asset(c.files[2])[1].slice((c.express?2:0)+2*i),shift=[(far.origin[1]-c.origin[1])*85650,(c.origin[0]-far.origin[0])*111100];
+   const [out,home]=asset(c.files[2])[1].slice((c.express?2:0)+2*i),shift=[(far.origin[1]-c.origin[1])*(c.degree||85650),(c.origin[0]-far.origin[0])*111100];
    assert.deepEqual(out[0],here.pt);assert.deepEqual(home.at(-1),here.pt);assert.deepEqual(out.at(-1),home[0]);
    assert.ok(Math.hypot(out.at(-1)[0]-there.pt[0]-shift[0],out.at(-1)[1]-there.pt[1]-shift[1])<3,c.name+' '+x.farName+' curb');
    for(const road of [out,home])for(let k=1;k<road.length;k++)assert.ok(Math.hypot(road[k][0]-road[k-1][0],road[k][1]-road[k-1][1])<700,'A jump in the road to '+x.farName);
+  }
+ },
+ 'Mesa begins where Phoenix ends'(){
+  const [west,east]=[12,23].map(id=>cityList[id]),phoenix=asset(west.files[1]),mesa=asset(east.files[1]).map(d=>d.shape.map(([x,y])=>[x+(east.origin[1]-west.origin[1])*east.degree,y+(west.origin[0]-east.origin[0])*111100]));
+  assert.equal(west.degree,east.degree);
+  assert.deepEqual(east.crossings.map(x=>asset(east.files[1])[x.zone].name),['Riverview','Asian District','Daumler Park','Ehrhardt Park']);
+  for(const {zone,farZone,farName} of west.crossings){
+   const touching=mesa[farZone].filter(p=>gap(p,phoenix[zone].shape)<3).length+phoenix[zone].shape.filter(p=>gap(p,mesa[farZone])<3).length;
+   assert.ok(touching>1,phoenix[zone].name+' does not touch '+farName);
   }
  },
  'districts meet along the city border'(){

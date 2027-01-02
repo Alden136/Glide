@@ -43,7 +43,7 @@ const checks={
   assert.equal(bad,0,bad+' tiles have the traffic of another day');
  },
  async 'cutting the map into squares loses no street'({ev}){
-  const r=await ev(async()=>{const bad=[];for(const f of cityList.map(c=>c.files[0]).concat('region')){const data=await(await fetch('assets/'+f+'.json')).json(),cut=mapLayers(data);
+  const r=await ev(async()=>{const bad=[];for(const f of cityList.map(c=>c.files[0]).concat('region','arizona')){const data=await(await fetch('assets/'+f+'.json')).json(),cut=mapLayers(data);
    for(const id in data){const lines=s=>s.split('M').filter(Boolean).sort().join('M'),squares=cut[id];
     if(lines(data[id])!==lines(squares.map(s=>s.text).join('')))bad.push(f+' '+id);
     const wrong=squares.some(s=>{const n=s.text.match(/-?\d+/g).map(Number),x=n.filter((_,i)=>i%2===0),y=n.filter((_,i)=>i%2);const at=(f,a)=>a.reduce((p,v)=>f(p,v));return at(Math.min,x)!==s.box[0]||at(Math.min,y)!==s.box[1]||at(Math.max,x)!==s.box[2]||at(Math.max,y)!==s.box[3]});if(wrong)bad.push(f+' '+id+' box')}}return bad});

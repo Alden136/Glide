@@ -19,6 +19,12 @@ const checks={
    return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
   assert.equal(r.length,6);for(const [n,len,home,apart,fits] of r)assert.ok(n>2&&len>1200&&len<45000&&home&&apart&&fits,JSON.stringify(r));
  },
+ async 'Mesa has light rail on Main Street'({ev}){
+  const r=await ev(async()=>{ready=true;await loadWorld(cityList[23]);await switchCity(23);ready=false;const [line]=trainLines(),x=line.points.map(p=>p[0]),at=n=>{const i=districts.findIndex(d=>d.name===n);return districts[i].shape.map(p=>p[0])};
+   return {lines:trainLines().length,len:line.len,west:x[0]-Math.min(...at('Asian District')),east:x.at(-1)-Math.max(...at('Lazona')),flat:Math.max(...line.points.map(p=>Math.abs(p[1]-545))),fits:trainsAt(line,1000).every(v=>v>=0&&v<=line.len)}});
+  // From the line with Tempe to Gilbert Road.
+  assert.equal(r.lines,1);assert.ok(r.len>9000&&r.len<10000&&Math.abs(r.west)<400&&Math.abs(r.east)<400&&r.flat<60&&r.fits,JSON.stringify(r));
+ },
  async 'Miami has the Metrorail and the Metromover'({ev}){
   const r=await ev(async()=>{ready=true;await loadWorld(cityList[19]);await switchCity(19);ready=false;const inside=([x,y])=>districts.some(d=>d.x-2500<x&&x<d.x+2500&&d.y-2500<y&&y<d.y+2500);
    return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});

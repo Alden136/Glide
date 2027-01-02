@@ -134,7 +134,7 @@ function drawLamps(c,picture,{i,j},time,since){
  const stage=t=>Math.max(0,Math.min(1,Math.floor((t-6)*2)/6)),dusk=stage(time)-(since==null?0:stage(since));
  // What a light or a glow just outside can still reach.
  const room=halo+dot*2,shine=1500*k,reaches=(l,t,r,b,by)=>x1-by<r&&x2+by>l&&y1-by<b&&y2+by>t;
- const batches=lampColors.map(()=>[]),frames=[[0,0,city()]],past=regionOn(ground);
+ const batches=lampColors.map(()=>[]),frames=[[0,0,city()]],past=regionOn();
  const reach=cityFrames[portrait?0:1][portrait?1:0],depth=Math.min(2600,160/k),c0=city();
  const glows=[],hiddenHere=(first,x,y)=>!first&&framesHold(frames,x,y);
  const add=(set,ox,oy,first)=>{
@@ -170,7 +170,7 @@ function drawLamps(c,picture,{i,j},time,since){
  };
  add(layers,0,0,true);
  for(const n of ground){add(n.layers,n.dx,n.dy);frames.push([n.dx,n.dy,n.city])}
- if(region&&past)add(region,...cityOffset(cityList[0]));
+ if(region&&past)add(region,...cityOffset(cityList[stateMap()[1]]));
  c.globalCompositeOperation='lighter';
  for(const [x,y,by] of glows){const r=1500*k;c.globalAlpha=by*.5*soft;c.drawImage(glowSprite(),x-r,y-r,2*r,2*r)}
  c.globalAlpha=soft;

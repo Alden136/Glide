@@ -58,7 +58,9 @@ const checks={
     if(zoom)await ev(z=>{const c=cityList[0];Object.assign(globe,{...globePlace(c),k:globeFrame().k*z,auto:false});drawGlobe()},zoom);
     const list=await ev(seen),boxes=list.flatMap(c=>[[c.name+' dot',c.dot],...(c.words?[[c.name+' name',c.words]]:[])]);
     for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){const [a,x]=boxes[i],[b,y]=boxes[j];if(a.slice(0,-4).trim()===b.slice(0,-4).trim())continue;
-     assert.ok(x.r<=y.l+1||y.r<=x.l+1||x.b<=y.t+1||y.b<=x.t+1,a+' covers '+b+' at '+[w,h,zoom])}
+     // Dots are round, so two of them may sit corner to corner.
+     const round=/dot$/.test(a)&&/dot$/.test(b)&&Math.hypot(middle(x)[0]-middle(y)[0],middle(x)[1]-middle(y)[1])>=(x.r-x.l+y.r-y.l)/2+1;
+     assert.ok(round||x.r<=y.l+1||y.r<=x.l+1||x.b<=y.t+1||y.b<=x.t+1,a+' covers '+b+' at '+[w,h,zoom])}
     if(!zoom)for(const c of list)if(c.words)assert.ok(c.words.l>=0&&c.words.r<=w,c.name+' runs off the screen at '+w);
    }
    // With every city in sight, each has its name. In a crowd that may be a short one.

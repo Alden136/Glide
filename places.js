@@ -21,6 +21,11 @@ function localDemand(id,h=hour(),day=wholeDay?-1:weekday(),c=city()){
  return h<9?.75:h<10?1:h<16?1.28:hub?1.5:1.26;
 }
 
+// Some districts fill up with people from colder places in winter and empty in
+// summer. It evens out over a year, so estimates leave it out.
+const snowbirdYear=[1.15,.6,.85,1.4]; // from spring
+const snowbirdGain=(id,clock=state.clock)=>!wholeDay&&city().snowbirds?.includes(id)?snowbirdYear[seasonOf(dayAt(clock))]:1;
+
 // Hours of the day and how full they are, then the days from Monday.
 const crowdKinds={
  flights:{open:[4,24],go:{4:.8,5:1,6:1,7:.8,8:.6,9:.6,10:.6,11:.6,12:.6,13:.6,14:.7,15:.8,16:1,17:.9,18:.7,19:.5,20:.4,21:.3},leave:{7:.4,8:.6,9:.7,10:.8,11:.7,12:.7,13:.7,14:.7,15:.8,16:.9,17:1,18:1,19:1,20:.9,21:.8,22:.7,23:.5},days:[.8,.6,.6,.8,1,.7,1]},

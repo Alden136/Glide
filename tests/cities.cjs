@@ -28,7 +28,8 @@ const published={
  19:[[136,4167,'52eeeff753a8']],
  20:[[134,3735,'b850616fc9e8']],
  21:[[75,2071,'9d579459251d']],
- 22:[[135,3512,'ecbc48191086']]
+ 22:[[135,3512,'ecbc48191086']],
+ 23:[[90,2580,'6e6377375603']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
@@ -83,7 +84,7 @@ function checkData(){
   if(c.north)for(const side of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>11000&&y<500-c.north),c.name+' ground in its north corners');
   if(c.east)assert.ok(Math.max(...zones.flatMap(z=>z.shape.map(p=>p[0])))<c.east,c.name+' districts run off the east side');
   // Bare mountains can leave a far corner empty, so the drawn ground only has to come close there.
-  if(c.west)for(const [side,end] of [[-1,c.west],[1,c.east]])for(const down of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>end*.8&&y*down>5000),c.name+' ground far to its sides');
+  if(c.west)for(const [side,end] of [[-1,c.west],[1,c.east||11500]])for(const down of [-1,1])assert.ok(drawn.some(([x,y])=>x*side>end*.8&&y*down>5000),c.name+' ground far to its sides');
   assert.ok(published[id],'Record the published stops of '+c.name);
   for(const [districts,count,hash] of published[id]){
    const kept=zones.slice(0,districts).flatMap(z=>z.stops.map(s=>s[0]));
@@ -110,7 +111,7 @@ const checks={
   const look=()=>ev(()=>[...sheet.querySelectorAll('.state')].map(s=>{const head=s.querySelector('.state-head');
    return [head.querySelector('b').textContent,head.querySelector('small').textContent,head.getAttribute('aria-expanded'),[...s.querySelectorAll('[data-action^=switchcity],[data-action^=goals]')].map(b=>+b.dataset.action.split('-')[1])]}));
   // The state being played comes first, then the rest by name. States with a city of yours start open.
-  assert.deepEqual(await look(),[['Colorado','1 of 13 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17,21]],['Arizona','Phoenix','false',[]],['California','0 of 2 cities open','false',[]],['District of Columbia','Washington, D.C.','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
+  assert.deepEqual(await look(),[['Colorado','1 of 13 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17,21]],['Arizona','0 of 2 cities open','false',[]],['California','0 of 2 cities open','false',[]],['District of Columbia','Washington, D.C.','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
   const tap=code=>p.locator('#panel [data-action=cities-'+code+']').click();
   await tap('CO');await tap('NV');
   const after=await look();assert.deepEqual([after[0][2],after[0][3],after[6][2],after[6][3]],['false',[],'true',[14]]);

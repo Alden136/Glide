@@ -12,17 +12,23 @@ const inFrame=n=>!!n.branch||!distant(n);
 const farOut=k=>k<.02&&metroCities.some(n=>n.branch&&distant(n))&&metroOn();
 function cityOffset(c){
  const [lat,lon]=city().origin;
- return [(c.origin[1]-lon)*85650,(lat-c.origin[0])*111100];
+ return [(c.origin[1]-lon)*(c.degree||85650),(lat-c.origin[0])*111100];
 }
 // Many frames can reach the city edge before the regional map is ready.
-let regionLoading;
+let regionLoading,regionAsked;
 function loadRegion(){
- if(region)return;
- return regionLoading??=readMap('region').then(data=>{
+ const name=stateMap()?.[0];
+ if(!name||region)return;
+ regionAsked=name;
+ const loading=regionLoading??=readMap(name).then(data=>{
+   if(loading!==regionLoading)return; // in another state by now
    region=mapLayers(data);lampSources.set(region,{data});
    if(painted)drawMap(false,true);
- }).catch(()=>{}).finally(()=>{regionLoading=null});
+ }).catch(()=>{}).finally(()=>{if(loading===regionLoading)regionLoading=null});
+ return loading;
 }
+// Each state has its own.
+function leaveRegion(){if(regionAsked!==stateMap()?.[0])region=regionLoading=regionAsked=null}
 function loadMetro(){
  loadRegion();
  metroFiles??=Promise.all(neighboringCities().map(async c=>metroCity(c,await loadWorld(c))));
@@ -96,8 +102,8 @@ function drawMetro(cities,c,k,line,fill,detail,[l,t,r,b]){
    c.restore();
  };
  for(const n of cities){paint(n.dx,n.dy,n.layers);frames.push([n.dx,n.dy,n.city])}
- // Main roads and parks fill the ground between them, on Denver's grid.
- if(region)paint(...cityOffset(cityList[0]),region);
+ // Main roads and parks fill the ground between them, on the grid of one city.
+ if(region)paint(...cityOffset(cityList[stateMap()[1]]),region);
  for(const n of cities){
    c.save();c.translate(n.dx,n.dy);
    fill(n.area,n.branch?mapTone.edge+'26':'rgba(255,249,233,.05)');

@@ -32,7 +32,7 @@ function dropTile({street,lamps}){
  }
 }
 // Past the edge of the city its map ends and that of the region goes on.
-const regionOn=ground=>!!region&&(ground.length>0||sameState(cityList[0]));
+const regionOn=()=>!!region&&!!stateMap();
 // The streets, districts and express lines of one area.
 function paintStreets(c,picture,area,left=0,top=0){
  const {tx,ty,k,ground,express,portrait,detail,density=pixel}=picture;
@@ -42,14 +42,14 @@ function paintStreets(c,picture,area,left=0,top=0){
  function line(p,color,w){c.strokeStyle=color;c.lineWidth=w/k;c.stroke(p)}
  function fill(p,color){c.fillStyle=color;c.fill(p,'evenodd')}
  const a=drawStreetLayers(k,line,fill,area);
- if(regionOn(ground))drawMetro(ground,c,k,line,fill,detail,area);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
+ if(regionOn())drawMetro(ground,c,k,line,fill,detail,area);else fadeEdges(c,k,cityFrames[portrait?0:1][portrait?1:0],portrait,city());
  {
    const poly=serviceArea(),owned=state.zones.map(id=>districts[id].bounds);
    const edge=rgbOf(mapTone.edge).join();
    if(mapTone.ground){
      // Ground that is not yours lies in the shade.
      const rest=new Path2D(poly);rest.rect(-4e6,-4e6,8e6,8e6);
-     if(regionOn(ground))for(const n of ground)if(n.branch)rest.addPath(n.area,new DOMMatrix([1,0,0,1,n.dx,n.dy]));
+     if(regionOn())for(const n of ground)if(n.branch)rest.addPath(n.area,new DOMMatrix([1,0,0,1,n.dx,n.dy]));
      fill(rest,mapTone.halo+'38');
    }
    fill(poly,'rgba('+edge+','+(mapTone.ground?.13:.055)+')');
@@ -113,7 +113,7 @@ function lookOf(picture,i,j){
    const edge=!inside||(picture.portrait?t<-end(north)||b>end(south):l<-end(west)||r>end(east));
    picture.about.set(key,about={edge,zones:state.zones.filter(z=>touching(districts[z].bounds,[l,t,r,b]))});
  }
- return tonesNow+about.zones.map(z=>trafficLevel(z)).join('')+(about.edge?regionOn(picture.ground):'');
+ return tonesNow+about.zones.map(z=>trafficLevel(z)).join('')+(about.edge?regionOn():'');
 }
 // The tiles of a picture that the screen shows now, or will with some more
 // room around it. The middle comes first.
@@ -321,7 +321,7 @@ function tidyTiles(){
 // of this city stays below until a new one covers it.
 let backdrop=null,mapEdge;
 function backdropJob(){
- const [l,t,r,b]=mapEdge,{place,ground,portrait}=painted,key=[city().id,place,mapTones(),regionOn(ground),mapEdge.map(Math.round)].join('|');
+ const [l,t,r,b]=mapEdge,{place,ground,portrait}=painted,key=[city().id,place,mapTones(),regionOn(),mapEdge.map(Math.round)].join('|');
  if(backdrop?.key!==key){
    const k=Math.min(.06,Math.sqrt((state.display.performance?8e5:2e6)/(r-l)/(b-t))/pixel),el=$('backdrop'),w=Math.ceil((r-l)*k*pixel),h=Math.ceil((b-t)*k*pixel);
    const same=backdrop?.city===city().id;

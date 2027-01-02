@@ -29,8 +29,8 @@ Leave a default only when the real city gives a reason to, and say so in the rep
 | Research areas | 18–22 | 14–17 |
 | Major places, each with a 3D model | **5** | **3** |
 | Landmarks | 400–600, at least one in every district | 180–340, at least one in every district |
-| Price (`permit`) | $200 million more than the last large city. Washington, D.C. is $4.9 billion, so the next is **$5.1 billion** | $100 million more than the last small city. Pueblo is $1.3 billion, so the next is **$1.4 billion** |
-| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$56,000** | $500 more than the last small city. Next: **$29,500** |
+| Price (`permit`) | $200 million more than the last large city. Washington, D.C. is $4.9 billion, so the next is **$5.1 billion** | $100 million more than the last small city. Mesa is $1.4 billion, so the next is **$1.5 billion** |
+| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$56,000** | $500 more than the last small city. Next: **$30,000** |
 
 Cities must not feel expensive. Never raise the price by more than this. Update the two "next" prices here each time.
 
@@ -80,6 +80,8 @@ Then check:
 - The map is clean both close up and zoomed all the way out.
 
 **If it touches another city,** run `python tools/buildmap.py <city> <other>` and list the crossings it prints in both city files.
+
+**If it is in Arizona,** it joins the shared map in `assets/arizona.json`. A district of the new city may not reach over one that is published. End the drawn map of the older city where the new one begins, with a third value in `sides`. Other states get a shared map with a line in `around` in `tools/buildmap.py` and one in `stateMaps` in `cities.js`, and then `python tools/buildmap.py <state> --base`.
 
 **If it is in Colorado,** it joins the shared map when it is under 170 miles from the others. See that the ground around it is drawn. If not, widen `region`, `far` and `middle` and run `python tools/buildmap.py region --base`.
 
@@ -155,7 +157,7 @@ Never say a model matches the real place without a photo. List the ones without 
   - `goals.cjs`: names, rewards, the number of districts, and a test of the city's own goals
   - `switching.cjs`, and `audio.cjs` for the number of clips
   - `places.cjs`, `weather.cjs` and `trains.cjs`, for anything new
-  - in Colorado also `metro.cjs`, `slc.cjs` and `switching.cjs`, which count the cities on the shared map
+  - in Colorado and Arizona also `metro.cjs`, `slc.cjs` and `switching.cjs`, which count the cities on the shared map
 - **This page:** the two "next" prices, and anything learned.
 
 ### 7. Check it in the game

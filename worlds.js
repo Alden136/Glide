@@ -95,7 +95,7 @@ async function switchCity(to){
  let arrived=false;
  try{
    rememberCity();clearBoard();
-   state=there;
+   state=there;leaveRegion();
    initDepots(state);for(const [,branch] of otherCities())initDepots(branch);
    initDemand();enterWorld(world);
    // Have the neighbors in place before the map is painted.

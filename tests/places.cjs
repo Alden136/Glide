@@ -95,6 +95,20 @@ const checks={
   assert.match(await p.locator('.festival').innerText(),/Until Sunday/);
   assert.equal(await ev(()=>{state.clock=(0*24+3)*15;act('conditions');return document.querySelector('.festival').innerText.includes('Tomorrow to Sunday')}),true);
  },
+ async 'winter visitors fill their districts of Mesa in winter and leave for summer'({ev,p}){
+  const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[23]);await switchCity(23);state.paused=true;
+   const [resort,plain]=['Venture Out','Whitman'].map(n=>districts.findIndex(d=>d.name===n));
+   // Ten in the morning on a Tuesday of each season, away from its busy hours.
+   const year=z=>[5,12,19,26].map(d=>marketDemand(z,(d*24+1)*15)),out={resort:year(resort),plain:year(plain),seasons:[5,12,19,26].map(seasonOf)};
+   wholeDay=true;out.usual=[5,19].map(d=>marketDemand(resort,(d*24+1)*15));wholeDay=false;
+   out.zones=[resort,plain];return out});
+  // Weather changes both alike.
+  const [summer,fall,winter,spring]=r.resort.map((v,i)=>v/r.plain[i]*r.plain[0]/r.resort[0]);assert.deepEqual(r.seasons,[1,2,3,0]);
+  [[fall,.85],[winter,1.4],[spring,1.15]].forEach(([v,gain])=>assert.ok(Math.abs(v-gain/.6)<.01,String([fall,winter,spring])));
+  // Estimates are for the average of a year.
+  assert.equal(r.usual[0],r.usual[1]);
+  for(const [z,on] of [[r.zones[0],1],[r.zones[1],0]]){await ev(z=>show('zone',z),z);assert.equal(await p.locator('#panel .summary-row,#panel .row,#panel div').filter({hasText:/^Busy seasonWinter$/}).count()>0,!!on)}
+ },
  async 'public holidays close the offices of Washington and fill the Mall'({ev,p}){
   await ev(toDC);await ev(company,['all']);
   const r=await ev(()=>{const go=(d,h)=>{state.clock=(d*24+h-9)*15},z=n=>districts.findIndex(d=>d.name===n),spot=n=>spots().list.find(p=>p.name===n);weatherOn=()=>({kind:'clear',from:0,to:0});
@@ -309,7 +323,7 @@ const checks={
 };
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- const queue=Object.entries(checks);let failed=0;
+ const queue=Object.entries(checks).filter(([name])=>!process.argv[2]||name.includes(process.argv[2]));let failed=0;
  async function worker(){
   for(let next;next=queue.shift();){
    const [name,check]=next,context=await browser.newContext({viewport:{width:390,height:844}});

@@ -6,7 +6,7 @@ addCity({
  files:['phoenix','phoenixzones','phoenixroads'],
  firstCharger:12,
  basePrice:38000,
- north:15500,south:15500,west:29000,east:29000, // the wide base map goes on to here
+ north:15500,south:15500,west:29000, // the wide base map goes on to here. Mesa begins in the east
  neighbors:[
   [1,2,4],[0,3,5,12],[0,3],[1,2,11],[0,5,6],[1,4,7,13],[4,7,73,76],[5,6,8,14],[7,9,15,73],[8,10,16,73],
   [9,17,70,74],[3,12,18],[1,11,13,19],[5,12,14,20],[7,13,15,21],[8,14,16,22],[9,15,17,23],[10,16,24,62],[11,19,25],[12,18,20,26],
@@ -223,6 +223,13 @@ addCity({
   [2851,'Ward Academy','w'],[2852,'Rotary Park','h']
  ],
  event:{zone:0,stops:[22,7]},
+ // Ordinary rides over the shared border, in the order of the road file.
+ crossings:[
+  {to:23,zone:81,farZone:14,farName:'Riverview',gateway:2374,street:'North Clark Street'},
+  {to:23,zone:88,farZone:8,farName:'Asian District',gateway:2564,street:'East Apache Boulevard'},
+  {to:23,zone:93,farZone:11,farName:'Daumler Park',gateway:2715,street:'East Concorda Drive'},
+  {to:23,zone:98,farZone:19,farName:'Ehrhardt Park',gateway:2876,street:'East Malibu Drive'}
+ ],
  streetLabels:[
   [-9289,-5800,'19th Ave',-90],[-9307,1500,'19th Ave',-90],[-7742,-3000,'7th Ave',-90],[-6856,-6300,'Central Ave',-90],[-6852,-1800,'Central Ave',-90],[-6062,600,'7th St',-90],[-6045,-7600,'7th St',-90],[-4431,-1200,'16th St',-90],[-2809,-3000,'24th St',-90],
   [-1203,-1200,'32nd St',-90],[428,-4500,'40th St',-90],[1208,-2500,'44th St',-90],[6890,-7399,'Scottsdale Rd',-90],[6853,-1200,'Scottsdale Rd',-90],[8471,-6300,'Hayden Rd',-90],[8475,-1200,'Hayden Rd',-90],[10072,-5000,'Pima Rd',-90],[6850,6900,'Rural Rd',-90],

@@ -34,7 +34,7 @@ for(const {id,origin:[lat,lon],files:[,file]} of cities){
  for(const ring of rings.slice(1))assert.ok(size(ring)>2e6,'Only open water may stay inside: '+Math.round(size(ring)));
  // A gap that a short straight line would close looks like a mistake on the map.
  // Unless another city fills it.
- const filled=(x,y)=>cities.some(c=>c.id!==id&&require('../assets/'+c.files[1]+'.json').some(d=>within(d.shape,x+(lon-c.origin[1])*85650,y+(c.origin[0]-lat)*111100)));
+ const filled=(x,y)=>cities.some(c=>c.id!==id&&require('../assets/'+c.files[1]+'.json').some(d=>within(d.shape,x+(lon-c.origin[1])*(c.degree||85650),y+(c.origin[0]-lat)*111100)));
  const gaps=notches(rings[0]).filter(([a,b])=>![.35,.5,.65].every(t=>filled(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+5)));
  assert.ok(!gaps.length,file+' has a notch in its outer border near '+gaps[0]?.[0]+' ('+gaps.length+' matches)');
  const edges=new Map();

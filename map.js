@@ -262,7 +262,7 @@ const hubShown=z=>!fewLabels()&&!!state.ports[z]&&!!stops.length&&!(metroOn()&&v
 // Whether the map goes on past the edge of its city, here or close by.
 function pastEdge(tx,ty,k,portrait,corridor){
  const [own,tall]=cityFrames[portrait?0:1],{north,south,east}=city(),room=view.auto?0:tileRoom+tileSpan;
- return sameState(cityList[0])&&((-room-tx)/k<-own||(width+room-tx)/k>(!portrait&&east||own)||corridor&&((-room-ty)/k<-(north||tall)||(height+room-ty)/k>(south||tall)));
+ return !!stateMap()&&((-room-tx)/k<-own||(width+room-tx)/k>(!portrait&&east||own)||corridor&&((-room-ty)/k<-(north||tall)||(height+room-ty)/k>(south||tall)));
 }
 // Pins this far off the screen rest. The others may slide into sight.
 const pinRoom=130;

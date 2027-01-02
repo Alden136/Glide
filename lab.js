@@ -93,7 +93,11 @@ const regions={
    ['Rosslyn to Ballston',[33,34,35,36]],['Pentagon Area',[37,38,39,40,41,42]],['Columbia Heights Area',[43,44,45,46]],['Connecticut Avenue',[47,48,49,50,51]],['Near Northeast',[52,53,54,55,56]],
    ['Petworth Area',[57,58,59,60,61,62]],['Brookland Area',[63,64,65,66,67,68,69]],['Anacostia Area',[70,71,72,73,74,75]],['Alexandria Riverside',[76,77,78,79,80,81,82,83,84]],['Columbia Pike',[85,86,87,88]],
    ['Benning Road',[89,90,91,92,93,94,95,96]],['Rock Creek',[97,98,99,100,101,102,103]],['Upper Northwest',[104,105,106,107,108,109]],['North Arlington',[110,111,112,113,114,115,116]],['West Arlington',[117,118,119,120,121,122]],
-   ['Far Southeast',[123,124,125,126]],['West Alexandria',[127,128,129,130,131,132,133,134]]]
+   ['Far Southeast',[123,124,125,126]],['West Alexandria',[127,128,129,130,131,132,133,134]]],
+ 23:[['Central Mesa',[0,1,2,3,4,5]],['West Mesa',[6,7,8,9,10,11]],['Salt River Area',[12,13,14,15,16]],['Fiesta Area',[17,18,19,20,21]],['Dobson',[22,23,24]],
+   ['Historic Lehi',[25,26,27,28]],['Mid Mesa',[29,30,31,32,33,34]],['South Mesa',[35,36,37,38,39]],['North Gilbert Road',[40,41,42,43,44]],['Val Vista',[45,46,47,48,49,50]],
+   ['Greenfield',[51,52,53,54,55,56]],['Falcon',[57,58,59,60,61,62]],['Superstition',[63,64,65,66,67,68,83]],['Apache Trail',[69,70,71,72]],['Northeast Mesa',[73,74,75,76,77,78,79]],
+   ['East Mesa',[80,81,82,84]],['The Foothills',[85,86,87,88,89]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10],49:[2000,15000,10]};

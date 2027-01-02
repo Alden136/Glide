@@ -327,6 +327,25 @@ const checks={
   await p.unroute('**/aurora*.json');
   await tap('metro');await p.waitForFunction(()=>metroCities.length);
  },
+ async 'Phoenix and Mesa meet on a map of Arizona'({ev,both,p}){
+  const asked=[];p.on('request',r=>{const m=r.url().match(/assets\/(region|arizona)\.json/);if(m)asked.push(m[1])});
+  await ev(async()=>{state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[12]);await switchCity(12);state.paused=true});
+  await both();await p.waitForFunction(()=>!!region);
+  assert.deepEqual(asked,['arizona']);
+  // Each road over the border ends at the curb on the other side.
+  assert.deepEqual(await ev(()=>{const n=metroCities[0];return [metroCities.length,n.city.name,crossings.map((x,i)=>{const [ex,ey]=x.out.points.at(-1),[px,py]=n.stops[cityList[23].crossings[i].gateway].point;return Math.hypot(px+n.dx-ex,py+n.dy-ey)<3})]}),[1,'Mesa',[true,true,true,true]]);
+  // Denver's map has nothing to do with this one.
+  const painted=await ev(()=>{const at=[],own=drawStreetLayers;drawStreetLayers=(k,line,fill,area,set)=>{if(set===region)at.push(Math.round(area[0]));return 1};
+   drawMetro(metroCities,document.createElement('canvas').getContext('2d'),.02,()=>{},()=>{},1,[-500,-500,500,500]);drawStreetLayers=own;return at});
+  assert.deepEqual(painted,[-500]);
+  // Back in Colorado, its own map returns.
+  await ev(async()=>{await switchCity(0);state.paused=true;await showMetro(true)});await p.waitForFunction(()=>!!region);
+  assert.deepEqual(asked,['arizona','region']);
+  await ev(()=>showMetro(false));
+  // A state without a map of its own shows none.
+  await ev(async()=>{await loadWorld(cityList[16]);await switchCity(16);state.paused=true;Object.assign(view,{auto:false,k:.02,x:0,y:0});drawMap()});
+  assert.deepEqual([await ev(()=>!!region),asked],[false,['arizona','region']]);
+ },
  async 'cities far apart in a state keep their own maps'({p,ev}){
   // San Francisco and Los Angeles are 350 miles apart. One picture of both would be bare ground.
   await ev(async()=>{state.paused=true;state.balance=1e10;state.rank=6;state.styleTold=true;await loadWorld(cityList[16]);await switchCity(16)});
@@ -354,7 +373,7 @@ const checks={
 (async()=>{
  const failures=[];
  try{checkPositions()}catch(e){failures.push('positions');console.log('FAILED · positions\n  '+e.message.split('\n')[0])}
- const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),queue=Object.entries(checks);
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),queue=Object.entries(checks).filter(([name])=>!process.argv[2]||name.includes(process.argv[2]));
  async function worker(){
   for(let next;next=queue.shift();){
    const [name,run]=next,context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage(),errors=[];
