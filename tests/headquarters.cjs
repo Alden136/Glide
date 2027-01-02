@@ -25,7 +25,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    sheet.close();state.paused=false;
    const a=state.automation;a.budget=1e6;
    const z=state.zones.length;
-   checkAutomation();state.clock+=15;checkAutomation();
+   // A little over 15 seconds, or rounding can leave it just short.
+   checkAutomation();state.clock+=15.01;checkAutomation();
    const grew=state.zones.length===z+1;
    state.levels[47]=1;promoteManagerRules();state.levels[48]=4;
    state.paused=true;act('automation');
@@ -51,7 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.deepEqual(await ev(()=>{
    sheet.close();
    const a=state.automation;a.expand=a.charge=a.refit=false;
-   state.paused=false;checkAutomation();state.clock+=15;currentDay().trip+=15;checkAutomation();
+   state.paused=false;checkAutomation();state.clock+=15.01;currentDay().trip+=15.01;checkAutomation();
    state.paused=true;
    return [a.away,a.limit,fleet.length,fleet.at(-1).model,policyValue('floor')];
   }),[true,2,2,1,10000]);
