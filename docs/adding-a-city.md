@@ -149,6 +149,8 @@ Never say a model matches the real place without a photo. List the ones without 
 - parts that float or show through a wall
 - lights that are too bright
 
+The name of a model (`look`) must be new across all cities, or it replaces the older one. A place with games or shows at night needs two `beams`, each on a lamp.
+
 ### 6. Update everything else
 
 - **`README.md`:** the first sentence, a paragraph on the city, the goals table, the base prices, the highest manager price (twice the base price), weather, festivals, and the list of map files.

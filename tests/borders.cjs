@@ -54,6 +54,7 @@ for(const {id,origin:[lat,lon],files:[,file]} of cities){
  }
  check(all);
  for(const id of all)check(all.filter(i=>i!==id));
- for(const pair of edges.values())if(pair.length===2)check(pair);
+ // Neighbors share many stretches of road. Once for each pair is enough.
+ for(const pair of new Map([...edges.values()].filter(e=>e.length===2).map(e=>[String(e),e])).values())check(pair);
  console.log(file,'full, partial and neighboring districts passed');
 }

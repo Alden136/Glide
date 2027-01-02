@@ -1,6 +1,6 @@
 // The places of Mesa.
-addSights(({solid,paint,up,shadow,oval,lines,line,panes,frame,prism,patch,grid,flatly,grove,word})=>{
-const flat=frame(0,0),pi=Math.PI,front=y=>(a,z)=>[a,y,z],right=x=>(a,z)=>[x,a,z];
+addSights(({solid,paint,up,shadow,spotlight,oval,lines,line,panes,frame,prism,patch,grid,flatly,grove,word})=>{
+const pi=Math.PI,front=y=>(a,z)=>[a,y,z],right=x=>(a,z)=>[x,a,z];
 // A box on its lot, or on top of another one.
 const cube=(x,y,w,d,z,h,color,roof)=>prism([[x,y],[x+w,y],[x+w,y+d],[x,y+d]],z,h,color,roof);
 // A flat piece of ground, and the shadow a box throws to the right.
@@ -143,7 +143,7 @@ const places={
  }},
  // Mesa Arts Center: a mast with white sails over the walk between violet walls,
  // the theater behind its glass front, and Main Street with its train.
- artscenter:{lot:[74,60],ground:'#b9ac98',scale:1.6,draw({form,tone,glow,lit}){
+ mesaarts:{lot:[74,60],ground:'#b9ac98',scale:1.6,beams:[[18.5,36,7.6],[62.5,36.6,11.9]],draw({form,tone,glow,lit,box:lamp}){
   const on=(hex,by)=>glow?hex:tone(hex,by),violet='#6d74b0',deep='#575d98',concrete='#b9b4a8',steel='#dfe2de',dark=glow?'#ffdf9c':lit?tone('#4a5d66'):tone('#6f919c');
   const box=(x,y,w,d,z,h,c,r)=>form(cube(x,y,w,d,z,h,c,r));
   // Main Street, with the rails in the middle.
@@ -167,6 +167,8 @@ const places={
   art+=[1.6,3,4.4,5.8].map(z=>form(bend.slice(0,-1).map(([x,y],i)=>{const [u,v]=bend[i+1];return [[[x,y+.1,z],[u,v+.1,z],[u,v+1,z+.35],[x,y+1,z+.35]],'#eceae2',[0,.5,1]]}))).join('')+form([0,2,4,6,8].map(i=>{const [x,y]=bend[i];return cube(x-.12,y+.9,.3,.3,0,7.6,steel)}).flat());
   // The leaning wall.
   art+=form([[[[43.6,37.6,0],[47.2,37.6,0],[47.2,37.6,15.6],[41.8,37.6,16.6]],'#c9c4b7',[0,1,0]],[[[47.2,37.6,0],[47.2,31.6,0],[47.2,31.6,15.6],[47.2,37.6,15.6]],'#a7a296',[1,0,0]],[[[41.8,37.6,16.6],[47.2,37.6,15.6],[47.2,31.6,15.6],[41.8,31.6,16.6]],'#bdb8ab',up]])+lines([4,8,12].map(z=>[[43.6-z*.108,37.66,z],[47.2,37.66,z]]),tone('#a19c90'),.14);
+  // Two searchlights on the roofs for show nights.
+  art+=spotlight(18.5,36,7,glow,lamp)+spotlight(62.5,36.6,11.3,glow,lamp);
   // The shade of the sails on the walk.
   art+=paint([[34,39.4,.05],[38.6,36.6,.05],[41.6,37.6,.05],[40,39.6,.05],[41.4,41.6,.05],[37.4,41.2,.05]],shadow);
   // The shop, a small glass box with its name in orange.

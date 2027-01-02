@@ -145,7 +145,7 @@ addCity({
  places:[
   {name:'Sloan Park',kind:'stadium',icon:'ticket',look:['sloan'],at:[-10950,-1240],stop:388,size:46,games:[[2,18],[4,18],[5,13]]},
   {name:'Mesa Arizona Temple',kind:'trip',icon:'landmark',look:['mesatemple'],at:[-5057,800],stop:57,size:30},
-  {name:'Mesa Arts Center',kind:'nights',icon:'music',look:['artscenter'],at:[-6089,640],stop:2,size:34}
+  {name:'Mesa Arts Center',kind:'nights',icon:'music',look:['mesaarts'],at:[-6089,640],stop:2,size:34}
  ],
  // Districts that fill up with people from colder places in winter.
  snowbirds:[32,45,48,50,51,52,53,54,64,68,69,71,73,80,81,82,83,84],
