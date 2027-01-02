@@ -2,7 +2,7 @@
 // Saves store city ids, so an id must never be reused or renumbered.
 const cityList=[];
 const addCity=city=>{city.stateCode??='CO';cityList[city.id]=city};
-const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',DC:'District of Columbia',FL:'Florida',IL:'Illinois',NV:'Nevada',TX:'Texas',UT:'Utah',WA:'Washington'};
+const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',DC:'District of Columbia',FL:'Florida',IL:'Illinois',LA:'Louisiana',NV:'Nevada',TX:'Texas',UT:'Utah',WA:'Washington'};
 const sameState=c=>c.stateCode===city().stateCode;
 // States whose cities share a background map, each on the grid of one city.
 const stateMaps={CO:['region',0],AZ:['arizona',12]};

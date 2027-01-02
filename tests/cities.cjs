@@ -29,14 +29,15 @@ const published={
  20:[[134,3735,'b850616fc9e8']],
  21:[[75,2071,'9d579459251d']],
  22:[[135,3512,'ecbc48191086']],
- 23:[[90,2580,'6e6377375603']]
+ 23:[[90,2580,'6e6377375603']],
+ 24:[[109,2946,'3693c64f6497']]
 };
 function checkData(){
  // Income grows more slowly the bigger a company gets, so the later cities may
  // not cost many times the one before.
  const permits=cityList.map(c=>c.permit||0).sort((a,b)=>a-b);
  permits.forEach((v,i)=>assert.ok(permits[i-1]<5e7||!i||v<=3*permits[i-1],'A city for $'+v+' after one for $'+permits[i-1]));
- assert.ok(permits.at(-1)<=4.9e9,'The dearest city costs $'+permits.at(-1));
+ assert.ok(permits.at(-1)<=5.1e9,'The dearest city costs $'+permits.at(-1));
  for(const [id,c] of cityList.entries()){
   assert.equal(c.id,id,'City ids follow their order');
   const zones=JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[1]+'.json')));
@@ -114,10 +115,10 @@ const checks={
   const look=()=>ev(()=>[...sheet.querySelectorAll('.state')].map(s=>{const head=s.querySelector('.state-head');
    return [head.querySelector('b').textContent,head.querySelector('small').textContent,head.getAttribute('aria-expanded'),[...s.querySelectorAll('[data-action^=switchcity],[data-action^=goals]')].map(b=>+b.dataset.action.split('-')[1])]}));
   // The state being played comes first, then the rest by name. States with a city of yours start open.
-  assert.deepEqual(await look(),[['Colorado','1 of 13 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17,21]],['Arizona','0 of 2 cities open','false',[]],['California','0 of 2 cities open','false',[]],['District of Columbia','Washington, D.C.','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
+  assert.deepEqual(await look(),[['Colorado','1 of 13 cities open','true',[0,1,2,3,4,5,6,7,9,10,11,17,21]],['Arizona','0 of 2 cities open','false',[]],['California','0 of 2 cities open','false',[]],['District of Columbia','Washington, D.C.','false',[]],['Florida','Miami','false',[]],['Illinois','Chicago','false',[]],['Louisiana','New Orleans','false',[]],['Nevada','Las Vegas','false',[]],['Texas','Austin','false',[]],['Utah','Salt Lake City','true',[8,8]],['Washington','Seattle','false',[]]]);
   const tap=code=>p.locator('#panel [data-action=cities-'+code+']').click();
   await tap('CO');await tap('NV');
-  const after=await look();assert.deepEqual([after[0][2],after[0][3],after[6][2],after[6][3]],['false',[],'true',[14]]);
+  const after=await look();assert.deepEqual([after[0][2],after[0][3],after[7][2],after[7][3]],['false',[],'true',[14]]);
   assert.equal(await p.locator('#panel [data-action=metro]').count(),0,'The state map belongs to the state');
   assert.equal(await ev(()=>document.activeElement.dataset.action),'cities-NV');
   await ev(()=>save());await reload();await ev(()=>act('company'));assert.deepEqual(await look(),after,'Folds are remembered');

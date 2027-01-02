@@ -38,14 +38,16 @@ const tropicalSeasons=[['Spring',.24,28,3],['Summer',.62,32,2],['Fall',.42,30,2]
 // Central Texas: long summers that get very hot, mild winters, and sudden
 // thunderstorms on warm days, most of all in spring.
 const hillSeasons=[['Spring',.36,27,5],['Summer',.2,35,4],['Fall',.28,27,6],['Winter',.24,17,7]];
-const climates={hills:hillSeasons,tropical:tropicalSeasons,windy:windySeasons,valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
+// The Gulf Coast has frequent summer storms and cooler winters than Miami.
+const gulfSeasons=[['Spring',.38,25,5],['Summer',.59,33,3],['Fall',.30,27,5],['Winter',.38,17,5]];
+const climates={gulf:gulfSeasons,hills:hillSeasons,tropical:tropicalSeasons,windy:windySeasons,valley:valleySeasons,sunny:sunnySeasons,desert:desertSeasons,coast:coastSeasons,rainy:rainySeasons};
 const seasonsOf=c=>climates[c.climate]||seasons;
 const seasonOf=day=>Math.floor((day+3)/7)&3;
 const dayAt=(clock=state.clock)=>Math.floor((clock/15+9)/24);
 const skyDice=(day,salt)=>{let n=Math.imul(day+salt*7919+17,0x9e3779b1);n=Math.imul(n^n>>>15,0x85ebca6b);n=Math.imul(n^n>>>13,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296};
 // A new company starts with two dry days.
 const wetDay=(day,salt,year=seasons)=>day>1&&skyDice(day,salt*10)<year[seasonOf(day)][1];
-const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6,IL:7,FL:8,TX:9,DC:10};
+const stateDice={CO:1,UT:2,AZ:3,CA:4,NV:5,WA:6,IL:7,FL:8,TX:9,DC:10,LA:11};
 const dayWeather=new Map();
 // What a day brings to a city and from which hour until which. Cities of a
 // state share their fronts. In a colder one, more of the rain falls as snow.
@@ -60,7 +62,7 @@ function weatherOn(day,c=city()){
    kind=high>=3?'rain':!lakes&&wetDay(day-1,salt)?'clear':'snow';
    if(year===rainySeasons&&roll(4)<.7)kind='drizzle';
    // Hot days end in a storm.
-   if(year===tropicalSeasons&&high>=29||year===hillSeasons&&high>=27)kind='storm';
+   if((year===tropicalSeasons||year===gulfSeasons)&&high>=29||year===hillSeasons&&high>=27)kind='storm';
    if(kind==='storm'){from=12+Math.floor(roll(2)*5);to=from+2+Math.floor(long*4)}
    else if(kind==='drizzle'){from=5+Math.floor(roll(2)*6);to=from+10+Math.floor(long*5)}
    else if(kind==='snow'){from=5+Math.floor(roll(2)*8);to=Math.min(24,from+(lakes?11:8)+Math.floor(long*5))}

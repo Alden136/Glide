@@ -45,7 +45,8 @@ const table=[
  ['Austin',['Open 50 districts','5% more riders'],['Live music','Both get 25% more visitors'],['Festival season','Those rides pay 50% more']],
  ['Pueblo',['Open 40 districts','5% more riders'],['Steel City','All four get 20% more visitors'],['Out to Pueblo West','Those rides pay 15% more']],
  ['Washington, D.C.',['Open 50 districts','5% more riders'],['Capital sights','All three get 20% more visitors'],['Days off','Those rides pay 50% more']],
- ['Mesa',['Open 35 districts','5% more riders'],['Mesa sights','All three get 20% more visitors'],['Winter visitors','Those rides pay 30% more']]
+ ['Mesa',['Open 35 districts','5% more riders'],['Mesa sights','All three get 20% more visitors'],['Winter visitors','Those rides pay 30% more']],
+ ['New Orleans',['Open 45 districts','5% more riders'],['Riverfront sights','All three get 25% more visitors'],['Carnival service','Those rides pay 50% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -56,7 +57,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40,50,35],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40,50,35,45],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -308,6 +309,24 @@ const checks={
    const was=await fare();await ev(finish,[2]);close(await fare()/was,off?1.5:1);
   }
   await ev(()=>{state.goals={count:{2:[1499]},done:[]}});await ev(ride,[[0,300]]);assert.equal(await ev(()=>goalDone(22,2)),true);
+ },
+ async 'New Orleans moves Carnival demand from the parade stops to the riverfront'({ev}){
+  await ev(move,24);await ev(company,[24,'all']);
+  const result=await ev(()=>{
+   const places=spots().list;
+   // The game year starts three days before the first Monday of spring.
+   state.clock=19*360+4*15;
+   const parade=festivalOn().name;
+   const first=places.map(p=>festivalFlow(p,'go',weekday(),13));
+   state.clock=21*360+4*15;
+   const mardi=festivalOn().name;
+   const second=places.map(p=>festivalFlow(p,'go',weekday(),13));
+   const ride={pickup:places[0].curbs[0],drop:places[2].curbs[0]};
+   const qualified=festivalRide(ride);
+   state.clock=25*360+4*15;
+   return [parade,first,mardi,second,qualified,festivalRide(ride)];
+  });
+  assert.deepEqual(result,['Carnival parades',[0,2.4,0,2.4,2.4],'Mardi Gras',[4.1,4.1,4.1,4.1,0],true,false]);
  },
  async 'Mesa counts visits to its sights and winter rides of its visitors'({ev}){
   await ev(move,23);await ev(company,[23,'all']);await ev(at,[2,12]);

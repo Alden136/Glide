@@ -91,7 +91,7 @@ function writeMark({lead,all}){
  return m;
 }
 // What people call these cities, for when the whole name does not fit.
-const shortNames={'San Francisco':'SF','Los Angeles':'LA','Salt Lake City':'SLC','Grand Junction':'GJ','Washington, D.C.':'D.C.'};
+const shortNames={'San Francisco':'SF','Los Angeles':'LA','Salt Lake City':'SLC','Grand Junction':'GJ','Washington, D.C.':'D.C.','New Orleans':'NOLA'};
 // Where a name can stand: right or left of its dot, over it or under it.
 const globeSides=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1],[0,-1,1],[0,1,1],[0,-1,-1],[0,1,-1],[0,-1,-.3],[0,1,-.3],[0,-1,.3],[0,1,.3]];
 // Names go where they cover nothing, with what the city earns if that fits too.

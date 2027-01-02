@@ -101,7 +101,8 @@ const regions={
  23:[['Central Mesa',[0,1,2,3,4,5]],['West Mesa',[6,7,8,9,10,11]],['Salt River Area',[12,13,14,15,16]],['Fiesta Area',[17,18,19,20,21]],['Dobson',[22,23,24]],
    ['Historic Lehi',[25,26,27,28]],['Mid Mesa',[29,30,31,32,33,34]],['South Mesa',[35,36,37,38,39]],['North Gilbert Road',[40,41,42,43,44]],['Val Vista',[45,46,47,48,49,50]],
    ['Greenfield',[51,52,53,54,55,56]],['Falcon',[57,58,59,60,61,62]],['Superstition',[63,64,65,66,67,68,83]],['Apache Trail',[69,70,71,72]],['Northeast Mesa',[73,74,75,76,77,78,79]],
-   ['East Mesa',[80,81,82,84]],['The Foothills',[85,86,87,88,89]]]
+   ['East Mesa',[80,81,82,84]],['The Foothills',[85,86,87,88,89]]],
+ 24:[["Downtown and Vieux Carré",[0,1,2,3,4,5,6]],["Marigny Triangle Area",[7,8,9,10,11,12]],["Bywater Area",[13,14,15,16,17,18]],["Holy Cross Area",[19,20,21,22,23]],["Iberville Area",[24,25,26,27,28,29]],["Fair Grounds Area",[30,31,32,33,34,35]],["Pontchartrain Park Area",[36,37,38,39,40,41]],["Lake Vista Area",[42,43,44,45,46,47]],["Dixon Area",[48,49,50,51,52,53,54,55]],["Leonidas Area",[56,57,58,59,60,61]],["Audubon Area",[62,63,64,65,66,67]],["Old Jefferson Area",[68,69,70,71,72,73]],["Harahan Area",[74,75,76,77]],["Metairie Terrace Area",[78,79,80,81,82,83]],["Fat City Area",[84,85,86,87,88,89]],["West Lake Forest Area",[90,91,92,93,94,95]],["Read Boulevard Area",[96,97,98,99,100,101,102,103]],["Pike Drive Area",[104,105,106,107,108]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10],49:[2000,15000,10]};

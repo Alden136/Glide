@@ -48,6 +48,9 @@ const mapPrints={
  miami:'ce11735d7be4944d',
  miamiroads:'23945225d6f789db',
  miamizones:'7a3809eafe926e55',
+ neworleans:'7f9d6df843eb3bd7',
+ neworleansroads:'b84d556644f5687b',
+ neworleanszones:'8c78ecd58efb3841',
  phoenix:'950cb98acb875a0e',
  phoenixroads:'b5392583dc729dc9',
  phoenixzones:'e0a026a6e6497051',
@@ -76,7 +79,7 @@ const mapPrints={
  westminster:'51e317449cb0d568',
  westminsterroads:'d5f978e74230b3a9',
  westminsterzones:'89e20370d1c579ee',
- world:'dc6d1a5965636ab6',
+ world:'5ed83bbafeb93d58',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);

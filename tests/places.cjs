@@ -23,6 +23,15 @@ const toDC=async()=>{
 const spot=name=>spots().list.find(p=>p.name.includes(name));
 const [MON,WED,FRI,SAT,SUN]=[0,2,4,5,6];
 const checks={
+ async 'New Orleans has five unique models and two Superdome beams only for night games'({ev}){
+  const r=await ev(()=>{
+   const models=cityList[24].places.map(p=>p.look[0]);
+   const dome=cityList[24].places[1].look;
+   const beams=(light,playing)=>sightModel(dome,{light,playing}).svg.match(/class="beam b[01]"/g)?.length||0;
+   return [models.length,new Set(models).size,models.every(name=>!!sights[name]),beams('day',true),beams('night',false),beams('night',true)];
+  });
+  assert.deepEqual(r,[5,5,true,0,0,2]);
+ },
  async 'the week starts on a Thursday and turns at midnight'({ev,p}){
   await ev(()=>{state.paused=true;state.clock=0;refreshClock(true)});
   assert.match(await p.locator('#time').innerText(),/^Thu\s+9:00 AM/);

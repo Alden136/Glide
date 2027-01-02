@@ -188,6 +188,14 @@ const checks={
   assert.equal(off.sky,'');assert.notEqual(off.ground,on.ground,'The ground is not white any more');assert.equal(off.riders,on.riders,'It still snows');
   await p.locator('[data-display=weather]').setChecked(true);await p.locator('[data-display=motion]').setChecked(true);await ev(()=>hud());assert.equal(await ev(()=>$('weather').dataset.sky),'','Nothing moves with less motion');
  },
+ async 'New Orleans gets warm afternoon storms and mild winters'({ev}){
+  const r=await ev(()=>{
+   const city=cityList[24],days=Array.from({length:112},(_,i)=>i+2);
+   return [seasonsOf(city)[3][2],days.some(d=>{const w=weatherOn(d,city);return seasonOf(d)===1&&w.kind==='storm'&&w.from>=12}),
+     days.some(d=>weatherOn(d,city).kind==='snow')];
+  });
+  assert.deepEqual(r,[17,true,false]);
+ },
  async 'the ground stays white for a while and then clears'({ev}){
   await ev(company);
   assert.deepEqual(await ev(()=>{const f=find('snow');return [f.from,f.from+2,f.to-1,f.to+8,f.to+11].map(h=>{at(f.day,h);return snowCover()})}),[false,true,true,true,false]);
