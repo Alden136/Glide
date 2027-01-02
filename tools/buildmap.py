@@ -568,7 +568,7 @@ def add_links(zones,first,net):
     base=[];n=0
     for z in zones:base.append(n);n+=len(z['stops'])
     nodes=[[net.node(s[0]) for s in z['stops']] for z in zones]
-    shapes=[Polygon(z['shape']) for z in zones];pairs=[]
+    shapes=[Polygon(z['shape']) for z in zones];pairs=[];spans=[{*ends[:2]} for city in bridges.values() for ends in city]
     def link(z,k,to,dist,parent,m):
         node=nodes[to][m];via=[];at=parent[node]
         while at!=nodes[z][k]:via.append(list(net.xy[at]));at=parent[at]
@@ -596,7 +596,8 @@ def add_links(zones,first,net):
             for start,end in ((k,m),(m,k)):link(z,start,z,*walk(graph,nodes[z][start]),end)
     for z in range(first,len(zones)):
         for other in range(z):
-            if shapes[z].exterior.intersection(shapes[other].exterior).length<150:continue
+            # A bridge can be narrower than a border has to be.
+            if {zones[z]['name'],zones[other]['name']} not in spans and shapes[z].exterior.intersection(shapes[other].exterior).length<150:continue
             graph=net.within({z,other});home=main_component(graph)
             if not all(i in home for i in nodes[z]+nodes[other]):print('not connected:',zones[z]['name'],zones[other]['name']);continue
             count=0

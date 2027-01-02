@@ -57,7 +57,7 @@ const mapPrints={
  region:'1440f243756674c4',
  seattle:'fa9dc2b671f50562',
  seattleroads:'07836fe581631651',
- seattlezones:'878e59bfa5e5e36c',
+ seattlezones:'84e7ef39e9f7231a',
  sf:'28410126904d5848',
  sfroads:'2cda26530b256465',
  sfzones:'df2543c23de77029',

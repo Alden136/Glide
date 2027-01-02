@@ -76,6 +76,9 @@ function checkData(){
    for(const s of ok)for(const i of back.get(s)||[])ok.add(i);
    assert.ok(zones[a].stops.every((_,k)=>ok.has(from[a]+k)),c.name+': no way from '+zones[a].name+' to '+zones[b].name);
   }));
+  // Every pair with drives between them can be bought one after the other, a bridge included.
+  // Denver's first districts, drawn by hand, leave out two such pairs.
+  stops.forEach((s,i)=>{for(const [to] of s[2])assert.ok(!id||home[to]===home[i]||c.neighbors[home[i]].includes(home[to]),c.name+': '+zones[home[i]].name+' and '+zones[home[to]].name+' are not neighbors')});
   stops.forEach((s,i)=>assert.ok(s[2].some(([to])=>home[to]===home[i]),c.name+': no ride at home from stop '+i));
   // On a wide screen the drawn streets go 9 km south of zero, or as far as the city says.
   const low=Math.max(...zones.flatMap(z=>z.shape.map(p=>p[1]))),drawn=[...Object.values(JSON.parse(fs.readFileSync(path.join(root,'assets',c.files[0]+'.json')))).join('').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
