@@ -148,6 +148,22 @@ const checks={
   });
   assert.ok(Math.abs(r[0]-2)<.02&&Math.abs(r[1])<1.5&&Math.abs(r[2])<1.5,r.join());
  },
+ async 'the map stays put after a pinch, whichever finger lifts first'({ev,enter}){
+  await ev(company);await enter();
+  for(const last of [1,2]){
+   const r=await ev(async last=>{
+    const el=$('globe'),send=(type,id,x)=>el.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:400,bubbles:true})),frame=()=>new Promise(requestAnimationFrame);
+    el.setPointerCapture=()=>{};Object.assign(globe,globeFrame());
+    send('pointerdown',1,150);send('pointerdown',2,250);
+    for(let i=1;i<=8;i++){send('pointermove',1,150-6*i);send('pointermove',2,250+6*i);await frame()}
+    send('pointerup',3-last,0);const x=last===1?102:298;
+    for(let i=1;i<=2;i++){send('pointermove',last,x-i*.3);await frame()}
+    const was=globe.x;send('pointerup',last,x);const glides=!!globeMove;await new Promise(r=>setTimeout(r,200));
+    return [glides,(globe.x-was)*globe.k];
+   },last);
+   assert.deepEqual(r,[false,0],'slid '+r[1]+' pixels');
+  }
+ },
  async 'a tap on a city without a name comes closer first'({p,ev,enter}){
   await ev(company);await enter();
   const k=await ev(()=>{const m=globeMarks[19];m.el.classList.add('mute');m.el.click();return globe.k});

@@ -302,9 +302,10 @@ function bindGlobe(){
    if(!moved&&pts.size===1&&Math.hypot(start[0]-x,start[1]-y)<(e.pointerType==='mouse'?4:9))return;
    moved=true;globe.auto=false;
    globe.x-=(x-a)/globe.k;globe.y-=(y-b)/globe.k;
-   const box=el.getBoundingClientRect();if(d&&dist)zoomGlobe(dist/d,x-box.left,y-box.top);
+   const box=el.getBoundingClientRect();queueGlobe();
+   // Lifting one finger of a pinch before the other is no flick.
+   if(d&&dist){zoomGlobe(dist/d,x-box.left,y-box.top);return}
    trail.push([e.timeStamp,x,y]);if(trail.length>40)trail.shift();
-   queueGlobe();
  };
  const release=e=>{
    if(!pts.delete(e.pointerId)||pts.size||!moved||e.type!=='pointerup'||stillMap())return;
