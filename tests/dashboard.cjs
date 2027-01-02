@@ -2,7 +2,7 @@
 // Serve the game on port 3000 or set GLIDE_HTML to the standalone file.
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const url='http://127.0.0.1:3000/';
-const sizes=[[390,844],[360,640],[320,568],[768,1024],[844,390],[1024,768],[1440,900]];
+const sizes=[[390,844],[360,640],[320,568],[768,1024],[844,390],[1024,768],[1024,560],[1440,900]];
 const company=()=>{
  state.paused=true;state.rides=1200;state.milestone=5;state.balance=2e6;state.zones=[0,1,2,3];
  state.depots.push({zone:0,tier:3});for(const z of state.zones)state.ports[z]=6;

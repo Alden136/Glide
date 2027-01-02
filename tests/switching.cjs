@@ -63,8 +63,9 @@ const checks={
   // No map is downloaded and the page never reloads.
   const asked=[];p.on('request',r=>(/\.json$/.test(r.url())||r.isNavigationRequest())&&asked.push(r.url()));
   await go(1);await go(0);await go(1);
-  // The Company page may fetch a city you could open next.
-  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood|arvada|westminster|slc|thornton|centennial|broomfield|phoenix|sf|vegas|seattle|junction|chicago|miami|austin|pueblo|la(zones|roads)?\.json/.test(u)),[]);
+  // The Company page may fetch a city you could open next. The small map of
+  // the world view comes once, a while after the start.
+  assert.deepEqual(asked.filter(u=>!/boulder|springs|collins|lakewood|arvada|westminster|slc|thornton|centennial|broomfield|phoenix|sf|vegas|seattle|junction|chicago|miami|austin|pueblo|world|la(zones|roads)?\.json/.test(u)),[]);
   assert.equal(await p.locator('#loading').count(),0);
  },
  async 'a city you have not opened waits until you look'({p,ev}){

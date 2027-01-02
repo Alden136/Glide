@@ -585,7 +585,7 @@ details h3{margin-top:18px}
 @media(max-width:899px) and (min-height:501px){
  .panel-open:not(.panel-low) :is(#world,.topbar,.readout){visibility:hidden}
 }
-@media(pointer:coarse) and (max-width:899px){.zoom{display:none!important}}
+@media(pointer:coarse) and (max-width:899px),(min-height:501px) and (max-height:660px){.zoom{display:none!important}}
 @media(max-width:899px) and (max-height:760px) and (min-height:501px){
  :root{--keys:58px;--info:118px}
  .readout{padding-top:10px;padding-bottom:9px;border-radius:26px}#balance{font-size:30px}#balance.long{font-size:25px}
