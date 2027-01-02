@@ -73,6 +73,13 @@ const checks={
   await ev(()=>act('conditions'));
   assert.match(await p.locator('.next-sky').innerText(),/Icy wind\s+Until 10 PM\s+\+20%\s+riders\s+\+10%\s+fares\s+−50%\s+visitors outdoors\s+−15%\s+range/);
  },
+ async 'Long Island has warm summers, snow and rain in winter, and some fog off the ocean'({ev}){
+  const r=await ev(()=>{const c=cityList.find(c=>c.climate==='shore'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length;
+   return {name:c.name,first:days[0].kind+days[1].kind,other:days.filter(d=>!['clear','rain','snow','hot','fog'].includes(d.kind)).length,rain:n('rain')/2800,snow:['Winter','Summer'].map(s=>n('snow',s)/700),wetWinter:n('rain','Winter')/700,fog:['Spring','Winter'].map(s=>n('fog',s)/700),hot:['Summer','Winter'].map(s=>n('hot',s)/700),year:usualSky(c)}});
+  assert.equal(r.name,'Long Island');assert.equal(r.other,0);assert.equal(r.first,'clearclear');
+  assert.ok(r.rain>.18&&r.rain<.35,'Rain '+r.rain);assert.ok(r.snow[0]>.06&&r.snow[0]<.2&&!r.snow[1],'Snow '+r.snow);assert.ok(r.wetWinter>.1,'Winter rain '+r.wetWinter);
+  assert.ok(r.fog[0]>.06&&r.fog[0]<.25&&r.fog[0]>r.fog[1],'Fog '+r.fog);assert.ok(r.hot[0]>.05&&r.hot[0]<.4&&!r.hot[1],'Hot '+r.hot);assert.ok(r.year.riders>1&&r.year.riders<1.12,JSON.stringify(r.year));
+ },
  async 'Austin has long hot summers, storms on warm days and mild winters'({ev}){
   const r=await ev(()=>{const c=cityList.find(c=>c.climate==='hills'),days=Array.from({length:2800},(_,d)=>({...weatherOn(d,c),season:seasons[seasonOf(d)][0]})),n=(k,s)=>days.filter(d=>d.kind===k&&(!s||d.season===s)).length,storms=days.filter(d=>d.kind==='storm');
    return {name:c.name,other:days.filter(d=>!['clear','rain','hot','heat','storm'].includes(d.kind)).length,first:days[0].kind+days[1].kind,storm:['Spring','Summer','Fall','Winter'].map(s=>n('storm',s)/700),rain:n('rain')/2800,heat:['Summer','Spring','Winter'].map(s=>n('heat',s)/700),hot:n('hot')/2800,hours:storms.every(d=>d.from>=12&&d.to-d.from<=5),year:usualSky(c)}});

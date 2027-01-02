@@ -45,7 +45,8 @@ const table=[
  ['Austin',['Open 50 districts','5% more riders'],['Live music','Both get 25% more visitors'],['Festival season','Those rides pay 50% more']],
  ['Pueblo',['Open 40 districts','5% more riders'],['Steel City','All four get 20% more visitors'],['Out to Pueblo West','Those rides pay 15% more']],
  ['Washington, D.C.',['Open 50 districts','5% more riders'],['Capital sights','All three get 20% more visitors'],['Days off','Those rides pay 50% more']],
- ['Mesa',['Open 35 districts','5% more riders'],['Mesa sights','All three get 20% more visitors'],['Winter visitors','Those rides pay 30% more']]
+ ['Mesa',['Open 35 districts','5% more riders'],['Mesa sights','All three get 20% more visitors'],['Winter visitors','Those rides pay 30% more']],
+ ['Long Island',['Open 50 districts','5% more riders'],['Island sights','All three get 20% more visitors'],['Summer weekends','Those rides pay 40% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -56,7 +57,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40,50,35],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40,50,35,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -321,6 +322,20 @@ const checks={
   // The first winter starts on day 18, and day 11 is in fall.
   for(const [day,a,b,gain] of [[19,resort,plain,1.3],[19,plain,resort,1.3],[19,plain,other,1],[11,resort,plain,1]]){
    await ev(day=>{state.goals={count:{},done:[]};state.clock=(day*24+3)*15},day);assert.equal(await ev(()=>seasonOf(dayAt())),day===19?3:2);
+   await ev(ride,[[a,b]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),gain>1?1:0);
+   const was=await fare(a,b);await ev(finish,[2]);close(await fare(a,b)/was,gain);
+  }
+ },
+ async 'Long Island counts visits to its sights and summer weekends at the East End'({ev}){
+  await ev(move,24);await ev(company,[24,'all']);await ev(at,[2,12]);
+  assert.deepEqual(await ev(()=>cityGoals[24][1].places.map(i=>city().places[i].name)),['Jones Beach','Montauk Point Lighthouse','The Big Duck']);
+  const [east,plain,other]=await ev(()=>['Southampton','Hicksville','Syosset'].map(n=>districts.findIndex(d=>d.name===n)).map(z=>stops.findIndex(s=>s.zone===z)));
+  await ev(ride,[['0',plain,{},50],[plain,'2',{},50],['3',plain,{},49]]);assert.equal(await ev(()=>goalDone(24,1)),false);
+  await ev(ride,[['3',plain]]);assert.equal(await ev(()=>goalDone(24,1)),true);
+  const fare=(a,b)=>ev(([a,b])=>passengerFare({model:1,pickup:a,drop:b},4,false,true,3),[a,b]);
+  // Day 8 is a Friday in summer, day 7 the day before and day 15 a Friday in fall.
+  for(const [day,a,b,gain] of [[8,east,plain,1.4],[10,plain,east,1.4],[8,plain,other,1],[7,east,plain,1],[15,east,plain,1]]){
+   await ev(day=>{state.goals={count:{},done:[]};state.clock=(day*24+3)*15},day);
    await ev(ride,[[a,b]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),gain>1?1:0);
    const was=await fare(a,b);await ev(finish,[2]);close(await fare(a,b)/was,gain);
   }

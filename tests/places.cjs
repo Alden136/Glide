@@ -95,6 +95,24 @@ const checks={
   assert.match(await p.locator('.festival').innerText(),/Until Sunday/);
   assert.equal(await ev(()=>{state.clock=(0*24+3)*15;act('conditions');return document.querySelector('.festival').innerText.includes('Tomorrow to Sunday')}),true);
  },
+ async 'the East End fills up in summer, and weekend riders go out there and back'({ev,p}){
+  const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[24]);await switchCity(24);state.paused=true;
+   state.zones=districts.map((_,i)=>i);planStreets();const away=new Set(city().getaways),at=n=>districts.findIndex(d=>d.name===n),[east,home]=[at('Southampton'),at('Hicksville')];
+   const year=z=>[5,12,19,26].map(d=>marketDemand(z,(d*24+1)*15)),out={count:away.size,shares:{},east:year(east),home:year(home)};
+   wholeDay=true;out.usual=[5,19].map(d=>marketDemand(east,(d*24+1)*15));wholeDay=false;
+   // How much of the way to choose from leads out to the East End. Day 8 is a
+   // Friday in summer, 10 the Sunday after it, and 15 a Friday in fall.
+   const share=(day,h,from)=>{state.clock=(day*24+h-9)*15;let sum=0,part=0;for(const g of destinationMarket(from).groups)for(const {z,weight} of g){sum+=weight;if(away.has(z))part+=weight}return part/sum};
+   for(const [k,...a] of [['usual',6,17,home],['friday',8,17,home],['fall',15,17,home],['back',6,17,east],['sunday',10,17,east]])out.shares[k]=share(...a);
+   out.days=[8,10,15].map(d=>[weekday((d*24+8)*15),seasonOf(d)]);out.zones=[east,home];return out});
+  assert.ok(r.count>10&&r.count<30);assert.deepEqual(r.days,[[4,1],[6,1],[4,2]]);
+  const [summer,fall,winter,spring]=r.east.map((v,i)=>v/r.home[i]*r.home[0]/r.east[0]);
+  [[fall,.9],[winter,.4],[spring,.9]].forEach(([v,gain])=>assert.ok(Math.abs(v-gain/1.8)<.01,String([summer,fall,winter,spring])));
+  assert.equal(r.usual[0],r.usual[1]);
+  const {usual,friday,fall:later,back,sunday}=r.shares;
+  assert.ok(friday>2*usual&&friday<.8,JSON.stringify(r.shares));assert.ok(Math.abs(later-usual)<1e-9);assert.ok(1-sunday>1.1*(1-back),JSON.stringify(r.shares));
+  for(const [z,on] of [[r.zones[0],1],[r.zones[1],0]]){await ev(z=>show('zone',z),z);assert.equal(await p.locator('#panel .summary-row,#panel .row,#panel div').filter({hasText:/^Busy seasonSummer$/}).count()>0,!!on)}
+ },
  async 'winter visitors fill their districts of Mesa in winter and leave for summer'({ev,p}){
   const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[23]);await switchCity(23);state.paused=true;
    const [resort,plain]=['Venture Out','Whitman'].map(n=>districts.findIndex(d=>d.name===n));

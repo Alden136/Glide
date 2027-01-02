@@ -24,7 +24,15 @@ function localDemand(id,h=hour(),day=wholeDay?-1:weekday(),c=city()){
 // Some districts fill up with people from colder places in winter and empty in
 // summer. It evens out over a year, so estimates leave it out.
 const snowbirdYear=[1.15,.6,.85,1.4]; // from spring
-const snowbirdGain=(id,clock=state.clock)=>!wholeDay&&city().snowbirds?.includes(id)?snowbirdYear[seasonOf(dayAt(clock))]:1;
+const getawayYear=[.9,1.8,.9,.4]; // the East End of Long Island fills up in summer
+const seasonGain=(id,clock=state.clock)=>{const year=wholeDay?null:city().snowbirds?.includes(id)?snowbirdYear:city().getaways?.includes(id)?getawayYear:null;return year?year[seasonOf(dayAt(clock))]:1};
+// Summer weekends: 1 while people drive out, from Friday afternoon to Saturday
+// noon, and -1 when they come back on Sunday afternoon.
+function getawayFlow(clock=state.clock){
+ if(wholeDay||!city().getaways||seasonOf(dayAt(clock))!==1)return 0;
+ const day=weekday(clock),h=(9+Math.floor(clock/15))%24;
+ return day===4&&h>=13||day===5&&h<12?1:day===6&&h>=12?-1:0;
+}
 
 // Hours of the day and how full they are, then the days from Monday.
 const crowdKinds={

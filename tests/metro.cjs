@@ -327,6 +327,24 @@ const checks={
   await p.unroute('**/aurora*.json');
   await tap('metro');await p.waitForFunction(()=>metroCities.length);
  },
+ async 'all of Long Island on one screen shows main roads, not every small street'({ev}){
+  const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[24]);await switchCity(24);state.paused=true;state.zones=districts.map((_,i)=>i);recenter();
+   const lines=k=>{let n=0;drawStreetLayers(k,()=>n++,()=>{},[-5000,-5000,5000,5000]);return n};
+   const box=districts[0].el.getBoundingClientRect(),[x,y]=screen(...sprawlName(view.k)),[home]=screen(districts[0].x,0);
+   return {k:view.k,least:minZoom(),metro:metroOn(),far:lines(.004),near:lines(.02),named:!districts[0].el.hidden&&Math.hypot(box.left+box.width/2-x,box.top+box.height/2-y),right:x-home,near0:sprawlName(.011).map((v,i)=>v-[districts[0].x,districts[0].y][i])}});
+  // Far out its name lies over the middle of the island and not at the west end.
+  assert.ok(r.named!==false&&r.named<30&&r.right>20,JSON.stringify(r));assert.ok(r.near0.every(v=>Math.abs(v)<1),JSON.stringify(r));
+  assert.ok(r.k<.007&&r.least<.007&&!r.metro,JSON.stringify(r));assert.equal(r.near-r.far,3,JSON.stringify(r));
+ },
+ async 'the sea shows no line where the map of the city ends'({ev}){
+  const r=await ev(async()=>{ready=true;state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[24]);await switchCity(24);state.paused=true;
+   await loadRegion();const out=[];
+   // Both ends of the map of the island lie in open water here. A line comes and goes as the map moves by parts of a pixel.
+   for(const y of [-37500,37500])for(const part of [0,.25,.5,.75]){view.auto=false;view.k=.0123;view.x=14000;view.y=y+part/.0123;drawMap();finishMap();
+    const [sx,sy]=screen(14000,y),d=seeMap(Math.round(sx)-3,Math.round(sy)-12,1,24);let most=0;for(let i=4;i<d.length;i++)most=Math.max(most,Math.abs(d[i]-d[i%4]));out.push(most)}
+   return out});
+  assert.equal(r.length,8);assert.ok(r.every(v=>v<3),String(r));
+ },
  async 'Phoenix and Mesa meet on a map of Arizona'({ev,both,p}){
   const asked=[];p.on('request',r=>{const m=r.url().match(/assets\/(region|arizona)\.json/);if(m)asked.push(m[1])});
   await ev(async()=>{state.paused=true;state.balance=1e10;state.rank=9;state.styleTold=true;await loadWorld(cityList[12]);await switchCity(12);state.paused=true});

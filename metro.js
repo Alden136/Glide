@@ -9,7 +9,14 @@ const metroOn=()=>!!state.display.both&&metroCities.length>0;
 const distant=n=>Math.hypot(n.dx,n.dy)>20000;
 const inFrame=n=>!!n.branch||!distant(n);
 // From far enough to see two distant cities, small streets are only noise.
-const farOut=k=>k<.02&&metroCities.some(n=>n.branch&&distant(n))&&metroOn();
+const farOut=k=>k<.02&&metroCities.some(n=>n.branch&&distant(n))&&metroOn()||sprawls(k);
+// So they are with most of a hundred-mile island in view.
+const sprawls=k=>k<.011&&city().west>50000;
+// Its name then sits in the middle of your districts, and zooming in brings it home.
+function sprawlName(k){
+ const ease=Math.max(0,Math.min(1,k/.0055-1)),home=districts[0],at=key=>state.zones.reduce((sum,i)=>sum+districts[i][key],0)/state.zones.length;
+ return ['x','y'].map(key=>at(key)+(home[key]-at(key))*ease);
+}
 function cityOffset(c){
  const [lat,lon]=city().origin;
  return [(c.origin[1]-lon)*(c.degree||85650),(lat-c.origin[0])*111100];
@@ -90,12 +97,13 @@ function moveMetro(n){
 }
 // Bases overlap where the cities meet. Draw each only past the earlier ones.
 function drawMetro(cities,c,k,line,fill,detail,[l,t,r,b]){
- const frames=[[0,0,city()]];
+ // A little overlap, or the ground shows between two maps of the sea.
+ const frames=[[0,0,city()]],seam=1.5/k;
  const paint=(dx,dy,set)=>{
    c.save();
    for(const [x,y,{north,east,south,west}] of frames)for(const [i,[w,h]] of cityFrames.entries()){
-     const rest=new Path2D(),left=i&&west||w;
-     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-left,y-(i&&north||h),left+(i&&east||w),(i&&north||h)+(i&&south||h));c.clip(rest,'evenodd');
+     const rest=new Path2D(),left=(i&&west||w)-seam,top=(i&&north||h)-seam;
+     rest.rect(-1e6,-1e6,2e6,2e6);rest.rect(x-left,y-top,left+(i&&east||w)-seam,top+(i&&south||h)-seam);c.clip(rest,'evenodd');
    }
    c.translate(dx,dy);
    drawStreetLayers(k,line,fill,[l-dx,t-dy,r-dx,b-dy],set);

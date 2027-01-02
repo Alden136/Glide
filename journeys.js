@@ -321,8 +321,8 @@ function marketTime(h=hour()){
  return 'a';
 }
 function destinationMarket(origin,work=false){
- const event=gameNight(),time=work?'w':marketTime();
- const key=origin+time+Number(event);
+ const event=gameNight(),time=work?'w':marketTime(),flow=work?0:getawayFlow();
+ const key=origin+time+Number(event)+flow;
  if(markets.has(key))return markets.get(key);
  const groups=[[],[],[],[]],venues=districts.map(()=>[]);
  for(const spot of city().landmarks)venues[stops[spot[0]].zone].push(spot);
@@ -332,7 +332,7 @@ function destinationMarket(origin,work=false){
    const all=venues[z],targets=special?all.filter(v=>city().event.stops.includes(v[0])):all.filter(v=>v[2].includes(time));
    const residential=!all.some(v=>v[2].includes('w'))&&z!==0;
    const attraction=special?6:time==='h'||time==='n'?(residential?2.6:1):targets.length?3.5:1;
-   const weight=(.6+city().demand[z]/32)*attraction;
+   const weight=(.6+city().demand[z]/32)*attraction*(flow&&city().getaways.includes(z)===flow>0?3:1);
    groups[tripType(origin,z)].push({z,weight,targets,all,special});
  }
  const available=[];

@@ -54,7 +54,7 @@ function paintStreets(c,picture,area,left=0,top=0){
    }
    fill(poly,'rgba('+edge+','+(mapTone.ground?.13:.055)+')');
    c.save(); c.clip(poly,'evenodd');
-   for(const j of rough?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba('+edge+','+(mapTone.ground?.14:.24)+')',[1.4,2,2.3,2.6][j]*a);
+   for(const j of rough||sprawls(k)?[2,3]:[0,1,2,3])line(nearPath(layers[j],area,owned),'rgba('+edge+','+(mapTone.ground?.14:.24)+')',[1.4,2,2.3,2.6][j]*a);
    c.restore();
    c.save();
    // Clip traffic highlights to the service districts using those speeds.

@@ -29,8 +29,8 @@ Leave a default only when the real city gives a reason to, and say so in the rep
 | Research areas | 18–22 | 14–17 |
 | Major places, each with a 3D model | **5** | **3** |
 | Landmarks | 400–600, at least one in every district | 180–340, at least one in every district |
-| Price (`permit`) | $200 million more than the last large city. Washington, D.C. is $4.9 billion, so the next is **$5.1 billion** | $100 million more than the last small city. Mesa is $1.4 billion, so the next is **$1.5 billion** |
-| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$56,000** | $500 more than the last small city. Next: **$30,000** |
+| Price (`permit`) | $200 million more than the last large city. Long Island is $5.1 billion, so the next is **$5.3 billion** | $100 million more than the last small city. Mesa is $1.4 billion, so the next is **$1.5 billion** |
+| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$58,000** | $500 more than the last small city. Next: **$30,000** |
 
 Cities must not feel expensive. Never raise the price by more than this. Update the two "next" prices here each time.
 
@@ -82,6 +82,15 @@ Then check:
 - The map is clean both close up and zoomed all the way out.
 
 **If an older city grows,** keep its old border lines as they are and add new ones after them. Check that every old stop is still in the same place, raise `roadVersion` in its city file, and add a line to `published` in `tests/cities.cjs`. Look for goals in `goals.js` that list districts by number, such as the ones north of a canal.
+
+**If it is a whole region** instead of a city, as Long Island is:
+
+- Districts are whole towns of 2–19 square miles, up to about 150 of them in up to 27 research areas.
+- Add it to `vast` in `tools/buildmap.py`. Districts get up to 30 stops, and only streets that trips use are kept, so the roads fit in the file.
+- Car ferries go in `ferries`.
+- Every straight edge in `outlines.json` ends exactly on a corner or a street. A gap of a meter lets a district leak away, so compare each district's area with its outline after the build.
+- Zoomed out below `.011` a city over 100 km wide shows only main roads, and its name sits in the middle of the open districts (`sprawls` in `metro.js`).
+- Give the city a `whole` that covers all of it, leave out `--sides`, and put the same numbers in `north`, `south`, `west` and `east`. Its state map in `around` fills the ground beyond that.
 
 **If it touches another city,** run `python tools/buildmap.py <city> <other>` and list the crossings it prints in both city files.
 

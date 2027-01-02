@@ -44,6 +44,8 @@ const puebloWest=zone=>zone>=51;
 const overPrairie=c=>puebloWest(stops[c.pickup]?.zone)!==puebloWest(stops[c.drop]?.zone);
 // People from colder places spend the winter in parts of Mesa.
 const winterRide=c=>seasonOf(dayAt())===3&&[c.pickup,c.drop].some(stop=>city().snowbirds.includes(stops[stop]?.zone));
+// Friday to Sunday in summer, to or from the East End of Long Island.
+const getawayRide=c=>seasonOf(dayAt())===1&&weekday()>3&&[c.pickup,c.drop].some(stop=>city().getaways.includes(stops[stop]?.zone));
 // The city at the other end of a ride across the border of a city.
 const acrossFrom=(c,id)=>!c.intercity?null:city().id===id?crossingOf(c).to:city().id;
 // Finished by districts open (zones), solar roofs, a day with few riders
@@ -156,7 +158,11 @@ const cityGoals=[
  [{name:'Open 35 districts',icon:'map',zones:35,gain:'5% more riders',riders:1.05},
   {name:'Mesa sights',text:'40 rides to or from each',icon:'landmark',need:[40,40,40],places:[0,1,2],ride:(c,i)=>goalPlace(c,i),
    gain:'All three get 20% more visitors',crowd:[1.2,[0,1,2]]},
-  {name:'Winter visitors',text:'1,000 winter rides to or from districts that are busiest in winter',icon:'snowflake',need:[1000],ride:c=>winterRide(c),gain:'Those rides pay 30% more',pay:[1.3,c=>winterRide(c)]}]
+  {name:'Winter visitors',text:'1,000 winter rides to or from districts that are busiest in winter',icon:'snowflake',need:[1000],ride:c=>winterRide(c),gain:'Those rides pay 30% more',pay:[1.3,c=>winterRide(c)]}],
+ [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
+  {name:'Island sights',text:'50 rides to or from each',icon:'landmark',need:[50,50,50],places:[0,2,3],ride:(c,i)=>goalPlace(c,[0,2,3][i]),
+   gain:'All three get 20% more visitors',crowd:[1.2,[0,2,3]]},
+  {name:'Summer weekends',text:'1,000 rides to or from the East End, Friday to Sunday in summer',icon:'sun',need:[1000],ride:c=>getawayRide(c),gain:'Those rides pay 40% more',pay:[1.4,c=>getawayRide(c)]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -255,7 +261,7 @@ const cityPaints=[
  ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62'],
  ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86'],['#d39a6a','#f1d6b8','#96623a','#7a3f34'],
  ['#6a93b5','#d5e3ec','#3f6482','#a8483f'],['#86c0b0','#d8ebe3','#4f8174','#d98a7f'],['#c98d68','#f0ddcb','#8a5a3f','#8b86b5'],
- ['#59636b','#c3cbd0','#3a4248','#b5553d'],['#bcb3a0','#e4ddcc','#857c69','#8a3c42'],['#a86f86','#e2c8d0','#734659','#6f8a5e']
+ ['#59636b','#c3cbd0','#3a4248','#b5553d'],['#bcb3a0','#e4ddcc','#857c69','#8a3c42'],['#a86f86','#e2c8d0','#734659','#6f8a5e'],['#5b86a0','#dccfae','#3a5a70','#b8674f']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

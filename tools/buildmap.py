@@ -17,7 +17,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import heapq,io,json,math,re,sys
 import pyarrow as pa,pyarrow.compute as pc,pyarrow.parquet as pq,requests
-from shapely import (LineString,box,box as rectangle,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
+from shapely import (LineString,MultiLineString,line_merge,box,box as rectangle,clip_by_rect,Point,Polygon,STRtree,from_wkb,get_coordinates,
                      polygonize,prepare,transform,unary_union)
 
 here=Path(__file__).resolve().parent
@@ -51,21 +51,26 @@ cities={
  'mesa':('mesazones','mesaroads',33.420,-111.765,(-111.94,33.265,-111.59,33.575)),
  'dc':('dczones','dcroads',38.890,-77.040,(-77.25,38.72,-76.83,39.06)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
+ 'longisland':('longislandzones','longislandroads',40.860,-72.820,(-73.79,40.52,-71.84,41.20)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'mesa':92960,'dc':86760,'austin':96223,'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
+degrees={'mesa':92960,'dc':86760,'austin':96223,'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530,'longisland':84340}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'dc','pueblo','austin','miami','junction','boulder','springs','collins','sf','seattle'}
-speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'}}   # but these are not
+main_streets={'dc','pueblo','austin','miami','junction','boulder','springs','collins','sf','seattle','longisland'}
+speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'},'longisland':{'','Nassau Expressway','Rockaway Boulevard'}}   # but these are not
 # The game numbers up to 65,535 street links. These have more, so dead ends go.
 crowded={'miami','seattle'}
 reach=2400     # longest pickup drive in meters
 spacing=170    # shortest gap between two new stops
 most=60        # stops in one district
+# A district here is a whole town. It gets fewer stops, further apart, and only the streets between them.
+vast={'longisland':30}
+# Boats that carry cars. They count as streets, so a car can take one.
+ferries={'longisland':{'North Ferry','South Ferry'}}
 few=24         # below this, stops also go between corners
 
 
@@ -117,7 +122,8 @@ def segments(path,lat,lon,box):
     across=degree(path.stem)
     for r in pq.read_table(path).to_pylist():
         b=r['bbox']
-        if r['subtype']!='road' or r['class'] not in kinds:continue
+        boat=r['subtype']=='water' and ((r['names'] or {}).get('primary') in ferries.get(path.stem,()))
+        if not boat and (r['subtype']!='road' or r['class'] not in kinds):continue
         if b['xmin']>box[2] or b['xmax']<box[0] or b['ymin']>box[3] or b['ymax']<box[1]:continue
         bans=[]
         for rule in r['access_restrictions'] or []:
@@ -142,7 +148,7 @@ def segments(path,lat,lon,box):
         for a,c in zip(along,along[1:]):
             here=(a+c)/2/(along[-1] or 1);banned={way for way,start,end in bans if start<=here<=end}
             ways.append((not banned&{None,'forward'},not banned&{None,'backward'}))
-        kind=kinds[r['class']]
+        kind=0 if boat else kinds[r['class']]
         if r['class']=='trunk' and path.stem in main_streets and ((r['names'] or {}).get('primary') or '') not in speedways.get(path.stem,()):kind=0
         if kind==2 and r['subclass']=='link':kind=1
         yield kind,((r['names'] or {}).get('primary') or '').translate(refused),ids,points,ways
@@ -171,6 +177,7 @@ def coverage_rule(line,polys,tree):
 # The only ways over the water are highways, so their ramps and decks count as streets: cars may cross
 # before Highway Navigation. Each is the two districts at its ends, then any third it passes on the way.
 bridges={'sf':[('South Beach','Treasure Island'),('Treasure Island','Port of Oakland'),('Crissy Field','Fort Baker')],
+ 'longisland':[('Bay Shore','Gilgo Beach','West Islip'),('Bellmore','Jones Beach','Seaford'),('Lido Beach','Jones Beach'),('Merrick','Jones Beach','Freeport')],
  'seattle':[('Madison Park','Hunts Point','Montlake'),('Mount Baker','Mercer Island'),('Mercer Island','Enatai')]}
 over={}         # the street pieces of each bridge, with the two districts that open it
 def open_bridges(name,streets,zones):
@@ -219,10 +226,15 @@ class Network:
         return max(self.at[tuple(point)],key=lambda i:(len(self.near[i]),i))
     def within(self,zones):
         """Surface streets open to a company that owns only these districts."""
+        # Sorted by district once, as a large map has over a million pieces.
+        if getattr(self,'sorted',None)!=(id(self.edges),len(self.edges)):
+            self.sorted=id(self.edges),len(self.edges);self.by=defaultdict(list)
+            for n,((i,j),(kind,rule)) in enumerate(self.edges.items()):
+                if not kind:
+                    for z in rule[0]:self.by[z].append((n,i,j,rule))
         graph=defaultdict(list)
-        for (i,j),(kind,rule) in self.edges.items():
-            if not kind and all(any(z in zones for z in part) for part in rule):
-                graph[i].append((j,math.dist(self.xy[i],self.xy[j])))
+        for n,i,j,rule in sorted({p for z in zones for p in self.by.get(z,())}):
+            if all(any(z in zones for z in part) for part in rule):graph[i].append((j,math.dist(self.xy[i],self.xy[j])))
         return graph
 
 def walk(graph,start,limit=math.inf):
@@ -347,8 +359,23 @@ def add_shapes(zones,outlines,streets,taken=(),edges=()):
             mine=[i for i in gaps if any(owner.get(int(j),-1)>=0 for j in tree.query(blocks[i],'intersects') if blocks[j].intersection(blocks[i]).length>1)]
             assert not mine,('A gap touches only existing districts',[(blocks[i].representative_point().coords[0],round(blocks[i].area),round(blocks[i].length)) for i in mine])
             break
-    groups=defaultdict(list)
-    for i,z in owner.items():groups[z].append(blocks[i])
+    def grouped():
+        groups=defaultdict(list)
+        for i,z in owner.items():groups[z].append(blocks[i])
+        return groups
+    # A new district takes the specks its border runs around, and leaves those it only meets at a corner to a neighbor.
+    for n in range(len(zones),len(zones)+len(outlines)):
+        p=unary_union([blocks[i] for i,z in owner.items() if z==n]);p=Polygon(max(getattr(p,'geoms',[p]),key=lambda q:q.area).exterior);prepare(p)
+        for i in map(int,tree.query(p,'intersects')):
+            inside=p.contains(blocks[i].representative_point())
+            if inside and i not in owner:owner[i]=n
+            elif not inside and owner.get(i)==n:
+                shared=defaultdict(float)
+                for j in map(int,tree.query(blocks[i],'intersects')):
+                    if owner.get(j,n)!=n:shared[owner[j]]+=blocks[i].boundary.intersection(blocks[j].boundary).length
+                del owner[i]
+                if shared and max(shared.values())>0:owner[i]=max(shared,key=shared.get)
+    groups=grouped()
     added=[{'name':name,'x':0,'y':0,'shape':[],'stops':[],'legacy':[]} for name,_ in outlines]
     for n,z in enumerate(zones+added):
         shape=ring(groups[n]);p=Polygon(shape);assert p.is_valid,z['name']
@@ -539,8 +566,15 @@ def main_component(graph):
         n=min(left);group=set(walk(graph,n)[0])&set(walk(back,n)[0]);left-=group
         if len(group)>len(best):best=group
     return best
-def add_stops(zones,first,net):
-    for z in range(first,len(zones)):
+def call(i):return task(i)
+def spread(work,items):
+    """Do a job for every item on all processors, and keep the order."""
+    global task
+    from multiprocessing import get_context
+    task=work
+    with get_context('fork').Pool() as pool:return pool.map(call,items,1)
+def add_stops(zones,first,net,most=most):
+    def choose(z):
         shape=Polygon(zones[z]['shape']);inner=shape.buffer(-20);prepare(inner)
         nodes=[i for i in main_component(net.within({z})) if len(net.near[i])>2 and net.name[i] and
                inner.contains(Point(net.xy[i])) and net.node(net.xy[i])==i]
@@ -561,11 +595,12 @@ def add_stops(zones,first,net):
             for i in curbs:
                 if len(chosen)<few and all(math.dist(net.xy[i],net.xy[j])>=spacing for j in chosen):chosen.append(i)
         chosen.sort(key=lambda i:math.dist(net.xy[i],(zones[z]['x'],zones[z]['y'])))
-        zones[z]['stops']=[[list(net.xy[i]),min(net.name[i]),[]] for i in chosen]
-        print(f"{z} {zones[z]['name']}: {shape.area/1e6:.1f} km2, {len(chosen)} stops {gap} m apart")
+        return [[list(net.xy[i]),min(net.name[i]),[]] for i in chosen],(f"{z} {zones[z]['name']}: {shape.area/1e6:.1f} km2, {len(chosen)} stops {gap} m apart")
+    new=range(first,len(zones))
+    for z,(stops,said) in zip(new,spread(choose,new)):zones[z]['stops']=stops;print(said)
 def add_links(zones,first,net):
     """Short drives to 14 stops at home and the nearest two in each neighbor."""
-    base=[];n=0
+    base=[];n=0;made=[]
     for z in zones:base.append(n);n+=len(z['stops'])
     nodes=[[net.node(s[0]) for s in z['stops']] for z in zones]
     shapes=[Polygon(z['shape']) for z in zones];pairs=[];spans=[{*ends[:2]} for city in bridges.values() for ends in city]
@@ -575,11 +610,11 @@ def add_links(zones,first,net):
         # Keep only the bends.
         full=LineString([net.xy[nodes[z][k]],*via[::-1],net.xy[node]]) if via else None
         bends=[[round(x),round(y)] for x,y in full.simplify(1.5).coords[1:-1]] if via else []
-        zones[z]['stops'][k][2].append([base[to]+m,round(dist[node]),bends])
+        l=[base[to]+m,round(dist[node]),bends];zones[z]['stops'][k][2].append(l);made.append((z,k,l))
     def nearby(z,k,to,graph,limit=reach):
         dist,parent=walk(graph,nodes[z][k],limit)
         return dist,parent,sorted((m for m,node in enumerate(nodes[to]) if 425<=dist.get(node,0)),key=lambda m:dist[nodes[to][m]])
-    for z in range(first,len(zones)):
+    def at_home(z):
         graph=net.within({z})
         for k in range(len(nodes[z])):
             dist,parent,found=nearby(z,k,z,graph)
@@ -594,27 +629,37 @@ def add_links(zones,first,net):
             if not rest:break
             k,m=min(((k,m) for k in rest for m in core),key=lambda p:walk(graph,nodes[z][p[0]])[0][nodes[z][p[1]]])
             for start,end in ((k,m),(m,k)):link(z,start,z,*walk(graph,nodes[z][start]),end)
-    for z in range(first,len(zones)):
-        for other in range(z):
-            # A bridge can be narrower than a border has to be.
-            if {zones[z]['name'],zones[other]['name']} not in spans and shapes[z].exterior.intersection(shapes[other].exterior).length<150:continue
-            graph=net.within({z,other});home=main_component(graph)
-            if not all(i in home for i in nodes[z]+nodes[other]):print('not connected:',zones[z]['name'],zones[other]['name']);continue
-            count=0
-            for a,b in ((z,other),(other,z)):
-                before=count
-                for k in range(len(nodes[a])):
-                    dist,parent,found=nearby(a,k,b,graph)
-                    for m in found[:2]:link(a,k,b,dist,parent,m);count+=1
-                if count>before:continue
-                # Too far for a short drive, but cars must still get across.
-                trips=[]
-                for k,start in enumerate(nodes[a]):
-                    dist,parent=walk(graph,start)
-                    m=min((m for m,node in enumerate(nodes[b]) if dist[node]>=425),key=lambda m:dist[nodes[b][m]])
-                    trips.append((dist[nodes[b][m]],k,m,dist,parent))
-                for _,k,m,dist,parent in sorted(trips,key=lambda t:t[:3])[:4]:link(a,k,b,dist,parent,m);count+=1
-            if count:pairs.append((other,z,count))
+        return [s[2] for s in zones[z]['stops']]
+    new=range(first,len(zones))
+    for z,links in zip(new,spread(at_home,new)):
+        for s,l in zip(zones[z]['stops'],links):s[2][:]=l
+    def across(ends):
+        z,other=ends;made.clear()
+        # A bridge can be narrower than a border has to be.
+        if {zones[z]['name'],zones[other]['name']} not in spans and shapes[z].exterior.intersection(shapes[other].exterior).length<150:return None
+        graph=net.within({z,other});home=main_component(graph)
+        if not all(i in home for i in nodes[z]+nodes[other]):return 'not connected: '+zones[z]['name']+' / '+zones[other]['name']
+        count=0
+        for a,b in ((z,other),(other,z)):
+            before=count
+            for k in range(len(nodes[a])):
+                dist,parent,found=nearby(a,k,b,graph)
+                for m in found[:2]:link(a,k,b,dist,parent,m);count+=1
+            if count>before:continue
+            # Too far for a short drive, but cars must still get across.
+            trips=[]
+            for k,start in enumerate(nodes[a]):
+                dist,parent=walk(graph,start)
+                m=min((m for m,node in enumerate(nodes[b]) if dist[node]>=425),key=lambda m:dist[nodes[b][m]])
+                trips.append((dist[nodes[b][m]],k,m,dist,parent))
+            for _,k,m,dist,parent in sorted(trips,key=lambda t:t[:3])[:4]:link(a,k,b,dist,parent,m);count+=1
+        return count,[*made]
+    ends=[(z,other) for z in new for other in range(z)]
+    for (z,other),got in zip(ends,spread(across,ends)):
+        if type(got) is str:print(got)
+        elif got and got[0]:
+            pairs.append((other,z,got[0]))
+            for a,k,l in got[1]:zones[a]['stops'][k][2].append(l)
     return pairs
 
 def next_door(name,streets,lat,lon,box,only=None):
@@ -632,6 +677,33 @@ def next_door(name,streets,lat,lon,box,only=None):
     # A city out of reach has no border here.
     w,s,e,n=box;return [p for p in shapes if p.intersects(Polygon([((x-lon)*degree(name),(lat-y)*111100) for x,y in ((w,s),(e,s),(e,n),(w,n))]))]
 
+def trips(job):
+    """The street pieces on the way between some stops, when only these districts are open."""
+    graph,starts,goals=job;back=defaultdict(list);used=set()
+    for i,links in graph.items():
+        for j,d in links:back[j].append((i,d))
+    for ahead,g in ((True,graph),(False,back)):
+        for s in starts:
+            parent=walk(g,s)[1]
+            for at in goals:
+                while at in parent:
+                    to=parent[at];piece=(to,at) if ahead else (at,to)
+                    if piece in used:break
+                    used.add(piece);at=to
+    return used
+def lean(net,zones):
+    """Leave out the streets that no trip inside a district or to the next one would take. Highways on the land of the districts stay."""
+    from multiprocessing import Pool
+    nodes=[[net.node(s[0]) for s in z['stops']] for z in zones];shapes=[Polygon(z['shape']) for z in zones];jobs=[]
+    for a,p in enumerate(shapes):
+        jobs.append((dict(net.within({a})),nodes[a][::4],nodes[a]))
+        for b in range(a):
+            if p.buffer(2).intersection(shapes[b].exterior).length<30:continue
+            pair=nodes[a]+nodes[b];jobs.append((dict(net.within({a,b})),nodes[a][::12]+nodes[b][::12],pair))
+    with Pool() as pool:used=set().union(*pool.imap_unordered(trips,jobs,4))
+    before=len(net.edges);land=unary_union(shapes).buffer(300);prepare(land);net.edges={e:v for e,v in net.edges.items() if e in used or v[0] and all(land.contains(Point(net.xy[i])) for i in e)};net.near=defaultdict(set)
+    for i,j in net.edges:net.near[i].add(j);net.near[j].add(i)
+    print('streets kept',len(net.edges),'of',before)
 def main(name):
     zone_file,road_file,lat,lon,box=cities[name]
     cache=here/f'{name}.parquet'
@@ -648,9 +720,10 @@ def main(name):
     zones,moved,net=tidy(zones,streets,taken,first if outlines else 0)
     refresh_links(zones,moved,net)
     if outlines:
-        add_stops(zones,first,net)
+        add_stops(zones,first,net,vast.get(name,most))
         for a,b,count in add_links(zones,first,net):print('neighbors',a,b,zones[a]['name'],'/',zones[b]['name'],count)
     zone_path.write_text(json.dumps(zones,separators=(',',':'),ensure_ascii=False))
+    if name in vast:lean(net,zones)
     rows=build_roads(net,[s[0] for z in zones for s in z['stops']],name in crowded)
     corridor=json.loads(road_path.read_text())[1] if road_path.exists() else []   # the express route stays as it is
     road_path.write_text(json.dumps([rows,corridor],separators=(',',':')))
@@ -743,7 +816,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'sf':(18000,19900),'seattle':(17000,19500),'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'sf':(18000,19900),'seattle':(17000,19500),'mesa':(13500,15500),'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000),'longisland':(81500,37500)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -759,7 +832,10 @@ main_roads=('secondary','primary','trunk','motorway')
 # Far from every city it is coarser still, to keep the file small.
 middle=(-105.75,37.95,-104.10,40.72)
 # The same around the cities of other states, on the grid of their first one.
-around={'region':('denver',far,middle),'arizona':('phoenix',(-112.90,32.72,-110.90,34.18),(-112.50,33.12,-111.35,33.78))}
+around={'region':('denver',far,middle),'arizona':('phoenix',(-112.90,32.72,-110.90,34.18),(-112.50,33.12,-111.35,33.78)),
+ 'newyork':('longisland',(-74.75,38.85,-71.00,42.90),(-74.10,40.50,-71.75,41.10))}
+# Here an ocean is part of the view.
+coastal={'newyork'}
 # Cities whose wide map runs further south, as in their city file.
 south={'phoenix':15500,'vegas':15500,'slc':15500,'aurora':22500,'denver':15500,'springs':15500,'westminster':13500,'broomfield':11500}
 east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as in the city's file, where it goes past the wide map
@@ -780,7 +856,7 @@ wet={'seattle','austin','dc'}
 # Their streams are gullies that only fill in a storm.
 dry={'la','junction','pueblo'}
 # Their old creeks run in pipes under the blocks. Long buried stretches are left out.
-piped={'sf','seattle'}
+piped={'sf','seattle','longisland'}
 def basemap(name,part=None,source=None):
     wide=name in around;_,_,lat,lon,box=cities[around[name][0] if wide else name];layers=defaultdict(list)
     # Another download can stand in where the one of the city ends too early.
@@ -796,7 +872,7 @@ def basemap(name,part=None,source=None):
     def rows(kind):
         cache=here/(f'{source}.parquet' if kind=='segment' else f'{source}-{kind}.parquet')
         if not cache.exists():
-            keep=None if not wide and not (beside and kind=='segment') else pc.field('class').isin({'segment':(*main_roads,'tertiary') if beside else main_roads,'land_use':[*greens,*(['species_management_area','national_park'] if name in arid else [])],'water':['river','lake','reservoir','water','pond','basin']}[kind])
+            keep=None if not wide and not (beside and kind=='segment') else pc.field('class').isin({'segment':(*main_roads,'tertiary') if beside else main_roads,'land_use':[*greens,*(['species_management_area','national_park'] if name in arid else [])],'water':['river','lake','reservoir','water','pond','basin',*(['ocean','bay'] if name in coastal else [])]}[kind])
             download(box,cache,*(['theme=transportation/type=segment/',street_columns] if kind=='segment' else [f'theme=base/type={kind}/',street_columns[:5]]),keep)
         a,b,c,d=near;at=lambda k:pc.field('bbox',k)
         yield from pq.read_table(cache,columns=['id','geometry','bbox','subtype','class']+(['subclass'] if kind=='segment' else []),
@@ -813,17 +889,25 @@ def basemap(name,part=None,source=None):
         buried={r['id'] for r in pq.read_table(cache).to_pylist() if dict(r['source_tags'] or []).get('tunnel','no')!='no'}
     if wide:
         a,b,c,d=around[name][2];core=rectangle((a-lon)*across,(lat-d)*111100,(c-lon)*across,(lat-b)*111100)
-    solid=defaultdict(list)
+    close=None
+    if name in vast:   # small streets only in the districts and right around them
+        towns=json.loads((assets/f'{cities[name][0]}.json').read_text())
+        close=unary_union([Polygon(z['shape']).buffer(900,quad_segs=2) for z in towns]).simplify(60);prepare(close)
+    solid=defaultdict(list);strung=defaultdict(list)   # a large map joins its streets into longer lines, to keep the file small
     def add(layer,r,detail,smallest=0):
         shape=transform(from_wkb(r['geometry']),lambda p:p*[across,-111100]+[-lon*across,lat*111100])
         # The game fills even-odd, so overlapping parks must become one shape.
         if wide and shape.geom_type.endswith('Polygon') and shape.area<20000:return   # a speck from this far
         if shape.geom_type.endswith('Polygon'):solid[layer,detail,smallest].append(shape.buffer(0))
+        elif close is not None or name in coastal:strung[layer,detail].append(shape)
         else:draw(layer,shape,detail,smallest)
     def draw(layer,shape,detail,smallest):
         if wide:
             pieces=[(shape.intersection(core),25,250000)]
             if layer!='2':pieces.append((shape.intersection(inside).difference(core),150,4e6))
+        elif close is not None:
+            pieces=[(shape.intersection(close).intersection(inside),max(4,detail),smallest)]
+            if layer not in ('0','1','4','creek','block'):pieces.append((shape.intersection(inside).difference(close),25,250000))
         else:pieces=[(shape.intersection(inside),detail,smallest)]
         for g,smallest in [(g,m) for s,d,m in pieces for s in [s.simplify(d)] for g in getattr(s,'geoms',[s])]:
             if g.is_empty or g.geom_type not in ('Polygon','LineString') or g.geom_type=='Polygon' and g.area<smallest:continue
@@ -849,6 +933,8 @@ def basemap(name,part=None,source=None):
         if name in arid and (r['class'] in ('nature_reserve','species_management_area','protected_landscape_seascape') or r['class'] in ('park','national_park','recreation_ground') and from_wkb(r['geometry']).area*across*111100>arid[name]):add('desert',r,5,4000)
         elif r['class'] in greens:add('green',r,5,4000)
         elif r['class'] in blocks_of and not wide and not beside:add('block',r,5,4000)
+    for (layer,detail),lines in strung.items():
+        for line in getattr(joined:=line_merge(MultiLineString([p for g in lines for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString'])),'geoms',[joined]):draw(layer,line,detail,0)
     for (layer,detail,smallest),shapes in solid.items():
         shape=unary_union(shapes)
         if layer=='water' and name in creeky and not wide:shape=shape.buffer(-20,quad_segs=2).buffer(20,quad_segs=2)

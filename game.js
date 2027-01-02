@@ -219,7 +219,7 @@ const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore(
 const appeal=(id,base=cityAppeal(),goals=goalRiders(state,city().id))=>base*perkGain(id,1)*freshRiders(state,id)*goals;
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24,gain=appeal(id)){
  const day=wholeDay?-1:weekday(clock),kind=wholeDay?-1:kindOfDay(clock);
- return gain*planRiders(h,kind)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,kind)*snowbirdGain(id,clock)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
+ return gain*planRiders(h,kind)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,kind)*seasonGain(id,clock)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
 const demand=(id,clock=state.clock,h,gain)=>Math.round(marketDemand(id,clock,h,gain)*(1+adLift(id,clock)));
 // Only the perks and opening bonuses differ across districts at this instant.
@@ -1047,7 +1047,7 @@ function show(type,id=0){
    const price=zonePrice(level(28),id);
    html='<figure class="zone-preview"><canvas id="district-preview" width="900" height="525" role="img" aria-label="'+title+' boundary on the street map"></canvas></figure>'+
      '<div class="specs">'+spec('',demand(id),'requests a min')+spec('',areaText(districts[id].area),'area')+spec('','×'+network(state.zones.length+1).toFixed(2),'fares after')+'</div>'+
-     (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+(city().snowbirds?.includes(id)?summaryRow('Busy season','Winter'):'')+ridesTo(id)+(spots().byZone[id]?summaryRow('Comes\u00a0with',spots().byZone[id].map(p=>p.name).join(', ')):'')+
+     (city().peaks[id]?summaryRow('Busy time',city().peaks[id][2].replace(' · ',', ')):'')+(city().snowbirds?.includes(id)?summaryRow('Busy season','Winter'):city().getaways?.includes(id)?summaryRow('Busy season','Summer'):'')+ridesTo(id)+(spots().byZone[id]?summaryRow('Comes\u00a0with',spots().byZone[id].map(p=>p.name).join(', ')):'')+
      (nextZones().includes(id)?(expansionGrant()?summaryRow('Paid back after opening',money(expansionGrant())):'')+'<div class="foot">'+button('unlock',price?'Open for '+money(price):'Open for free')+'</div>':
      !districtOpen(city(),state,id)?researchNeeded(id):'<p>Open '+city().neighbors[id].map(i=>districts[i].name).join(' or ')+' first.</p>');
  }else if(type==='upgrades'){

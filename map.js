@@ -403,7 +403,7 @@ function drawMap(preview=false,gently=false){
    // Keep the four nearest labels within their districts on narrow phones.
    const phone=width<700 && view.k<=fit*1.15 && state.zones.length===1;
    const anchors=city().labelAnchors;
-   let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : [z.x,z.y]));
+   let [x,y]=screen(...(phone && anchors[i] ? anchors[i] : i===0&&sprawls(k) ? sprawlName(k) : [z.x,z.y]));
    z.hub.hidden=!hubShown(i)||awayFrom(stops[chargers[i]].point);
    const beside=placeGarage(z,i,k);
    if(!z.hub.hidden)placeStation(z,i,k,beside);

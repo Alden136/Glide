@@ -25,6 +25,12 @@ const checks={
   // From the line with Tempe to Gilbert Road.
   assert.equal(r.lines,1);assert.ok(r.len>9000&&r.len<10000&&Math.abs(r.west)<400&&Math.abs(r.east)<400&&r.flat<60&&r.fits,JSON.stringify(r));
  },
+ async 'Long Island has the Long Island Rail Road'({ev}){
+  const r=await ev(async()=>{ready=true;await loadWorld(cityList[24]);await switchCity(24);ready=false;const inside=([x,y])=>districts.some(d=>d.x-7500<x&&x<d.x+7500&&d.y-7500<y&&y<d.y+7500);
+   return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
+  // Nine branches. The longest one goes all the way to Montauk.
+  assert.equal(r.length,9);for(const [n,len,home,apart,fits] of r)assert.ok(n>2&&len>1200&&len<170000&&home&&apart&&fits,JSON.stringify(r));assert.ok(Math.max(...r.map(l=>l[1]))>150000);
+ },
  async 'Miami has the Metrorail and the Metromover'({ev}){
   const r=await ev(async()=>{ready=true;await loadWorld(cityList[19]);await switchCity(19);ready=false;const inside=([x,y])=>districts.some(d=>d.x-2500<x&&x<d.x+2500&&d.y-2500<y&&y<d.y+2500);
    return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
