@@ -48,7 +48,7 @@ function possibleAsks(){
    if(p.games){
      const start=gameOn(p,weekday());
      if(start!=null&&h<=start-2&&h>=start-10)add(2,hourAt(day,start-2),hourAt(day,start+6),people(start-2,start+5),{place:p.i,last:hourAt(day,start-1)});
-   }else if(weekendDay(weekday())||festivalAt(p)||skyAt(hourAt(day,13)).outdoors>1&&openAir(p)){
+   }else if(weekendDay(kindOfDay())||festivalAt(p)||skyAt(hourAt(day,13)).outdoors>1&&openAir(p)){
      const [open,close]=openHours(p);
      if(h<close-6)add(3,hourAt(day,Math.max(h,open)),hourAt(day,close),people(Math.max(h,open),close),{place:p.i,last:hourAt(day,close-6)});
    }

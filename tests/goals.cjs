@@ -43,7 +43,8 @@ const table=[
  ['Chicago',['Open 50 districts','5% more riders'],['Both sides of town','Game rides pay 25% more'],['Loop commuters','Those rides pay 15% more']],
  ['Miami',['Open 50 districts','5% more riders'],['Fly and cruise','Both get 25% more visitors'],['Over the bay','Those rides pay 15% more']],
  ['Austin',['Open 50 districts','5% more riders'],['Live music','Both get 25% more visitors'],['Festival season','Those rides pay 50% more']],
- ['Pueblo',['Open 40 districts','5% more riders'],['Steel City','All four get 20% more visitors'],['Out to Pueblo West','Those rides pay 15% more']]
+ ['Pueblo',['Open 40 districts','5% more riders'],['Steel City','All four get 20% more visitors'],['Out to Pueblo West','Those rides pay 15% more']],
+ ['Washington, D.C.',['Open 50 districts','5% more riders'],['Capital sights','All three get 20% more visitors'],['Days off','Those rides pay 50% more']]
 ];
 const close=(a,b,by=.02)=>assert.ok(Math.abs(a-b)<by,a+' instead of '+b);
 const checks={
@@ -54,7 +55,7 @@ const checks={
   const used=await ev(()=>cityList.map((c,i)=>cityGoals[i].flatMap(g=>g.places||[]).every(p=>c.places[p])));assert.ok(used.every(Boolean));
  },
  async 'opening districts finishes the first goal of every city'({ev}){
-  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40],out=[];
+  const r=await ev(()=>{state.rank=5;state.styleTold=true;const need=[40,35,22,20,25,25,25,30,20,30,40,40,45,45,45,50,50,45,50,50,50,40,50],out=[];
    for(const c of cityList){const n=need[c.id],b=c.id?(state.others??={})[c.id]={...initial(c.id),cars:1,zones:[...Array(n-1).keys()],dividend:100,size:100}:state;
     if(!c.id){state.zones=[...Array(n-1).keys()];initDemand()}
     checkGoals();const was=goalDone(c.id,0),paid=b.dividend;b.zones=[...Array(n).keys()];if(!c.id)initDemand();checkGoals();out.push([was,goalDone(c.id,0),n===c.neighbors.length||n<c.neighbors.length,c.id?b.dividend>paid:true])}
@@ -289,6 +290,23 @@ const checks={
    await ev(()=>{state.goals={count:{},done:[]}});await ev(ride,[[a,b]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),gain>1?1:0);
    const was=await fare(a,b);await ev(finish,[2]);close(await fare(a,b)/was,gain);
   }
+ },
+ async 'Washington counts visits to its sights and rides on public holidays'({ev}){
+  await ev(move,22);await ev(company,[22,'all']);await ev(at,[2,12]);
+  assert.deepEqual(await ev(()=>cityGoals[22][1].places.map(i=>city().places[i].name)),['U.S. Capitol','White House','Lincoln Memorial']);
+  await ev(ride,[['0','4',{},75],['4','1',{},75],['3','4',{},74]]);assert.equal(await ev(()=>goalDone(22,1)),false);
+  await ev(ride,[['3','4']]);assert.equal(await ev(()=>goalDone(22,1)),true);
+  const visitors=()=>ev(()=>[0,1,3,2].map(i=>visitorGain(i)));
+  await ev(finish,[]);const plain=await visitors();await ev(finish,[1]);const more=await visitors();
+  [1.2,1.2,1.2,1].forEach((gain,i)=>close(more[i]/plain[i],gain));
+  // Independence Day is a Thursday in summer; the day before it is an ordinary one.
+  const noon=day=>ev(day=>{state.clock=(day*24+3)*15;return dayOff()},day),fare=()=>ev(()=>passengerFare({model:1,pickup:0,drop:300},4,false,true,3));
+  for(const [day,off] of [[6,false],[7,true]]){
+   await ev(()=>{state.goals={count:{},done:[]}});assert.equal(await noon(day),off);
+   await ev(ride,[[0,300,{},1499]]);assert.equal(await ev(()=>state.goals.count[2]?.[0]||0),off?1499:0);
+   const was=await fare();await ev(finish,[2]);close(await fare()/was,off?1.5:1);
+  }
+  await ev(()=>{state.goals={count:{2:[1499]},done:[]}});await ev(ride,[[0,300]]);assert.equal(await ev(()=>goalDone(22,2)),true);
  },
  async 'Austin counts late rides to the music and rides to festivals'({ev}){
   await ev(move,20);await ev(company,[20,'all']);

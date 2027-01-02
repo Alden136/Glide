@@ -39,9 +39,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    }
    return {bad,total:keys.length,bytes:decodedBytes,cities:cityList.every(c=>!!soundGroups.Cities[cityAudio[c.id]])};
   });
-  assert.deepEqual(decoded.bad,[]);assert.equal(decoded.total,82);
+  assert.deepEqual(decoded.bad,[]);assert.equal(decoded.total,83);
   assert.ok(decoded.bytes<=20*1024*1024&&decoded.cities);
-  console.log('All 82 clips decoded, previews and saved mixes passed');
+  console.log('All 83 clips decoded, previews and saved mixes passed');
   const result=await ev(()=>{
    sheet.close();state.paused=false;resetSoundscape();
    const original={k:view.k,mapHits,following,selectedCar};

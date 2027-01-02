@@ -14,6 +14,12 @@ const toAustin=async()=>{
  for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[20][k];
  await loadWorld(cityList[20]);await switchCity(20);if(city().id!==20)throw Error('Still in '+cityName());
 };
+// Move the company to Washington.
+const toDC=async()=>{
+ state.paused=true;state.balance=1e7;state.rank=5;state.styleTold=true;state.others={22:{...initial(22),cars:1,zones:[0],dividend:0}};
+ for(const k of ['balance','earned','rides','levels','milestone'])delete state.others[22][k];
+ await loadWorld(cityList[22]);await switchCity(22);if(city().id!==22)throw Error('Still in '+cityName());
+};
 const spot=name=>spots().list.find(p=>p.name.includes(name));
 const [MON,WED,FRI,SAT,SUN]=[0,2,4,5,6];
 const checks={
@@ -88,6 +94,28 @@ const checks={
   await ev(()=>{state.clock=(16*24+3)*15;act('conditions')});
   assert.match(await p.locator('.festival').innerText(),/Until Sunday/);
   assert.equal(await ev(()=>{state.clock=(0*24+3)*15;act('conditions');return document.querySelector('.festival').innerText.includes('Tomorrow to Sunday')}),true);
+ },
+ async 'public holidays close the offices of Washington and fill the Mall'({ev,p}){
+  await ev(toDC);await ev(company,['all']);
+  const r=await ev(()=>{const go=(d,h)=>{state.clock=(d*24+h-9)*15},z=n=>districts.findIndex(d=>d.name===n),spot=n=>spots().list.find(p=>p.name===n);weatherOn=()=>({kind:'clear',from:0,to:0});
+   const days=Array.from({length:28},(_,d)=>{go(d,12);return dayOff()?d:-1}).filter(d=>d>=0);
+   // A Monday that is a holiday, the same Monday hour a week later, and the Sunday before.
+   const read=(d,h)=>{go(d,h);return {office:marketDemand(z('Farragut Square')),capitol:leaving(spot('U.S. Capitol')),house:leaving(spot('White House')),traffic:trafficLevel(z('Farragut Square')),pay:planRiders(h,kindOfDay())}};
+   const guess=d=>{go(d,12);wholeDay=true;try{return [marketDemand(z('Farragut Square')),dayOff()]}finally{wholeDay=false}},week=()=>Array.from({length:7},(_,d)=>{let n=0;for(let h=0;h<24;h++)n+=usualLeaving(spot('U.S. Capitol'),d,h);return n}).join();
+   return {days,names:days.map(d=>dayNames[(d+3)%7]),off:read(11,8),on:read(25,8),noonOff:read(11,15),noonOn:read(25,15),sunday:read(24,15),game:(go(11,12),[weekday(),kindOfDay()]),plain:(go(25,12),[weekday(),kindOfDay()]),guess:[guess(11),guess(25)],week:[(go(11,12),week()),(go(25,12),week())]}});
+  assert.deepEqual(r.days,[4,7,11,18]);assert.deepEqual(r.names,['Monday','Thursday','Monday','Monday']);
+  assert.ok(r.off.office<.6*r.on.office,'Offices '+[r.off.office,r.on.office]);assert.ok(r.off.traffic<r.on.traffic);assert.ok(r.off.pay<=r.on.pay);
+  assert.ok(r.noonOff.capitol>1.8*r.noonOn.capitol,'Capitol '+[r.noonOff.capitol,r.noonOn.capitol]);assert.ok(Math.abs(r.noonOff.house/r.sunday.house-1)<.01,'White House '+[r.noonOff.house,r.sunday.house]);
+  // Games keep to the real day of the week, and estimates are for a usual day.
+  assert.deepEqual(r.game,[0,6]);assert.deepEqual(r.plain,[0,0]);assert.equal(r.guess[0][1],false);assert.ok(Math.abs(r.guess[0][0]/r.guess[1][0]-1)<1e-9,String(r.guess));assert.equal(r.week[0],r.week[1]);
+  await ev(()=>{state.clock=(9*24+3)*15;act('conditions')});
+  assert.match(await p.locator('.festival').innerText(),/Labor Day\s+Next week, Monday · Offices closed/);
+  await ev(()=>{state.clock=(11*24+3)*15;act('conditions')});
+  assert.match(await p.locator('.festival').innerText(),/Labor Day\s+Today · Offices closed/);
+  await ev(()=>{state.clock=(10*24+3)*15;act('conditions')});
+  assert.match(await p.locator('.festival').innerText(),/Labor Day\s+Tomorrow · Offices closed/);
+  // The rest of the country has none.
+  assert.deepEqual(await ev(()=>cityList.filter(c=>c.festivals?.some(f=>f.off)).map(c=>c.name)),['Washington, D.C.']);
  },
  async 'the Strip and downtown Las Vegas stay awake until 3 AM'({ev}){
   // Everywhere else 1 AM is quieter than noon. The casinos of Las Vegas are busier then.

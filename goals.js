@@ -146,7 +146,11 @@ const cityGoals=[
  [{name:'Open 40 districts',icon:'map',zones:40,gain:'5% more riders',riders:1.05},
   {name:'Steel City',text:'30 rides to or from each',icon:'factory',need:[30,30,30,30],places:[1,2,3,5],ride:(c,i)=>goalPlace(c,[1,2,3,5][i]),
    gain:'All four get 20% more visitors',crowd:[1.2,[1,2,3,5]]},
-  {name:'Out to Pueblo West',text:'200 rides between Pueblo and Pueblo West',icon:'route',need:[200],ride:c=>overPrairie(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overPrairie(c)]}]
+  {name:'Out to Pueblo West',text:'200 rides between Pueblo and Pueblo West',icon:'route',need:[200],ride:c=>overPrairie(c),gain:'Those rides pay 15% more',pay:[1.15,c=>overPrairie(c)]}],
+ [{name:'Open 50 districts',icon:'map',zones:50,gain:'5% more riders',riders:1.05},
+  {name:'Capital sights',text:'75 rides to or from each',icon:'landmark',need:[75,75,75],places:[0,1,3],ride:(c,i)=>goalPlace(c,[0,1,3][i]),
+   gain:'All three get 20% more visitors',crowd:[1.2,[0,1,3]]},
+  {name:'Days off',text:'1,500 rides on public holidays',icon:'sun',need:[1500],ride:()=>dayOff(),gain:'Those rides pay 50% more',pay:[1.5,()=>dayOff()]}]
 ];
 const noGoals=()=>({count:{},done:[]});
 const goalsOf=b=>b.goals??=noGoals();
@@ -245,7 +249,7 @@ const cityPaints=[
  ['#7f9460','#ccd6b4','#55663f','#c9724a'],['#a9503d','#e2c4b6','#74352a','#8ba5b2'],['#454f7c','#b3bad6','#2a3154','#d2ae62'],
  ['#2f6b5c','#a9cbbf','#1c463c','#8fa9b8'],['#c4705a','#ecc6b4','#87432f','#3d6a86'],['#d39a6a','#f1d6b8','#96623a','#7a3f34'],
  ['#6a93b5','#d5e3ec','#3f6482','#a8483f'],['#86c0b0','#d8ebe3','#4f8174','#d98a7f'],['#c98d68','#f0ddcb','#8a5a3f','#8b86b5'],
- ['#59636b','#c3cbd0','#3a4248','#b5553d']
+ ['#59636b','#c3cbd0','#3a4248','#b5553d'],['#bcb3a0','#e4ddcc','#857c69','#8a3c42']
 ];
 const carPaint=(t,id=city().id)=>cityDone(id)?cityPaints[id]:paints[t];
 const paintedArt={};

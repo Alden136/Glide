@@ -312,7 +312,7 @@ function tripType(z,to){
  return steps<2?steps:steps<=3?2:3;
 }
 function marketTime(h=hour()){
- const off=weekendDay(weekday());
+ const off=weekendDay(kindOfDay());
  if(h>=6&&h<9)return off?'a':'w';
  if(h>=(off?10:11)&&h<(off?16:14))return 'l';
  if(h>=16&&h<19)return 'h';

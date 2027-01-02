@@ -34,7 +34,7 @@ const night=()=>hour()<6||hour()>=20;
 const twilight=()=>[6,18,19].includes(hour());
 const rush=()=>[7,8,16,17,18].includes(hour());
 const timeText=()=>shortDay(weekday())+' '+(hour()%12||12)+':'+String(Math.floor(state.clock%15*4)).padStart(2,'0')+(hour()<12?' AM':' PM');
-function trafficLevel(id,day=weekday()){
+function trafficLevel(id,day=kindOfDay()){
  const central=city().central.includes(id);
  if(rush())return (central?2:1)-weekendDay(day);
  if(night())return hour()>=20&&city().nightlife.includes(id)?1:0;
@@ -218,8 +218,8 @@ const cycles=[1.2,.85,.6,1,1.4,.75,1.05,.9];
 const cityAppeal=()=>(ownedProject(7)?1.1:1)*(ownedProject(11)?1.15:1)*rankMore('riders')*(1+.08*level(26)+.2*level(29))*(1+.1*level(41));
 const appeal=(id,base=cityAppeal(),goals=goalRiders(state,city().id))=>base*perkGain(id,1)*freshRiders(state,id)*goals;
 function marketDemand(id,clock=state.clock,h=(9+Math.floor(clock/15))%24,gain=appeal(id)){
- const day=wholeDay?-1:weekday(clock);
- return gain*planRiders(h,day)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,day)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
+ const day=wholeDay?-1:weekday(clock),kind=wholeDay?-1:kindOfDay(clock);
+ return gain*planRiders(h,kind)*((city().demand[id]-usualVisitors(id))*localDemand(id,h,kind)*(eventActive(id,h)?3:1)*cycles[(Math.floor(clock/45)+id*3)%cycles.length]*weatherGain('riders',clock,h)+crowdIn(id,day,h));
 }
 const demand=(id,clock=state.clock,h,gain)=>Math.round(marketDemand(id,clock,h,gain)*(1+adLift(id,clock)));
 // Only the perks and opening bonuses differ across districts at this instant.

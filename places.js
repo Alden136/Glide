@@ -48,7 +48,13 @@ const openAt=(p,h)=>{const [from,to]=openHours(p);return h>=from&&h<to||h<to-24}
 // days from the first Monday of spring.
 const festivalDay={open:[11,23],go:{11:.5,12:.8,13:1,14:.9,15:.7,16:.5,17:.4,18:.3},leave:{15:.1,17:.2,18:.3,19:.4,20:.6,21:.9,22:1}};
 const yearDay=day=>(day+3)%28;
-const festivalOn=(day=dayAt())=>city().festivals?.find(f=>yearDay(day)>=f.from&&yearDay(day)<f.from+f.days);
+const festivalOn=(day=dayAt(),c=city())=>c.festivals?.find(f=>yearDay(day)>=f.from&&yearDay(day)<f.from+f.days);
+// A public holiday closes offices and schools. Riders and traffic are then
+// those of a Sunday, and people have time for the sights. Games keep to the
+// real day of the week.
+const dayOff=(clock=state.clock,c=city())=>!wholeDay&&!!festivalOn(dayAt(clock),c)?.off;
+const kindOfDay=(clock=state.clock,c=city())=>dayOff(clock,c)?6:weekday(clock);
+const freeTime=(p,day)=>{const days=crowdKinds[p.kind]?.days;return days&&day===weekday()&&dayOff()?days[6]/days[day]:1};
 // An average day has none.
 function festivalAt(p){const f=wholeDay?null:festivalOn();return f?.places.includes(p.i)?f:null}
 const festivalFlow=(p,way,day,h)=>day===weekday()?(festivalAt(p)?.crowd||0)*(festivalDay[way][h]||0):0;
@@ -61,8 +67,8 @@ function flow(p,way,day,h){
  return (kind[way][h]||0)*kind.days[h<kind.open[1]-24?(day+6)%7:day];
 }
 // Riders a minute on their way there, and waiting there for a ride home.
-const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*p.size*(flow(p,'go',day,h)+festivalFlow(p,'go',day,h));
-const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*(usualLeaving(p,day,h)+p.size*festivalFlow(p,'leave',day,h));
+const arriving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*p.size*(freeTime(p,day)*flow(p,'go',day,h)+festivalFlow(p,'go',day,h));
+const leaving=(p,day=weekday(),h=hour())=>visitorGain(p.i)*sunSeekers(p,day,h)*(freeTime(p,day)*usualLeaving(p,day,h)+p.size*festivalFlow(p,'leave',day,h));
 // Before the visitors that a finished goal brings.
 const usualLeaving=(p,day,h)=>p.size*flow(p,'leave',day,h);
 
@@ -312,6 +318,6 @@ function festivalPanel(){
  if(!list)return '';
  const away=f=>{const on=yearDay(now)-f.from;return on>=0&&on<f.days?-on:(f.from-yearDay(now)+28)%28},f=[...list].sort((a,b)=>away(a)-away(b))[0],first=away(f),last=first+f.days-1;
  const name=d=>dayNames[(weekday()+d)%7],weeks=Math.floor((now+first+3)/7)-Math.floor((now+3)/7);
- const when=!last?'Last day':first<=0?'Until '+name(last):first===1?'Tomorrow to '+name(last):weeks<2?(weeks?'Next week, ':'')+name(first)+' to '+name(last):'In '+first+' days';
+ const when=(f.days<2?!first?'Today':first===1?'Tomorrow':weeks<2?(weeks?'Next week, ':'')+name(first):'In '+first+' days':!last?'Last day':first<=0?'Until '+name(last):first===1?'Tomorrow to '+name(last):weeks<2?(weeks?'Next week, ':'')+name(first)+' to '+name(last):'In '+first+' days')+(f.off?' · Offices closed':'');
  return '<section class="next-sky festival" data-sky="festival"><h3>'+f.name+'</h3><p>'+when+'</p><div class="offers spots">'+f.places.map(i=>spots().list[i]).filter(Boolean).map(p=>button('place-'+p.i,icon(p.icon)+'<b>'+p.name+'</b>','offer')).join('')+'</div></section>';
 }

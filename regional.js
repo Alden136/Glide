@@ -469,13 +469,13 @@ function sourceRegionalCars(to,qty){
  return false;
 }
 function forecastLoad(id){
- const c=cityList[id],b=branchOf(id),next=(hour()+1)%24,day=weekday(state.clock+15);
+ const c=cityList[id],b=branchOf(id),next=(hour()+1)%24,day=weekday(state.clock+15),off=weekendDay(kindOfDay(state.clock+15,c));
  let demand=0,peak=0;
  for(const z of b.zones){
    const n=c.demand[z];
    demand+=n;
    if(level(27)&&c.event?.zone===z&&next>=18&&next<22)peak+=2*n;
-   else if(!weekendDay(day)&&[7,8,16,17,18].includes(next))peak+=n*(c.hubs.includes(z) ? .48 : .22);
+   else if(!off&&[7,8,16,17,18].includes(next))peak+=n*(c.hubs.includes(z) ? .48 : .22);
  }
  for(const [i,p] of (c.places||[]).entries())if(p.games&&b.zones.includes(placeZone(c,i)))peak+=usualLeaving(p,day,next)+p.size*flow(p,'go',day,next);
  return regionalLoad(id,(1+peak/Math.max(1,demand))*planRiders(next,day));

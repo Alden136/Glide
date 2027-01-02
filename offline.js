@@ -27,6 +27,9 @@ const mapPrints={
  collins:'6877c80ee0098440',
  collinsroads:'91752d592634e55d',
  collinszones:'cbc0f05ffa8fac5a',
+ dc:'575296ef451d039b',
+ dcroads:'58f7bf1bf211904d',
+ dczones:'4e9fd23cefda1bc0',
  denver:'e8671e897bd2c74e',
  denverroads:'496460c3a5e472d8',
  junction:'16f8982544dbe300',
@@ -69,7 +72,7 @@ const mapPrints={
  westminster:'51e317449cb0d568',
  westminsterroads:'d5f978e74230b3a9',
  westminsterzones:'89e20370d1c579ee',
- world:'46d6d1364de5c3db',
+ world:'c4ad37739c4c86a4',
  zones:'e24b176c9b0cb126',
 };
 const mapStore=()=>window.caches?caches.open('glide-maps').catch(()=>null):Promise.resolve(null);

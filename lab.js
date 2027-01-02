@@ -88,7 +88,12 @@ const regions={
    ['East Side Area',[16,17,18,19]],['North Pueblo',[21,22,23,24,25,26,50]],['Belmont Area',[20,27,28,29,30,31]],['South Pueblo',[32,33,34,35,36]],
    ['Southwest Pueblo',[37,38,39]],['Steel Mill Area',[40,41,42]],['St. Charles Mesa',[43,44,45,46,47]],['Airport Area',[48,49]],
    ['Central Pueblo West',[51,52,53,54,55,56,57]],['North Pueblo West',[58,59,60,61]],['West McCulloch',[62,63,64,65]],['Lake Side',[66,67,68,69]],
-   ['Platteville Area',[70,71,72,73,74]]]
+   ['Platteville Area',[70,71,72,73,74]]],
+ 22:[['Downtown Washington',[0,1,2,3,4,5,6]],['Capitol Hill Area',[7,8,9,10,11,12,13]],['Dupont and Shaw',[14,15,16,17,18,19,20]],['Southwest Waterfront',[21,22,23,24,25,26]],['Georgetown Area',[27,28,29,30,31,32]],
+   ['Rosslyn to Ballston',[33,34,35,36]],['Pentagon Area',[37,38,39,40,41,42]],['Columbia Heights Area',[43,44,45,46]],['Connecticut Avenue',[47,48,49,50,51]],['Near Northeast',[52,53,54,55,56]],
+   ['Petworth Area',[57,58,59,60,61,62]],['Brookland Area',[63,64,65,66,67,68,69]],['Anacostia Area',[70,71,72,73,74,75]],['Alexandria Riverside',[76,77,78,79,80,81,82,83,84]],['Columbia Pike',[85,86,87,88]],
+   ['Benning Road',[89,90,91,92,93,94,95,96]],['Rock Creek',[97,98,99,100,101,102,103]],['Upper Northwest',[104,105,106,107,108,109]],['North Arlington',[110,111,112,113,114,115,116]],['West Arlington',[117,118,119,120,121,122]],
+   ['Far Southeast',[123,124,125,126]],['West Alexandria',[127,128,129,130,131,132,133,134]]]
 };
 // Upgrades that need research: rides, price and the most minutes it can take.
 const topics={15:[500,3000,4],16:[700,4000,6],23:[2000,10000,10],33:[1200,6000,8],34:[2500,15000,10],47:[1500,7500,8],48:[2000,12000,10],49:[2000,15000,10]};

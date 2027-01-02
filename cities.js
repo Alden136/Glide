@@ -2,7 +2,7 @@
 // Saves store city ids, so an id must never be reused or renumbered.
 const cityList=[];
 const addCity=city=>{city.stateCode??='CO';cityList[city.id]=city};
-const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',FL:'Florida',IL:'Illinois',NV:'Nevada',TX:'Texas',UT:'Utah',WA:'Washington'};
+const stateNames={AZ:'Arizona',CA:'California',CO:'Colorado',DC:'District of Columbia',FL:'Florida',IL:'Illinois',NV:'Nevada',TX:'Texas',UT:'Utah',WA:'Washington'};
 const sameState=c=>c.stateCode===city().stateCode;
 // Cities of a state share one map, unless they are far apart.
 const cityGap=(a,b)=>Math.hypot((a.origin[1]-b.origin[1])*Math.cos(a.origin[0]*Math.PI/180),a.origin[0]-b.origin[0])*69;

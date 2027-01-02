@@ -1,6 +1,5 @@
-// The L in Chicago, Metrorail and the Metromover in Miami, and the Red Line in
-// Austin. Trains run up
-// and down their lines above the streets. They only decorate the map: where
+// The L in Chicago, Metrorail and the Metromover in Miami, the Red Line in
+// Austin and the Metro in Washington. Trains run up and down their lines above the streets. They only decorate the map: where
 // they are follows from the clock, so nothing about them is saved and the cars
 // never notice them.
 const trainGap=3500,trainPace=70,trainStop=400,trackFrom=.05,trackFull=.07;

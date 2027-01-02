@@ -48,16 +48,17 @@ cities={
  'austin':('austinzones','austinroads',30.270,-97.740,(-97.90,30.10,-97.56,30.45)),
  'pueblo':('pueblozones','puebloroads',38.285,-104.650,(-104.84,38.15,-104.46,38.42)),
  'miami':('miamizones','miamiroads',25.790,-80.210,(-80.38,25.64,-80.09,25.95)),
+ 'dc':('dczones','dcroads',38.890,-77.040,(-77.25,38.72,-76.83,39.06)),
  'la':('lazones','laroads',34.030,-118.360,(-118.54,33.90,-118.18,34.16)),
 }
 # Meters in a degree of longitude, as `degree` in the city file. Colorado's
 # figure is the usual one.
-degrees={'austin':96223,'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
+degrees={'dc':86760,'austin':96223,'miami':100290,'chicago':83000,'phoenix':92960,'sf':88177,'vegas':90020,'seattle':75250,'la':92350,'junction':86530}
 degree=lambda name:degrees.get(name,85650)
 kinds={'motorway':2,'trunk':2,'primary':0,'secondary':0,'tertiary':0,
        'residential':0,'unclassified':0,'living_street':0}
 # Trunk roads that are ordinary main streets, with lights and driveways.
-main_streets={'pueblo','austin','miami','junction','boulder','springs','collins','sf','seattle'}
+main_streets={'dc','pueblo','austin','miami','junction','boulder','springs','collins','sf','seattle'}
 speedways={'miami':{'Okeechobee Road','Snapper Creek Expressway'},'seattle':{'','Aurora Avenue North'}}   # but these are not
 # The game numbers up to 65,535 street links. These have more, so dead ends go.
 crowded={'miami'}
@@ -711,7 +712,7 @@ def widen(name,other,right):
 # --- The drawn map of a new city: streets by size, rail, water and parks
 frames=[(7500,15500),(11500,9000)]   # half sizes of the tall and wide map, as in metro.js
 # A city wider than these gets one map this large instead. It covers both.
-whole={'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
+whole={'dc':(13500,13500),'pueblo':(15500,13500),'austin':(14500,17500),'miami':(15000,16000),'chicago':(12000,16500),'la':(15000,13000),'junction':(18500,11000)}
 drawn={'residential':0,'unclassified':0,'living_street':0,'tertiary':1,'secondary':2,'primary':3,'trunk':5,'motorway':6}
 greens={'park','dog_park','golf_course','nature_reserve','recreation_ground','cemetery','protected_landscape_seascape','allotments','forest'}
 # Where reserves, and parks of more square meters than this, are bare desert,
@@ -732,16 +733,16 @@ east={'denver':23500,'aurora':21000,'springs':15000,'centennial':18500}     # as
 north={'seattle':15500,'phoenix':15500,'vegas':15500,'sf':15500,'slc':15500,'denver':15500,'aurora':15500,'springs':19500,'westminster':11500,'broomfield':11500}    # the same for the north
 # Far from other cities nothing else fills a wide screen, so main roads and
 # parks go on to both sides. Set east and west in the city's file to match.
-sides={'pueblo':(41000,(-105.14,38.06,-104.16,38.51)),'austin':(41000,(-98.18,30.03,-97.30,30.51)),'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
+sides={'dc':(41000,(-77.53,38.65,-76.55,39.13)),'pueblo':(41000,(-105.14,38.06,-104.16,38.51)),'austin':(41000,(-98.18,30.03,-97.30,30.51)),'miami':(41000,(-80.64,25.55,-79.78,26.03)),'chicago':(41000,(-88.16,41.65,-87.15,42.12)),'junction':(41000,(-109.04,38.81,-108.06,39.37)),'la':(41000,(-118.82,33.80,-117.90,34.26)),'seattle':(41000,(-122.89,47.34,-121.78,47.79)),'vegas':(29000,(-115.49,35.975,-114.82,36.275)),'phoenix':(29000,(-112.33,33.30,-111.67,33.62)),'sf':(29000,(-122.77,37.565,-122.10,37.855)),'slc':(29000,(-112.24,40.61,-111.54,40.90))}
 # A long city also needs more ground above and below, drawn the same way.
-beyond={'pueblo':24500,'austin':24500,'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
+beyond={'dc':24500,'pueblo':24500,'austin':24500,'miami':24500,'chicago':24500,'junction':30000,'la':24500,'seattle':24500}
 # Breakwaters and docks would show as black lines in these waters.
 walled={'chicago','miami'}
 # The map calls every creek a river here, so only waters with River in their name count,
 # the ones without a name are left out, and so are arms of water under 40 meters wide.
 creeky={'austin'}
 # There are streams everywhere around these, too many to draw far from town.
-wet={'seattle','austin'}
+wet={'seattle','austin','dc'}
 # Their streams are gullies that only fill in a storm.
 dry={'la','junction','pueblo'}
 def basemap(name,part=None,source=None):

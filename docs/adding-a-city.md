@@ -29,8 +29,8 @@ Leave a default only when the real city gives a reason to, and say so in the rep
 | Research areas | 18–22 | 14–17 |
 | Major places, each with a 3D model | **5** | **3** |
 | Landmarks | 400–600, at least one in every district | 180–340, at least one in every district |
-| Price (`permit`) | $200 million more than the last large city. Austin is $4.7 billion, so the next is **$4.9 billion** | $100 million more than the last small city. Pueblo is $1.3 billion, so the next is **$1.4 billion** |
-| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$54,000** | $500 more than the last small city. Next: **$29,500** |
+| Price (`permit`) | $200 million more than the last large city. Washington, D.C. is $4.9 billion, so the next is **$5.1 billion** | $100 million more than the last small city. Pueblo is $1.3 billion, so the next is **$1.4 billion** |
+| Base price (`basePrice`) | $2,000 more than the last large city. Next: **$56,000** | $500 more than the last small city. Next: **$29,500** |
 
 Cities must not feel expensive. Never raise the price by more than this. Update the two "next" prices here each time.
 

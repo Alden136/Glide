@@ -14,6 +14,11 @@ const checks={
   const r=await ev(async()=>{ready=true;await loadWorld(cityList[20]);await switchCity(20);ready=false;return trainLines().map(l=>[l.points.length,l.len,l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
   assert.equal(r.length,1);const [n,len,apart,fits]=r[0];assert.ok(n>20&&len>15000&&len<22000&&apart&&fits,JSON.stringify(r));
  },
+ async 'Washington has the Metro'({ev}){
+  const r=await ev(async()=>{ready=true;await loadWorld(cityList[22]);await switchCity(22);ready=false;const inside=([x,y])=>districts.some(d=>d.x-2500<x&&x<d.x+2500&&d.y-2500<y&&y<d.y+2500);
+   return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
+  assert.equal(r.length,6);for(const [n,len,home,apart,fits] of r)assert.ok(n>2&&len>1200&&len<45000&&home&&apart&&fits,JSON.stringify(r));
+ },
  async 'Miami has the Metrorail and the Metromover'({ev}){
   const r=await ev(async()=>{ready=true;await loadWorld(cityList[19]);await switchCity(19);ready=false;const inside=([x,y])=>districts.some(d=>d.x-2500<x&&x<d.x+2500&&d.y-2500<y&&y<d.y+2500);
    return trainLines().map(l=>[l.points.length,l.len,l.points.every(inside),l.points.slice(1).every((p,i)=>Math.hypot(p[0]-l.points[i][0],p[1]-l.points[i][1])>1),trainsAt(l,1000).every(v=>v>=0&&v<=l.len)])});
